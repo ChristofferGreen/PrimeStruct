@@ -38,7 +38,7 @@ RuleResult tryEmitExperimentalVectorConstructor(const DirectDefinitionCallServic
   if (!isCollectionVectorConstructorAlias) {
     return std::nullopt;
   }
-  Expr rewrittenVectorCtor = expr;
+  Expr rewrittenVectorCtor = expr.toExpr();
   rewrittenVectorCtor.setName(helpers.experimentalCollectionMemberPath("vector", "vector"));
   rewrittenVectorCtor.mutableNamespacePrefix().clear();
   rewrittenVectorCtor.mutableTemplateArgs() = {experimentalVectorElementType};
@@ -119,7 +119,7 @@ const Definition *findVectorMetadataMethodDefinition(const DirectDefinitionCallS
                               !isSimpleCallName(expr, "set_field_capacity"))) {
     return nullptr;
   }
-  const Expr &receiver = expr.args().front();
+  const HirExprView receiver = expr.args().front();
   if (receiver.kind() != Expr::Kind::Name) {
     return nullptr;
   }

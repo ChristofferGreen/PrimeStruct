@@ -474,7 +474,7 @@ TEST_CASE("ir lowerer inline struct arg helper emits struct constructor argument
   nestedArg.setKind(primec::Expr::Kind::Name);
   nestedArg.setName("nested");
 
-  const std::vector<const primec::Expr *> orderedArgs = {&scalarArg, &nestedArg};
+  const std::vector<primec::ir_lowerer::HirExprPtr> orderedArgs = {&scalarArg, &nestedArg};
   primec::ir_lowerer::LocalMap callerLocals;
 
   primec::ir_lowerer::StructSlotLayoutInfo layout;
@@ -515,19 +515,19 @@ TEST_CASE("ir lowerer inline struct arg helper emits struct constructor argument
         layoutOut = layout;
         return true;
       },
-      [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+      [](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
         if (expr.name() == "x") {
           return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         }
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+      [](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
         if (expr.name() == "nested") {
           return std::string("/pkg/Nested");
         }
         return std::string();
       },
-      [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+      [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
         ++emitExprCalls;
         return true;
       },

@@ -878,7 +878,7 @@ findStackDestroyHelper(const std::unordered_map<std::string, const Definition *>
 }
 
 bool parameterHasTransform(const HirExprView &param, std::string_view name) {
-  for (const Transform &transform : param.transforms()) {
+  for (const HirExprTransformView transform : param.transforms()) {
     if (transform.name == name) {
       return true;
     }

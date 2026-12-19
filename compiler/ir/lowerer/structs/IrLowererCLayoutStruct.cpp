@@ -209,13 +209,13 @@ const LocalInfo *cLayoutLocalOf(const HirExprView &expr, const LocalMap &locals)
 }
 
 // The dotted path of the field access `expr` below its root name (`inner.x` for `a.inner.x`) and the root, or false.
-static bool fieldPathOf(const HirExprView &expr, std::string &path, const Expr *&root) {
-  const Expr *current = &expr.asExpr();
+static bool fieldPathOf(const HirExprView &expr, std::string &path, HirExprPtr &root) {
+  HirExprPtr current = HirExprPtr(expr);
   path.clear();
   while (current->kind() == Expr::Kind::Call && current->isFieldAccess &&
          current->args().size() == 1) {
     path = path.empty() ? current->name() : current->name() + "." + path;
-    current = &current->args().front();
+    current = HirExprPtr(current->args().front());
   }
   root = current;
   return !path.empty();
@@ -226,7 +226,7 @@ bool resolveCLayoutPlace(const HirExprView &expr,
                          CLayoutPlace &place,
                          std::string &error) {
   std::string path;
-  const Expr *root = nullptr;
+  HirExprPtr root = nullptr;
   if (!fieldPathOf(expr, path, root)) {
     return false;
   }
@@ -268,10 +268,10 @@ bool isStructValueKind(const LocalInfo &info) {
 bool resolveCLayoutStructValue(const HirExprView &expr,
                                const LocalMap &locals,
                                CLayoutValue &value) {
-  const Expr *source = &expr.asExpr();
+  HirExprPtr source = HirExprPtr(expr);
   if (source->kind() == Expr::Kind::Call && !source->isFieldAccess && !source->isBraceConstructor &&
       source->name() == "move" && source->args().size() == 1) {
-    source = &source->args().front();
+    source = HirExprPtr(source->args().front());
   }
   if (const LocalInfo *local = cLayoutLocalOf(*source, locals)) {
     value = {local, 0, local->cLayout->sizeBytes};
@@ -507,7 +507,7 @@ std::optional<bool> tryEmitCLayoutCallFieldRead(
     const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
     std::string &error) {
   std::string path;
-  const Expr *root = nullptr;
+  HirExprPtr root = nullptr;
   if (!cLayoutStructsEnabled() || !fieldPathOf(expr, path, root) ||
       root->kind() != Expr::Kind::Call) {
     return std::nullopt;
@@ -631,8 +631,8 @@ static bool storeCLayoutConstructor(const CLayoutBuildServices &s,
                                     const LocalInfo &local,
                                     LocalMap &localsIn) {
   std::vector<Expr> params;
-  std::vector<const Expr *> orderedArgs;
-  std::vector<const Expr *> packedArgs;
+  std::vector<HirExprPtr> orderedArgs;
+  std::vector<HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;
   if (!buildInlineCallOrderedArguments(init,
                                        callee,
@@ -657,7 +657,7 @@ static bool storeCLayoutConstructor(const CLayoutBuildServices &s,
       return false;
     }
     if (field->isStruct) {
-      const Expr &inner = *orderedArgs[i];
+      const HirExprView inner = *orderedArgs[i];
       const Definition *innerCallee =
           inner.kind() == Expr::Kind::Call && inner.isBraceConstructor && !inner.isFieldAccess
               ? s.resolveDefinitionCall(inner)
@@ -798,7 +798,7 @@ std::optional<bool> tryEmitCLayoutReturn(const StatementServices &s,
     s.error = "a layout(c) struct in C layout is returned from inlined calls and real calls only";
     return false;
   }
-  const Expr &value = returnStmt.args().front();
+  const HirExprView value = returnStmt.args().front();
   std::vector<IrInstruction> &instructions = s.function.instructions;
   CLayoutValue source;
   if (resolveCLayoutStructValue(value, locals, source) && source.sizeBytes == layout->sizeBytes) {

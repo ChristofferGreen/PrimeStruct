@@ -44,7 +44,7 @@ class GeneratedMapInsert : public InlineCallContext {
 public:
   GeneratedMapInsert(const InlineCallContext &context,
                      LocalMap &calleeLocalsIn,
-                     const std::vector<const Expr *> &orderedArgsIn,
+                     const std::vector<HirExprPtr> &orderedArgsIn,
                      const std::function<void()> &popInlineStackIn)
       : InlineCallContext(context), calleeLocals(calleeLocalsIn), orderedArgs(orderedArgsIn),
         popInlineStack(popInlineStackIn) {
@@ -243,14 +243,14 @@ public:
       popInlineStack();
       return false;
     }
-    const Expr *originalValuesArg = nullptr;
+    HirExprPtr originalValuesArg = nullptr;
     if (!orderedArgs.empty() && orderedArgs.front() != nullptr) {
       originalValuesArg = orderedArgs.front();
       if (originalValuesArg->kind() == Expr::Kind::Call &&
           isSimpleCallName(*originalValuesArg, "dereference") &&
           originalValuesArg->args().size() == 1 &&
           originalValuesArg->args().front().kind() == Expr::Kind::Name) {
-        originalValuesArg = &originalValuesArg->args().front();
+        originalValuesArg = HirExprPtr(originalValuesArg->args().front());
       }
       tryPopulateMapKindsFromSemanticReceiver(*originalValuesArg, valuesIt->second);
       if (originalValuesArg->kind() == Expr::Kind::Name) {
@@ -357,7 +357,7 @@ public:
 
 private:
   LocalMap &calleeLocals;
-  const std::vector<const Expr *> &orderedArgs;
+  const std::vector<HirExprPtr> &orderedArgs;
   const std::function<void()> &popInlineStack;
 };
 
@@ -378,7 +378,7 @@ bool isGeneratedMapInsertHelper(const Definition &callee) {
 
 std::optional<bool> tryEmitGeneratedMapInsert(const InlineCallContext &context,
                                               LocalMap &calleeLocals,
-                                              const std::vector<const Expr *> &orderedArgs,
+                                              const std::vector<HirExprPtr> &orderedArgs,
                                               const std::function<void()> &popInlineStack) {
   GeneratedMapInsert insert(context, calleeLocals, orderedArgs, popInlineStack);
   return insert.run();

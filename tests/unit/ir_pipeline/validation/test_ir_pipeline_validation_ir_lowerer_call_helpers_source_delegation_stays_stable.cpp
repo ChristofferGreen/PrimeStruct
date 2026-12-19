@@ -57,7 +57,7 @@ TEST_CASE("ir lowerer call-helper contracts replace source delegation locks") {
   CHECK(primec::ir_lowerer::emitResolvedInlineDefinitionCall(
             importedCall,
             &importedDef,
-            [&](const primec::Expr &expr, const primec::Definition &definition) {
+            [&](const primec::ir_lowerer::HirExprView &expr, const primec::Definition &definition) {
               CHECK(expr.name() == "importedAlias");
               CHECK(&definition == &importedDef);
               ++emittedInlineCalls;
@@ -70,26 +70,29 @@ TEST_CASE("ir lowerer call-helper contracts replace source delegation locks") {
   primec::Expr blockCall = importedCall;
   blockCall.hasBodyArguments = true;
   error.clear();
-  CHECK(primec::ir_lowerer::emitResolvedInlineDefinitionCall(
-            blockCall,
-            &importedDef,
-            [](const primec::Expr &, const primec::Definition &) { return true; },
-            error) == ResolvedInlineResult::Error);
+  CHECK(
+      primec::ir_lowerer::emitResolvedInlineDefinitionCall(
+          blockCall,
+          &importedDef,
+          [](const primec::ir_lowerer::HirExprView &, const primec::Definition &) { return true; },
+          error) == ResolvedInlineResult::Error);
   CHECK(error == "native backend does not support block arguments on calls");
 
   emittedInlineCalls = 0;
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitInlineCallWithCountFallbacks(
             importedCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) -> const primec::Definition * { return nullptr; },
-            [&](const primec::Expr &expr) {
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              return nullptr;
+            },
+            [&](const primec::ir_lowerer::HirExprView &expr) {
               return primec::ir_lowerer::resolveDefinitionCall(
                   expr, defMap, adapters.resolveExprPath);
             },
-            [&](const primec::Expr &expr, const primec::Definition &definition) {
+            [&](const primec::ir_lowerer::HirExprView &expr, const primec::Definition &definition) {
               CHECK(expr.name() == "importedAlias");
               CHECK(&definition == &importedDef);
               ++emittedInlineCalls;
@@ -300,17 +303,17 @@ main() {
   REQUIRE(mainDef != nullptr);
 
   primec::Expr *directExpr =
-      findLowererExprInDefinitionMutable(*mainDef, [](const primec::Expr &expr) {
+      findLowererExprInDefinitionMutable(*mainDef, [](const primec::ir_lowerer::HirExprView &expr) {
         return expr.kind() == primec::Expr::Kind::Call && !expr.isMethodCall &&
                expr.name() == "id_i32";
       });
   primec::Expr *methodExpr =
-      findLowererExprInDefinitionMutable(*mainDef, [](const primec::Expr &expr) {
+      findLowererExprInDefinitionMutable(*mainDef, [](const primec::ir_lowerer::HirExprView &expr) {
         return expr.kind() == primec::Expr::Kind::Call && expr.isMethodCall &&
                expr.name() == "count";
       });
   primec::Expr *vectorDirectExpr =
-      findLowererExprInDefinitionMutable(*mainDef, [](const primec::Expr &expr) {
+      findLowererExprInDefinitionMutable(*mainDef, [](const primec::ir_lowerer::HirExprView &expr) {
         return expr.kind() == primec::Expr::Kind::Call && !expr.isMethodCall &&
                expr.name() == "count" && expr.args().size() == 1 &&
                expr.args().front().kind() == primec::Expr::Kind::Name &&
@@ -390,7 +393,7 @@ main() {
   primec::Definition *mainDef = findLowererDefinitionByPathMutable(program, "/main");
   REQUIRE(mainDef != nullptr);
   primec::Expr *constructorExpr =
-      findLowererExprInDefinitionMutable(*mainDef, [](const primec::Expr &expr) {
+      findLowererExprInDefinitionMutable(*mainDef, [](const primec::ir_lowerer::HirExprView &expr) {
         return expr.kind() == primec::Expr::Kind::Call && !expr.isMethodCall &&
                expr.name() == "soa";
       });
@@ -426,14 +429,14 @@ main() {
   primec::Definition *mainDef = findLowererDefinitionByPathMutable(program, "/main");
   REQUIRE(mainDef != nullptr);
   primec::Expr *vectorDirectExpr =
-      findLowererExprInDefinitionMutable(*mainDef, [](const primec::Expr &expr) {
+      findLowererExprInDefinitionMutable(*mainDef, [](const primec::ir_lowerer::HirExprView &expr) {
         return expr.kind() == primec::Expr::Kind::Call && expr.isMethodCall &&
                expr.name() == "count" && expr.args().size() == 1 &&
                expr.args().front().kind() == primec::Expr::Kind::Name &&
                expr.args().front().name() == "values";
       });
   primec::Expr *mapDirectExpr =
-      findLowererExprInDefinitionMutable(*mainDef, [](const primec::Expr &expr) {
+      findLowererExprInDefinitionMutable(*mainDef, [](const primec::ir_lowerer::HirExprView &expr) {
         return expr.kind() == primec::Expr::Kind::Call && expr.isMethodCall &&
                expr.name() == "count" && expr.args().size() == 1 &&
                expr.args().front().kind() == primec::Expr::Kind::Name &&
@@ -484,7 +487,7 @@ TEST_CASE("ir lowerer call helpers resolve direct definition calls only") {
   primec::Definition callee;
   callee.fullPath = "/callee";
   const std::unordered_map<std::string, const primec::Definition *> defMap = {{"/callee", &callee}};
-  auto resolver = [](const primec::Expr &) { return std::string("/callee"); };
+  auto resolver = [](const primec::ir_lowerer::HirExprView &) { return std::string("/callee"); };
 
   primec::Expr directCall;
   directCall.setKind(primec::Expr::Kind::Call);
@@ -509,7 +512,7 @@ TEST_CASE("ir lowerer call helpers prefer explicit experimental vector helpers o
       {vectorHelper.fullPath, &vectorHelper},
       {vectorStruct.fullPath, &vectorStruct},
   };
-  auto resolver = [](const primec::Expr &) {
+  auto resolver = [](const primec::ir_lowerer::HirExprView &) {
     return std::string("/std/collections/vector/Vector__t25a78a513414c3bf");
   };
 
@@ -539,7 +542,9 @@ TEST_CASE("ir lowerer call helpers build definition call resolver") {
   primec::Definition callee;
   callee.fullPath = "/callee";
   const std::unordered_map<std::string, const primec::Definition *> defMap = {{"/callee", &callee}};
-  const auto resolveExprPath = [](const primec::Expr &) { return std::string("/callee"); };
+  const auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &) {
+    return std::string("/callee");
+  };
   const auto resolveDefinitionCall =
       primec::ir_lowerer::makeResolveDefinitionCall(defMap, resolveExprPath);
 

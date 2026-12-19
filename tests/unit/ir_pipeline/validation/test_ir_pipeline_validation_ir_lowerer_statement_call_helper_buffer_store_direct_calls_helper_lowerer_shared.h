@@ -1304,10 +1304,11 @@ inline DirectCallStatementFixtures loadDirectCallStatementFixtures() {
 // or vector-capacity calls, and no method-call definition (the setup most
 // direct-call cases share; TODO-5390). Remaining arguments are the case's own.
 inline primec::ir_lowerer::DirectCallStatementEmitResult tryEmitDirectCallStatementNoCounts(
-    const primec::Expr &stmt,
-    const std::function<const primec::Definition *(const primec::Expr &)> &resolveDefinitionCall,
+    const primec::ir_lowerer::HirExprView &stmt,
+    const std::function<const primec::Definition *(const primec::ir_lowerer::HirExprView &)>
+        &resolveDefinitionCall,
     const std::function<bool(const std::string &, primec::ir_lowerer::ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const primec::Expr &,
+    const std::function<bool(const primec::ir_lowerer::HirExprView &,
                              const primec::Definition &,
                              const primec::ir_lowerer::LocalMap &,
                              bool)> &emitInlineDefinitionCall,
@@ -1316,12 +1317,17 @@ inline primec::ir_lowerer::DirectCallStatementEmitResult tryEmitDirectCallStatem
   return primec::ir_lowerer::tryEmitDirectCallStatement(
       stmt,
       primec::ir_lowerer::LocalMap{},
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-        return nullptr;
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return false;
       },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return false;
+      },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return false;
+      },
+      [](const primec::ir_lowerer::HirExprView &,
+         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; },
       resolveDefinitionCall,
       getReturnInfo,
       emitInlineDefinitionCall,
@@ -1341,7 +1347,10 @@ inline bool insertBuiltinReturnInfo(const std::string &path, primec::ir_lowerer:
 // Inline-call emitter that counts calls in `inlineCalls` and checks the call it
 // receives: the call name, whether it is a method call, the callee path and the
 // template arguments. Statement context only (a value is never expected).
-inline std::function<bool(const primec::Expr &, const primec::Definition &, const primec::ir_lowerer::LocalMap &, bool)>
+inline std::function<bool(const primec::ir_lowerer::HirExprView &,
+                          const primec::Definition &,
+                          const primec::ir_lowerer::LocalMap &,
+                          bool)>
 makeInlineCallChecker(int &inlineCalls,
                       std::string expectedName,
                       bool expectMethodCall,
@@ -1351,16 +1360,17 @@ makeInlineCallChecker(int &inlineCalls,
           expectedName = std::move(expectedName),
           expectMethodCall,
           expectedCalleePath = std::move(expectedCalleePath),
-          expectedTemplateArgs = std::move(expectedTemplateArgs)](const primec::Expr &callExpr,
-                                                                    const primec::Definition &callee,
-                                                                    const primec::ir_lowerer::LocalMap &,
-                                                                    bool expectValue) {
+          expectedTemplateArgs =
+              std::move(expectedTemplateArgs)](const primec::ir_lowerer::HirExprView &callExpr,
+                                               const primec::Definition &callee,
+                                               const primec::ir_lowerer::LocalMap &,
+                                               bool expectValue) {
     ++inlineCalls;
     CHECK(callExpr.name() == expectedName);
     CHECK(callExpr.isMethodCall == expectMethodCall);
     CHECK(callee.fullPath == expectedCalleePath);
     CHECK_FALSE(expectValue);
-    CHECK(callExpr.templateArgs() == expectedTemplateArgs);
+    CHECK(callExpr.templateArgs().toVector() == expectedTemplateArgs);
     return true;
   };
 }

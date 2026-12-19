@@ -26,7 +26,7 @@ namespace {
 Expr rewriteKeyValueHelperSpellings(const HirExprView &callExpr,
                                     const LocalMap &localsIn,
                                     TailDispatchContext &tailDispatchHelpers) {
-  Expr inlineDispatchExpr = callExpr;
+  Expr inlineDispatchExpr = callExpr.toExpr();
   Expr rewrittenSameFamilyKeyValueCountExpr;
   if (tailDispatchHelpers.rewriteSameFamilyKeyValueCountExpr(
           inlineDispatchExpr, rewrittenSameFamilyKeyValueCountExpr, localsIn)) {
@@ -338,7 +338,7 @@ std::optional<bool> emitCallTailDispatch(const HirExprView &expr,
                                          const TailCallServices &services) {
   const EmitTailRuleContext &rules = services.rules;
   TailDispatchContext &tailDispatchHelpers = rules.helpers;
-  Expr inlineDispatchExpr = expr;
+  Expr inlineDispatchExpr = expr.toExpr();
   Expr rewrittenBuiltinKeyValueInsertBuiltinExpr;
   if (tailDispatchHelpers.rewriteBuiltinKeyValueInsertBuiltinExpr(
           expr, rewrittenBuiltinKeyValueInsertBuiltinExpr, localsIn)) {

@@ -160,7 +160,7 @@ KeyValueCallResult tryLowerExplicitCanonicalKeyValueAccess(const HirExprView &ex
     } else if (builtinAccessName == collection_helpers::kAtUnsafeRef) {
       builtinAccessName = "at_unsafe";
     }
-    Expr rewrittenExpr = expr;
+    Expr rewrittenExpr = expr.toExpr();
     rewrittenExpr.setName(builtinAccessName);
     rewrittenExpr.mutableNamespacePrefix().clear();
     rewrittenExpr.markRewritten();

@@ -125,7 +125,7 @@ using AppendStructLayoutFieldFn =
 using EnumerateStructLayoutFieldsFn =
     std::function<void(const AppendStructLayoutFieldFn &)>;
 
-std::string joinTemplateArgsText(const std::vector<std::string> &args);
+std::string joinTemplateArgsText(const HirExprStrings &args);
 
 // A builtin `vector<T>` stored as the element of another builtin vector is an inline five-slot
 // record. Its element struct path is the synthetic "/vector<E>", where E is the element struct

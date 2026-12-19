@@ -122,13 +122,13 @@ public:
         resolveSemanticTryProductTypeText(queryFact->resultValueType, queryFact->resultValueTypeId),
         resultInfoOut);
   }
-  auto resolveLambdaReturnedValueExpr(const HirExprView &lambdaExpr, const Expr *&valueExprOut) {
+  auto resolveLambdaReturnedValueExpr(const HirExprView &lambdaExpr, HirExprPtr &valueExprOut) {
     valueExprOut = nullptr;
     if (!lambdaExpr.isLambda) {
       return false;
     }
     for (size_t i = 0; i < lambdaExpr.bodyArguments().size(); ++i) {
-      const Expr &bodyExpr = lambdaExpr.bodyArguments()[i];
+      const HirExprView bodyExpr = lambdaExpr.bodyArguments()[i];
       const bool isLast = (i + 1 == lambdaExpr.bodyArguments().size());
       if (bodyExpr.isBinding || !isLast) {
         continue;
@@ -137,10 +137,10 @@ public:
         if (bodyExpr.args().size() != 1) {
           return false;
         }
-        valueExprOut = &bodyExpr.args().front();
+        valueExprOut = HirExprPtr(bodyExpr.args().front());
         return true;
       }
-      valueExprOut = &bodyExpr;
+      valueExprOut = HirExprPtr(bodyExpr);
       return true;
     }
     return false;
@@ -150,7 +150,7 @@ public:
     if (operandExpr.kind() != Expr::Kind::Call) {
       return false;
     }
-    const Expr *candidateValueExpr = nullptr;
+    HirExprPtr candidateValueExpr = nullptr;
     if ((operandExpr.name() == "map" && operandExpr.args().size() == 3) ||
         (operandExpr.name() == "and_then" && operandExpr.args().size() == 3)) {
       if (!resolveLambdaReturnedValueExpr(operandExpr.args()[2], candidateValueExpr)) {
@@ -173,7 +173,7 @@ public:
              candidateExpr.args().front().name() == "Result";
     };
     if (operandExpr.name() == "and_then" && isResultOkCall(*candidateValueExpr)) {
-      candidateValueExpr = &candidateValueExpr->args()[1];
+      candidateValueExpr = HirExprPtr(candidateValueExpr->args()[1]);
     }
     if (candidateValueExpr->kind() != Expr::Kind::Call) {
       return false;
@@ -235,7 +235,7 @@ public:
         !resultInfoOut.valueStructType.empty() || resultInfoOut.valueIsFileHandle) {
       return false;
     }
-    const Expr *candidateValueExpr = nullptr;
+    HirExprPtr candidateValueExpr = nullptr;
     if ((operandExpr.name() == "map" && operandExpr.args().size() == 3) ||
         (operandExpr.name() == "and_then" && operandExpr.args().size() == 3)) {
       if (!resolveLambdaReturnedValueExpr(operandExpr.args()[2], candidateValueExpr)) {
@@ -256,7 +256,7 @@ public:
     };
     if (operandExpr.name() == "and_then" && candidateValueExpr != nullptr &&
         isResultOkCall(*candidateValueExpr)) {
-      candidateValueExpr = &candidateValueExpr->args()[1];
+      candidateValueExpr = HirExprPtr(candidateValueExpr->args()[1]);
     }
     if (candidateValueExpr == nullptr) {
       return false;

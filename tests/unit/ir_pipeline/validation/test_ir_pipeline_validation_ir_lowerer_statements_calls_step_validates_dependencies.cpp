@@ -13,31 +13,39 @@ TEST_CASE("ir lowerer statements/calls step validates dependencies") {
   CHECK_FALSE(primec::ir_lowerer::runLowerStatementsCallsStep(
       {
           .inferExprKind = {},
-          .inferStructExprPath = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-            return std::string();
-          },
-          .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+          .inferStructExprPath = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return std::string(); },
+          .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                         const primec::ir_lowerer::LocalMap &) { return true; },
           .allocTempLocal = []() { return 0; },
-          .resolveExprPath = [](const primec::Expr &) { return std::string(); },
-          .findDefinitionByPath = [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
+          .resolveExprPath = [](const primec::ir_lowerer::HirExprView &) { return std::string(); },
+          .findDefinitionByPath =
+              [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
           .resolveDestroyHelperForStruct =
               [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
           .resolveMoveHelperForStruct =
               [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
-          .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+          .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                 const primec::ir_lowerer::LocalMap &) { return false; },
+          .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                  const primec::ir_lowerer::LocalMap &) { return false; },
+          .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                     const primec::ir_lowerer::LocalMap &) { return false; },
           .resolveStructSlotLayout = {},
           .resolveMethodCallDefinition =
-              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                 return static_cast<const primec::Definition *>(nullptr);
               },
-          .resolveDefinitionCall = [](const primec::Expr &) { return static_cast<const primec::Definition *>(nullptr); },
-          .getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return false; },
-          .emitInlineDefinitionCall =
-              [](const primec::Expr &, const primec::Definition &, const primec::ir_lowerer::LocalMap &, bool) {
-                return false;
+          .resolveDefinitionCall =
+              [](const primec::ir_lowerer::HirExprView &) {
+                return static_cast<const primec::Definition *>(nullptr);
               },
+          .getReturnInfo = [](const std::string &,
+                              primec::ir_lowerer::ReturnInfo &) { return false; },
+          .emitInlineDefinitionCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::Definition &,
+                                         const primec::ir_lowerer::LocalMap &,
+                                         bool) { return false; },
           .emitArrayIndexOutOfBounds = []() {},
           .emitVectorCapacityExceeded = []() {},
           .emitVectorPopOnEmpty = []() {},
@@ -53,34 +61,43 @@ TEST_CASE("ir lowerer statements/calls step validates dependencies") {
 
   CHECK_FALSE(primec::ir_lowerer::runLowerStatementsCallsStep(
       {
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-          },
-          .inferStructExprPath = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-            return std::string();
-          },
-          .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+          .inferExprKind =
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+                return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+              },
+          .inferStructExprPath = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return std::string(); },
+          .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                         const primec::ir_lowerer::LocalMap &) { return true; },
           .allocTempLocal = []() { return 0; },
-          .resolveExprPath = [](const primec::Expr &) { return std::string(); },
-          .findDefinitionByPath = [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
+          .resolveExprPath = [](const primec::ir_lowerer::HirExprView &) { return std::string(); },
+          .findDefinitionByPath =
+              [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
           .resolveDestroyHelperForStruct =
               [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
           .resolveMoveHelperForStruct =
               [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
-          .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+          .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                 const primec::ir_lowerer::LocalMap &) { return false; },
+          .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                  const primec::ir_lowerer::LocalMap &) { return false; },
+          .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                     const primec::ir_lowerer::LocalMap &) { return false; },
           .resolveStructSlotLayout = {},
           .resolveMethodCallDefinition =
-              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                 return static_cast<const primec::Definition *>(nullptr);
               },
-          .resolveDefinitionCall = [](const primec::Expr &) { return static_cast<const primec::Definition *>(nullptr); },
-          .getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return false; },
-          .emitInlineDefinitionCall =
-              [](const primec::Expr &, const primec::Definition &, const primec::ir_lowerer::LocalMap &, bool) {
-                return false;
+          .resolveDefinitionCall =
+              [](const primec::ir_lowerer::HirExprView &) {
+                return static_cast<const primec::Definition *>(nullptr);
               },
+          .getReturnInfo = [](const std::string &,
+                              primec::ir_lowerer::ReturnInfo &) { return false; },
+          .emitInlineDefinitionCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::Definition &,
+                                         const primec::ir_lowerer::LocalMap &,
+                                         bool) { return false; },
           .emitArrayIndexOutOfBounds = []() {},
           .emitVectorCapacityExceeded = []() {},
           .emitVectorPopOnEmpty = []() {},
@@ -112,14 +129,18 @@ TEST_CASE("ir lowerer statements entry-statement step appends source ranges") {
   CHECK(primec::ir_lowerer::runLowerStatementsEntryStatementStep(
       {
           .function = &function,
-          .emitStatement = [&](const primec::Expr &entryStmt) {
-            ++emitCalls;
-            CHECK(entryStmt.literalValue() == 7);
-            function.instructions.push_back({primec::IrOpcode::PushI32, 7});
-            return true;
-          },
+          .emitStatement =
+              [&](const primec::ir_lowerer::HirExprView &entryStmt) {
+                ++emitCalls;
+                CHECK(entryStmt.literalValue() == 7);
+                function.instructions.push_back({primec::IrOpcode::PushI32, 7});
+                return true;
+              },
           .appendInstructionSourceRange =
-              [&](const std::string &functionName, const primec::Expr &entryStmt, size_t beginIndex, size_t endIndex) {
+              [&](const std::string &functionName,
+                  const primec::ir_lowerer::HirExprView &entryStmt,
+                  size_t beginIndex,
+                  size_t endIndex) {
                 ++appendCalls;
                 CHECK(functionName == "/main");
                 CHECK(entryStmt.sourceLine == 42);
@@ -146,9 +167,9 @@ TEST_CASE("ir lowerer statements entry-statement step validates dependencies") {
   CHECK_FALSE(primec::ir_lowerer::runLowerStatementsEntryStatementStep(
       {
           .function = nullptr,
-          .emitStatement = [](const primec::Expr &) { return true; },
+          .emitStatement = [](const primec::ir_lowerer::HirExprView &) { return true; },
           .appendInstructionSourceRange =
-              [](const std::string &, const primec::Expr &, size_t, size_t) {},
+              [](const std::string &, const primec::ir_lowerer::HirExprView &, size_t, size_t) {},
       },
       stmt,
       error));
@@ -159,7 +180,7 @@ TEST_CASE("ir lowerer statements entry-statement step validates dependencies") {
           .function = &function,
           .emitStatement = {},
           .appendInstructionSourceRange =
-              [](const std::string &, const primec::Expr &, size_t, size_t) {},
+              [](const std::string &, const primec::ir_lowerer::HirExprView &, size_t, size_t) {},
       },
       stmt,
       error));
@@ -168,7 +189,7 @@ TEST_CASE("ir lowerer statements entry-statement step validates dependencies") {
   CHECK_FALSE(primec::ir_lowerer::runLowerStatementsEntryStatementStep(
       {
           .function = &function,
-          .emitStatement = [](const primec::Expr &) { return true; },
+          .emitStatement = [](const primec::ir_lowerer::HirExprView &) { return true; },
           .appendInstructionSourceRange = {},
       },
       stmt,
@@ -193,14 +214,18 @@ TEST_CASE("ir lowerer inline-call statement step appends source ranges") {
   CHECK(primec::ir_lowerer::runLowerInlineCallStatementStep(
       {
           .function = &function,
-          .emitStatement = [&](const primec::Expr &inlineStmt) {
-            ++emitCalls;
-            CHECK(inlineStmt.literalValue() == 9);
-            function.instructions.push_back({primec::IrOpcode::PushI32, 9});
-            return true;
-          },
+          .emitStatement =
+              [&](const primec::ir_lowerer::HirExprView &inlineStmt) {
+                ++emitCalls;
+                CHECK(inlineStmt.literalValue() == 9);
+                function.instructions.push_back({primec::IrOpcode::PushI32, 9});
+                return true;
+              },
           .appendInstructionSourceRange =
-              [&](const std::string &functionName, const primec::Expr &inlineStmt, size_t beginIndex, size_t endIndex) {
+              [&](const std::string &functionName,
+                  const primec::ir_lowerer::HirExprView &inlineStmt,
+                  size_t beginIndex,
+                  size_t endIndex) {
                 ++appendCalls;
                 CHECK(functionName == "/inline");
                 CHECK(inlineStmt.sourceLine == 30);
@@ -227,9 +252,9 @@ TEST_CASE("ir lowerer inline-call statement step validates dependencies") {
   CHECK_FALSE(primec::ir_lowerer::runLowerInlineCallStatementStep(
       {
           .function = nullptr,
-          .emitStatement = [](const primec::Expr &) { return true; },
+          .emitStatement = [](const primec::ir_lowerer::HirExprView &) { return true; },
           .appendInstructionSourceRange =
-              [](const std::string &, const primec::Expr &, size_t, size_t) {},
+              [](const std::string &, const primec::ir_lowerer::HirExprView &, size_t, size_t) {},
       },
       stmt,
       error));
@@ -240,7 +265,7 @@ TEST_CASE("ir lowerer inline-call statement step validates dependencies") {
           .function = &function,
           .emitStatement = {},
           .appendInstructionSourceRange =
-              [](const std::string &, const primec::Expr &, size_t, size_t) {},
+              [](const std::string &, const primec::ir_lowerer::HirExprView &, size_t, size_t) {},
       },
       stmt,
       error));
@@ -249,7 +274,7 @@ TEST_CASE("ir lowerer inline-call statement step validates dependencies") {
   CHECK_FALSE(primec::ir_lowerer::runLowerInlineCallStatementStep(
       {
           .function = &function,
-          .emitStatement = [](const primec::Expr &) { return true; },
+          .emitStatement = [](const primec::ir_lowerer::HirExprView &) { return true; },
           .appendInstructionSourceRange = {},
       },
       stmt,
@@ -357,24 +382,28 @@ TEST_CASE("ir lowerer inline-call active-context step runs statements and cleanu
       {
           .callee = &callee,
           .structDefinition = false,
-          .activateInlineContext = [&]() {
-            ++activateCalls;
-            active = true;
-          },
-          .restoreInlineContext = [&]() {
-            ++restoreCalls;
-            active = false;
-          },
-          .emitInlineStatement = [&](const primec::Expr &) {
-            CHECK(active);
-            ++emitCalls;
-            return true;
-          },
-          .runInlineCleanup = [&]() {
-            CHECK(active);
-            ++cleanupCalls;
-            return true;
-          },
+          .activateInlineContext =
+              [&]() {
+                ++activateCalls;
+                active = true;
+              },
+          .restoreInlineContext =
+              [&]() {
+                ++restoreCalls;
+                active = false;
+              },
+          .emitInlineStatement =
+              [&](const primec::ir_lowerer::HirExprView &) {
+                CHECK(active);
+                ++emitCalls;
+                return true;
+              },
+          .runInlineCleanup =
+              [&]() {
+                CHECK(active);
+                ++cleanupCalls;
+                return true;
+              },
       },
       error));
   CHECK(error.empty());
@@ -392,14 +421,16 @@ TEST_CASE("ir lowerer inline-call active-context step runs statements and cleanu
           .structDefinition = true,
           .activateInlineContext = [&]() { active = true; },
           .restoreInlineContext = [&]() { active = false; },
-          .emitInlineStatement = [&](const primec::Expr &) {
-            ++structEmitCalls;
-            return true;
-          },
-          .runInlineCleanup = [&]() {
-            ++structCleanupCalls;
-            return true;
-          },
+          .emitInlineStatement =
+              [&](const primec::ir_lowerer::HirExprView &) {
+                ++structEmitCalls;
+                return true;
+              },
+          .runInlineCleanup =
+              [&]() {
+                ++structCleanupCalls;
+                return true;
+              },
       },
       error));
   CHECK(error.empty());
@@ -426,15 +457,17 @@ TEST_CASE("ir lowerer inline-call active-context step restores context on failur
           .callee = &callee,
           .structDefinition = false,
           .activateInlineContext = [&]() { active = true; },
-          .restoreInlineContext = [&]() {
-            ++restoreCalls;
-            active = false;
-          },
-          .emitInlineStatement = [&](const primec::Expr &) { return false; },
-          .runInlineCleanup = [&]() {
-            ++cleanupCalls;
-            return true;
-          },
+          .restoreInlineContext =
+              [&]() {
+                ++restoreCalls;
+                active = false;
+              },
+          .emitInlineStatement = [&](const primec::ir_lowerer::HirExprView &) { return false; },
+          .runInlineCleanup =
+              [&]() {
+                ++cleanupCalls;
+                return true;
+              },
       },
       error));
   CHECK_FALSE(active);
@@ -453,7 +486,7 @@ TEST_CASE("ir lowerer inline-call active-context step validates dependencies") {
           .structDefinition = false,
           .activateInlineContext = []() {},
           .restoreInlineContext = []() {},
-          .emitInlineStatement = [](const primec::Expr &) { return true; },
+          .emitInlineStatement = [](const primec::ir_lowerer::HirExprView &) { return true; },
           .runInlineCleanup = []() { return true; },
       },
       error));
@@ -465,7 +498,7 @@ TEST_CASE("ir lowerer inline-call active-context step validates dependencies") {
           .structDefinition = false,
           .activateInlineContext = {},
           .restoreInlineContext = []() {},
-          .emitInlineStatement = [](const primec::Expr &) { return true; },
+          .emitInlineStatement = [](const primec::ir_lowerer::HirExprView &) { return true; },
           .runInlineCleanup = []() { return true; },
       },
       error));
@@ -477,7 +510,7 @@ TEST_CASE("ir lowerer inline-call active-context step validates dependencies") {
           .structDefinition = false,
           .activateInlineContext = []() {},
           .restoreInlineContext = {},
-          .emitInlineStatement = [](const primec::Expr &) { return true; },
+          .emitInlineStatement = [](const primec::ir_lowerer::HirExprView &) { return true; },
           .runInlineCleanup = []() { return true; },
       },
       error));
@@ -501,7 +534,7 @@ TEST_CASE("ir lowerer inline-call active-context step validates dependencies") {
           .structDefinition = false,
           .activateInlineContext = []() {},
           .restoreInlineContext = []() {},
-          .emitInlineStatement = [](const primec::Expr &) { return true; },
+          .emitInlineStatement = [](const primec::ir_lowerer::HirExprView &) { return true; },
           .runInlineCleanup = {},
       },
       error));

@@ -61,7 +61,7 @@ void recordInlinedParameterSlots(IrFunction &function,
 // Names the slot of a parameter (or the receiver `this`) that the prologue stores into `info.index`.
 void recordParameterDebugSlot(IrFunction &function,
                               const std::string &name,
-                              const Expr *declaration,
+                              HirExprPtr declaration,
                               const LocalInfo &info);
 
 } // namespace primec::ir_lowerer

@@ -23,7 +23,7 @@ Expr makeTemporaryReceiverBinding(const HirExprView &receiver, int32_t tempLocal
   hiddenBinding.setNamespacePrefix(receiver.namespacePrefix());
   hiddenBinding.sourceLine = receiver.sourceLine;
   hiddenBinding.sourceColumn = receiver.sourceColumn;
-  hiddenBinding.mutableArgs().push_back(receiver);
+  hiddenBinding.mutableArgs().push_back(receiver.toExpr());
   // The binding holds the value of `receiver`: its type is the HIR type of that expression.
   hiddenBinding.rewrittenFromNodeId = receiver.hirNodeId();
   return hiddenBinding;
@@ -71,7 +71,7 @@ bool readsStatementVectorTemporary(const StatementTemporaryServices &s,
 bool isPlaceInStatementVectorTemporary(const StatementTemporaryServices &s,
                                        const HirExprView &place,
                                        const LocalMap &localsIn) {
-  const Expr *current = &place.asExpr();
+  HirExprPtr current = HirExprPtr(place);
   while (current->kind() == Expr::Kind::Call && !current->args().empty()) {
     if (readsStatementVectorTemporary(s, *current, localsIn)) {
       return true;
@@ -80,7 +80,7 @@ bool isPlaceInStatementVectorTemporary(const StatementTemporaryServices &s,
         !isElementAccessCopySourceExpr(*current)) {
       return false;
     }
-    current = &current->args().front();
+    current = HirExprPtr(current->args().front());
   }
   return false;
 }
@@ -132,7 +132,7 @@ void declareHiddenVectorType(const StatementTemporaryServices &s,
   vectorType.name = "vector";
   std::string collectionName;
   if (getBuiltinCollectionName(receiver, collectionName)) {
-    vectorType.templateArgs = receiver.templateArgs();
+    vectorType.templateArgs = receiver.templateArgs().toVector();
   } else if (isSimpleCallName(receiver, "wait") && receiver.args().size() == 1 &&
              receiver.args().front().kind() == Expr::Kind::Name) {
     // The vector a task returned: its element type is on the handle.
@@ -178,10 +178,10 @@ RuleResult tryEmitFreshVectorRead(const StatementTemporaryServices &s,
     return std::nullopt;
   }
   size_t fieldDepth = 0;
-  const Expr *read = &expr.asExpr();
+  HirExprPtr read = HirExprPtr(expr);
   while (read->isFieldAccess && read->args().size() == 1 &&
          read->args().front().kind() == Expr::Kind::Call) {
-    read = &read->args().front();
+    read = HirExprPtr(read->args().front());
     ++fieldDepth;
   }
   const bool countRead = read->args().size() == 1 && fieldDepth == 0 &&
@@ -211,7 +211,7 @@ RuleResult tryEmitFreshVectorRead(const StatementTemporaryServices &s,
         (scalarResult || statementLifetime))) {
     return std::nullopt;
   }
-  const Expr &receiver = read->args().front();
+  const HirExprView receiver = read->args().front();
   Expr hiddenBinding;
   hiddenBinding.setKind(Expr::Kind::Call);
   hiddenBinding.isBinding = true;
@@ -219,11 +219,11 @@ RuleResult tryEmitFreshVectorRead(const StatementTemporaryServices &s,
   hiddenBinding.setNamespacePrefix(receiver.namespacePrefix());
   hiddenBinding.sourceLine = receiver.sourceLine;
   hiddenBinding.sourceColumn = receiver.sourceColumn;
-  hiddenBinding.mutableArgs().push_back(receiver);
+  hiddenBinding.mutableArgs().push_back(receiver.toExpr());
   // The binding holds the vector the read goes through: its type is the HIR type of that expression.
   hiddenBinding.rewrittenFromNodeId = receiver.hirNodeId();
   declareHiddenVectorType(s, hiddenBinding, receiver, localsIn);
-  Expr readExpr = expr;
+  Expr readExpr = expr.toExpr();
   Expr *readCopy = &readExpr;
   for (size_t depth = 0; depth < fieldDepth; ++depth) {
     readCopy = &readCopy->mutableArgs().front();
@@ -286,9 +286,9 @@ RuleResult tryEmitReadOfCallResult(const StatementTemporaryServices &s,
           !s.inferStructExprPath(expr.args().front(), localsIn).empty())))) {
     return std::nullopt;
   }
-  const Expr &receiver = expr.args().front();
+  const HirExprView receiver = expr.args().front();
   Expr hiddenBinding = makeTemporaryReceiverBinding(receiver, s.allocTempLocal());
-  Expr methodExpr = expr;
+  Expr methodExpr = expr.toExpr();
   replaceWithHiddenLocalName(
       methodExpr.mutableArgs().front(), hiddenBinding.name(), receiver.namespacePrefix());
   LocalMap readLocals = localsIn;
@@ -310,9 +310,9 @@ RuleResult tryEmitMethodOnFieldOfCallResult(const StatementTemporaryServices &s,
         !s.setupStage.fileScopeStack.empty() && s.setupStage.statementNesting > 0)) {
     return std::nullopt;
   }
-  const Expr *base = &expr.args().front().asExpr();
+  HirExprPtr base = HirExprPtr(expr.args().front());
   while (base->isFieldAccess && base->args().size() == 1) {
-    base = &base->args().front();
+    base = HirExprPtr(base->args().front());
   }
   if (!(base->kind() == Expr::Kind::Call && !base->isFieldAccess && !base->isBinding &&
         !s.ownedTemporaryStructPath(*base, localsIn).empty() &&
@@ -320,7 +320,7 @@ RuleResult tryEmitMethodOnFieldOfCallResult(const StatementTemporaryServices &s,
     return std::nullopt;
   }
   Expr hiddenBinding = makeTemporaryReceiverBinding(*base, s.allocTempLocal());
-  Expr methodExpr = expr;
+  Expr methodExpr = expr.toExpr();
   Expr *rewrite = &methodExpr.mutableArgs().front();
   while (rewrite->isFieldAccess && rewrite->args().size() == 1 &&
          rewrite->args().front().isFieldAccess) {

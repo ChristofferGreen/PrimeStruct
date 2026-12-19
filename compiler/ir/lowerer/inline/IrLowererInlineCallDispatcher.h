@@ -54,7 +54,7 @@ private:
   using Rule = RuleResult (InlineCallDispatcher::*)();
   static const Rule Rules[];
 
-  const Expr &expr;
+  const HirExprView expr;
   const LocalMap &localsIn;
   const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCallFn;
   const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCallFn;

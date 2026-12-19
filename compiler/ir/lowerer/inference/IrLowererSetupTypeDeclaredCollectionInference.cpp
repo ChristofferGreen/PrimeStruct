@@ -130,16 +130,16 @@ bool inferDeclaredReturnCollection(const Definition &definition,
     }
     return allowAnyName || isBlockCall(candidate);
   };
-  auto getEnvelopeValueExpr = [&](const HirExprView &candidate, bool allowAnyName) -> const Expr * {
+  auto getEnvelopeValueExpr = [&](const HirExprView &candidate, bool allowAnyName) -> HirExprPtr {
     if (!isEnvelopeValueExpr(candidate, allowAnyName)) {
       return nullptr;
     }
-    const Expr *valueExpr = nullptr;
+    HirExprPtr valueExpr = nullptr;
     for (const auto &bodyExpr : candidate.bodyArguments()) {
       if (bodyExpr.isBinding) {
         continue;
       }
-      valueExpr = &bodyExpr.asExpr();
+      valueExpr = HirExprPtr(bodyExpr);
     }
     return valueExpr;
   };
@@ -156,12 +156,12 @@ bool inferDeclaredReturnCollection(const Definition &definition,
       if ((collection == "array" || collection == "vector" || collection == "soa") &&
           candidate.templateArgs().size() == 1) {
         nameOut = collection;
-        argsOut = candidate.templateArgs();
+        argsOut = candidate.templateArgs().toVector();
         return true;
       }
       if (collection == "map" && candidate.templateArgs().size() == 2) {
         nameOut = "map";
-        argsOut = candidate.templateArgs();
+        argsOut = candidate.templateArgs().toVector();
         return true;
       }
     }
@@ -197,7 +197,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
     };
     if (isDirectKeyValueConstructor() && candidate.templateArgs().size() == 2) {
       nameOut = "map";
-      argsOut = candidate.templateArgs();
+      argsOut = candidate.templateArgs().toVector();
       return true;
     }
     if (isDirectKeyValueConstructor() && candidate.args().size() % 2 == 0 &&
@@ -228,7 +228,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
     }
     if (isDirectVectorConstructor() && candidate.templateArgs().size() == 1) {
       nameOut = "vector";
-      argsOut = candidate.templateArgs();
+      argsOut = candidate.templateArgs().toVector();
       return true;
     }
     if (isDirectVectorConstructor() && !candidate.args().empty()) {
@@ -287,10 +287,10 @@ bool inferDeclaredReturnCollection(const Definition &definition,
       return true;
     }
     if (isIfCall(candidate) && candidate.args().size() == 3) {
-      const Expr &thenArg = candidate.args()[1];
-      const Expr &elseArg = candidate.args()[2];
-      const Expr *thenValue = getEnvelopeValueExpr(thenArg, true);
-      const Expr *elseValue = getEnvelopeValueExpr(elseArg, true);
+      const HirExprView thenArg = candidate.args()[1];
+      const HirExprView elseArg = candidate.args()[2];
+      HirExprPtr thenValue = getEnvelopeValueExpr(thenArg, true);
+      HirExprPtr elseValue = getEnvelopeValueExpr(elseArg, true);
       std::string thenName;
       std::vector<std::string> thenArgs;
       std::string elseName;
@@ -312,7 +312,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
       collectionArgsOut = std::move(thenArgs);
       return true;
     }
-    if (const Expr *valueExpr = getEnvelopeValueExpr(candidate, false)) {
+    if (HirExprPtr valueExpr = getEnvelopeValueExpr(candidate, false)) {
       if (isReturnCall(*valueExpr) && !valueExpr->args().empty()) {
         return inferCollectionFromExpr(valueExpr->args().front());
       }
@@ -320,7 +320,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
     }
     return inferDirectCollectionCall(candidate, collectionNameOut, collectionArgsOut);
   };
-  const Expr *valueExpr = nullptr;
+  HirExprPtr valueExpr = nullptr;
   bool sawReturn = false;
   for (const auto &stmt : definition.statements) {
     if (stmt.isBinding) {

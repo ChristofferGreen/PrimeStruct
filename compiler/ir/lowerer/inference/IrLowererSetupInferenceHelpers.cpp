@@ -83,7 +83,7 @@ inferPointerTargetValueKind(const HirExprView &expr,
     // for both an args-pack-of-references and an args-pack-of-pointers `at`
     // call).
     if (isSimpleCallName(expr, "location") && expr.args().size() == 1) {
-      const Expr &target = expr.args().front();
+      const HirExprView target = expr.args().front();
       if (target.kind() == Expr::Kind::Name) {
         auto it = localsIn.find(target.name());
         if (it != localsIn.end()) {
@@ -148,7 +148,7 @@ inferBufferElementValueKind(const HirExprView &expr,
     // buffer access, a borrowed-buffer-reference dereference, and a
     // buffer-pointer dereference).
     if (isSimpleCallName(expr, "dereference") && expr.args().size() == 1) {
-      const Expr &targetExpr = expr.args().front();
+      const HirExprView targetExpr = expr.args().front();
       if (targetExpr.kind() == Expr::Kind::Name) {
         auto it = localsIn.find(targetExpr.name());
         if (it != localsIn.end() &&
@@ -440,7 +440,7 @@ resolveArrayKeyValueAccessElementKind(const HirExprView &expr,
     if (hasAlternativeCollectionReceiver && receiverIndex == 0) {
       continue;
     }
-    const Expr &target = expr.args()[receiverIndex];
+    const HirExprView target = expr.args()[receiverIndex];
     if (target.kind() == Expr::Kind::StringLiteral) {
       kindOut = LocalInfo::ValueKind::Int32;
       return ArrayKeyValueAccessElementKindResolution::Resolved;

@@ -251,18 +251,24 @@ bool InlineExpansion::emitStructDefinitionArguments() {
   return true;
 }
 
-bool InlineExpansion::writtenAtCallSite(const Expr *arg) const {
-  return arg == nullptr ||
-         (!callExpr.args().empty() && !std::less<const Expr *>{}(arg, callExpr.args().data()) &&
-          std::less<const Expr *>{}(arg, callExpr.args().data() + callExpr.args().size()));
+bool InlineExpansion::writtenAtCallSite(HirExprPtr arg) const {
+  if (arg == nullptr) {
+    return true;
+  }
+  for (const HirExprView written : callExpr.args()) {
+    if (arg->sameNode(written)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 void InlineExpansion::claimCallSiteArguments() {
   argumentsFromCallSite = callSetup.insertedInlineStackEntry;
-  for (const Expr *arg : orderedArgs) {
+  for (HirExprPtr arg : orderedArgs) {
     argumentsFromCallSite = argumentsFromCallSite && writtenAtCallSite(arg);
   }
-  for (const Expr *arg : packedArgs) {
+  for (HirExprPtr arg : packedArgs) {
     argumentsFromCallSite = argumentsFromCallSite && writtenAtCallSite(arg);
   }
   if (argumentsFromCallSite) {

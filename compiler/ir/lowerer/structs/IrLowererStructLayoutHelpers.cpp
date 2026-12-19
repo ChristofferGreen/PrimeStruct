@@ -170,7 +170,7 @@ bool parsePositiveInt(const std::string &text, int &valueOut) {
   return true;
 }
 
-bool extractAlignment(const std::vector<Transform> &transforms,
+bool extractAlignment(const HirExprTransforms &transforms,
                       const std::string &context,
                       uint32_t &alignmentOut,
                       bool &hasAlignment,

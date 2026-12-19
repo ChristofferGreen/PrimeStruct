@@ -41,7 +41,7 @@ bool isBuiltinVectorElementHelperCall(const BuiltinVectorElementServices &s,
   }
   // So does a field that holds the stdlib vector struct, spelled with the capital; a `vector<Item>` field
   // is the builtin vector.
-  const Expr &receiver = callExpr.args().front();
+  const HirExprView receiver = callExpr.args().front();
   if (receiver.kind() == Expr::Kind::Call && receiver.isFieldAccess &&
       receiver.args().size() == 1) {
     const std::string ownerPath = s.inferStructExprPath(receiver.args().front(), locals);

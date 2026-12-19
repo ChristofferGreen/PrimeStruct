@@ -33,7 +33,7 @@ LoweredSumPickEmitResult SumHelpersContext::tryEmitPickStatement(const HirExprVi
   const bool ownsSubject = beginOwnedPickSubjectScope(
       stmt.args().front(), *sumDef, sumPtrLocal, localsIn, subjectDropFlagLocal);
   std::vector<size_t> endJumps;
-  for (const Expr &arm : stmt.bodyArguments()) {
+  for (const HirExprView arm : stmt.bodyArguments()) {
     const bool payloadArm = isPayloadPickArmEnvelope(arm);
     if (!isSupportedPickArmEnvelope(arm)) {
       error = "native backend requires pick arms as variant blocks";
@@ -70,8 +70,8 @@ LoweredSumPickEmitResult SumHelpersContext::tryEmitPickStatement(const HirExprVi
                                        subjectDropFlagLocal)) {
       return LoweredSumPickEmitResult::Error;
     }
-    const std::vector<const Expr *> armBody = pickArmBodyExprs(arm);
-    for (const Expr *bodyExprPtr : armBody) {
+    const std::vector<HirExprPtr> armBody = pickArmBodyExprs(arm);
+    for (HirExprPtr bodyExprPtr : armBody) {
       if (!emitStatement(*bodyExprPtr, branchLocals)) {
         return LoweredSumPickEmitResult::Error;
       }

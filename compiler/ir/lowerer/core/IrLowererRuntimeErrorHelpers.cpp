@@ -434,7 +434,7 @@ tryEmitFileErrorWhyCall(const HirExprView &expr,
 
   if (expr.isMethodCall && expr.name() == "why" && expr.args().size() == 1 &&
       expr.args().front().kind() == Expr::Kind::Call) {
-    const Expr &receiver = expr.args().front();
+    const HirExprView receiver = expr.args().front();
     std::string accessName;
     if (resolveBuiltinAccessName(receiver, accessName) && receiver.args().size() == 2 &&
         receiver.args().front().kind() == Expr::Kind::Name) {
@@ -446,11 +446,11 @@ tryEmitFileErrorWhyCall(const HirExprView &expr,
         if (!requireFileErrorWhyEmitter()) {
           return FileErrorWhyCallEmitResult::Error;
         }
-        Expr valueExpr = receiver;
+        Expr valueExpr = receiver.toExpr();
         if (it->second.argsPackElementKind != LocalInfo::Kind::Value) {
           valueExpr.setKind(Expr::Kind::Call);
           valueExpr.setName("dereference");
-          valueExpr.mutableArgs() = {receiver};
+          valueExpr.mutableArgs() = {receiver.toExpr()};
           valueExpr.mutableArgNames() = {std::nullopt};
         }
         if (!emitExpr(valueExpr, localsIn)) {
@@ -463,7 +463,7 @@ tryEmitFileErrorWhyCall(const HirExprView &expr,
       }
     }
     if (isSimpleCallName(receiver, "dereference") && receiver.args().size() == 1) {
-      const Expr &target = receiver.args().front();
+      const HirExprView target = receiver.args().front();
       if (target.kind() == Expr::Kind::Call && resolveBuiltinAccessName(target, accessName) &&
           target.args().size() == 2 && target.args().front().kind() == Expr::Kind::Name) {
         auto it = localsIn.find(target.args().front().name());

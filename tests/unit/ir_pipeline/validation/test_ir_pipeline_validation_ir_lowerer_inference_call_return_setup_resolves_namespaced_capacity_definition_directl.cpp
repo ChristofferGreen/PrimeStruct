@@ -29,7 +29,8 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced capacity d
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &methodExpr,
+          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "capacity" ||
         methodExpr.args().empty()) {
@@ -99,7 +100,8 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced access def
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &methodExpr,
+          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "at" ||
         methodExpr.args().empty()) {
@@ -168,9 +170,8 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access r
     return false;
   };
   state.resolveMethodCallDefinition =
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-    return nullptr;
-  };
+      [](const primec::ir_lowerer::HirExprView &,
+         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
@@ -238,9 +239,8 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access r
     return false;
   };
   state.resolveMethodCallDefinition =
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-    return nullptr;
-  };
+      [](const primec::ir_lowerer::HirExprView &,
+         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
@@ -321,7 +321,7 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access s
     return true;
   };
   state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr,
+      [&](const primec::ir_lowerer::HirExprView &methodExpr,
           const primec::ir_lowerer::LocalMap &localsIn) -> const primec::Definition * {
     if (!methodExpr.isMethodCall || methodExpr.name() != "at" || methodExpr.args().empty() ||
         methodExpr.args().front().kind() != primec::Expr::Kind::Name) {
@@ -416,9 +416,8 @@ TEST_CASE("ir lowerer inference call-return setup uses semantic count tail facts
     return false;
   };
   state.resolveMethodCallDefinition =
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-    return nullptr;
-  };
+      [](const primec::ir_lowerer::HirExprView &,
+         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
@@ -475,7 +474,8 @@ TEST_CASE("ir lowerer inference call-return setup rejects vector compatibility a
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &methodExpr,
+          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "at" ||
         methodExpr.args().empty()) {
@@ -549,7 +549,8 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced at unsafe 
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &methodExpr,
+          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "at_unsafe" ||
         methodExpr.args().empty()) {
@@ -623,7 +624,8 @@ TEST_CASE("ir lowerer inference call-return setup resolves canonical namespaced 
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &methodExpr,
+          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "count" ||
         methodExpr.args().empty()) {
@@ -693,7 +695,8 @@ TEST_CASE("ir lowerer inference call-return setup keeps explicit compatibility m
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &methodExpr,
+          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "count" ||
         methodExpr.args().empty()) {
@@ -712,15 +715,15 @@ TEST_CASE("ir lowerer inference call-return setup keeps explicit compatibility m
       {
           .defMap = &defMap,
           .resolveExprPath =
-              [](const primec::Expr &expr) {
+              [](const primec::ir_lowerer::HirExprView &expr) {
                 if (expr.name() == "/map/count") {
                   return std::string("/std/collections/map/count");
                 }
                 return expr.name();
               },
-          .isArrayCountCall = [](const primec::Expr &,
+          .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
                                  const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &,
+          .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
                                   const primec::ir_lowerer::LocalMap &) { return false; },
       },
       state,
@@ -756,7 +759,8 @@ TEST_CASE("ir lowerer inference call-return setup keeps unresolved compatibility
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   state.getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return false; };
   state.resolveMethodCallDefinition =
-      [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &,
+          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     ++resolveMethodCalls;
     return nullptr;
   };
@@ -811,11 +815,13 @@ TEST_CASE("ir lowerer inference call-return setup rejects explicit map aliases a
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&defMap](const primec::Expr &methodExpr,
+      [&defMap](const primec::ir_lowerer::HirExprView &methodExpr,
                 const primec::ir_lowerer::LocalMap &localsIn) -> const primec::Definition * {
     (void)localsIn;
     return primec::ir_lowerer::resolveCallDefinitionFromHir(
-        methodExpr, defMap, [](const primec::Expr &expr) { return expr.name(); });
+        methodExpr, defMap, [](const primec::ir_lowerer::HirExprView &expr) {
+          return expr.name();
+        });
   };
 
   const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
@@ -906,9 +912,8 @@ TEST_CASE("ir lowerer inference call-return setup answers collection calls from 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   state.getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return false; };
   state.resolveMethodCallDefinition =
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-    return nullptr;
-  };
+      [](const primec::ir_lowerer::HirExprView &,
+         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
 
   struct Entry {
     const char *name;

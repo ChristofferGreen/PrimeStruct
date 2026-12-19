@@ -106,7 +106,7 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
     return FileConstructorCallEmitResult::Error;
   }
 
-  const Expr &pathExpr = expr.args().front();
+  const HirExprView pathExpr = expr.args().front();
   if (pathExpr.kind() == Expr::Kind::StringLiteral) {
     int32_t stringIndex = -1;
     size_t length = 0;
@@ -208,7 +208,7 @@ FileConstructorCallEmitResult tryEmitFileOpenByViewCall(
       !spellingNamesBuiltinGenericType("File", expr.templateArgs().size(), true)) {
     return FileConstructorCallEmitResult::NotMatched;
   }
-  const Expr &pathExpr = expr.args().front();
+  const HirExprView pathExpr = expr.args().front();
   if (inferStructExprPath(pathExpr, localsIn) != "/std/text/view/StringView") {
     return FileConstructorCallEmitResult::NotMatched;
   }
@@ -540,7 +540,7 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     return FileHandleMethodCallEmitResult::NotMatched;
   }
   int32_t handleIndex = -1;
-  const Expr &receiverExpr = expr.args().front();
+  const HirExprView receiverExpr = expr.args().front();
   if (receiverExpr.kind() == Expr::Kind::Name) {
     auto it = localsIn.find(receiverExpr.name());
     if (it == localsIn.end() || !it->second.isFileHandle) {
@@ -549,7 +549,7 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     handleIndex = it->second.index;
   } else if (receiverExpr.kind() == Expr::Kind::Call &&
              isSimpleCallName(receiverExpr, "dereference") && receiverExpr.args().size() == 1) {
-    const Expr &targetExpr = receiverExpr.args().front();
+    const HirExprView targetExpr = receiverExpr.args().front();
     bool isIndirectFileHandle = false;
     if (targetExpr.kind() == Expr::Kind::Name) {
       auto it = localsIn.find(targetExpr.name());
@@ -586,13 +586,13 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     if (it == localsIn.end() || !it->second.isArgsPack || !it->second.isFileHandle) {
       return FileHandleMethodCallEmitResult::NotMatched;
     }
-    const Expr *materializedReceiverExpr = &receiverExpr;
+    HirExprPtr materializedReceiverExpr = HirExprPtr(receiverExpr);
     Expr derefExpr;
     if (it->second.argsPackElementKind == LocalInfo::Kind::Reference ||
         it->second.argsPackElementKind == LocalInfo::Kind::Pointer) {
       derefExpr.setKind(Expr::Kind::Call);
       derefExpr.setName("dereference");
-      derefExpr.mutableArgs().push_back(receiverExpr);
+      derefExpr.mutableArgs().push_back(receiverExpr.toExpr());
       materializedReceiverExpr = &derefExpr;
     } else if (it->second.argsPackElementKind != LocalInfo::Kind::Value) {
       return FileHandleMethodCallEmitResult::NotMatched;

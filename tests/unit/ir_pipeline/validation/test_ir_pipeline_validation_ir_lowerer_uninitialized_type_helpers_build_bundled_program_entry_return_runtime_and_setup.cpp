@@ -254,7 +254,7 @@ TEST_CASE("ir lowerer on_error helpers reject unknown handler") {
       transforms,
       "",
       "/main",
-      [](const primec::Expr &expr) { return std::string("/") + expr.name(); },
+      [](const primec::ir_lowerer::HirExprView &expr) { return std::string("/") + expr.name(); },
       [](const std::string &) { return false; },
       out,
       error));

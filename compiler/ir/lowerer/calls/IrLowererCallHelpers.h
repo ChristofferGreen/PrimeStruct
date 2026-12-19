@@ -549,12 +549,12 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
 
 bool buildOrderedCallArguments(const HirExprView &callExpr,
                                const HirExprViewRange &params,
-                               std::vector<const Expr *> &ordered,
+                               std::vector<HirExprPtr> &ordered,
                                std::string &error);
 bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
                                              const HirExprViewRange &params,
-                                             std::vector<const Expr *> &ordered,
-                                             std::vector<const Expr *> &packedArgs,
+                                             std::vector<HirExprPtr> &ordered,
+                                             std::vector<HirExprPtr> &packedArgs,
                                              size_t &packedParamIndex,
                                              std::string &error);
 bool definitionHasTransform(const Definition &def, const std::string &transformName);
@@ -580,8 +580,8 @@ bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
                                      const std::unordered_set<std::string> &structNames,
                                      const LocalMap &callerLocals,
                                      std::vector<Expr> &paramsOut,
-                                     std::vector<const Expr *> &orderedArgsOut,
-                                     std::vector<const Expr *> &packedArgsOut,
+                                     std::vector<HirExprPtr> &orderedArgsOut,
+                                     std::vector<HirExprPtr> &packedArgsOut,
                                      size_t &packedParamIndexOut,
                                      std::string &error);
 const Definition *resolveDefinitionByPath(

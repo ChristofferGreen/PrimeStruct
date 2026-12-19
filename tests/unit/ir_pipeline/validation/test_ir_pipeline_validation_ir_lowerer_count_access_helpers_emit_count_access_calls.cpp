@@ -21,12 +21,25 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::NotHandled);
   CHECK(error == "stale");
@@ -40,12 +53,23 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++arrayEmitExprCalls;
               return true;
             },
@@ -60,12 +84,23 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++arrayEmitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI32, 9});
               return true;
@@ -87,14 +122,26 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             vectorLocals,
-            [](const primec::Expr &candidate, const primec::ir_lowerer::LocalMap &candidateLocals) {
+            [](const primec::ir_lowerer::HirExprView &candidate,
+               const primec::ir_lowerer::LocalMap &candidateLocals) {
               return primec::ir_lowerer::isArrayCountCall(candidate, candidateLocals, false, "argv");
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             [&](primec::IrOpcode, uint64_t) {},
             error) == Result::NotHandled);
   CHECK(error == "stale");
@@ -116,14 +163,26 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             primitiveArgsLocals,
-            [](const primec::Expr &candidate, const primec::ir_lowerer::LocalMap &candidateLocals) {
+            [](const primec::ir_lowerer::HirExprView &candidate,
+               const primec::ir_lowerer::LocalMap &candidateLocals) {
               return primec::ir_lowerer::isArrayCountCall(candidate, candidateLocals, false, "argv");
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::Emitted);
   REQUIRE(instructions.size() == 2);
@@ -147,20 +206,37 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             experimentalVectorLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::NotHandled);
   CHECK(error.empty());
@@ -172,20 +248,37 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             experimentalVectorLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::Emitted);
   CHECK_EQ(error, "");
@@ -203,20 +296,37 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             experimentalVectorLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::Emitted);
   CHECK(error.empty());
@@ -243,20 +353,37 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             experimentalSoaVectorLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::NotHandled);
   CHECK(error.empty());
@@ -270,20 +397,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             experimentalVectorLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++fieldCountEmitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 21});
               return true;
@@ -301,20 +443,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             experimentalVectorLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++fieldCapacityEmitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 21});
               return true;
@@ -331,20 +488,37 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::NotHandled);
   CHECK(error == "stale");
@@ -366,20 +540,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             soaStorageLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++soaFieldCountEmitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 21});
               return true;
@@ -402,20 +591,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             soaStorageLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++soaFieldCapacityEmitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 21});
               return true;
@@ -445,20 +649,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             genericSoaStorageLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++genericSoaFieldCountEmitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 34});
               return true;
@@ -482,20 +701,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             genericSoaStorageLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++scopedSoaFieldCapacityEmitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 55});
               return true;
@@ -519,14 +753,24 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             vectorLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &candidate, const primec::ir_lowerer::LocalMap &candidateLocals) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &candidate,
+               const primec::ir_lowerer::LocalMap &candidateLocals) {
               return primec::ir_lowerer::isVectorCapacityCall(candidate, candidateLocals);
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++capacityEmitExprCalls;
               instructions.push_back({primec::IrOpcode::AddressOfLocal, 2});
               return true;
@@ -542,14 +786,26 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             vectorLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &candidate, const primec::ir_lowerer::LocalMap &candidateLocals) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &candidate,
+               const primec::ir_lowerer::LocalMap &candidateLocals) {
               return primec::ir_lowerer::isVectorCapacityCall(candidate, candidateLocals);
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::NotHandled);
   CHECK(error.empty());
@@ -561,16 +817,29 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &stringIndex, size_t &length) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &stringIndex,
+               size_t &length) {
               stringIndex = 2;
               length = 11;
               return true;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::Emitted);
   REQUIRE(instructions.size() == 1);
@@ -584,18 +853,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++dynamicCountEmitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 3});
               return true;
@@ -612,20 +898,37 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::Emitted);
   REQUIRE(instructions.size() == 1);
@@ -647,20 +950,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++dynamicCountEmitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 5});
               return true;
@@ -694,20 +1012,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++namedArgDynamicCountEmitExprCalls;
               return true;
             },
@@ -732,18 +1065,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++dynamicCountEmitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 7});
               return true;
@@ -764,18 +1114,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++dynamicCapacityEmitExprCalls;
               instructions.push_back({primec::IrOpcode::AddressOfLocal, 2});
               return true;
@@ -793,20 +1160,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++dynamicCapacityEmitExprCalls;
               instructions.push_back({primec::IrOpcode::AddressOfLocal, 9});
               return true;
@@ -830,18 +1212,35 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++dynamicCapacityEmitExprCalls;
               instructions.push_back({primec::IrOpcode::AddressOfLocal, 4});
               return true;
@@ -864,12 +1263,25 @@ TEST_CASE("ir lowerer count access helpers emit count access calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::Error);
   CHECK(error == "native backend only supports count() on string literals or string bindings");

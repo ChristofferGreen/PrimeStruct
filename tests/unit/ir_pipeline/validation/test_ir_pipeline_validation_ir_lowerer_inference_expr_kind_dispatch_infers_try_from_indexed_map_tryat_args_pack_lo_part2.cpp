@@ -53,57 +53,56 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic File call facts
     return expr;
   };
 
-  auto installDispatchSetup =
-      [](primec::ir_lowerer::LowerInferenceSetupBootstrapState &state,
-         std::unordered_map<std::string, const primec::Definition *> &defMap,
-         std::string &inferenceError) {
-    state.inferLiteralOrNameExprKind = [](const primec::Expr &,
+  auto installDispatchSetup = [](primec::ir_lowerer::LowerInferenceSetupBootstrapState &state,
+                                 std::unordered_map<std::string, const primec::Definition *>
+                                     &defMap,
+                                 std::string &inferenceError) {
+    state.inferLiteralOrNameExprKind = [](const primec::ir_lowerer::HirExprView &,
                                           const primec::ir_lowerer::LocalMap &,
                                           Kind &kindOut) {
       kindOut = Kind::Unknown;
       return false;
     };
-    state.inferCallExprBaseKind = [](const primec::Expr &,
+    state.inferCallExprBaseKind = [](const primec::ir_lowerer::HirExprView &,
                                      const primec::ir_lowerer::LocalMap &,
                                      Kind &kindOut) {
       kindOut = Kind::Unknown;
       return false;
     };
-    state.inferCallExprDirectReturnKind = [](const primec::Expr &,
+    state.inferCallExprDirectReturnKind = [](const primec::ir_lowerer::HirExprView &,
                                              const primec::ir_lowerer::LocalMap &,
                                              Kind &kindOut) {
       kindOut = Kind::Unknown;
       return primec::ir_lowerer::CallExpressionReturnKindResolution::NotResolved;
     };
-    state.inferCallExprCountAccessGpuFallbackKind = [](const primec::Expr &,
+    state.inferCallExprCountAccessGpuFallbackKind = [](const primec::ir_lowerer::HirExprView &,
                                                        const primec::ir_lowerer::LocalMap &,
                                                        Kind &kindOut) {
       kindOut = Kind::Unknown;
       return false;
     };
-    state.inferCallExprOperatorFallbackKind = [](const primec::Expr &,
+    state.inferCallExprOperatorFallbackKind = [](const primec::ir_lowerer::HirExprView &,
                                                  const primec::ir_lowerer::LocalMap &,
                                                  Kind &kindOut) {
       kindOut = Kind::Unknown;
       return false;
     };
-    state.inferCallExprControlFlowFallbackKind = [](const primec::Expr &,
+    state.inferCallExprControlFlowFallbackKind = [](const primec::ir_lowerer::HirExprView &,
                                                     const primec::ir_lowerer::LocalMap &,
                                                     std::string &,
                                                     Kind &kindOut) {
       kindOut = Kind::Unknown;
       return false;
     };
-    state.inferCallExprPointerFallbackKind = [](const primec::Expr &,
+    state.inferCallExprPointerFallbackKind = [](const primec::ir_lowerer::HirExprView &,
                                                 const primec::ir_lowerer::LocalMap &,
                                                 Kind &kindOut) {
       kindOut = Kind::Unknown;
       return false;
     };
     state.resolveMethodCallDefinition =
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-      return nullptr;
-    };
+        [](const primec::ir_lowerer::HirExprView &,
+           const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
     std::string setupError;
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
         primec::validation_test_support::defaultDispatchSetupInput(defMap, inferenceError),
@@ -191,9 +190,10 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic Result method f
   };
 
   auto installDispatchSetup = [](primec::ir_lowerer::LowerInferenceSetupBootstrapState &state,
-                                 std::unordered_map<std::string, const primec::Definition *> &defMap,
+                                 std::unordered_map<std::string, const primec::Definition *>
+                                     &defMap,
                                  std::string &inferenceError) {
-    state.inferLiteralOrNameExprKind = [](const primec::Expr &expr,
+    state.inferLiteralOrNameExprKind = [](const primec::ir_lowerer::HirExprView &expr,
                                           const primec::ir_lowerer::LocalMap &locals,
                                           Kind &kindOut) {
       kindOut = Kind::Unknown;
@@ -207,47 +207,46 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic Result method f
       kindOut = it->second.valueKind;
       return true;
     };
-    state.inferCallExprBaseKind = [](const primec::Expr &,
+    state.inferCallExprBaseKind = [](const primec::ir_lowerer::HirExprView &,
                                      const primec::ir_lowerer::LocalMap &,
                                      Kind &kindOut) {
       kindOut = Kind::Unknown;
       return false;
     };
-    state.inferCallExprDirectReturnKind = [](const primec::Expr &,
+    state.inferCallExprDirectReturnKind = [](const primec::ir_lowerer::HirExprView &,
                                              const primec::ir_lowerer::LocalMap &,
                                              Kind &kindOut) {
       kindOut = Kind::Unknown;
       return primec::ir_lowerer::CallExpressionReturnKindResolution::NotResolved;
     };
-    state.inferCallExprCountAccessGpuFallbackKind = [](const primec::Expr &,
+    state.inferCallExprCountAccessGpuFallbackKind = [](const primec::ir_lowerer::HirExprView &,
                                                        const primec::ir_lowerer::LocalMap &,
                                                        Kind &kindOut) {
       kindOut = Kind::Unknown;
       return false;
     };
-    state.inferCallExprOperatorFallbackKind = [](const primec::Expr &,
+    state.inferCallExprOperatorFallbackKind = [](const primec::ir_lowerer::HirExprView &,
                                                  const primec::ir_lowerer::LocalMap &,
                                                  Kind &kindOut) {
       kindOut = Kind::Unknown;
       return false;
     };
-    state.inferCallExprControlFlowFallbackKind = [](const primec::Expr &,
+    state.inferCallExprControlFlowFallbackKind = [](const primec::ir_lowerer::HirExprView &,
                                                     const primec::ir_lowerer::LocalMap &,
                                                     std::string &,
                                                     Kind &kindOut) {
       kindOut = Kind::Unknown;
       return false;
     };
-    state.inferCallExprPointerFallbackKind = [](const primec::Expr &,
+    state.inferCallExprPointerFallbackKind = [](const primec::ir_lowerer::HirExprView &,
                                                 const primec::ir_lowerer::LocalMap &,
                                                 Kind &kindOut) {
       kindOut = Kind::Unknown;
       return false;
     };
     state.resolveMethodCallDefinition =
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-      return nullptr;
-    };
+        [](const primec::ir_lowerer::HirExprView &,
+           const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
     std::string setupError;
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
         primec::validation_test_support::defaultDispatchSetupInput(defMap, inferenceError),
@@ -423,14 +422,15 @@ TEST_CASE("ir lowerer statements/calls step emits assign-or-expr fallback") {
   std::string error;
   CHECK(primec::ir_lowerer::runLowerStatementsCallsStep(
       {
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-            return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-          },
-          .inferStructExprPath = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-            return std::string();
-          },
+          .inferExprKind =
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+                return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+              },
+          .inferStructExprPath = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return std::string(); },
           .emitExpr =
-              [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
+              [&](const primec::ir_lowerer::HirExprView &expr,
+                  const primec::ir_lowerer::LocalMap &localsIn) {
                 ++emitExprCalls;
                 auto it = localsIn.find(expr.name());
                 if (it == localsIn.end()) {
@@ -440,26 +440,34 @@ TEST_CASE("ir lowerer statements/calls step emits assign-or-expr fallback") {
                 return true;
               },
           .allocTempLocal = [&]() { return allocTempCalls++; },
-          .resolveExprPath = [](const primec::Expr &) { return std::string(); },
-          .findDefinitionByPath = [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
+          .resolveExprPath = [](const primec::ir_lowerer::HirExprView &) { return std::string(); },
+          .findDefinitionByPath =
+              [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
           .resolveDestroyHelperForStruct =
               [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
           .resolveMoveHelperForStruct =
               [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
-          .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+          .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                 const primec::ir_lowerer::LocalMap &) { return false; },
+          .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                  const primec::ir_lowerer::LocalMap &) { return false; },
+          .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                     const primec::ir_lowerer::LocalMap &) { return false; },
           .resolveStructSlotLayout = {},
           .resolveMethodCallDefinition =
-              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                 return static_cast<const primec::Definition *>(nullptr);
               },
-          .resolveDefinitionCall = [](const primec::Expr &) { return static_cast<const primec::Definition *>(nullptr); },
-          .getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return false; },
-          .emitInlineDefinitionCall =
-              [](const primec::Expr &, const primec::Definition &, const primec::ir_lowerer::LocalMap &, bool) {
-                return false;
+          .resolveDefinitionCall =
+              [](const primec::ir_lowerer::HirExprView &) {
+                return static_cast<const primec::Definition *>(nullptr);
               },
+          .getReturnInfo = [](const std::string &,
+                              primec::ir_lowerer::ReturnInfo &) { return false; },
+          .emitInlineDefinitionCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::Definition &,
+                                         const primec::ir_lowerer::LocalMap &,
+                                         bool) { return false; },
           .emitArrayIndexOutOfBounds = []() {},
           .emitVectorCapacityExceeded = []() {},
           .emitVectorPopOnEmpty = []() {},

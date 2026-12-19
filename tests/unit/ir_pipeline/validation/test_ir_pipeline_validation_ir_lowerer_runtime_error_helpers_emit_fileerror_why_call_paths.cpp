@@ -25,7 +25,9 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             []() { return 0; },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             [&](int32_t local) { emittedWhyLocal = local; },
@@ -45,7 +47,7 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 66});
               return true;
@@ -69,7 +71,7 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               return true;
             },
@@ -93,7 +95,7 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 77});
               return true;
@@ -120,7 +122,7 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 78});
               return true;
@@ -144,7 +146,9 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             []() { return 3; },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             [&](int32_t local) { emittedWhyLocal = local; },
@@ -160,7 +164,9 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             []() { return 5; },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             [&](int32_t local) { emittedWhyLocal = local; },
@@ -180,7 +186,9 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             []() { return 9; },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             [&](int32_t local) { emittedWhyLocal = local; },
@@ -197,7 +205,9 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             []() { return 91; },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             [&](int32_t local) { emittedWhyLocal = local; },
@@ -219,7 +229,9 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             []() { return 92; },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             [&](int32_t local) { emittedWhyLocal = local; },
@@ -260,7 +272,8 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [&](const primec::Expr &emittedExpr, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &emittedExpr,
+                const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               CHECK(emittedExpr.kind() == primec::Expr::Kind::Call);
               instructions.push_back({primec::IrOpcode::PushI64, 81});
@@ -295,7 +308,8 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [&](const primec::Expr &emittedExpr, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &emittedExpr,
+                const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               CHECK(emittedExpr.kind() == primec::Expr::Kind::Call);
               instructions.push_back({primec::IrOpcode::PushI64, 91});
@@ -324,7 +338,8 @@ TEST_CASE("ir lowerer runtime error helpers emit FileError.why call paths") {
   CHECK(primec::ir_lowerer::tryEmitFileErrorWhyCall(
             expr,
             locals,
-            [&](const primec::Expr &emittedExpr, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &emittedExpr,
+                const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               CHECK(emittedExpr.kind() == primec::Expr::Kind::Call);
               instructions.push_back({primec::IrOpcode::PushI64, 101});
@@ -713,7 +728,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             ptrName,
             locals,
-            [](const primec::Expr &expr, std::string &builtinName) {
+            [](const primec::ir_lowerer::HirExprView &expr, std::string &builtinName) {
               return primec::ir_lowerer::getBuiltinOperatorName(expr, builtinName);
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
@@ -723,7 +738,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             refName,
             locals,
-            [](const primec::Expr &expr, std::string &builtinName) {
+            [](const primec::ir_lowerer::HirExprView &expr, std::string &builtinName) {
               return primec::ir_lowerer::getBuiltinOperatorName(expr, builtinName);
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Float32);
 
@@ -734,7 +749,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             locationCall,
             locals,
-            [](const primec::Expr &expr, std::string &builtinName) {
+            [](const primec::ir_lowerer::HirExprView &expr, std::string &builtinName) {
               return primec::ir_lowerer::getBuiltinOperatorName(expr, builtinName);
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Float32);
 
@@ -750,7 +765,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             allocCall,
             locals,
-            [](const primec::Expr &expr, std::string &builtinName) {
+            [](const primec::ir_lowerer::HirExprView &expr, std::string &builtinName) {
               return primec::ir_lowerer::getBuiltinOperatorName(expr, builtinName);
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 
@@ -761,7 +776,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             plusCall,
             locals,
-            [](const primec::Expr &expr, std::string &builtinName) {
+            [](const primec::ir_lowerer::HirExprView &expr, std::string &builtinName) {
               return primec::ir_lowerer::getBuiltinOperatorName(expr, builtinName);
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
@@ -772,7 +787,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             referencePlusCall,
             locals,
-            [](const primec::Expr &expr, std::string &builtinName) {
+            [](const primec::ir_lowerer::HirExprView &expr, std::string &builtinName) {
               return primec::ir_lowerer::getBuiltinOperatorName(expr, builtinName);
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Float32);
 
@@ -793,7 +808,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             atCall,
             locals,
-            [](const primec::Expr &expr, std::string &builtinName) {
+            [](const primec::ir_lowerer::HirExprView &expr, std::string &builtinName) {
               return primec::ir_lowerer::getBuiltinOperatorName(expr, builtinName);
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
@@ -814,7 +829,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer target kinds") {
   CHECK(primec::ir_lowerer::inferPointerTargetValueKind(
             atPointerCall,
             locals,
-            [](const primec::Expr &expr, std::string &builtinName) {
+            [](const primec::ir_lowerer::HirExprView &expr, std::string &builtinName) {
               return primec::ir_lowerer::getBuiltinOperatorName(expr, builtinName);
             }) == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 }

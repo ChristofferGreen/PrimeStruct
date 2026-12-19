@@ -19,7 +19,7 @@ TEST_CASE("ir lowerer file write helpers emit write-bytes loops") {
   CHECK(primec::ir_lowerer::emitFileWriteBytesLoop(
       bytesExpr,
       3,
-      [&](const primec::Expr &) {
+      [&](const primec::ir_lowerer::HirExprView &) {
         emitExprCalls++;
         emitInstruction(primec::IrOpcode::PushI64, 55);
         return true;
@@ -49,7 +49,7 @@ TEST_CASE("ir lowerer file write helpers emit write-bytes loops") {
   CHECK_FALSE(primec::ir_lowerer::emitFileWriteBytesLoop(
       bytesExpr,
       7,
-      [](const primec::Expr &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
       [&]() { return nextLocal++; },
       emitInstruction,
       getInstructionCount,
@@ -96,14 +96,18 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   CHECK(primec::ir_lowerer::tryEmitFileHandleMethodCall(
             writeExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &localMap) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::LocalMap &localMap) {
               ++emitExprCalls;
               CHECK(localMap.count("file") == 1);
               emitInstruction(primec::IrOpcode::PushI32, 99);
@@ -129,16 +133,16 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   CHECK(primec::ir_lowerer::tryEmitFileHandleMethodCall(
             closeExpr,
             locals,
-            [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &) {
-              return callExpr.name() == "close";
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &callExpr,
+               const primec::ir_lowerer::LocalMap &) { return callExpr.name() == "close"; },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               return true;
             },
@@ -165,14 +169,17 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   CHECK(primec::ir_lowerer::tryEmitFileHandleMethodCall(
             readExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               return true;
             },
@@ -198,14 +205,19 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   CHECK(primec::ir_lowerer::tryEmitFileHandleMethodCall(
             badWriteByteExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             []() { return 0; },
             [](primec::IrOpcode, uint64_t) {},
             []() { return static_cast<size_t>(0); },
@@ -222,14 +234,19 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   CHECK(primec::ir_lowerer::tryEmitFileHandleMethodCall(
             unknownMethodExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             []() { return 0; },
             [](primec::IrOpcode, uint64_t) {},
             []() { return static_cast<size_t>(0); },
@@ -248,14 +265,19 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   CHECK(primec::ir_lowerer::tryEmitFileHandleMethodCall(
             nonFileExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             []() { return 0; },
             [](primec::IrOpcode, uint64_t) {},
             []() { return static_cast<size_t>(0); },
@@ -296,14 +318,18 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   CHECK(primec::ir_lowerer::tryEmitFileHandleMethodCall(
             borrowedWriteExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
-            [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &valueExpr,
+                const primec::ir_lowerer::LocalMap &) {
               if (valueExpr.kind() == primec::Expr::Kind::Call &&
                   valueExpr.name() == "dereference") {
                 ++receiverEmitCalls;
@@ -346,14 +372,18 @@ TEST_CASE("ir lowerer file write helpers dispatch file-handle methods") {
   CHECK(primec::ir_lowerer::tryEmitFileHandleMethodCall(
             pointerWriteExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
-            [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &valueExpr,
+                const primec::ir_lowerer::LocalMap &) {
               if (valueExpr.kind() == primec::Expr::Kind::Call &&
                   valueExpr.name() == "dereference") {
                 ++receiverEmitCalls;
@@ -411,14 +441,16 @@ TEST_CASE("ir lowerer string call helpers emit values from locals") {
   auto internString = [](const std::string &text) -> int32_t {
     return text == "hello" ? 5 : 8;
   };
-  auto resolveArrayAccessName = [](const primec::Expr &, std::string &) { return false; };
-  auto isEntryArgsName = [](const primec::Expr &) { return false; };
-  auto resolveStringIndexOps =
-      [](const primec::Expr &, const std::string &, primec::ir_lowerer::StringIndexOps &, std::string &) {
-        return false;
-      };
-  auto emitExpr = [](const primec::Expr &) { return true; };
-  auto inferCallReturnsString = [](const primec::Expr &) { return false; };
+  auto resolveArrayAccessName = [](const primec::ir_lowerer::HirExprView &, std::string &) {
+    return false;
+  };
+  auto isEntryArgsName = [](const primec::ir_lowerer::HirExprView &) { return false; };
+  auto resolveStringIndexOps = [](const primec::ir_lowerer::HirExprView &,
+                                  const std::string &,
+                                  primec::ir_lowerer::StringIndexOps &,
+                                  std::string &) { return false; };
+  auto emitExpr = [](const primec::ir_lowerer::HirExprView &) { return true; };
+  auto inferCallReturnsString = [](const primec::ir_lowerer::HirExprView &) { return false; };
   auto allocTempLocal = []() { return 0; };
   auto getInstructionCount = [&]() { return instructions.size(); };
   auto patchInstructionImm = [&](size_t index, int32_t imm) { instructions.at(index).imm = imm; };
@@ -440,26 +472,27 @@ TEST_CASE("ir lowerer string call helpers emit values from locals") {
   int32_t stringIndexOut = -1;
   bool argvCheckedOut = false;
   std::string error;
-  CHECK(primec::ir_lowerer::emitStringValueForCallFromLocals(nameArg,
-                                                              locals,
-                                                              internString,
-                                                              emitInstruction,
-                                                              resolveArrayAccessName,
-                                                              isEntryArgsName,
-                                                              resolveStringIndexOps,
-                                                              emitExpr,
-                                                              inferCallReturnsString,
-                                                              [](const primec::Expr &) {
-                                                                return primec::ir_lowerer::LocalInfo::ValueKind::String;
-                                                              },
-                                                              allocTempLocal,
-                                                              getInstructionCount,
-                                                              patchInstructionImm,
-                                                              emitArrayIndexOutOfBounds,
-                                                              sourceOut,
-                                                              stringIndexOut,
-                                                              argvCheckedOut,
-                                                              error));
+  CHECK(primec::ir_lowerer::emitStringValueForCallFromLocals(
+      nameArg,
+      locals,
+      internString,
+      emitInstruction,
+      resolveArrayAccessName,
+      isEntryArgsName,
+      resolveStringIndexOps,
+      emitExpr,
+      inferCallReturnsString,
+      [](const primec::ir_lowerer::HirExprView &) {
+        return primec::ir_lowerer::LocalInfo::ValueKind::String;
+      },
+      allocTempLocal,
+      getInstructionCount,
+      patchInstructionImm,
+      emitArrayIndexOutOfBounds,
+      sourceOut,
+      stringIndexOut,
+      argvCheckedOut,
+      error));
   CHECK(error.empty());
   CHECK(sourceOut == primec::ir_lowerer::LocalInfo::StringSource::RuntimeIndex);
   CHECK(stringIndexOut == 11);
@@ -483,7 +516,7 @@ TEST_CASE("ir lowerer string call helpers emit values from locals") {
       resolveStringIndexOps,
       emitExpr,
       inferCallReturnsString,
-      [](const primec::Expr &) {
+      [](const primec::ir_lowerer::HirExprView &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
       },
       allocTempLocal,
@@ -552,17 +585,17 @@ TEST_CASE("ir lowerer string call helpers emit entry-args call values from local
       {},
       [](const std::string &) { return 0; },
       emitInstruction,
-      [](const primec::Expr &callExpr, std::string &nameOut) {
+      [](const primec::ir_lowerer::HirExprView &callExpr, std::string &nameOut) {
         if (callExpr.name() != "at" && callExpr.name() != "unchecked_at") {
           return false;
         }
         nameOut = callExpr.name();
         return true;
       },
-      [](const primec::Expr &targetExpr) {
+      [](const primec::ir_lowerer::HirExprView &targetExpr) {
         return targetExpr.kind() == primec::Expr::Kind::Name && targetExpr.name() == "argv";
       },
-      [](const primec::Expr &,
+      [](const primec::ir_lowerer::HirExprView &,
          const std::string &,
          primec::ir_lowerer::StringIndexOps &ops,
          std::string &) {
@@ -572,12 +605,12 @@ TEST_CASE("ir lowerer string call helpers emit entry-args call values from local
         ops.skipNegativeCheck = false;
         return true;
       },
-      [&](const primec::Expr &) {
+      [&](const primec::ir_lowerer::HirExprView &) {
         emittedIndexExprs++;
         emitInstruction(primec::IrOpcode::PushI32, 2);
         return true;
       },
-      [](const primec::Expr &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
       []() { return 11; },
       getInstructionCount,
       patchInstructionImm,

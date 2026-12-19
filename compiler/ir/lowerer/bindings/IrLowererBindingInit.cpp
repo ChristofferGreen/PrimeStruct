@@ -1,4 +1,5 @@
 #include "bindings/IrLowererBindingInit.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
 #include "bindings/IrLowererHirBindingFacts.h"
@@ -17,7 +18,7 @@ bool returnsMapLikeValue(const Definition *callee) {
 } // namespace
 
 BindingInitOutcome lowerMapLikeBindingInit(const BindingInitContext &context) {
-  const Expr &init = context.init;
+  const HirExprView init = context.init;
   const Definition *initCallee = context.initCallee;
   if (!hasKeyValueKinds(context.info) || init.kind() != Expr::Kind::Call || init.isMethodCall ||
       !(initCallee == nullptr || returnsMapLikeValue(initCallee) ||
@@ -44,7 +45,7 @@ BindingInitOutcome lowerMapLikeBindingInit(const BindingInitContext &context) {
 }
 
 bool isOwnStructBraceConstructorInit(const BindingInitContext &context) {
-  const Expr &init = context.init;
+  const HirExprView init = context.init;
   return init.kind() == Expr::Kind::Call && !init.isFieldAccess && init.isBraceConstructor &&
          context.initCallee != nullptr && isStructDefinition(*context.initCallee) &&
          context.initCallee->fullPath == context.info.structTypeName;
@@ -56,8 +57,8 @@ bool lowerBraceConstructorBindingInit(const BindingInitContext &context,
                                       std::string &error) {
   const Definition &callee = *context.initCallee;
   std::vector<Expr> callParams;
-  std::vector<const Expr *> orderedArgs;
-  std::vector<const Expr *> packedArgs;
+  std::vector<HirExprPtr> orderedArgs;
+  std::vector<HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;
   if (!buildInlineCallOrderedArguments(context.init,
                                        callee,

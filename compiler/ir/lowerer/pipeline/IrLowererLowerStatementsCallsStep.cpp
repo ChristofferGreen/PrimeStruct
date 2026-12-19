@@ -173,16 +173,16 @@ bool resolveVectorMutationHelperName(const HirExprView &stmt,
 
 bool selectVectorMutationArgs(const HirExprView &stmt,
                               std::string_view helperName,
-                              const Expr *&valuesArgOut,
-                              const Expr *&payloadArgOut) {
+                              HirExprPtr &valuesArgOut,
+                              HirExprPtr &payloadArgOut) {
   valuesArgOut = nullptr;
   payloadArgOut = nullptr;
   if (stmt.isMethodCall) {
     if (stmt.args().size() != 2) {
       return false;
     }
-    valuesArgOut = &stmt.args()[0].asExpr();
-    payloadArgOut = &stmt.args()[1].asExpr();
+    valuesArgOut = HirExprPtr(stmt.args()[0]);
+    payloadArgOut = HirExprPtr(stmt.args()[1]);
     return true;
   }
 
@@ -196,14 +196,14 @@ bool selectVectorMutationArgs(const HirExprView &stmt,
       if (valuesArgOut != nullptr) {
         return false;
       }
-      valuesArgOut = &stmt.args()[index].asExpr();
+      valuesArgOut = HirExprPtr(stmt.args()[index]);
       continue;
     }
     if (isNamedArgument(stmt, index, payloadName)) {
       if (payloadArgOut != nullptr) {
         return false;
       }
-      payloadArgOut = &stmt.args()[index].asExpr();
+      payloadArgOut = HirExprPtr(stmt.args()[index]);
       continue;
     }
     if (index < stmt.argNames().size() && stmt.argNames()[index].has_value()) {
@@ -217,9 +217,9 @@ bool selectVectorMutationArgs(const HirExprView &stmt,
       continue;
     }
     if (positionalIndex == 0 && valuesArgOut == nullptr) {
-      valuesArgOut = &stmt.args()[index].asExpr();
+      valuesArgOut = HirExprPtr(stmt.args()[index]);
     } else if (positionalIndex <= 1 && payloadArgOut == nullptr) {
-      payloadArgOut = &stmt.args()[index].asExpr();
+      payloadArgOut = HirExprPtr(stmt.args()[index]);
     } else {
       return false;
     }
@@ -251,7 +251,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
     if (stmt.args().size() != 1) {
       return VectorMutationStatementEmitResult::NotMatched;
     }
-    const Expr *valuesArg = &stmt.args()[0].asExpr();
+    HirExprPtr valuesArg = HirExprPtr(stmt.args()[0]);
     const ArrayVectorAccessTargetInfo targetInfo =
         resolveArrayVectorAccessTargetInfo(*valuesArg, localsIn, {});
     if (!targetInfo.isArrayOrVectorTarget) {
@@ -398,8 +398,8 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
     return VectorMutationStatementEmitResult::Emitted;
   }
 
-  const Expr *valuesArg = nullptr;
-  const Expr *payloadArg = nullptr;
+  HirExprPtr valuesArg = nullptr;
+  HirExprPtr payloadArg = nullptr;
   if (!selectVectorMutationArgs(stmt, helperName, valuesArg, payloadArg) ||
       valuesArg == nullptr || payloadArg == nullptr) {
     return VectorMutationStatementEmitResult::NotMatched;

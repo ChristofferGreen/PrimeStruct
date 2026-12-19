@@ -393,7 +393,7 @@ bool hasTailExecutionCandidate(const HirExprViewRange &statements,
   if (statements.empty() || !isTailCallCandidateFn) {
     return false;
   }
-  const Expr &lastStmt = statements.back();
+  const HirExprView lastStmt = statements.back();
   if (isReturnCall(lastStmt) && lastStmt.args().size() == 1) {
     return isTailCallCandidateFn(lastStmt.args().front());
   }

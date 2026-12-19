@@ -40,8 +40,8 @@ private:
   std::optional<OnErrorHandler> callerOnError;
   std::optional<ResultReturnInfo> callerReturnResult;
   std::vector<Expr> callParams;
-  std::vector<const Expr *> orderedArgs;
-  std::vector<const Expr *> packedArgs;
+  std::vector<HirExprPtr> orderedArgs;
+  std::vector<HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;
   bool argumentsFromCallSite = false;
   LocalMap calleeLocals;
@@ -60,7 +60,7 @@ private:
   // value.
   bool emitStructDefinitionArguments();
   // Whether `arg` is one of the arguments written at the call site (or a default of the callee).
-  bool writtenAtCallSite(const Expr *arg) const;
+  bool writtenAtCallSite(HirExprPtr arg) const;
   // The arguments written at the call site are evaluated in the caller, before the callee starts,
   // so one of them may call this same definition: `twice(twice(x))` is not recursion. A default
   // argument belongs to the callee and stays guarded.
@@ -72,20 +72,20 @@ private:
   // An `array<T>` parameter reads struct elements by their slots; a `copy` one owns a copy of the
   // caller's array.
   ParameterOwnership
-  registerArrayParameter(const HirExprView &param, const Expr *argExpr, bool temporaryArg);
+  registerArrayParameter(const HirExprView &param, HirExprPtr argExpr, bool temporaryArg);
   // A builtin `vector<T>` `copy` parameter gets a buffer of its own, except from a fresh vector
   // or `move(x)`, which the callee takes over; a fresh vector passed to a read-only parameter
   // belongs to the callee too.
   ParameterOwnership
-  registerBuiltinVectorParameter(const HirExprView &param, const Expr *argExpr, bool temporaryArg);
+  registerBuiltinVectorParameter(const HirExprView &param, HirExprPtr argExpr, bool temporaryArg);
   // An `args<T>` pack of a struct with a `Destroy` helper owns its elements: the callee's body
   // destroys them, first element first, when it ends.
   ParameterOwnership
-  registerArgsPackParameter(const HirExprView &param, const Expr *argExpr, bool temporaryArg);
+  registerArgsPackParameter(const HirExprView &param, HirExprPtr argExpr, bool temporaryArg);
   // A `copy` or `move` parameter, or a temporary argument, is owned by the callee: its sum
   // payload or struct is destroyed when the callee's body ends.
   ParameterOwnership
-  registerOwnedValueParameter(const HirExprView &param, const Expr *argExpr, bool temporaryArg);
+  registerOwnedValueParameter(const HirExprView &param, HirExprPtr argExpr, bool temporaryArg);
   // A `copy` or `move` parameter is the callee's own value, and so is a temporary argument (a
   // call result or constructor nobody else owns): the callee body's scope destroys it unless the
   // callee moves it on (docs/spec/value-lifecycle.md, Ownership).

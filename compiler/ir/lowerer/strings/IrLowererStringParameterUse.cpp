@@ -33,10 +33,10 @@ namespace {
 // stringParameterUsedOnlyAsIndexReads.
 bool stringParameterUseIsIndexRead(const HirExprView &expr,
                                    const std::string &name,
-                                   const Expr *parent) {
+                                   HirExprPtr parent) {
   if (expr.kind() == Expr::Kind::Name && expr.name() == name) {
     if (parent == nullptr || parent->kind() != Expr::Kind::Call || parent->args().empty() ||
-        &parent->args().front() != &expr.asExpr()) {
+        HirExprPtr(parent->args().front()) != HirExprPtr(expr)) {
       return false;
     }
     if (isFileOpenWithPath(*parent)) {
@@ -51,13 +51,13 @@ bool stringParameterUseIsIndexRead(const HirExprView &expr,
                                       : std::string_view(parent->name()).substr(slash + 1);
     return leaf == "count" || leaf == "__pstext_literal";
   }
-  for (const Expr &arg : expr.args()) {
-    if (!stringParameterUseIsIndexRead(arg, name, &expr.asExpr())) {
+  for (const HirExprView arg : expr.args()) {
+    if (!stringParameterUseIsIndexRead(arg, name, HirExprPtr(expr))) {
       return false;
     }
   }
-  for (const Expr &bodyArg : expr.bodyArguments()) {
-    if (!stringParameterUseIsIndexRead(bodyArg, name, &expr.asExpr())) {
+  for (const HirExprView bodyArg : expr.bodyArguments()) {
+    if (!stringParameterUseIsIndexRead(bodyArg, name, HirExprPtr(expr))) {
       return false;
     }
   }

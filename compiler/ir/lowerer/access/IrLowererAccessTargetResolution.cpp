@@ -83,10 +83,10 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
     const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo) {
   CollectionPairTypeInfo info;
   const auto peelLocationWrappers = [&](const HirExprView &expr) {
-    const Expr *current = &expr.asExpr();
+    HirExprPtr current = HirExprPtr(expr);
     while (current->kind() == Expr::Kind::Call && isSimpleCallName(*current, "location") &&
            current->args().size() == 1) {
-      current = &current->args().front();
+      current = HirExprPtr(current->args().front());
     }
     return current;
   };
@@ -152,7 +152,7 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
     return true;
   };
   auto resolveArgsPackAccessTarget = [&](const HirExprView &candidate, bool dereferenced) {
-    const Expr *accessReceiver = peelLocationWrappers(candidate);
+    HirExprPtr accessReceiver = peelLocationWrappers(candidate);
     bool receiverDereferenced = dereferenced;
     while (accessReceiver->kind() == Expr::Kind::Call &&
            isSimpleCallName(*accessReceiver, "dereference") && accessReceiver->args().size() == 1) {
@@ -222,7 +222,7 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
   }
   if (target.kind() == Expr::Kind::Call) {
     if (isSimpleCallName(target, "dereference") && target.args().size() == 1) {
-      const Expr &derefTarget = target.args().front();
+      const HirExprView derefTarget = target.args().front();
       if (derefTarget.kind() == Expr::Kind::Name) {
         auto it = localsIn.find(derefTarget.name());
         if (it != localsIn.end() && populateFromDirectLocal(it->second, true)) {
@@ -303,8 +303,7 @@ bool inferForwardedCollectionPairTypeInfo(
   if (!resolveForwardedReturnParameterName(callee, parameterName)) {
     return false;
   }
-  const Expr *forwardedArg =
-      resolveCallArgumentForParameter(target, callee, parameterName);
+  HirExprPtr forwardedArg = resolveCallArgumentForParameter(target, callee, parameterName);
   if (forwardedArg == nullptr) {
     return false;
   }
@@ -713,7 +712,7 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
         return false;
       }
 
-      const Expr &accessReceiver = derefTarget.args().front();
+      const HirExprView accessReceiver = derefTarget.args().front();
       if (accessReceiver.kind() != Expr::Kind::Name) {
         return false;
       }
@@ -797,7 +796,7 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
         target.args().size() == 2;
     if ((resolveArrayOrVectorAccessName(target, accessName) && target.args().size() == 2) ||
         isExplicitKeyValueArgsPackAccess) {
-      const Expr &accessReceiver = target.args().front();
+      const HirExprView accessReceiver = target.args().front();
       if (accessReceiver.kind() == Expr::Kind::Name) {
         auto localIt = localsIn.find(accessReceiver.name());
         if (localIt != localsIn.end() && populateFromArgsPackLocal(localIt->second, false)) {

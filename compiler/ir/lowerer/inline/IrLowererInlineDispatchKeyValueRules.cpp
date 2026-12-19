@@ -212,7 +212,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleKeyValueAccess
         (expr.sourceIsMethodCall || isRewrittenSlashMethodKeyValueAccess() ||
          expr.name().find('/') == std::string::npos) &&
         (keyValueHelperName == "at" || keyValueHelperName == "at_unsafe")) {
-      Expr canonicalKeyValueHelperExpr = expr;
+      Expr canonicalKeyValueHelperExpr = expr.toExpr();
       canonicalKeyValueHelperExpr.isMethodCall = false;
       canonicalKeyValueHelperExpr.isFieldAccess = false;
       canonicalKeyValueHelperExpr.mutableNamespacePrefix().clear();

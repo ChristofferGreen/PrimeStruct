@@ -468,11 +468,13 @@ TEST_CASE("ir lowerer statement binding helper consumes semantic-product index d
           bindingExpr,
           initExpr,
           {},
-          [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
+          [](const primec::ir_lowerer::HirExprView &) {
+            return primec::ir_lowerer::LocalInfo::Kind::Value;
+          },
+          [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
-          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+          [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
           {});
@@ -528,11 +530,13 @@ TEST_CASE("ir lowerer statement binding helper prefers semantic initializer bind
           bindingExpr,
           initExpr,
           locals,
-          [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
+          [](const primec::ir_lowerer::HirExprView &) {
+            return primec::ir_lowerer::LocalInfo::Kind::Value;
+          },
+          [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
-          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+          [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
           {});
@@ -1043,7 +1047,9 @@ TEST_CASE("ir lowerer call helpers keep explicit canonical map contains and tryA
       {canonicalMapContainsDef.fullPath, &canonicalMapContainsDef},
       {canonicalMapTryAtDef.fullPath, &canonicalMapTryAtDef},
   };
-  const auto resolveExprPath = [](const primec::Expr &expr) { return expr.name(); };
+  const auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
+    return expr.name();
+  };
 
   primec::Expr containsCall;
   containsCall.setKind(primec::Expr::Kind::Call);
@@ -1093,16 +1099,19 @@ TEST_CASE("ir lowerer call helpers keep explicit map helper same-path defs") {
       {aliasMapAtDef.fullPath, &aliasMapAtDef},
       {aliasMapAtUnsafeDef.fullPath, &aliasMapAtUnsafeDef},
   };
-  const auto resolveExprPath = [](const primec::Expr &expr) { return expr.name(); };
-  const auto resolveExprPathWithCanonicalAliasAccessFallback = [](const primec::Expr &expr) {
-    if (expr.name() == "/map/at") {
-      return std::string("/std/collections/map/at");
-    }
-    if (expr.name() == "/map/at_unsafe") {
-      return std::string("/std/collections/map/at_unsafe");
-    }
+  const auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     return expr.name();
   };
+  const auto resolveExprPathWithCanonicalAliasAccessFallback =
+      [](const primec::ir_lowerer::HirExprView &expr) {
+        if (expr.name() == "/map/at") {
+          return std::string("/std/collections/map/at");
+        }
+        if (expr.name() == "/map/at_unsafe") {
+          return std::string("/std/collections/map/at_unsafe");
+        }
+        return expr.name();
+      };
 
   primec::Expr valuesArg;
   valuesArg.setKind(primec::Expr::Kind::Name);
@@ -1182,7 +1191,7 @@ TEST_CASE("ir lowerer call helpers keep bare semantic map sugar on canonical def
       {canonicalMapAtDef.fullPath, &canonicalMapAtDef},
       {canonicalMapAtUnsafeDef.fullPath, &canonicalMapAtUnsafeDef},
   };
-  const auto resolveExprPath = [](const primec::Expr &expr) {
+  const auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (expr.name() == "count") {
       return std::string("/std/collections/map/count");
     }
@@ -1256,7 +1265,7 @@ TEST_CASE("ir lowerer call helpers resolve bare non-semantic contains and tryAt 
       {canonicalMapContainsDef.fullPath, &canonicalMapContainsDef},
       {canonicalMapTryAtDef.fullPath, &canonicalMapTryAtDef},
   };
-  const auto resolveExprPath = [](const primec::Expr &expr) {
+  const auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (expr.name() == "contains") {
       return std::string("/std/collections/map/contains");
     }
@@ -1309,7 +1318,7 @@ TEST_CASE("ir lowerer call helpers prefer canonical remaps over rooted map alias
       {aliasMapContainsDef.fullPath, &aliasMapContainsDef},
       {aliasMapTryAtDef.fullPath, &aliasMapTryAtDef},
   };
-  const auto resolveExprPath = [](const primec::Expr &expr) {
+  const auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (expr.name() == "/map/count") {
       return std::string("/std/collections/map/count");
     }
@@ -1363,7 +1372,9 @@ TEST_CASE("ir lowerer call helpers reject rooted map alias def families") {
       {aliasMapContainsDef.fullPath, &aliasMapContainsDef},
       {aliasMapTryAtDef.fullPath, &aliasMapTryAtDef},
   };
-  const auto resolveExprPath = [](const primec::Expr &expr) { return expr.name(); };
+  const auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
+    return expr.name();
+  };
 
   primec::Expr valuesArg;
   valuesArg.setKind(primec::Expr::Kind::Name);
@@ -1455,7 +1466,7 @@ TEST_CASE("ir lowerer call helpers classify lowered map helper overloads through
   semanticProgram.publishedRoutingLookups.directCallStdlibSurfaceIdsByExpr.insert_or_assign(
       83, primec::findStdlibSurfaceMetadataByBridgeKey("collections.map_helpers")->id);
 
-  const auto resolveExprPath = [&](const primec::Expr &) {
+  const auto resolveExprPath = [&](const primec::ir_lowerer::HirExprView &) {
     return loweredMapContainsOverloadDef.fullPath;
   };
 
@@ -1487,7 +1498,7 @@ TEST_CASE("ir lowerer call helpers leave experimental map helper calls ordinary"
       {specializedMapMethodDef.fullPath, &specializedMapMethodDef},
   };
 
-  const auto resolveExprPath = [&](const primec::Expr &) {
+  const auto resolveExprPath = [&](const primec::ir_lowerer::HirExprView &) {
     return specializedMapMethodDef.fullPath;
   };
 
@@ -1513,7 +1524,7 @@ TEST_CASE("ir lowerer call helpers leave experimental map helper calls ordinary"
   const std::unordered_map<std::string, const primec::Definition *> specializedDefMap = {
       {specializedHelperDef.fullPath, &specializedHelperDef},
   };
-  const auto specializedResolveExprPath = [&](const primec::Expr &) {
+  const auto specializedResolveExprPath = [&](const primec::ir_lowerer::HirExprView &) {
     return specializedHelperDef.fullPath;
   };
 
@@ -1556,7 +1567,7 @@ TEST_CASE("ir lowerer call helpers prefer specialized rooted raw defs when seman
       {specializedHelperDef.fullPath, &specializedHelperDef},
   };
 
-  const auto resolveExprPath = [&](const primec::Expr &) {
+  const auto resolveExprPath = [&](const primec::ir_lowerer::HirExprView &) {
     return std::string("/std/collections/buffer_checked/bufferAlloc");
   };
 
@@ -1714,7 +1725,7 @@ TEST_CASE("ir lowerer call helpers classify tail call candidates") {
   callee.fullPath = "/callee";
   const std::unordered_map<std::string, const primec::Definition *> defMap = {{"/callee", &callee}};
   const std::unordered_map<std::string, std::string> importAliases = {};
-  auto resolveExprPath = [&](const primec::Expr &expr) {
+  auto resolveExprPath = [&](const primec::ir_lowerer::HirExprView &expr) {
     return primec::ir_lowerer::resolveCallPathFromScope(expr, defMap, importAliases);
   };
 
@@ -1804,7 +1815,7 @@ TEST_CASE("ir lowerer call helpers build bundled call-resolution adapters") {
 }
 
 TEST_CASE("ir lowerer call helpers detect tail execution candidates from statements") {
-  auto isTailCandidate = [](const primec::Expr &expr) {
+  auto isTailCandidate = [](const primec::ir_lowerer::HirExprView &expr) {
     return expr.kind() == primec::Expr::Kind::Call && expr.name() == "callee";
   };
 

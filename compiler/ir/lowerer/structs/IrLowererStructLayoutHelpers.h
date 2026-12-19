@@ -26,7 +26,7 @@ struct BindingTypeLayout {
 
 uint32_t alignTo(uint32_t value, uint32_t alignment);
 bool parsePositiveInt(const std::string &text, int &valueOut);
-bool extractAlignment(const std::vector<Transform> &transforms,
+bool extractAlignment(const HirExprTransforms &transforms,
                       const std::string &context,
                       uint32_t &alignmentOut,
                       bool &hasAlignment,

@@ -36,7 +36,7 @@ bool isTaskSpawnTransformName(std::string name) {
 // The result type `T` of a binding declared `Task<T>`.
 bool extractTaskResultType(const HirExprView &bindingExpr, std::string &resultTypeOut) {
   resultTypeOut.clear();
-  for (const Transform &transform : bindingExpr.transforms()) {
+  for (const HirExprTransformView transform : bindingExpr.transforms()) {
     if (!isTaskTransformName(transform.name) || transform.templateArgs.size() != 1 ||
         !transform.arguments.empty()) {
       continue;
@@ -58,10 +58,12 @@ Expr removeTaskSpawnTransform(Expr expr) {
 }
 
 bool hasTaskSpawnTransform(const HirExprView &candidate) {
-  return std::any_of(
-      candidate.transforms().begin(),
-      candidate.transforms().end(),
-      [&](const Transform &transform) { return isTaskSpawnTransformName(transform.name); });
+  for (const HirExprTransformView transform : candidate.transforms()) {
+    if (isTaskSpawnTransformName(transform.name)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // The spawned call of an initializer written `spawn(call)`, `Task<T>(spawn: call)` or with the `spawn` transform.
@@ -71,7 +73,7 @@ bool extractTaskSpawnInitializer(const HirExprView &candidate, Expr &spawnedCall
     return false;
   }
   if (hasTaskSpawnTransform(candidate)) {
-    spawnedCallOut = removeTaskSpawnTransform(candidate);
+    spawnedCallOut = removeTaskSpawnTransform(candidate.toExpr());
     return spawnedCallOut.kind() == Expr::Kind::Call && !spawnedCallOut.isBinding;
   }
   if (candidate.isMethodCall || candidate.isFieldAccess || !isTaskTransformName(candidate.name()) ||
@@ -96,19 +98,19 @@ bool extractTaskSpawnInitializer(const HirExprView &candidate, Expr &spawnedCall
        candidate.hasBodyArguments || !candidate.bodyArguments().empty())) {
     return false;
   }
-  const Expr *initializer = nullptr;
+  HirExprPtr initializer = nullptr;
   if (candidate.args().size() == 1 && !candidate.hasBodyArguments &&
       candidate.bodyArguments().empty()) {
-    initializer = &candidate.args().front().asExpr();
+    initializer = HirExprPtr(candidate.args().front());
   } else if (candidate.args().empty() && candidate.hasBodyArguments &&
              candidate.bodyArguments().size() == 1) {
-    initializer = &candidate.bodyArguments().front().asExpr();
+    initializer = HirExprPtr(candidate.bodyArguments().front());
   }
   if (initializer == nullptr || (!hasSpawnLabel && !hasTaskSpawnTransform(*initializer)) ||
       initializer->kind() != Expr::Kind::Call || initializer->isBinding) {
     return false;
   }
-  spawnedCallOut = removeTaskSpawnTransform(*initializer);
+  spawnedCallOut = removeTaskSpawnTransform(initializer->toExpr());
   return spawnedCallOut.kind() == Expr::Kind::Call && !spawnedCallOut.isBinding;
 }
 
@@ -138,7 +140,7 @@ bool replaceTaskTransformWithResultType(Expr &bindingExpr, const std::string &re
 
 // A vector argument crosses as a copy the spawner makes: a named vector, a field or element of one, a fresh vector,
 // or `move` of a name. Another expression may only alias a vector, so the spawn stays inline.
-bool vectorArgumentsCross(const std::vector<const Expr *> &taskArgs,
+bool vectorArgumentsCross(const std::vector<HirExprPtr> &taskArgs,
                           const TaskSpawnShape &taskShape,
                           const LocalMap &localsIn,
                           const TaskSpawnBindingServices &services,
@@ -153,7 +155,7 @@ bool vectorArgumentsCross(const std::vector<const Expr *> &taskArgs,
         kind != ir_lowerer::TaskSpawnParameterShape::Kind::OwnedVector) {
       continue;
     }
-    const Expr *vectorArg = taskArgs[argIndex];
+    HirExprPtr vectorArg = taskArgs[argIndex];
     const bool copyable =
         vectorArg != nullptr &&
         (vectorArg->kind() == Expr::Kind::Name ||
@@ -176,7 +178,7 @@ bool vectorArgumentsCross(const std::vector<const Expr *> &taskArgs,
 
 // A sum argument crosses as a hidden local of this scope that owns its payload: a copy of a named sum, the sum
 // `move(name)` hands over, or a fresh value. Another place is not copied here, so the call stays inline.
-bool sumArgumentsCross(const std::vector<const Expr *> &taskArgs,
+bool sumArgumentsCross(const std::vector<HirExprPtr> &taskArgs,
                        const TaskSpawnShape &taskShape,
                        const LocalMap &localsIn,
                        const TaskSpawnBindingServices &services,
@@ -186,7 +188,7 @@ bool sumArgumentsCross(const std::vector<const Expr *> &taskArgs,
   for (size_t argIndex = 0; argIndex < taskArgs.size() && argIndex < taskShape.parameters.size();
        ++argIndex) {
     const ir_lowerer::TaskSpawnParameterShape &parameter = taskShape.parameters[argIndex];
-    const Expr *sumArg = taskArgs[argIndex];
+    HirExprPtr sumArg = taskArgs[argIndex];
     if (sumArg == nullptr || parameter.structPath.empty() ||
         sumHelpers.resolveSumDefinitionByPath(parameter.structPath) == nullptr) {
       continue;
@@ -227,7 +229,7 @@ bool taskSpawnNeedsBlock(const TaskSpawnShape &taskShape) {
 bool emitScalarTaskSpawn(const HirExprView &stmt,
                          LocalMap &localsIn,
                          const Definition &calleeDef,
-                         const std::vector<const Expr *> &taskArgs,
+                         const std::vector<HirExprPtr> &taskArgs,
                          const std::string &taskResultType,
                          const TaskSpawnBindingServices &services) {
   const Definition *spawnedCallee = &calleeDef;
@@ -235,7 +237,7 @@ bool emitScalarTaskSpawn(const HirExprView &stmt,
   IrFunction &function = setupStage.function;
   int32_t &nextLocal = setupStage.nextLocal;
   const auto &emitExpr = services.emitExpr;
-  for (const Expr *taskArg : taskArgs) {
+  for (HirExprPtr taskArg : taskArgs) {
     if (!emitExpr(*taskArg, localsIn)) {
       return false;
     }
@@ -262,7 +264,7 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
                         LocalMap &localsIn,
                         const Definition &calleeDef,
                         const TaskSpawnShape &taskShape,
-                        const std::vector<const Expr *> &taskArgs,
+                        const std::vector<HirExprPtr> &taskArgs,
                         const std::string &taskResultType,
                         const TaskSpawnBindingServices &services) {
   const Definition *spawnedCallee = &calleeDef;
@@ -320,14 +322,15 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
       // The record's address is the argument: a vector of this scope that owns a copy of the spawner's
       // (or the moved or fresh one), which the task reads while the spawner's flag is off, or, an owned
       // parameter, destroys.
-      const Expr *typeParam = &spawnedCallee->parameters[argIndex];
-      const Transform *vectorType = ir_lowerer::taskParameterTypeTransform(*typeParam);
-      if (vectorType == nullptr) {
+      HirExprPtr typeParam = &spawnedCallee->parameters[argIndex];
+      const std::optional<Transform> vectorType =
+          ir_lowerer::taskParameterTypeTransform(*typeParam);
+      if (!vectorType) {
         error = "internal error: no vector type for an argument of spawned task " +
                 spawnedCallee->fullPath;
         return false;
       }
-      Expr argumentBinding = stmt;
+      Expr argumentBinding = stmt.toExpr();
       argumentBinding.setName("__task_argument_" + std::to_string(siteIndex) + "_" +
                               std::to_string(argIndex));
       argumentBinding.mutableTransforms().clear();
@@ -337,11 +340,11 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
       argumentBinding.mutableTransforms().push_back(std::move(argumentMut));
       // `move(name)` is copied like the name: the spawner's vector is destroyed with its scope, and
       // the task owns the copy.
-      const Expr &vectorSource =
+      const HirExprView vectorSource =
           isSimpleCallName(*taskArgs[argIndex], "move") && taskArgs[argIndex]->args().size() == 1
               ? taskArgs[argIndex]->args().front()
               : *taskArgs[argIndex];
-      argumentBinding.mutableArgs().front() = vectorSource;
+      argumentBinding.mutableArgs().front() = vectorSource.toExpr();
       // The binding holds the argument: its type is the HIR type of that expression.
       argumentBinding.semanticNodeId = 0;
       argumentBinding.rewrittenFromNodeId = vectorSource.hirNodeId();
@@ -376,7 +379,7 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
               spawnedCallee->fullPath;
       return false;
     }
-    Expr argumentBinding = stmt;
+    Expr argumentBinding = stmt.toExpr();
     argumentBinding.setName("__task_argument_" + std::to_string(siteIndex) + "_" +
                             std::to_string(argIndex));
     argumentBinding.mutableTransforms().clear();
@@ -386,7 +389,7 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
     Transform argumentMut;
     argumentMut.name = "mut";
     argumentBinding.mutableTransforms().push_back(std::move(argumentMut));
-    argumentBinding.mutableArgs().front() = *taskArgs[argIndex];
+    argumentBinding.mutableArgs().front() = taskArgs[argIndex]->toExpr();
     // The binding holds the argument: its type is the HIR type of that expression.
     argumentBinding.semanticNodeId = 0;
     argumentBinding.rewrittenFromNodeId = taskArgs[argIndex]->hirNodeId();
@@ -553,8 +556,8 @@ std::optional<bool> tryLowerTaskSpawnBinding(const HirExprView &stmt,
     std::string inlineReason = "it is not a definition";
     ir_lowerer::TaskSpawnShape taskShape;
     std::vector<Expr> taskParams;
-    std::vector<const Expr *> taskArgs;
-    std::vector<const Expr *> taskPackedArgs;
+    std::vector<HirExprPtr> taskArgs;
+    std::vector<HirExprPtr> taskPackedArgs;
     size_t taskPackedParamIndex = 0;
     bool spawnAsTask =
         spawnedCallee != nullptr &&
@@ -585,7 +588,7 @@ std::optional<bool> tryLowerTaskSpawnBinding(const HirExprView &stmt,
         error = "internal error: unexpected arguments for spawned task " + spawnedCallee->fullPath;
         return false;
       }
-      for (const Expr *taskArg : taskArgs) {
+      for (HirExprPtr taskArg : taskArgs) {
         if (taskArg == nullptr) {
           error = "internal error: missing argument for spawned task " + spawnedCallee->fullPath;
           return false;
@@ -619,8 +622,8 @@ std::optional<bool> tryLowerTaskSpawnBinding(const HirExprView &stmt,
     localsIn.emplace(stmt.name(), doneInfo);
     return true;
   }
-  Expr loweredTaskResultStmt = stmt;
-  loweredTaskResultStmt.mutableTransforms() = bindingTypeExpr.transforms();
+  Expr loweredTaskResultStmt = stmt.toExpr();
+  loweredTaskResultStmt.mutableTransforms() = bindingTypeExpr.transforms().toVector();
   // The local holds the result of the spawned call: its type is the HIR type of that call.
   loweredTaskResultStmt.rewrittenFromNodeId = spawnedTaskCall.hirNodeId();
   loweredTaskResultStmt.mutableArgs().front() = std::move(spawnedTaskCall);

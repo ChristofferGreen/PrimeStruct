@@ -23,7 +23,7 @@ using StructSlotLayout = StructSlotLayoutInfo;
 struct LoweredSumVariantSelection {
   const Definition *sumDef = nullptr;
   const SumVariant *variant = nullptr;
-  const Expr *payloadExpr = nullptr;
+  HirExprPtr payloadExpr = nullptr;
   LocalInfo::ValueKind payloadKind = LocalInfo::ValueKind::Unknown;
   std::string payloadStructPath;
   std::string payloadLifecyclePath;
@@ -162,12 +162,11 @@ public:
   bool isUnitCallPickArmEnvelope(const HirExprView &candidate);
   bool isUnitBindingPickArmEnvelope(const HirExprView &candidate);
   bool isSupportedPickArmEnvelope(const HirExprView &candidate);
-  std::vector<const Expr *> pickArmBodyExprs(const HirExprView &arm);
-  const Expr *findPickArmValueExpr(const HirExprView &arm);
+  std::vector<HirExprPtr> pickArmBodyExprs(const HirExprView &arm);
+  HirExprPtr findPickArmValueExpr(const HirExprView &arm);
   const SumVariant *resolvePickArmVariant(const Definition &sumDef, const HirExprView &arm);
-  bool emitPickArmPrefixStatements(const HirExprView &arm,
-                                   const Expr *valueExpr,
-                                   LocalMap &branchLocals);
+  bool
+  emitPickArmPrefixStatements(const HirExprView &arm, HirExprPtr valueExpr, LocalMap &branchLocals);
   // `vectorLifecyclePathOut` gets the builtin vector element path when the arm yields a `vector<T>`, whose
   // result is the vector record `structPathOut` names.
   std::optional<bool>

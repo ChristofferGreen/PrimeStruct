@@ -38,7 +38,7 @@ bool extractFirstBindingTypeTransform(const HirExprView &expr,
       continue;
     }
     typeNameOut = transform.name;
-    templateArgsOut = transform.templateArgs;
+    templateArgsOut = transform.templateArgs.toVector();
     return true;
   }
   return false;

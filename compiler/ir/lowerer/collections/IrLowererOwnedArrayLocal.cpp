@@ -434,7 +434,7 @@ void applyArrayParameterElementInfo(
   const std::string_view arrayTypeName =
       collection_helpers::formatCollectionFamily(collection_helpers::CollectionFamily::Array)
           .substr(1);
-  for (const Transform &transform : param.transforms()) {
+  for (const HirExprTransformView transform : param.transforms()) {
     if (transform.templateArgs.size() != 1 ||
         normalizeCollectionBindingTypeName(transform.name) != arrayTypeName) {
       continue;

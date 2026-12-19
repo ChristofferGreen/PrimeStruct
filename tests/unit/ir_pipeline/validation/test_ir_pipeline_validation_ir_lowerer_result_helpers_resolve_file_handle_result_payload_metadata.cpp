@@ -108,7 +108,8 @@ TEST_CASE("ir lowerer result helpers resolve file handle Result payload metadata
   auto resolveDefinitionCall = primec::validation_test_support::noDefinitionCall;
 
   auto lookupReturnInfo = primec::validation_test_support::noReturnInfo;
-  auto inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
+  auto inferExprKind = [](const primec::ir_lowerer::HirExprView &expr,
+                          const primec::ir_lowerer::LocalMap &localsIn) {
     if (expr.kind() == primec::Expr::Kind::Name) {
       auto localIt = localsIn.find(expr.name());
       if (localIt != localsIn.end()) {
@@ -200,7 +201,8 @@ TEST_CASE("ir lowerer result helpers prefer file handles over stale struct paths
   auto resolveDefinitionCall = primec::validation_test_support::noDefinitionCall;
 
   auto lookupReturnInfo = primec::validation_test_support::noReturnInfo;
-  auto inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
+  auto inferExprKind = [](const primec::ir_lowerer::HirExprView &expr,
+                          const primec::ir_lowerer::LocalMap &localsIn) {
     if (expr.kind() == primec::Expr::Kind::Name) {
       auto localIt = localsIn.find(expr.name());
       if (localIt != localsIn.end()) {
@@ -261,21 +263,19 @@ TEST_CASE("ir lowerer result helpers preserve semantic-id file handle payload me
   mapExpr.mutableArgs() = {resultName, okExpr, lambdaExpr};
 
   const auto resolveMethodCall =
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-    return nullptr;
-  };
-  const auto resolveDefinitionCall = [](const primec::Expr &) -> const primec::Definition * {
-    return nullptr;
-  };
+      [](const primec::ir_lowerer::HirExprView &,
+         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
+  const auto resolveDefinitionCall =
+      [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * { return nullptr; };
   const auto lookupReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) {
     return false;
   };
   bool fallbackCalled = false;
   const primec::ir_lowerer::ExprLocalsValueKindFn inferExprKind =
-      [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-    fallbackCalled = true;
-    return ValueKind::Unknown;
-  };
+      [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        fallbackCalled = true;
+        return ValueKind::Unknown;
+      };
   primec::SemanticProgram semanticProgram;
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
@@ -399,7 +399,8 @@ TEST_CASE("ir lowerer result helpers resolve array and vector Result payload met
   auto resolveDefinitionCall = primec::validation_test_support::noDefinitionCall;
 
   auto lookupReturnInfo = primec::validation_test_support::noReturnInfo;
-  auto inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
+  auto inferExprKind = [](const primec::ir_lowerer::HirExprView &expr,
+                          const primec::ir_lowerer::LocalMap &localsIn) {
     if (expr.kind() == primec::Expr::Kind::Name) {
       auto localIt = localsIn.find(expr.name());
       if (localIt != localsIn.end()) {
@@ -536,7 +537,8 @@ TEST_CASE("ir lowerer result helpers resolve Buffer Result payload metadata") {
   auto resolveDefinitionCall = primec::validation_test_support::noDefinitionCall;
 
   auto lookupReturnInfo = primec::validation_test_support::noReturnInfo;
-  auto inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
+  auto inferExprKind = [](const primec::ir_lowerer::HirExprView &expr,
+                          const primec::ir_lowerer::LocalMap &localsIn) {
     if (expr.kind() == primec::Expr::Kind::Name) {
       auto localIt = localsIn.find(expr.name());
       if (localIt != localsIn.end()) {
@@ -698,7 +700,8 @@ TEST_CASE("ir lowerer result helpers resolve map Result payload metadata") {
   auto resolveDefinitionCall = primec::validation_test_support::noDefinitionCall;
 
   auto lookupReturnInfo = primec::validation_test_support::noReturnInfo;
-  auto inferExprKind = [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &localsIn) {
+  auto inferExprKind = [](const primec::ir_lowerer::HirExprView &expr,
+                          const primec::ir_lowerer::LocalMap &localsIn) {
     if (expr.kind() == primec::Expr::Kind::Name) {
       auto localIt = localsIn.find(expr.name());
       if (localIt != localsIn.end()) {

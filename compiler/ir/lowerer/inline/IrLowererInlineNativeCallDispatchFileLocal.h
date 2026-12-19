@@ -269,7 +269,7 @@ inline bool isTypeNamespaceMethodCallForInlineEmit(const HirExprView &callExpr,
   if (!callExpr.isMethodCall || callExpr.args().empty()) {
     return false;
   }
-  const Expr &receiver = callExpr.args().front();
+  const HirExprView receiver = callExpr.args().front();
   if (receiver.kind() != Expr::Kind::Name || callerLocals.count(receiver.name()) > 0) {
     return false;
   }
@@ -286,7 +286,7 @@ inline bool isTypeNamespaceMethodCallForInlineEmit(const HirExprView &callExpr,
 
 inline Expr makeInlineEmitDirectTypeNamespaceCall(const HirExprView &callExpr,
                                                   const Definition &callee) {
-  Expr directCallExpr = callExpr;
+  Expr directCallExpr = callExpr.toExpr();
   directCallExpr.setName(callee.fullPath);
   directCallExpr.mutableNamespacePrefix().clear();
   directCallExpr.isMethodCall = false;

@@ -63,7 +63,7 @@ std::optional<bool> tryLowerExpressionStatement(const StatementServices &s,
 } // namespace
 
 bool lowerStatement(const StatementServices &s, const HirExprView &stmtInput, LocalMap &localsIn) {
-  Expr normalizedStmt = stmtInput;
+  Expr normalizedStmt = stmtInput.toExpr();
   canonicalizeExplicitBuiltinKeyValueHelpers(s, normalizedStmt);
   const Expr &stmt = normalizedStmt;
   static constexpr StatementRule Rules[] = {&tryRejectStringLiteralStatement,
@@ -100,7 +100,7 @@ bool emitStatementWithTemporaries(const StatementServices &s,
   std::optional<Expr> fieldReturn;
   LocalMap fieldReturnLocals;
   if (returnsOwnedArray) {
-    const Expr &returned = stmt.args().front();
+    const HirExprView returned = stmt.args().front();
     const auto returnedIt =
         returned.kind() == Expr::Kind::Name ? localsIn.find(returned.name()) : localsIn.end();
     int32_t fieldArrayLocal = -1;
@@ -130,7 +130,7 @@ bool emitStatementWithTemporaries(const StatementServices &s,
       nameExpr.setKind(Expr::Kind::Name);
       nameExpr.setName(hiddenName);
       markLowererMadeLocalName(nameExpr, fieldReturnLocals);
-      fieldReturn = stmt;
+      fieldReturn = stmt.toExpr();
       fieldReturn->mutableArgs().front() = std::move(nameExpr);
     } else if (s.activeInlineContext->resultOwnsLiteralElements &&
                ir_lowerer::isArrayLiteralExpr(returned)) {

@@ -619,32 +619,32 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
           !constructorNameMatchesTargetSum()) {
         return false;
       }
-      const std::vector<Expr> *constructorArgs = &initializer.asExpr().args();
-      const std::vector<std::optional<std::string>> *constructorArgNames = &initializer.argNames();
-      std::vector<Expr> normalizedArgs;
-      std::vector<std::optional<std::string>> normalizedArgNames;
-      if (initializer.args().size() == 1 && initializer.argNames().size() == 1 &&
-          !initializer.argNames().front().has_value() &&
-          initializer.args().front().kind() == Expr::Kind::Call &&
-          initializer.args().front().name() == "block" &&
-          initializer.args().front().hasBodyArguments &&
-          initializer.args().front().bodyArguments().empty() &&
-          initializer.args().front().args().empty()) {
-        constructorArgs = &normalizedArgs;
-        constructorArgNames = &normalizedArgNames;
-      }
+      const std::vector<Expr> noConstructorArgs;
+      const bool emptyBlockArgument = initializer.args().size() == 1 &&
+                                      initializer.argNameCount() == 1 &&
+                                      !initializer.argName(0).has_value() &&
+                                      initializer.args().front().kind() == Expr::Kind::Call &&
+                                      initializer.args().front().name() == "block" &&
+                                      initializer.args().front().hasBodyArguments &&
+                                      initializer.args().front().bodyArguments().empty() &&
+                                      initializer.args().front().args().empty();
+      const HirExprViewRange constructorArgs =
+          emptyBlockArgument ? HirExprViewRange(noConstructorArgs) : initializer.args();
+      const size_t constructorArgNameCount = emptyBlockArgument ? 0 : initializer.argNameCount();
+      const std::optional<std::string> firstArgName =
+          constructorArgNameCount > 0 ? initializer.argName(0) : std::optional<std::string>();
       const SumVariant *variant = nullptr;
-      if (constructorArgs->empty() && constructorArgNames->empty()) {
+      if (constructorArgs.empty() && constructorArgNameCount == 0) {
         variant = defaultUnitVariant(targetSum);
-      } else if (constructorArgs->size() == 1 && constructorArgNames->size() == 1 &&
-                 !constructorArgNames->front().has_value()) {
-        variant = unitVariantForConstructorArg(targetSum, constructorArgs->front());
+      } else if (constructorArgs.size() == 1 && constructorArgNameCount == 1 &&
+                 !firstArgName.has_value()) {
+        variant = unitVariantForConstructorArg(targetSum, constructorArgs.front());
         if (variant == nullptr) {
-          variant = payloadVariantForConstructorArg(targetSum, constructorArgs->front());
+          variant = payloadVariantForConstructorArg(targetSum, constructorArgs.front());
         }
-      } else if (constructorArgs->size() == 1 && constructorArgNames->size() == 1 &&
-                 constructorArgNames->front().has_value()) {
-        variant = findSumVariantByName(targetSum, *constructorArgNames->front());
+      } else if (constructorArgs.size() == 1 && constructorArgNameCount == 1 &&
+                 firstArgName.has_value()) {
+        variant = findSumVariantByName(targetSum, *firstArgName);
       }
       if (variant == nullptr) {
         return false;
@@ -656,7 +656,8 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       }
       selectionOut.sumDef = &targetSum;
       selectionOut.variant = variant;
-      selectionOut.payloadExpr = variant->hasPayload ? &constructorArgs->front() : nullptr;
+      selectionOut.payloadExpr =
+          variant->hasPayload ? HirExprPtr(constructorArgs.front()) : nullptr;
       selectionOut.payloadKind = payloadInfo.valueKind;
       selectionOut.payloadLifecyclePath = payloadInfo.lifecyclePath;
       selectionOut.payloadStructPath = std::move(payloadInfo.structPath);
@@ -692,7 +693,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
           selectionOut.sumDef = &targetSum;
           selectionOut.variant = variant;
           selectionOut.payloadExpr =
-              variant->hasPayload ? &initializer.args()[payloadIndex].asExpr() : nullptr;
+              variant->hasPayload ? HirExprPtr(initializer.args()[payloadIndex]) : nullptr;
           selectionOut.payloadKind = payloadInfo.valueKind;
           selectionOut.payloadLifecyclePath = payloadInfo.lifecyclePath;
           selectionOut.payloadStructPath = std::move(payloadInfo.structPath);
@@ -719,7 +720,8 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
         }
         selectionOut.sumDef = &targetSum;
         selectionOut.variant = variant;
-        selectionOut.payloadExpr = variant->hasPayload ? &initializer.args()[1].asExpr() : nullptr;
+        selectionOut.payloadExpr =
+            variant->hasPayload ? HirExprPtr(initializer.args()[1]) : nullptr;
         selectionOut.payloadKind = payloadInfo.valueKind;
         selectionOut.payloadLifecyclePath = payloadInfo.lifecyclePath;
         selectionOut.payloadStructPath = std::move(payloadInfo.structPath);
@@ -882,7 +884,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       }
       selectionOut.sumDef = &targetSum;
       selectionOut.variant = matchedVariant;
-      selectionOut.payloadExpr = &initializer.asExpr();
+      selectionOut.payloadExpr = HirExprPtr(initializer);
       selectionOut.payloadKind = matchedPayloadInfo.valueKind;
       selectionOut.payloadLifecyclePath = matchedPayloadInfo.lifecyclePath;
       selectionOut.payloadStructPath = std::move(matchedPayloadInfo.structPath);

@@ -14,12 +14,11 @@ TEST_CASE("ir lowerer setup inference helper handles non-math and invalid math c
             nonMath,
             {},
             true,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](primec::ir_lowerer::LocalInfo::ValueKind left, primec::ir_lowerer::LocalInfo::ValueKind) {
-              return left;
-            },
+            [](primec::ir_lowerer::LocalInfo::ValueKind left,
+               primec::ir_lowerer::LocalInfo::ValueKind) { return left; },
             kindOut) == Resolution::NotMatched);
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
@@ -31,12 +30,11 @@ TEST_CASE("ir lowerer setup inference helper handles non-math and invalid math c
             invalidClamp,
             {},
             true,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](primec::ir_lowerer::LocalInfo::ValueKind left, primec::ir_lowerer::LocalInfo::ValueKind) {
-              return left;
-            },
+            [](primec::ir_lowerer::LocalInfo::ValueKind left,
+               primec::ir_lowerer::LocalInfo::ValueKind) { return left; },
             kindOut) == Resolution::Resolved);
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 }
@@ -58,10 +56,10 @@ TEST_CASE("ir lowerer setup inference helper infers non-math scalar call return 
   CHECK(primec::ir_lowerer::inferNonMathScalarCallReturnKind(
             convertExpr,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             kindOut) == Resolution::Resolved);
@@ -74,10 +72,10 @@ TEST_CASE("ir lowerer setup inference helper infers non-math scalar call return 
   CHECK(primec::ir_lowerer::inferNonMathScalarCallReturnKind(
             incrementExpr,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int64;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             kindOut) == Resolution::Resolved);
@@ -103,10 +101,10 @@ TEST_CASE("ir lowerer setup inference helper infers non-math scalar call return 
   CHECK(primec::ir_lowerer::inferNonMathScalarCallReturnKind(
             assignExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             kindOut) == Resolution::Resolved);
@@ -131,10 +129,10 @@ TEST_CASE("ir lowerer setup inference helper infers non-math scalar call return 
   CHECK(primec::ir_lowerer::inferNonMathScalarCallReturnKind(
             assignExpr,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "ptr") {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Float32;
               }
@@ -147,10 +145,10 @@ TEST_CASE("ir lowerer setup inference helper infers non-math scalar call return 
   CHECK(primec::ir_lowerer::inferNonMathScalarCallReturnKind(
             dereferenceTarget,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             kindOut) == Resolution::Resolved);
@@ -168,10 +166,10 @@ TEST_CASE("ir lowerer setup inference helper handles invalid non-math scalar cal
   CHECK(primec::ir_lowerer::inferNonMathScalarCallReturnKind(
             nonScalar,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             kindOut) == Resolution::NotMatched);
@@ -183,10 +181,10 @@ TEST_CASE("ir lowerer setup inference helper handles invalid non-math scalar cal
   CHECK(primec::ir_lowerer::inferNonMathScalarCallReturnKind(
             invalidConvert,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             kindOut) == Resolution::Resolved);
@@ -199,10 +197,10 @@ TEST_CASE("ir lowerer setup inference helper handles invalid non-math scalar cal
   CHECK(primec::ir_lowerer::inferNonMathScalarCallReturnKind(
             invalidAssign,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             kindOut) == Resolution::Resolved);
@@ -220,10 +218,10 @@ TEST_CASE("ir lowerer setup inference helper handles invalid non-math scalar cal
   CHECK(primec::ir_lowerer::inferNonMathScalarCallReturnKind(
             invalidAssign,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             kindOut) == Resolution::Resolved);
@@ -259,9 +257,11 @@ TEST_CASE("ir lowerer setup inference helper infers control-flow call return kin
   CHECK(primec::ir_lowerer::inferControlFlowCallReturnKind(
             ifExpr,
             {},
-            [](const primec::Expr &) { return std::string(); },
-            [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
-            [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &) { return std::string(); },
+            [](const primec::ir_lowerer::HirExprView &, primec::Expr &, std::string &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "elseValue") {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
               }
@@ -281,7 +281,8 @@ TEST_CASE("ir lowerer setup inference helper infers control-flow call return kin
               }
               return left;
             },
-            [](const std::vector<primec::Expr> &body, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprViewRange &body,
+               const primec::ir_lowerer::LocalMap &) {
               if (!body.empty() && body.front().kind() == primec::Expr::Kind::Name &&
                   body.front().name() == "thenValue") {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Int64;
@@ -300,13 +301,13 @@ TEST_CASE("ir lowerer setup inference helper infers control-flow call return kin
   CHECK(primec::ir_lowerer::inferControlFlowCallReturnKind(
             matchExpr,
             {},
-            [](const primec::Expr &) { return std::string(); },
-            [](const primec::Expr &, primec::Expr &expanded, std::string &) {
+            [](const primec::ir_lowerer::HirExprView &) { return std::string(); },
+            [](const primec::ir_lowerer::HirExprView &, primec::Expr &expanded, std::string &) {
               expanded.setKind(primec::Expr::Kind::Call);
               expanded.setName("expanded_match");
               return true;
             },
-            [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "expanded_match") {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Float32;
               }
@@ -314,7 +315,7 @@ TEST_CASE("ir lowerer setup inference helper infers control-flow call return kin
             },
             [](primec::ir_lowerer::LocalInfo::ValueKind left,
                primec::ir_lowerer::LocalInfo::ValueKind) { return left; },
-            [](const std::vector<primec::Expr> &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprViewRange &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             [](const std::string &) { return false; },
@@ -330,15 +331,16 @@ TEST_CASE("ir lowerer setup inference helper infers control-flow call return kin
   CHECK(primec::ir_lowerer::inferControlFlowCallReturnKind(
             blockExpr,
             {},
-            [](const primec::Expr &) { return "/pkg/block"; },
-            [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &) { return "/pkg/block"; },
+            [](const primec::ir_lowerer::HirExprView &, primec::Expr &, std::string &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](primec::ir_lowerer::LocalInfo::ValueKind left, primec::ir_lowerer::LocalInfo::ValueKind) {
-              return left;
-            },
-            [](const std::vector<primec::Expr> &, const primec::ir_lowerer::LocalMap &) {
+            [](primec::ir_lowerer::LocalInfo::ValueKind left,
+               primec::ir_lowerer::LocalInfo::ValueKind) { return left; },
+            [](const primec::ir_lowerer::HirExprViewRange &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Bool;
             },
             [](const std::string &) { return false; },
@@ -359,15 +361,16 @@ TEST_CASE("ir lowerer setup inference helper handles invalid control-flow calls"
   CHECK(primec::ir_lowerer::inferControlFlowCallReturnKind(
             nonControl,
             {},
-            [](const primec::Expr &) { return std::string(); },
-            [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &) { return std::string(); },
+            [](const primec::ir_lowerer::HirExprView &, primec::Expr &, std::string &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](primec::ir_lowerer::LocalInfo::ValueKind left, primec::ir_lowerer::LocalInfo::ValueKind) {
-              return left;
-            },
-            [](const std::vector<primec::Expr> &, const primec::ir_lowerer::LocalMap &) {
+            [](primec::ir_lowerer::LocalInfo::ValueKind left,
+               primec::ir_lowerer::LocalInfo::ValueKind) { return left; },
+            [](const primec::ir_lowerer::HirExprViewRange &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             [](const std::string &) { return false; },
@@ -383,18 +386,17 @@ TEST_CASE("ir lowerer setup inference helper handles invalid control-flow calls"
   CHECK(primec::ir_lowerer::inferControlFlowCallReturnKind(
             matchExpr,
             {},
-            [](const primec::Expr &) { return std::string(); },
-            [](const primec::Expr &, primec::Expr &, std::string &errorOut) {
+            [](const primec::ir_lowerer::HirExprView &) { return std::string(); },
+            [](const primec::ir_lowerer::HirExprView &, primec::Expr &, std::string &errorOut) {
               errorOut = "match lowering failed";
               return false;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](primec::ir_lowerer::LocalInfo::ValueKind left, primec::ir_lowerer::LocalInfo::ValueKind) {
-              return left;
-            },
-            [](const std::vector<primec::Expr> &, const primec::ir_lowerer::LocalMap &) {
+            [](primec::ir_lowerer::LocalInfo::ValueKind left,
+               primec::ir_lowerer::LocalInfo::ValueKind) { return left; },
+            [](const primec::ir_lowerer::HirExprViewRange &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             [](const std::string &) { return false; },
@@ -410,15 +412,16 @@ TEST_CASE("ir lowerer setup inference helper handles invalid control-flow calls"
   CHECK(primec::ir_lowerer::inferControlFlowCallReturnKind(
             ifExpr,
             {},
-            [](const primec::Expr &) { return std::string(); },
-            [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &) { return std::string(); },
+            [](const primec::ir_lowerer::HirExprView &, primec::Expr &, std::string &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](primec::ir_lowerer::LocalInfo::ValueKind left, primec::ir_lowerer::LocalInfo::ValueKind) {
-              return left;
-            },
-            [](const std::vector<primec::Expr> &, const primec::ir_lowerer::LocalMap &) {
+            [](primec::ir_lowerer::LocalInfo::ValueKind left,
+               primec::ir_lowerer::LocalInfo::ValueKind) { return left; },
+            [](const primec::ir_lowerer::HirExprViewRange &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             [](const std::string &) { return false; },
@@ -437,15 +440,16 @@ TEST_CASE("ir lowerer setup inference helper handles invalid control-flow calls"
   CHECK(primec::ir_lowerer::inferControlFlowCallReturnKind(
             blockExpr,
             {},
-            [](const primec::Expr &) { return "/pkg/block"; },
-            [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &) { return "/pkg/block"; },
+            [](const primec::ir_lowerer::HirExprView &, primec::Expr &, std::string &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](primec::ir_lowerer::LocalInfo::ValueKind left, primec::ir_lowerer::LocalInfo::ValueKind) {
-              return left;
-            },
-            [](const std::vector<primec::Expr> &, const primec::ir_lowerer::LocalMap &) {
+            [](primec::ir_lowerer::LocalInfo::ValueKind left,
+               primec::ir_lowerer::LocalInfo::ValueKind) { return left; },
+            [](const primec::ir_lowerer::HirExprViewRange &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
             [](const std::string &path) { return path == "/pkg/block"; },
@@ -479,7 +483,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer builtin call return 
   CHECK(primec::ir_lowerer::inferPointerBuiltinCallReturnKind(
             dereferenceExpr,
             {},
-            [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "ptr") {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Float64;
               }
@@ -491,7 +495,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer builtin call return 
   CHECK(primec::ir_lowerer::inferPointerBuiltinCallReturnKind(
             allocExpr,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             kindOut) == Resolution::Resolved);
@@ -508,7 +512,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer builtin call return 
   CHECK(primec::ir_lowerer::inferPointerBuiltinCallReturnKind(
             reallocExpr,
             {},
-            [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "ptr") {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Float64;
               }
@@ -531,7 +535,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer builtin call return 
   CHECK(primec::ir_lowerer::inferPointerBuiltinCallReturnKind(
             atExpr,
             {},
-            [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "ptr") {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Float64;
               }
@@ -548,7 +552,7 @@ TEST_CASE("ir lowerer setup inference helper infers pointer builtin call return 
   CHECK(primec::ir_lowerer::inferPointerBuiltinCallReturnKind(
             atUnsafeExpr,
             {},
-            [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "ptr") {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Float64;
               }
@@ -569,7 +573,7 @@ TEST_CASE("ir lowerer setup inference helper handles invalid pointer builtin cal
   CHECK(primec::ir_lowerer::inferPointerBuiltinCallReturnKind(
             nonPointerCall,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             kindOut) == Resolution::NotMatched);
@@ -582,7 +586,7 @@ TEST_CASE("ir lowerer setup inference helper handles invalid pointer builtin cal
   CHECK(primec::ir_lowerer::inferPointerBuiltinCallReturnKind(
             invalidDereference,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
             kindOut) == Resolution::Resolved);
@@ -608,12 +612,11 @@ TEST_CASE("ir lowerer setup inference helper infers comparison/operator return k
   CHECK(primec::ir_lowerer::inferComparisonOperatorCallReturnKind(
             comparisonExpr,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
-            [](primec::ir_lowerer::LocalInfo::ValueKind left, primec::ir_lowerer::LocalInfo::ValueKind) {
-              return left;
-            },
+            [](primec::ir_lowerer::LocalInfo::ValueKind left,
+               primec::ir_lowerer::LocalInfo::ValueKind) { return left; },
             kindOut) == Resolution::Resolved);
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Bool);
 
@@ -624,7 +627,7 @@ TEST_CASE("ir lowerer setup inference helper infers comparison/operator return k
   CHECK(primec::ir_lowerer::inferComparisonOperatorCallReturnKind(
             plusExpr,
             {},
-            [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "y") {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Int64;
               }
@@ -647,12 +650,11 @@ TEST_CASE("ir lowerer setup inference helper infers comparison/operator return k
   CHECK(primec::ir_lowerer::inferComparisonOperatorCallReturnKind(
             negateExpr,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Float32;
             },
-            [](primec::ir_lowerer::LocalInfo::ValueKind left, primec::ir_lowerer::LocalInfo::ValueKind) {
-              return left;
-            },
+            [](primec::ir_lowerer::LocalInfo::ValueKind left,
+               primec::ir_lowerer::LocalInfo::ValueKind) { return left; },
             kindOut) == Resolution::Resolved);
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Float32);
 }

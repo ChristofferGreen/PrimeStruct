@@ -23,6 +23,14 @@ struct HirExprStrings {
   const std::vector<std::string> *built = nullptr;
   const std::vector<SymbolId> *symbols = nullptr;
 
+  HirExprStrings() = default;
+  HirExprStrings(const std::vector<std::string> *builtList, const std::vector<SymbolId> *symbolList)
+      : built(builtList), symbols(symbolList) {
+  }
+  // Text written in the program, in a list.
+  HirExprStrings(const std::vector<std::string> &list) : built(&list) {
+  }
+
   size_t size() const noexcept {
     return built != nullptr ? built->size() : symbols->size();
   }
@@ -32,6 +40,14 @@ struct HirExprStrings {
   const std::string &operator[](size_t index) const;
   const std::string &front() const {
     return (*this)[0];
+  }
+  std::vector<std::string> toVector() const {
+    std::vector<std::string> out;
+    out.reserve(size());
+    for (size_t i = 0; i < size(); ++i) {
+      out.push_back((*this)[i]);
+    }
+    return out;
   }
   const std::string &back() const {
     return (*this)[size() - 1];
@@ -71,6 +87,14 @@ struct HirExprTransformView {
   const std::string &name;
   HirExprStrings templateArgs;
   HirExprStrings arguments;
+
+  Transform toTransform() const {
+    Transform out;
+    out.name = name;
+    out.templateArgs = templateArgs.toVector();
+    out.arguments = arguments.toVector();
+    return out;
+  }
 };
 
 // The expressions the lowering builds itself (rewrites, synthesized calls): the overlay owns them for as long as the
@@ -87,6 +111,9 @@ private:
 enum class HirExprChildren : uint8_t { Args, BodyArguments };
 
 class HirExprViewRange;
+class HirExprPtr;
+class HirExprTransforms;
+class HirExprLabels;
 
 // The read API the lowerer uses on `Expr`. A view answers from the `Expr` it was made from (the lowering's own
 // expression: the lowerer builds, rewrites and walks them), or, when made with `of` and the HIR in scope has a node for
@@ -102,17 +129,13 @@ public:
   bool fromHir() const noexcept {
     return node_ != nullptr;
   }
-  // The expression a view of an expression stands for, for the helpers that still take `Expr`. Not for a view of a
-  // HIR node.
-  const Expr &asExpr() const noexcept {
-    requireBuilt();
-    return *built_;
+  // Both views stand for the same expression (the node itself, not an equal one).
+  bool sameNode(const HirExprView &other) const noexcept {
+    return node_ != nullptr ? node_ == other.node_
+                            : (other.node_ == nullptr && built_ == other.built_);
   }
-
-  // Transitional: a view of an expression passes where the expression is still the parameter type.
-  operator const Expr &() const noexcept {
-    return asExpr();
-  }
+  // A copy of the expression for a lowering step that rewrites it: built from the HIR node of a view of a HIR node.
+  Expr toExpr() const;
 
   Expr::Kind kind() const noexcept {
     return kind_;
@@ -159,24 +182,15 @@ public:
   HirExprView bodyArgument(size_t index) const;
   HirExprViewRange args() const;
   HirExprViewRange bodyArguments() const;
+  // How many labels the view lists (zero when none is written, else one per argument).
+  size_t argNameCount() const noexcept;
   size_t templateArgCount() const noexcept;
   const std::string &templateArg(size_t index) const;
   size_t transformCount() const noexcept;
   HirExprTransformView transform(size_t index) const;
-  // The labels, the template arguments and the transforms as the AST holds them: only for a view of an expression
-  // (the HIR spellings are `argName`, `templateArg` and `transform`).
-  const std::vector<std::optional<std::string>> &argNames() const noexcept {
-    requireBuilt();
-    return built_->argNames();
-  }
-  const std::vector<std::string> &templateArgs() const noexcept {
-    requireBuilt();
-    return built_->templateArgs();
-  }
-  const std::vector<Transform> &transforms() const noexcept {
-    requireBuilt();
-    return built_->transforms();
-  }
+  HirExprStrings templateArgs() const noexcept;
+  HirExprTransforms transforms() const noexcept;
+  HirExprLabels argNames() const noexcept;
 
   // What `Expr` keeps in public members.
   uint64_t semanticNodeId = 0;
@@ -199,12 +213,6 @@ public:
 private:
   friend class HirExprOverlay;
   HirExprView() = default;
-  // The AST-typed accessors answer only for a view of an expression: a view of a HIR node has no `Expr` to give.
-  void requireBuilt() const noexcept {
-    if (built_ == nullptr) {
-      std::abort();
-    }
-  }
   void takeFlags(const Expr &expr) noexcept;
   void takeFlags(const HirAstNode &node, uint64_t id) noexcept;
   size_t childCount(HirExprChildren which) const noexcept;
@@ -216,12 +224,109 @@ private:
   uint64_t literalValue_ = 0;
 };
 
+// The transforms of a view, as views.
+class HirExprTransforms {
+public:
+  // The transforms of a definition or of any list of them.
+  HirExprTransforms(const std::vector<Transform> &list) : list_(&list) {
+  }
+  size_t size() const noexcept;
+  bool empty() const noexcept {
+    return size() == 0;
+  }
+  HirExprTransformView operator[](size_t index) const;
+  HirExprTransformView front() const {
+    return (*this)[0];
+  }
+  std::vector<Transform> toVector() const;
+  class Iterator {
+  public:
+    HirExprTransformView operator*() const {
+      return (*owner_)[index_];
+    }
+    Iterator &operator++() {
+      ++index_;
+      return *this;
+    }
+    bool operator!=(const Iterator &other) const {
+      return index_ != other.index_;
+    }
+
+  private:
+    friend class HirExprTransforms;
+    Iterator(const HirExprTransforms *owner, size_t index) : owner_(owner), index_(index) {
+    }
+    const HirExprTransforms *owner_;
+    size_t index_;
+  };
+  Iterator begin() const {
+    return Iterator(this, 0);
+  }
+  Iterator end() const {
+    return Iterator(this, size());
+  }
+
+private:
+  friend class HirExprView;
+  explicit HirExprTransforms(const HirExprView &owner) : owner_(owner) {
+  }
+  std::optional<HirExprView> owner_;
+  const std::vector<Transform> *list_ = nullptr;
+};
+
+// The argument labels of a view (nullopt for an argument without one).
+class HirExprLabels {
+public:
+  HirExprLabels(const std::vector<std::optional<std::string>> &list) : list_(&list) {
+  }
+  size_t size() const noexcept;
+  bool empty() const noexcept {
+    return size() == 0;
+  }
+  std::optional<std::string> operator[](size_t index) const;
+  std::optional<std::string> front() const {
+    return (*this)[0];
+  }
+  class Iterator {
+  public:
+    std::optional<std::string> operator*() const {
+      return (*owner_)[index_];
+    }
+    Iterator &operator++() {
+      ++index_;
+      return *this;
+    }
+    bool operator!=(const Iterator &other) const {
+      return index_ != other.index_;
+    }
+
+  private:
+    friend class HirExprLabels;
+    Iterator(const HirExprLabels *owner, size_t index) : owner_(owner), index_(index) {
+    }
+    const HirExprLabels *owner_;
+    size_t index_;
+  };
+  Iterator begin() const {
+    return Iterator(this, 0);
+  }
+  Iterator end() const {
+    return Iterator(this, size());
+  }
+
+private:
+  friend class HirExprView;
+  explicit HirExprLabels(const HirExprView &owner) : owner_(owner) {
+  }
+  std::optional<HirExprView> owner_;
+  const std::vector<std::optional<std::string>> *list_ = nullptr;
+};
+
 // A sequence of expressions as views: the arguments or body arguments of a view, or a list of statements.
 class HirExprViewRange {
 public:
   // A list of expressions (the statements of a body, the parameters of a definition).
-  HirExprViewRange(const std::vector<Expr> &list)
-      : list_(&list), data_(list.data()), count_(list.size()) {
+  HirExprViewRange(const std::vector<Expr> &list) : data_(list.data()), count_(list.size()) {
   }
   // A braced list written at the call: it lives as long as the full expression the range is an argument of.
   HirExprViewRange(std::initializer_list<Expr> list) : data_(list.begin()), count_(list.size()) {
@@ -266,17 +371,6 @@ public:
   HirExprView back() const {
     return (*this)[count_ - 1];
   }
-  // The list itself, for the helpers that still take `std::vector<Expr>`: a range of the arguments of a view of an
-  // expression is a range of that expression's list; only a range of the arguments of a HIR node has none.
-  const std::vector<Expr> &asList() const noexcept {
-    if (list_ == nullptr) {
-      std::abort();
-    }
-    return *list_;
-  }
-  operator const std::vector<Expr> &() const noexcept {
-    return asList();
-  }
   Iterator begin() const {
     return Iterator(this, 0);
   }
@@ -293,10 +387,85 @@ private:
   // A range keeps the view it reads (a view is small), so a range outlives the expression that made it.
   std::optional<HirExprView> parent_;
   HirExprChildren which_ = HirExprChildren::Args;
-  const std::vector<Expr> *list_ = nullptr;
   const Expr *data_ = nullptr;
   size_t count_ = 0;
 };
+
+// A view that may be absent, with the shape of the `const Expr *` it replaces: `->` and `*` read the view, `==` compares
+// the nodes themselves.
+class HirExprPtr {
+public:
+  HirExprPtr() = default;
+  HirExprPtr(std::nullptr_t) {
+  }
+  HirExprPtr(const HirExprView &view) : view_(view) {
+  }
+  HirExprPtr(const Expr *expr) {
+    if (expr != nullptr) {
+      view_.emplace(*expr);
+    }
+  }
+  explicit operator bool() const noexcept {
+    return view_.has_value();
+  }
+  const HirExprView *operator->() const noexcept {
+    return &*view_;
+  }
+  const HirExprView &operator*() const noexcept {
+    return *view_;
+  }
+  friend bool operator==(const HirExprPtr &left, const HirExprPtr &right) noexcept {
+    if (!left || !right) {
+      return !left && !right;
+    }
+    return left->sameNode(*right);
+  }
+  friend bool operator!=(const HirExprPtr &left, const HirExprPtr &right) noexcept {
+    return !(left == right);
+  }
+
+private:
+  std::optional<HirExprView> view_;
+};
+
+// The AST helpers of the syntax component that read a call or a field, over a view.
+inline std::string normalizedCallName(const HirExprView &expr) {
+  std::string normalized = expr.name();
+  if (!normalized.empty() && normalized.front() == '/') {
+    normalized.erase(normalized.begin());
+  }
+  return normalized;
+}
+
+inline bool isCanonicalCollectionHelperCall(const HirExprView &expr,
+                                            std::string_view collectionPath,
+                                            std::string_view helperName,
+                                            size_t argumentCount) {
+  if (expr.kind() != Expr::Kind::Call || expr.name().empty() ||
+      expr.args().size() != argumentCount) {
+    return false;
+  }
+  const std::string normalized = normalizedCallName(expr);
+  const std::string fullPath = std::string(collectionPath) + "/" + std::string(helperName);
+  if (normalized.rfind(fullPath, 0) == 0) {
+    return true;
+  }
+  if (normalized != helperName) {
+    return false;
+  }
+  const std::string collectionPathWithSlash = "/" + std::string(collectionPath);
+  return expr.namespacePrefix() == collectionPathWithSlash ||
+         expr.namespacePrefix() == collectionPath;
+}
+
+inline bool isUnstoredConstructionField(const HirExprView &field) {
+  for (size_t i = 0; i < field.transformCount(); ++i) {
+    if (field.transform(i).name == "ctor_only") {
+      return true;
+    }
+  }
+  return false;
+}
 
 // The canonical callback aliases over expressions: one name per signature.
 using ExprPredicateFn = std::function<bool(const HirExprView &)>;

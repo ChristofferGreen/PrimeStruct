@@ -90,7 +90,7 @@ bool takeFromField(const StorageAccessServices &s,
                    bool isBorrowCall,
                    const LocalMap &localsIn) {
   auto &instructions = instructionsOf(s);
-  const Expr &receiver = storage.args().front();
+  const HirExprView receiver = storage.args().front();
   const StructSlotFieldInfo &field = access.fieldSlot;
   const int32_t ptrLocal = s.allocTempLocal();
   if (!emitFieldPointer(s, receiver, access.receiver, field, ptrLocal, localsIn)) {
@@ -194,7 +194,7 @@ std::optional<bool> tryEmitStorageTakeOrBorrow(const StorageAccessServices &s,
     return std::nullopt;
   }
   const bool isBorrowCall = isSimpleCallName(expr, "borrow");
-  const Expr &storage = expr.args().front();
+  const HirExprView storage = expr.args().front();
   Access access;
   bool resolved = false;
   if (!s.resolveUninitializedStorage(storage, localsIn, access, resolved)) {
@@ -221,7 +221,7 @@ std::optional<bool> tryEmitCallWithBody(const StorageAccessServices &s,
     return std::nullopt;
   }
   auto &instructions = instructionsOf(s);
-  Expr callExpr = expr;
+  Expr callExpr = expr.toExpr();
   callExpr.mutableBodyArguments().clear();
   callExpr.hasBodyArguments = false;
   if (!s.emitExpr(callExpr, localsIn)) {

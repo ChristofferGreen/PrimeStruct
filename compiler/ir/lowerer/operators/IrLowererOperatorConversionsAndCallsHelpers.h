@@ -63,8 +63,7 @@ using EmitConversionsAndCallsOwnedStructAssignFn = std::function<bool(int32_t de
                                                                       const std::string &structPath,
                                                                       const HirExprView &rhsExpr,
                                                                       int32_t destDropFlagLocal)>;
-using HasConversionsAndCallsNamedArgumentsFn =
-    std::function<bool(const std::vector<std::optional<std::string>> &)>;
+using HasConversionsAndCallsNamedArgumentsFn = std::function<bool(const HirExprLabels &)>;
 using ResolveConversionsAndCallsDefinitionCallFn =
     std::function<const Definition *(const HirExprView &)>;
 using LowerConversionsAndCallsMatchToIfFn =

@@ -106,16 +106,16 @@ inline UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDro
 }
 
 inline DirectCallStatementEmitResult tryEmitDirectCallStatement(
-    const Expr &stmt,
+    const HirExprView &stmt,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isArrayCountCall,
-    const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCall,
-    const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCall,
-    const std::function<const Definition *(const Expr &, const LocalMap &)>
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCall,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCall,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCall,
+    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
     std::string &error) {
@@ -125,7 +125,7 @@ inline DirectCallStatementEmitResult tryEmitDirectCallStatement(
       isArrayCountCall,
       isStringCountCall,
       isVectorCapacityCall,
-      [](const Expr &, const LocalMap &) { return true; },
+      [](const primec::ir_lowerer::HirExprView &, const LocalMap &) { return true; },
       resolveMethodCallDefinition,
       resolveDefinitionCall,
       getReturnInfo,

@@ -684,7 +684,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
   if (expr.isMethodCall && expr.args().size() == 1 &&
       (isSimpleCallName(expr, "count") || resolveNativeTailCallPathWithoutFallbackProbes(expr) ==
                                               collection_helpers::kRootedStringCount)) {
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     if ((target.kind() == Expr::Kind::Name || target.kind() == Expr::Kind::StringLiteral) &&
         inferExprKind(target, localsIn) == LocalInfo::ValueKind::String) {
       if (!emitExpr(target, localsIn)) {
@@ -700,7 +700,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
        isSimpleCallName(expr, "count") ||
        resolveNativeTailCallPathWithoutFallbackProbes(expr) ==
            collection_helpers::kRootedStringCount)) {
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     std::string accessName;
     if (target.kind() == Expr::Kind::Call && target.sourceIsMethodCall &&
         target.args().size() == 2 && getBuiltinArrayAccessName(target, accessName) &&

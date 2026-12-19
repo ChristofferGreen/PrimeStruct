@@ -69,7 +69,7 @@ bool emitStringEqualityComparison(const HirExprView &expr,
     Expr countExpr;
     countExpr.setKind(Expr::Kind::Call);
     countExpr.setName("count");
-    countExpr.mutableArgs().push_back(receiver);
+    countExpr.mutableArgs().push_back(receiver.toExpr());
     countExpr.mutableArgNames().resize(1);
     return countExpr;
   };
@@ -115,8 +115,8 @@ bool emitStringEqualityComparison(const HirExprView &expr,
     Expr atExpr;
     atExpr.setKind(Expr::Kind::Call);
     atExpr.setName("at");
-    atExpr.mutableArgs().push_back(receiver);
-    atExpr.mutableArgs().push_back(index);
+    atExpr.mutableArgs().push_back(receiver.toExpr());
+    atExpr.mutableArgs().push_back(index.toExpr());
     atExpr.mutableArgNames().resize(2);
     return atExpr;
   };

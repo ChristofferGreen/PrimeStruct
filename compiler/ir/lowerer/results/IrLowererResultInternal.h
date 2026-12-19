@@ -61,7 +61,7 @@ bool resolveResultLambdaValueExprForMetadata(const HirExprView &lambdaExpr,
                                              const ResolveCallDefinitionFn &resolveDefinitionCall,
                                              const LookupReturnInfoFn &lookupReturnInfo,
                                              const ExprLocalsValueKindFn &inferExprKind,
-                                             const Expr *&valueExprOut,
+                                             HirExprPtr &valueExprOut,
                                              std::string *errorOut = nullptr);
 
 } // namespace primec::ir_lowerer

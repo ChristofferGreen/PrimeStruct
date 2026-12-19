@@ -26,7 +26,7 @@ struct TryContext {
   LowerReturnEmitStageState &stateOut;
   const CallResolutionAdapters &callResolutionAdapters;
   SumHelpersContext &sumHelpers;
-  const Expr &expr;
+  const HirExprView expr;
   const LocalMap &localsIn;
   std::string &error;
 

@@ -62,7 +62,7 @@ private:
   std::string describePayload() const;
 
   const PackedResultPayloadServices &s_;
-  const Expr &valueExpr_;
+  const HirExprView valueExpr_;
   const LocalMap &valueLocals_;
 };
 
@@ -129,7 +129,7 @@ PackedPayloadResolver::collectionOfBufferCall(const std::string &normalized,
   if (valueExpr_.args().size() != 1) {
     return std::nullopt;
   }
-  const Expr &sourceExpr = valueExpr_.args().front();
+  const HirExprView sourceExpr = valueExpr_.args().front();
   if (sourceExpr.kind() == Expr::Kind::Name) {
     auto localIt = valueLocals_.find(sourceExpr.name());
     if (localIt != valueLocals_.end() &&

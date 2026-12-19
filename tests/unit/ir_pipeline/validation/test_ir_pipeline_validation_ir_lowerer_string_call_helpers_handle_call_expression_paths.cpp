@@ -28,17 +28,17 @@ TEST_CASE("ir lowerer string call helpers handle call-expression paths") {
 
   CHECK(primec::ir_lowerer::emitCallStringCallValue(
             atCall,
-            [](const primec::Expr &callExpr, std::string &nameOut) {
+            [](const primec::ir_lowerer::HirExprView &callExpr, std::string &nameOut) {
               if (callExpr.name() == "at" || callExpr.name() == "unchecked_at") {
                 nameOut = callExpr.name();
                 return true;
               }
               return false;
             },
-            [](const primec::Expr &targetExpr) {
+            [](const primec::ir_lowerer::HirExprView &targetExpr) {
               return targetExpr.kind() == primec::Expr::Kind::Name && targetExpr.name() == "argv";
             },
-            [](const primec::Expr &,
+            [](const primec::ir_lowerer::HirExprView &,
                const std::string &,
                primec::ir_lowerer::StringIndexOps &ops,
                std::string &) {
@@ -48,12 +48,12 @@ TEST_CASE("ir lowerer string call helpers handle call-expression paths") {
               ops.skipNegativeCheck = false;
               return true;
             },
-            [&](const primec::Expr &) {
+            [&](const primec::ir_lowerer::HirExprView &) {
               emittedIndexExprs++;
               emitInstruction(primec::IrOpcode::PushI32, 2);
               return true;
             },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             []() { return 11; },
             emitInstruction,
             getInstructionCount,
@@ -79,17 +79,18 @@ TEST_CASE("ir lowerer string call helpers handle call-expression paths") {
   runtimeCall.setName("build_string");
   CHECK(primec::ir_lowerer::emitCallStringCallValue(
             runtimeCall,
-            [](const primec::Expr &, std::string &) { return false; },
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &, const std::string &, primec::ir_lowerer::StringIndexOps &, std::string &) {
-              return false;
-            },
-            [&](const primec::Expr &) {
+            [](const primec::ir_lowerer::HirExprView &, std::string &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &,
+               const std::string &,
+               primec::ir_lowerer::StringIndexOps &,
+               std::string &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &) {
               runtimeExprEmitted = true;
               emitInstruction(primec::IrOpcode::LoadLocal, 4);
               return true;
             },
-            [](const primec::Expr &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &) { return true; },
             []() { return 0; },
             emitInstruction,
             getInstructionCount,
@@ -121,13 +122,14 @@ TEST_CASE("ir lowerer string call helpers report call-expression diagnostics") {
   // is preserved) instead of silently returning an empty diagnostic.
   CHECK(primec::ir_lowerer::emitCallStringCallValue(
             badCall,
-            [](const primec::Expr &, std::string &) { return false; },
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &, const std::string &, primec::ir_lowerer::StringIndexOps &, std::string &) {
-              return false;
-            },
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, std::string &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &,
+               const std::string &,
+               primec::ir_lowerer::StringIndexOps &,
+               std::string &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             []() { return 0; },
             [](primec::IrOpcode, uint64_t) {},
             []() { return size_t{0}; },

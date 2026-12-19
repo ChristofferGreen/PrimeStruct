@@ -17,8 +17,8 @@ namespace primec::ir_lowerer {
 // initializer kind takes this instead of reaching into the statement lowerer's locals.
 struct BindingInitContext {
   // The binding statement and its initializer expression.
-  const Expr &stmt;
-  const Expr &init;
+  const HirExprView stmt;
+  const HirExprView init;
   // The definition the initializer calls, or null when it names none.
   const Definition *initCallee = nullptr;
   // The binding's local; `index` is set here, the drop flag by `registerOwned`.

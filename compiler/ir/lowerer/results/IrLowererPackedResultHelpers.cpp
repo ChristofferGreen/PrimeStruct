@@ -156,7 +156,7 @@ bool rewritePackedResultKeyValueConstructorExpr(
     return false;
   }
 
-  rewrittenExpr = callExpr;
+  rewrittenExpr = callExpr.toExpr();
   rewrittenExpr.setName(canonicalKeyValueConstructorPath());
   rewrittenExpr.mutableNamespacePrefix().clear();
   rewrittenExpr.isMethodCall = false;
@@ -486,7 +486,7 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
     error = "Result.ok accepts at most one argument";
     return ResultOkMethodCallEmitResult::Error;
   }
-  const Expr &payloadExpr = expr.args()[payloadIndex];
+  const HirExprView payloadExpr = expr.args()[payloadIndex];
   ResultOkPayloadSemanticInfo semanticPayload;
   std::string builtinOperator;
   std::string builtinComparison;
@@ -561,7 +561,7 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
   if (hasCollectionPayload &&
       (isSupportedPackedResultCollectionKind(collectionKind) ||
        collectionMapKeyKind != LocalInfo::ValueKind::Unknown)) {
-    const Expr *collectionPayloadExpr = &payloadExpr;
+    HirExprPtr collectionPayloadExpr = HirExprPtr(payloadExpr);
     Expr rewrittenKeyValueExpr;
     if (collectionMapKeyKind != LocalInfo::ValueKind::Unknown &&
         rewritePackedResultKeyValueConstructorExpr(
@@ -675,7 +675,7 @@ bool resolveResultErrorCallInfo(const HirExprView &expr,
   return true;
 }
 
-const Expr *resultErrorValueArgument(const HirExprView &expr, std::string &error) {
+HirExprPtr resultErrorValueArgument(const HirExprView &expr, std::string &error) {
   const bool methodCall = expr.isMethodCall && !expr.args().empty() &&
                           expr.args().front().kind() == Expr::Kind::Name &&
                           expr.args().front().name() == "Result" && expr.name() == "error";
@@ -696,7 +696,7 @@ const Expr *resultErrorValueArgument(const HirExprView &expr, std::string &error
     error = "Result.error requires exactly one argument";
     return nullptr;
   }
-  return &expr.args()[(methodCall || receiverArgCall) ? 1u : 0u].asExpr();
+  return HirExprPtr(expr.args()[(methodCall || receiverArgCall) ? 1u : 0u]);
 }
 
 ResultErrorMethodCallEmitResult
@@ -710,7 +710,7 @@ tryEmitResultErrorCall(const HirExprView &expr,
                        const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
                        std::string &error) {
   std::string matchError;
-  const Expr *valueArg = resultErrorValueArgument(expr, matchError);
+  HirExprPtr valueArg = resultErrorValueArgument(expr, matchError);
   if (valueArg == nullptr && matchError.empty()) {
     return ResultErrorMethodCallEmitResult::NotHandled;
   }
@@ -787,7 +787,7 @@ tryEmitResultErrorCall(const HirExprView &expr,
 
   auto tryEmitStdlibResultSumValue = [&](bool &emittedOut) -> bool {
     emittedOut = false;
-    const Expr &valueExpr = *valueArg;
+    const HirExprView valueExpr = *valueArg;
     if (valueExpr.kind() == Expr::Kind::Name) {
       auto localIt = localsIn.find(valueExpr.name());
       if (localIt != localsIn.end()) {

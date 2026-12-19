@@ -28,7 +28,7 @@ void collectVectorReturnForms(const HirExprView &expr,
   if (expr.isBinding && expr.args().size() == 1) {
     bool isMutVector = false;
     bool isVector = false;
-    for (const Transform &transform : expr.transforms()) {
+    for (const HirExprTransformView transform : expr.transforms()) {
       isMutVector = isMutVector || transform.name == "mut";
       isVector = isVector || (transform.name == "vector" && transform.templateArgs.size() == 1);
     }
@@ -42,10 +42,10 @@ void collectVectorReturnForms(const HirExprView &expr,
       allReturnsOwned = false;
     }
   }
-  for (const Expr &arg : expr.args()) {
+  for (const HirExprView arg : expr.args()) {
     collectVectorReturnForms(arg, ownedVectors, allReturnsOwned);
   }
-  for (const Expr &bodyArg : expr.bodyArguments()) {
+  for (const HirExprView bodyArg : expr.bodyArguments()) {
     collectVectorReturnForms(bodyArg, ownedVectors, allReturnsOwned);
   }
 }

@@ -9,7 +9,7 @@ namespace primec::ir_lowerer {
 bool emitInlinePackedCallParameter(
     const HirExprView &param,
     LocalInfo &paramInfo,
-    const std::vector<const Expr *> &packedArgs,
+    const std::vector<HirExprPtr> &packedArgs,
     const LocalMap &callerLocals,
     int32_t &nextLocal,
     LocalMap &calleeLocals,

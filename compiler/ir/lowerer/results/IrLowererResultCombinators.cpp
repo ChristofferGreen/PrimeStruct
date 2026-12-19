@@ -83,10 +83,10 @@ bool resolveResultLambdaValueExpr(const ResultCombinatorServices &s,
                                   const HirExprView &lambdaExpr,
                                   LocalMap &lambdaLocals,
                                   const std::string &builtinName,
-                                  const Expr *&mappedValueExprOut) {
+                                  HirExprPtr &mappedValueExprOut) {
   mappedValueExprOut = nullptr;
   for (size_t i = 0; i < lambdaExpr.bodyArguments().size(); ++i) {
-    const Expr &bodyExpr = lambdaExpr.bodyArguments()[i];
+    const HirExprView bodyExpr = lambdaExpr.bodyArguments()[i];
     const bool isLast = (i + 1 == lambdaExpr.bodyArguments().size());
     if (bodyExpr.isBinding) {
       if (!s.emitStatement(bodyExpr, lambdaLocals)) {
@@ -103,7 +103,7 @@ bool resolveResultLambdaValueExpr(const ResultCombinatorServices &s,
         s.error = "IR backends require " + builtinName + " lambda returns to be final";
         return false;
       }
-      mappedValueExprOut = &bodyExpr.args().front();
+      mappedValueExprOut = HirExprPtr(bodyExpr.args().front());
       break;
     }
     if (!isLast) {
@@ -112,7 +112,7 @@ bool resolveResultLambdaValueExpr(const ResultCombinatorServices &s,
       }
       continue;
     }
-    mappedValueExprOut = &bodyExpr;
+    mappedValueExprOut = HirExprPtr(bodyExpr);
   }
   if (mappedValueExprOut == nullptr) {
     s.error = "IR backends require " + builtinName + " lambdas to produce a value";
@@ -269,7 +269,7 @@ bool checkLambdaShape(const ResultCombinatorServices &s,
 // The state of `Result.map` and `Result.and_then` once the source is evaluated, its error tested and its payload
 // bound to the lambda's parameter.
 struct SingleResultLambda {
-  const Expr *lambdaExpr = nullptr;
+  HirExprPtr lambdaExpr = nullptr;
   int32_t resultLocal = -1;
   size_t jumpError = 0;
   LocalMap lambdaLocals;
@@ -284,7 +284,7 @@ bool beginSingleResultLambda(const ResultCombinatorServices &s,
   if (!resolveSourceResult(s, callExpr, callLocals, builtinName, sourceInfo)) {
     return false;
   }
-  out.lambdaExpr = &callExpr.args()[2].asExpr();
+  out.lambdaExpr = HirExprPtr(callExpr.args()[2]);
   if (!checkLambdaShape(s, *out.lambdaExpr, builtinName, 1, "single")) {
     return false;
   }
@@ -330,7 +330,7 @@ RuleResult tryEmitResultMap(const ResultCombinatorServices &s,
   if (!beginSingleResultLambda(s, callExpr, callLocals, "Result.map", state)) {
     return false;
   }
-  const Expr *mappedValueExpr = nullptr;
+  HirExprPtr mappedValueExpr = nullptr;
   if (!resolveResultLambdaValueExpr(
           s, *state.lambdaExpr, state.lambdaLocals, "Result.map", mappedValueExpr)) {
     return false;
@@ -353,7 +353,7 @@ RuleResult tryEmitResultAndThen(const ResultCombinatorServices &s,
   if (!beginSingleResultLambda(s, callExpr, callLocals, "Result.and_then", state)) {
     return false;
   }
-  const Expr *chainedResultExpr = nullptr;
+  HirExprPtr chainedResultExpr = nullptr;
   if (!resolveResultLambdaValueExpr(
           s, *state.lambdaExpr, state.lambdaLocals, "Result.and_then", chainedResultExpr)) {
     return false;
@@ -416,7 +416,7 @@ RuleResult tryEmitResultMap2(const ResultCombinatorServices &s,
   if (!resolveMap2Sources(s, callExpr, callLocals, leftInfo, rightInfo)) {
     return false;
   }
-  const Expr &lambdaExpr = callExpr.args()[3];
+  const HirExprView lambdaExpr = callExpr.args()[3];
   if (!checkLambdaShape(s, lambdaExpr, "Result.map2", 2, "two")) {
     return false;
   }
@@ -452,7 +452,7 @@ RuleResult tryEmitResultMap2(const ResultCombinatorServices &s,
   }
   lambdaLocals[lambdaExpr.args()[1].name()] = rightParamInfo;
 
-  const Expr *mappedValueExpr = nullptr;
+  HirExprPtr mappedValueExpr = nullptr;
   if (!resolveResultLambdaValueExpr(s, lambdaExpr, lambdaLocals, "Result.map2", mappedValueExpr)) {
     return false;
   }

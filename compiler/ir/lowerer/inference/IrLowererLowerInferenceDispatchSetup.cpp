@@ -135,7 +135,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
              canonicalKeyValueHelperName == "tryAt")) &&
           ((expr.name().find('/') != std::string::npos) || !expr.namespacePrefix().empty() ||
            !expr.templateArgs().empty())) {
-        Expr rewrittenExpr = expr;
+        Expr rewrittenExpr = expr.toExpr();
         rewrittenExpr.setName(canonicalKeyValueHelperName);
         rewrittenExpr.mutableNamespacePrefix().clear();
         rewrittenExpr.markRewritten();
@@ -230,7 +230,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         }
         return false;
       }
-      const Expr &resultExpr = tryExpr.args().front();
+      const HirExprView resultExpr = tryExpr.args().front();
       bool hasSemanticFileHandleCall = false;
       if (inferInferenceSemanticFileHandleCallKind(
               resultExpr, kindOut, hasSemanticFileHandleCall)) {
@@ -343,7 +343,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         }
         if (hasHirPublishedFacts() && isSimpleCallName(resultExpr, "dereference") &&
             resultExpr.args().size() == 1) {
-          const Expr &targetExpr = resultExpr.args().front();
+          const HirExprView targetExpr = resultExpr.args().front();
           if (targetExpr.kind() == Expr::Kind::Call &&
               getBuiltinArrayAccessName(targetExpr, accessName) && targetExpr.args().size() == 2 &&
               targetExpr.args().front().kind() == Expr::Kind::Name) {
@@ -446,7 +446,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         return true;
       }
       if (resultExpr.isMethodCall && !resultExpr.args().empty()) {
-        const Expr &receiverExpr = resultExpr.args().front();
+        const HirExprView receiverExpr = resultExpr.args().front();
         bool hasSemanticFileHandleReceiver = false;
         if (inferInferenceSemanticFileHandleMethodKind(receiverExpr,
                                                        resultExpr.name(),
@@ -482,7 +482,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       }
       if (resultExpr.isMethodCall && !resultExpr.args().empty() &&
           resultExpr.args().front().kind() == Expr::Kind::Name) {
-        const Expr &receiverExpr = resultExpr.args().front();
+        const HirExprView receiverExpr = resultExpr.args().front();
         auto it = localsIn.find(receiverExpr.name());
         if (it != localsIn.end() && it->second.isFileHandle) {
           if (resultExpr.name() == "write" || resultExpr.name() == "write_line" ||
@@ -723,7 +723,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
 
       if (expr.isMethodCall && !expr.args().empty() &&
           expr.args().front().kind() == Expr::Kind::Name) {
-        const Expr &receiverExpr = expr.args().front();
+        const HirExprView receiverExpr = expr.args().front();
         std::string receiverPath = receiverExpr.name();
         if (!receiverExpr.namespacePrefix().empty()) {
           receiverPath = receiverExpr.namespacePrefix() + "/" + receiverExpr.name();

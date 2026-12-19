@@ -305,7 +305,7 @@ std::optional<bool> tryEmitInternalSoaMetadataRule(const HirExprView &inlineDisp
            normalized == collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
                                                       "SoaFieldView");
   };
-  const Expr &receiverExpr = inlineDispatchExpr.args().front();
+  const HirExprView receiverExpr = inlineDispatchExpr.args().front();
   auto classifyInternalReceiverFromSemanticFacts = [&]() -> std::optional<bool> {
     if (!hasHirPublishedFacts()) {
       return std::nullopt;

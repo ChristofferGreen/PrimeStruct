@@ -24,7 +24,7 @@ struct InlineCallContext {
   LowerSetupStageState &setupStage;
   LowerReturnEmitStageState &stateOut;
   const CallResolutionAdapters &callResolutionAdapters;
-  const Expr &callExpr;
+  const HirExprView callExpr;
   const Definition &callee;
   const LocalMap &callerLocals;
   const bool requireValue;

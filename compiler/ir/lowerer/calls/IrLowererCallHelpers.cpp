@@ -290,7 +290,7 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
     return false;
   };
   auto buildMethodExprForReceiverIndex = [&](size_t receiverIndex) {
-    Expr methodExpr = expr;
+    Expr methodExpr = expr.toExpr();
     methodExpr.isMethodCall = true;
     methodExpr.markRewritten();
     if (hasVectorHelperAlias) {
@@ -430,7 +430,7 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
 
 bool buildOrderedCallArguments(const HirExprView &callExpr,
                                const HirExprViewRange &params,
-                               std::vector<const Expr *> &ordered,
+                               std::vector<HirExprPtr> &ordered,
                                std::string &error) {
   const std::string callName = callExpr.name().empty() ? "<anonymous>" : callExpr.name();
   ordered.assign(params.size(), nullptr);
@@ -440,7 +440,7 @@ bool buildOrderedCallArguments(const HirExprView &callExpr,
       continue;
     }
     if (i < callExpr.argNames().size() && callExpr.argNames()[i].has_value()) {
-      const std::string &name = *callExpr.argNames()[i];
+      const std::string name = *callExpr.argNames()[i];
       size_t index = params.size();
       for (size_t p = 0; p < params.size(); ++p) {
         if (params[p].name() == name) {
@@ -456,7 +456,7 @@ bool buildOrderedCallArguments(const HirExprView &callExpr,
         error = "named argument duplicates parameter: " + name;
         return false;
       }
-      ordered[index] = &callExpr.args()[i].asExpr();
+      ordered[index] = HirExprPtr(callExpr.args()[i]);
       continue;
     }
     while (positionalIndex < ordered.size() && ordered[positionalIndex] != nullptr) {
@@ -466,7 +466,7 @@ bool buildOrderedCallArguments(const HirExprView &callExpr,
       error = "argument count mismatch for " + callName;
       return false;
     }
-    ordered[positionalIndex] = &callExpr.args()[i].asExpr();
+    ordered[positionalIndex] = HirExprPtr(callExpr.args()[i]);
     ++positionalIndex;
   }
 
@@ -475,7 +475,7 @@ bool buildOrderedCallArguments(const HirExprView &callExpr,
       continue;
     }
     if (!params[i].args().empty()) {
-      ordered[i] = &params[i].args().front().asExpr();
+      ordered[i] = HirExprPtr(params[i].args().front());
       continue;
     }
     error = "argument count mismatch for " + callName;
@@ -486,8 +486,8 @@ bool buildOrderedCallArguments(const HirExprView &callExpr,
 
 bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
                                              const HirExprViewRange &params,
-                                             std::vector<const Expr *> &ordered,
-                                             std::vector<const Expr *> &packedArgs,
+                                             std::vector<HirExprPtr> &ordered,
+                                             std::vector<HirExprPtr> &packedArgs,
                                              size_t &packedParamIndex,
                                              std::string &error) {
   const std::string callName = callExpr.name().empty() ? "<anonymous>" : callExpr.name();
@@ -504,7 +504,7 @@ bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
       continue;
     }
     if (i < callExpr.argNames().size() && callExpr.argNames()[i].has_value()) {
-      const std::string &name = *callExpr.argNames()[i];
+      const std::string name = *callExpr.argNames()[i];
       size_t index = params.size();
       for (size_t p = 0; p < params.size(); ++p) {
         if (params[p].name() == name) {
@@ -524,7 +524,7 @@ bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
         error = "named argument duplicates parameter: " + name;
         return false;
       }
-      ordered[index] = &callExpr.args()[i].asExpr();
+      ordered[index] = HirExprPtr(callExpr.args()[i]);
       continue;
     }
 
@@ -533,7 +533,7 @@ bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
         error = "spread argument requires variadic parameter";
         return false;
       }
-      packedArgs.push_back(&callExpr.args()[i].asExpr());
+      packedArgs.push_back(HirExprPtr(callExpr.args()[i]));
       continue;
     }
 
@@ -541,14 +541,14 @@ bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
       ++positionalIndex;
     }
     if (packedParamIndex < params.size() && positionalIndex >= packedParamIndex) {
-      packedArgs.push_back(&callExpr.args()[i].asExpr());
+      packedArgs.push_back(HirExprPtr(callExpr.args()[i]));
       continue;
     }
     if (positionalIndex >= params.size()) {
       error = "argument count mismatch for " + callName;
       return false;
     }
-    ordered[positionalIndex] = &callExpr.args()[i].asExpr();
+    ordered[positionalIndex] = HirExprPtr(callExpr.args()[i]);
     ++positionalIndex;
   }
 
@@ -560,7 +560,7 @@ bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
       continue;
     }
     if (!params[i].args().empty()) {
-      ordered[i] = &params[i].args().front().asExpr();
+      ordered[i] = HirExprPtr(params[i].args().front());
       continue;
     }
     error = "argument count mismatch for " + callName;
@@ -750,15 +750,15 @@ bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
                                      const std::unordered_set<std::string> &structNames,
                                      const LocalMap &callerLocals,
                                      std::vector<Expr> &paramsOut,
-                                     std::vector<const Expr *> &orderedArgsOut,
-                                     std::vector<const Expr *> &packedArgsOut,
+                                     std::vector<HirExprPtr> &orderedArgsOut,
+                                     std::vector<HirExprPtr> &packedArgsOut,
                                      size_t &packedParamIndexOut,
                                      std::string &error) {
   if (!buildInlineCallParameterList(callee, structNames, paramsOut, error)) {
     return false;
   }
   if (callExpr.isMethodCall && !callExpr.args().empty()) {
-    const Expr &receiver = callExpr.args().front();
+    const HirExprView receiver = callExpr.args().front();
     if (receiver.kind() == Expr::Kind::Name &&
         callerLocals.find(receiver.name()) == callerLocals.end()) {
       const size_t methodSlash = callee.fullPath.find_last_of('/');
@@ -768,7 +768,7 @@ bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
         const std::string receiverTypeName =
             receiverSlash == std::string::npos ? receiverPath : receiverPath.substr(receiverSlash + 1);
         if (receiverTypeName == receiver.name()) {
-          Expr trimmedCallExpr = callExpr;
+          Expr trimmedCallExpr = callExpr.toExpr();
           trimmedCallExpr.mutableArgs().erase(trimmedCallExpr.args().begin());
           if (!trimmedCallExpr.argNames().empty()) {
             trimmedCallExpr.mutableArgNames().erase(trimmedCallExpr.argNames().begin());

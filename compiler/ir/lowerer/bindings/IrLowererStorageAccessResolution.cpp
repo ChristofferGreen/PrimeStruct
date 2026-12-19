@@ -123,7 +123,7 @@ bool resolveUninitializedFieldReceiverInfo(
     return false;
   }
 
-  const Expr *returnedValueExpr = nullptr;
+  HirExprPtr returnedValueExpr = nullptr;
   for (const auto &stmt : helperDef->statements) {
     if (isReturnCall(stmt) && stmt.args().size() == 1) {
       returnedValueExpr = &stmt.args().front();
@@ -136,7 +136,7 @@ bool resolveUninitializedFieldReceiverInfo(
     return false;
   }
 
-  std::vector<const Expr *> orderedArgs;
+  std::vector<HirExprPtr> orderedArgs;
   std::string argError;
   if (!buildOrderedCallArguments(receiverExpr, helperDef->parameters, orderedArgs, argError)) {
     return false;
@@ -145,7 +145,7 @@ bool resolveUninitializedFieldReceiverInfo(
   for (size_t index = 0; index < helperDef->parameters.size() && index < orderedArgs.size();
        ++index) {
     const auto &param = helperDef->parameters[index];
-    const Expr *argExpr = orderedArgs[index];
+    HirExprPtr argExpr = orderedArgs[index];
     if (argExpr == nullptr || param.name() != returnedValueExpr->name()) {
       continue;
     }
@@ -294,7 +294,7 @@ bool resolveUninitializedStorageAccessWithDefinitions(
 
   if (storage.kind() == Expr::Kind::Call && isBareOrInternalSoaHelperCall(storage, "dereference") &&
       storage.args().size() == 1) {
-    const Expr &pointerExpr = storage.args().front();
+    const HirExprView pointerExpr = storage.args().front();
     auto resolveTargetTypeInfo = [&](const std::string &targetType,
                                      const std::string &namespacePrefix,
                                      UninitializedTypeInfo &typeInfoOut) {
@@ -413,7 +413,7 @@ bool resolveUninitializedStorageAccessWithDefinitions(
     if (pointerResolved) {
       out.location = UninitializedStorageAccessInfo::Location::Indirect;
       out.pointer = pointerLocal;
-      out.pointerExpr = &pointerExpr;
+      out.pointerExpr = HirExprPtr(pointerExpr);
       out.typeInfo = pointerTypeInfo;
       resolvedOut = true;
       return true;

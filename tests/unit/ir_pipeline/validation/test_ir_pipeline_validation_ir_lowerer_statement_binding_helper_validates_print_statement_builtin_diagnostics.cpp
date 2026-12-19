@@ -16,11 +16,15 @@ TEST_CASE("ir lowerer statement binding helper validates print statement builtin
   CHECK(primec::ir_lowerer::tryEmitPrintPathSpaceStatementBuiltin(
             stmt,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, const primec::ir_lowerer::PrintBuiltin &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               const primec::ir_lowerer::PrintBuiltin &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              return nullptr;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return true;
             },
-            [](const primec::Expr &) -> const primec::Definition * { return nullptr; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
             instructions,
             error) == EmitResult::Error);
   CHECK(error == "print does not support body arguments");
@@ -30,11 +34,15 @@ TEST_CASE("ir lowerer statement binding helper validates print statement builtin
   CHECK(primec::ir_lowerer::tryEmitPrintPathSpaceStatementBuiltin(
             stmt,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, const primec::ir_lowerer::PrintBuiltin &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               const primec::ir_lowerer::PrintBuiltin &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              return nullptr;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return true;
             },
-            [](const primec::Expr &) -> const primec::Definition * { return nullptr; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
             instructions,
             error) == EmitResult::Error);
   CHECK(error == "print requires exactly one argument");
@@ -62,11 +70,13 @@ TEST_CASE("ir lowerer statement binding helper emits pathspace statement builtin
   CHECK(primec::ir_lowerer::tryEmitPrintPathSpaceStatementBuiltin(
             stmt,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, const primec::ir_lowerer::PrintBuiltin &) {
-              return true;
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               const primec::ir_lowerer::PrintBuiltin &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              return nullptr;
             },
-            [](const primec::Expr &) -> const primec::Definition * { return nullptr; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI32, 42});
               return true;
@@ -85,11 +95,15 @@ TEST_CASE("ir lowerer statement binding helper emits pathspace statement builtin
   CHECK(primec::ir_lowerer::tryEmitPrintPathSpaceStatementBuiltin(
             stmt,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, const primec::ir_lowerer::PrintBuiltin &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               const primec::ir_lowerer::PrintBuiltin &) { return true; },
+            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              return &def;
+            },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return true;
             },
-            [&](const primec::Expr &) -> const primec::Definition * { return &def; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
             instructions,
             error) == EmitResult::NotMatched);
   CHECK(error.empty());
@@ -125,17 +139,17 @@ TEST_CASE("ir lowerer statement binding helper emits inline return statements") 
             std::nullopt,
             false,
             sawReturn,
-            [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               instructions.push_back({primec::IrOpcode::PushI32, expr.literalValue()});
               return true;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Int32;
             },
-            [](const primec::Expr &,
+            [](const primec::ir_lowerer::HirExprView &,
                const primec::ir_lowerer::LocalMap &,
                primec::ir_lowerer::ResultExprInfo &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Unknown;
             },
             [&]() { ++cleanupCalls; },
@@ -172,12 +186,18 @@ TEST_CASE("ir lowerer statement binding helper emits non-inline void return stat
             std::nullopt,
             true,
             sawReturn,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Unknown; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, primec::ir_lowerer::ResultExprInfo &) {
-              return false;
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Unknown; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return ValueKind::Unknown;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               primec::ir_lowerer::ResultExprInfo &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return ValueKind::Unknown;
+            },
             [&]() { ++cleanupCalls; },
             error) == EmitResult::Emitted);
   CHECK(error.empty());
@@ -212,12 +232,18 @@ TEST_CASE("ir lowerer statement binding helper validates return diagnostics") {
             std::nullopt,
             true,
             sawReturn,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Int32; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, primec::ir_lowerer::ResultExprInfo &) {
-              return false;
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Unknown; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return ValueKind::Int32;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               primec::ir_lowerer::ResultExprInfo &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return ValueKind::Unknown;
+            },
             []() {},
             error) == EmitResult::Error);
   CHECK(error == "return value not allowed for void definition");
@@ -235,12 +261,18 @@ TEST_CASE("ir lowerer statement binding helper validates return diagnostics") {
             std::nullopt,
             false,
             sawReturn,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Int32; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, primec::ir_lowerer::ResultExprInfo &) {
-              return false;
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Unknown; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return ValueKind::Int32;
+            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               primec::ir_lowerer::ResultExprInfo &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return ValueKind::Unknown;
+            },
             []() {},
             error) == EmitResult::Error);
   CHECK_ERROR_CONTAINS(error, "native backend only supports returning array values");
@@ -291,21 +323,23 @@ TEST_CASE("ir lowerer statement binding helper emits if statements") {
   CHECK(primec::ir_lowerer::tryEmitMatchIfStatement(
             stmt,
             locals,
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               instructions.push_back({primec::IrOpcode::PushI32, 1});
               return true;
             },
-            [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               return expr.kind() == primec::Expr::Kind::Name ? ValueKind::Bool : ValueKind::Int32;
             },
-            [&](const primec::Expr &branchExpr, primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &branchExpr, primec::ir_lowerer::LocalMap &) {
               ++emitBlockCalls;
               const uint64_t marker =
                   branchExpr.bodyArguments().front().literalValue() == 1 ? 111 : 222;
               instructions.push_back({primec::IrOpcode::PushI32, marker});
               return true;
             },
-            [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             instructions,
             error) == EmitResult::Emitted);
   CHECK(error.empty());
@@ -373,24 +407,26 @@ TEST_CASE("ir lowerer statement binding helper treats builtin comparisons as boo
   CHECK(primec::ir_lowerer::tryEmitMatchIfStatement(
             stmt,
             locals,
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               instructions.push_back({primec::IrOpcode::PushI32, 1});
               return true;
             },
-            [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "greater_than") {
                 return ValueKind::Unknown;
               }
               return ValueKind::Int32;
             },
-            [&](const primec::Expr &branchExpr, primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &branchExpr, primec::ir_lowerer::LocalMap &) {
               ++emitBlockCalls;
               const uint64_t marker =
                   branchExpr.bodyArguments().front().literalValue() == 1 ? 111 : 222;
               instructions.push_back({primec::IrOpcode::PushI32, marker});
               return true;
             },
-            [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             instructions,
             error) == EmitResult::Emitted);
   CHECK(error.empty());
@@ -437,18 +473,25 @@ TEST_CASE("ir lowerer statement binding helper lowers match via statement callba
   std::vector<primec::IrInstruction> instructions;
   int emitStatementCalls = 0;
   std::string error;
-  CHECK(primec::ir_lowerer::tryEmitMatchIfStatement(
-            stmt,
-            locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Bool; },
-            [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
-            [&](const primec::Expr &loweredStmt, primec::ir_lowerer::LocalMap &) {
-              ++emitStatementCalls;
-              return loweredStmt.kind() == primec::Expr::Kind::Call && loweredStmt.name() == "if";
-            },
-            instructions,
-            error) == EmitResult::Emitted);
+  CHECK(
+      primec::ir_lowerer::tryEmitMatchIfStatement(
+          stmt,
+          locals,
+          [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+            return true;
+          },
+          [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+            return ValueKind::Bool;
+          },
+          [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalMap &) {
+            return true;
+          },
+          [&](const primec::ir_lowerer::HirExprView &loweredStmt, primec::ir_lowerer::LocalMap &) {
+            ++emitStatementCalls;
+            return loweredStmt.kind() == primec::Expr::Kind::Call && loweredStmt.name() == "if";
+          },
+          instructions,
+          error) == EmitResult::Emitted);
   CHECK(error.empty());
   CHECK(emitStatementCalls == 1);
 }
@@ -482,10 +525,18 @@ TEST_CASE("ir lowerer statement binding helper validates if and match diagnostic
   CHECK(primec::ir_lowerer::tryEmitMatchIfStatement(
             ifStmt,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Bool; },
-            [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return ValueKind::Bool;
+            },
+            [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             instructions,
             error) == EmitResult::Error);
   CHECK(error == "if requires condition, then, else");
@@ -495,10 +546,18 @@ TEST_CASE("ir lowerer statement binding helper validates if and match diagnostic
   CHECK(primec::ir_lowerer::tryEmitMatchIfStatement(
             ifStmt,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Bool; },
-            [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return ValueKind::Bool;
+            },
+            [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             instructions,
             error) == EmitResult::Error);
   CHECK(error == "if branches require block envelopes");
@@ -511,10 +570,18 @@ TEST_CASE("ir lowerer statement binding helper validates if and match diagnostic
   CHECK(primec::ir_lowerer::tryEmitMatchIfStatement(
             matchStmt,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Bool; },
-            [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return ValueKind::Bool;
+            },
+            [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             instructions,
             error) == EmitResult::Error);
   CHECK(error == "match requires value, cases, else");
@@ -555,10 +622,10 @@ TEST_CASE("ir lowerer statement call helper emits buffer_store") {
   CHECK(primec::ir_lowerer::tryEmitBufferStoreStatement(
             stmt,
             locals,
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Int32;
             },
-            [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               instructions.push_back(
                   {primec::IrOpcode::PushI32, static_cast<uint64_t>(expr.literalValue())});
               return true;
@@ -674,10 +741,10 @@ TEST_CASE("ir lowerer statement call helper emits buffer_store for variadic Buff
     const auto result = primec::ir_lowerer::tryEmitBufferStoreStatement(
         stmtExpr,
         locals,
-        [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+        [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
           return ValueKind::Int32;
         },
-        [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+        [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
           instructions.push_back({primec::IrOpcode::PushI32, 0});
           return true;
         },

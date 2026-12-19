@@ -55,8 +55,8 @@ bool callReturnsReference(const HirExprView &call,
 // initializer lists them the way the callee consumes them; the ones with a default may be left out.
 struct InlineDefinitionCallParameters {
   const std::vector<Expr> &callParams;
-  const std::vector<const Expr *> &orderedArgs;
-  const std::vector<const Expr *> &packedArgs;
+  const std::vector<HirExprPtr> &orderedArgs;
+  const std::vector<HirExprPtr> &packedArgs;
   size_t packedParamIndex;
   // The inlined callee's path; empty when the caller has none.
   std::string calleePath = {};

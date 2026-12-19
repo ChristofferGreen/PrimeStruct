@@ -128,7 +128,7 @@ InlineCallDispatchResult InlineCallDispatcher::tryEmitVectorMutatorCallFormExpr(
   }
 
   for (size_t receiverIndex : receiverIndices) {
-    Expr methodExpr = expr;
+    Expr methodExpr = expr.toExpr();
     methodExpr.isMethodCall = true;
     methodExpr.markRewritten();
     std::string normalizedHelperName;
@@ -290,7 +290,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleExperimentalVe
   }
   std::string experimentalVectorElementType;
   if (getExperimentalVectorConstructorElementTypeAlias(expr, experimentalVectorElementType)) {
-    Expr rewrittenVectorCtor = expr;
+    Expr rewrittenVectorCtor = expr.toExpr();
     rewrittenVectorCtor.setName(experimentalCollectionMemberPath("vector", "vector"));
     rewrittenVectorCtor.mutableNamespacePrefix().clear();
     rewrittenVectorCtor.mutableTemplateArgs() = {experimentalVectorElementType};

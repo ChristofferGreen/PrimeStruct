@@ -35,7 +35,7 @@ TEST_CASE("ir lowerer on_error helpers wire definition handlers") {
   mainDef.transforms.push_back(onError);
   program.definitions.push_back(mainDef);
 
-  auto resolveExprPath = [](const primec::Expr &expr) {
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -132,7 +132,7 @@ TEST_CASE("ir lowerer on_error helpers prefer semantic-product metadata") {
   mainDef.semanticNodeId = 22;
   program.definitions.push_back(mainDef);
 
-  auto resolveExprPath = [](const primec::Expr &expr) {
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -206,7 +206,7 @@ TEST_CASE("ir lowerer on_error helpers skip semantic-product sum definitions") {
   mainDef.semanticNodeId = 23;
   program.definitions.push_back(mainDef);
 
-  auto resolveExprPath = [](const primec::Expr &expr) {
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -263,7 +263,7 @@ TEST_CASE("ir lowerer on_error helpers reject missing semantic bound arg ids") {
   mainDef.semanticNodeId = 22;
   program.definitions.push_back(mainDef);
 
-  auto resolveExprPath = [](const primec::Expr &expr) {
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -313,7 +313,7 @@ TEST_CASE("ir lowerer on_error helpers require definition semantic ids for seman
   mainDef.namespacePrefix = "";
   program.definitions.push_back(mainDef);
 
-  auto resolveExprPath = [](const primec::Expr &expr) {
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -359,7 +359,7 @@ TEST_CASE("ir lowerer on_error helpers reject definition-path fallback facts") {
   mainDef.namespacePrefix = "";
   program.definitions.push_back(mainDef);
 
-  auto resolveExprPath = [](const primec::Expr &expr) {
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -412,7 +412,7 @@ TEST_CASE("ir lowerer on_error helpers use semantic-id facts without definition-
   mainDef.semanticNodeId = 222;
   program.definitions.push_back(mainDef);
 
-  auto resolveExprPath = [](const primec::Expr &expr) {
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }

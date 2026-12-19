@@ -136,7 +136,7 @@ bool isExpectedStructBraceConstructor(const HirExprView &arg,
 
 bool isExpectedUninitializedStructStorageField(const HirExprView &param,
                                                const std::string &expectedStructPath) {
-  for (const Transform &transform : param.transforms()) {
+  for (const HirExprTransformView transform : param.transforms()) {
     if (transform.name != "uninitialized" || transform.templateArgs.size() != 1) {
       continue;
     }
@@ -184,10 +184,10 @@ struct UnstoredFieldEmitter {
   // argument is a local (`Type{v}` parses it as `block() { v }`) whose element type is known.
   static std::optional<std::string> vectorPlaceElementPath(const HirExprView &arg,
                                                            const LocalMap &argLocals) {
-    const Expr *place = &arg.asExpr();
+    HirExprPtr place = HirExprPtr(arg);
     if (place->kind() == Expr::Kind::Call && place->name() == "block" && place->args().empty() &&
         place->bodyArguments().size() == 1) {
-      place = &place->bodyArguments().front();
+      place = HirExprPtr(place->bodyArguments().front());
     }
     if (place->kind() != Expr::Kind::Name) {
       return std::nullopt;
@@ -306,7 +306,7 @@ struct UnstoredFieldEmitter {
 bool emitInlineStructDefinitionArguments(
     const std::string &calleePath,
     const HirExprViewRange &params,
-    const std::vector<const Expr *> &orderedArgs,
+    const std::vector<HirExprPtr> &orderedArgs,
     const LocalMap &callerLocals,
     bool requireValue,
     int32_t &nextLocal,
@@ -328,7 +328,7 @@ bool emitInlineStructDefinitionArguments(
     return false;
   }
   size_t unstoredCount = 0;
-  for (const Expr &param : params) {
+  for (const HirExprView param : params) {
     if (isUnstoredConstructionField(param)) {
       ++unstoredCount;
     }
@@ -363,13 +363,14 @@ bool emitInlineStructDefinitionArguments(
   LocalMap structLocals = callerLocals;
   size_t storedIndex = 0;
   for (size_t paramIndex = 0; paramIndex < params.size(); ++paramIndex) {
-    const Expr *arg = orderedArgs[paramIndex];
-    const Expr &param = params[paramIndex];
+    HirExprPtr arg = orderedArgs[paramIndex];
+    const HirExprView param = params[paramIndex];
     if (!arg) {
       error = "argument count mismatch";
       return false;
     }
-    const bool usesDefaultInitializer = !param.args().empty() && arg == &param.args().front();
+    const bool usesDefaultInitializer =
+        !param.args().empty() && arg == HirExprPtr(param.args().front());
     const LocalMap &argLocals = usesDefaultInitializer ? structLocals : callerLocals;
     if (isUnstoredConstructionField(param)) {
       if (!unstoredEmitter.emit(calleePath, param, *arg, argLocals, structLocals, error)) {
@@ -577,19 +578,20 @@ bool emitInlineStructDefinitionArguments(
   return true;
 }
 
-bool emitInlineStructDefinitionArguments(const std::string &calleePath,
-                                         const std::vector<const Expr *> &orderedArgs,
-                                         const LocalMap &callerLocals,
-                                         bool requireValue,
-                                         int32_t &nextLocal,
-                                         const ResolveInlineStructSlotLayoutFn &resolveStructSlotLayout,
-                                         const ExprLocalsValueKindFn &inferExprKind,
-                                         const InferInlineStructExprPathFn &inferStructExprPath,
-                                         const ExprLocalsPredicateFn &emitExpr,
-                                         const EmitInlineStructCopySlotsFn &emitStructCopySlots,
-                                         const Int32ProviderFn &allocTempLocal,
-                                         const EmitInstructionFn &emitInstruction,
-                                         std::string &error) {
+bool emitInlineStructDefinitionArguments(
+    const std::string &calleePath,
+    const std::vector<HirExprPtr> &orderedArgs,
+    const LocalMap &callerLocals,
+    bool requireValue,
+    int32_t &nextLocal,
+    const ResolveInlineStructSlotLayoutFn &resolveStructSlotLayout,
+    const ExprLocalsValueKindFn &inferExprKind,
+    const InferInlineStructExprPathFn &inferStructExprPath,
+    const ExprLocalsPredicateFn &emitExpr,
+    const EmitInlineStructCopySlotsFn &emitStructCopySlots,
+    const Int32ProviderFn &allocTempLocal,
+    const EmitInstructionFn &emitInstruction,
+    std::string &error) {
   std::vector<Expr> synthesizedParams(orderedArgs.size());
   return emitInlineStructDefinitionArguments(
       calleePath,

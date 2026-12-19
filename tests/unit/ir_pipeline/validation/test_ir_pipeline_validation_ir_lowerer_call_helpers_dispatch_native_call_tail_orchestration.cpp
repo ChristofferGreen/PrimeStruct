@@ -64,31 +64,44 @@ TEST_CASE("ir lowerer call helpers dispatch native call tail orchestration") {
   primec::Expr mathCall;
   mathCall.setKind(primec::Expr::Kind::Call);
   mathCall.setName("sin");
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(mathCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
-          .tryGetMathBuiltinName = [](const primec::Expr &, std::string &mathName) {
-              mathName = "sin";
-              return true;
-            },
-          .isSupportedMathBuiltinName = [](const std::string &) { return false; },
-          .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-          .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-          .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return LocalInfo::ValueKind::Int32;
-            },
-          .allocTempLocal = [&]() { return nextLocal++; },
-          .emitStringIndexOutOfBounds = []() {},
-          .emitMapKeyNotFound = []() {},
-          .emitArrayIndexOutOfBounds = []() {},
-          .instructionCount = instructionCount,
-          .emitInstruction = emitInstruction,
-          .patchInstructionImm = patchInstructionImm}, error) == Result::Error);
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          mathCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName =
+                  [](const primec::ir_lowerer::HirExprView &, std::string &mathName) {
+                    mathName = "sin";
+                    return true;
+                  },
+              .isSupportedMathBuiltinName = [](const std::string &) { return false; },
+              .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                     const primec::ir_lowerer::LocalMap &) { return false; },
+              .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::ir_lowerer::LocalMap &) { return false; },
+              .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                      const primec::ir_lowerer::LocalMap &) { return false; },
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                             const primec::ir_lowerer::LocalMap &) { return true; },
+              .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                           std::string &) { return false; },
+              .inferExprKind =
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::Error);
   CHECK(error == "native backend does not support math builtin: sin");
 
   primec::Expr countCall;
@@ -97,41 +110,42 @@ TEST_CASE("ir lowerer call helpers dispatch native call tail orchestration") {
   countCall.mutableArgs() = {arrName};
   instructions.clear();
   error.clear();
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
-            countCall,
-            locals,
-            primec::ir_lowerer::NativeCallTailDispatchHooks{
-                .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-                .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-                .isArrayCountCall =
-                    [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &) {
-                      return callExpr.name() == "count";
-                    },
-                .isVectorCapacityCall = [](const primec::Expr &,
-                                           const primec::ir_lowerer::LocalMap &) { return false; },
-                .isStringCountCall = [](const primec::Expr &,
-                                        const primec::ir_lowerer::LocalMap &) { return false; },
-                .isEntryArgsName = [](const primec::Expr &,
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          countCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                          std::string &) { return false; },
+              .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+              .isArrayCountCall =
+                  [](const primec::ir_lowerer::HirExprView &callExpr,
+                     const primec::ir_lowerer::LocalMap &) { return callExpr.name() == "count"; },
+              .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::ir_lowerer::LocalMap &) { return false; },
+              .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
                                       const primec::ir_lowerer::LocalMap &) { return false; },
-                .resolveStringTableTarget = [](const primec::Expr &,
-                                               const primec::ir_lowerer::LocalMap &,
-                                               int32_t &,
-                                               size_t &) { return false; },
-                .emitExpr = [](const primec::Expr &,
-                               const primec::ir_lowerer::LocalMap &) { return true; },
-                .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-                .inferExprKind =
-                    [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-                      return LocalInfo::ValueKind::Int32;
-                    },
-                .allocTempLocal = [&]() { return nextLocal++; },
-                .emitStringIndexOutOfBounds = []() {},
-                .emitMapKeyNotFound = []() {},
-                .emitArrayIndexOutOfBounds = []() {},
-                .instructionCount = instructionCount,
-                .emitInstruction = emitInstruction,
-                .patchInstructionImm = patchInstructionImm},
-            error) == Result::Emitted);
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                             const primec::ir_lowerer::LocalMap &) { return true; },
+              .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                           std::string &) { return false; },
+              .inferExprKind =
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::Emitted);
   CHECK(error.empty());
   CHECK_FALSE(instructions.empty());
 
@@ -141,30 +155,45 @@ TEST_CASE("ir lowerer call helpers dispatch native call tail orchestration") {
   soaCountCall.mutableArgs() = {soaName};
   instructions.clear();
   error.clear();
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(soaCountCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
-          .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-          .isArrayCountCall = [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
-              return primec::ir_lowerer::isArrayCountCall(callExpr, callLocals, false, "argv");
-            },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-          .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-          .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return LocalInfo::ValueKind::Int32;
-            },
-          .allocTempLocal = [&]() { return nextLocal++; },
-          .emitStringIndexOutOfBounds = []() {},
-          .emitMapKeyNotFound = []() {},
-          .emitArrayIndexOutOfBounds = []() {},
-          .instructionCount = instructionCount,
-          .emitInstruction = emitInstruction,
-          .patchInstructionImm = patchInstructionImm}, error) == Result::Emitted);
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          soaCountCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                          std::string &) { return false; },
+              .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+              .isArrayCountCall =
+                  [](const primec::ir_lowerer::HirExprView &callExpr,
+                     const primec::ir_lowerer::LocalMap &callLocals) {
+                    return primec::ir_lowerer::isArrayCountCall(
+                        callExpr, callLocals, false, "argv");
+                  },
+              .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::ir_lowerer::LocalMap &) { return false; },
+              .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                      const primec::ir_lowerer::LocalMap &) { return false; },
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                             const primec::ir_lowerer::LocalMap &) { return true; },
+              .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                           std::string &) { return false; },
+              .inferExprKind =
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::Emitted);
   CHECK(error.empty());
   CHECK_FALSE(instructions.empty());
 
@@ -179,32 +208,51 @@ TEST_CASE("ir lowerer call helpers dispatch native call tail orchestration") {
   soaPackIndexedCountCall.mutableArgs() = {soaPackAccess};
   instructions.clear();
   error.clear();
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(soaPackIndexedCountCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
-          .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-          .isArrayCountCall = [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
-              return primec::ir_lowerer::isArrayCountCall(callExpr, callLocals, false, "argv");
-            },
-          .isVectorCapacityCall = [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
-              return primec::ir_lowerer::isVectorCapacityCall(callExpr, callLocals);
-            },
-          .isStringCountCall = [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
-              return primec::ir_lowerer::isStringCountCall(callExpr, callLocals);
-            },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-          .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-          .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return LocalInfo::ValueKind::Int32;
-            },
-          .allocTempLocal = [&]() { return nextLocal++; },
-          .emitStringIndexOutOfBounds = []() {},
-          .emitMapKeyNotFound = []() {},
-          .emitArrayIndexOutOfBounds = []() {},
-          .instructionCount = instructionCount,
-          .emitInstruction = emitInstruction,
-          .patchInstructionImm = patchInstructionImm}, error) == Result::Emitted);
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          soaPackIndexedCountCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                          std::string &) { return false; },
+              .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+              .isArrayCountCall =
+                  [](const primec::ir_lowerer::HirExprView &callExpr,
+                     const primec::ir_lowerer::LocalMap &callLocals) {
+                    return primec::ir_lowerer::isArrayCountCall(
+                        callExpr, callLocals, false, "argv");
+                  },
+              .isVectorCapacityCall =
+                  [](const primec::ir_lowerer::HirExprView &callExpr,
+                     const primec::ir_lowerer::LocalMap &callLocals) {
+                    return primec::ir_lowerer::isVectorCapacityCall(callExpr, callLocals);
+                  },
+              .isStringCountCall =
+                  [](const primec::ir_lowerer::HirExprView &callExpr,
+                     const primec::ir_lowerer::LocalMap &callLocals) {
+                    return primec::ir_lowerer::isStringCountCall(callExpr, callLocals);
+                  },
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                             const primec::ir_lowerer::LocalMap &) { return true; },
+              .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                           std::string &) { return false; },
+              .inferExprKind =
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::Emitted);
   CHECK(error.empty());
   CHECK_FALSE(instructions.empty());
 
@@ -212,30 +260,45 @@ TEST_CASE("ir lowerer call helpers dispatch native call tail orchestration") {
   soaVectorAliasCountCall.setName("/vector/count");
   instructions.clear();
   error = "stale";
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(soaVectorAliasCountCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
-          .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-          .isArrayCountCall = [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
-              return primec::ir_lowerer::isArrayCountCall(callExpr, callLocals, false, "argv");
-            },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-          .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-          .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return LocalInfo::ValueKind::Int32;
-            },
-          .allocTempLocal = [&]() { return nextLocal++; },
-          .emitStringIndexOutOfBounds = []() {},
-          .emitMapKeyNotFound = []() {},
-          .emitArrayIndexOutOfBounds = []() {},
-          .instructionCount = instructionCount,
-          .emitInstruction = emitInstruction,
-          .patchInstructionImm = patchInstructionImm}, error) == Result::NotHandled);
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          soaVectorAliasCountCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                          std::string &) { return false; },
+              .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+              .isArrayCountCall =
+                  [](const primec::ir_lowerer::HirExprView &callExpr,
+                     const primec::ir_lowerer::LocalMap &callLocals) {
+                    return primec::ir_lowerer::isArrayCountCall(
+                        callExpr, callLocals, false, "argv");
+                  },
+              .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::ir_lowerer::LocalMap &) { return false; },
+              .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                      const primec::ir_lowerer::LocalMap &) { return false; },
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                             const primec::ir_lowerer::LocalMap &) { return true; },
+              .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                           std::string &) { return false; },
+              .inferExprKind =
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::NotHandled);
   CHECK(error == "stale");
   CHECK(instructions.empty());
 
@@ -243,30 +306,45 @@ TEST_CASE("ir lowerer call helpers dispatch native call tail orchestration") {
   soaStdlibAliasCountCall.setName("/std/collections/vector/count");
   instructions.clear();
   error = "stale";
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(soaStdlibAliasCountCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
-          .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-          .isArrayCountCall = [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
-              return primec::ir_lowerer::isArrayCountCall(callExpr, callLocals, false, "argv");
-            },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-          .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-          .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return LocalInfo::ValueKind::Int32;
-            },
-          .allocTempLocal = [&]() { return nextLocal++; },
-          .emitStringIndexOutOfBounds = []() {},
-          .emitMapKeyNotFound = []() {},
-          .emitArrayIndexOutOfBounds = []() {},
-          .instructionCount = instructionCount,
-          .emitInstruction = emitInstruction,
-          .patchInstructionImm = patchInstructionImm}, error) == Result::NotHandled);
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          soaStdlibAliasCountCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                          std::string &) { return false; },
+              .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+              .isArrayCountCall =
+                  [](const primec::ir_lowerer::HirExprView &callExpr,
+                     const primec::ir_lowerer::LocalMap &callLocals) {
+                    return primec::ir_lowerer::isArrayCountCall(
+                        callExpr, callLocals, false, "argv");
+                  },
+              .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::ir_lowerer::LocalMap &) { return false; },
+              .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                      const primec::ir_lowerer::LocalMap &) { return false; },
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                             const primec::ir_lowerer::LocalMap &) { return true; },
+              .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                           std::string &) { return false; },
+              .inferExprKind =
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::NotHandled);
   CHECK(error == "stale");
   CHECK(instructions.empty());
 
@@ -276,28 +354,41 @@ TEST_CASE("ir lowerer call helpers dispatch native call tail orchestration") {
   soaGetCall.mutableArgs() = {soaName, idxName};
   instructions.clear();
   error.clear();
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(soaGetCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
-          .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-          .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-          .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-          .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return LocalInfo::ValueKind::Int32;
-            },
-          .allocTempLocal = [&]() { return nextLocal++; },
-          .emitStringIndexOutOfBounds = []() {},
-          .emitMapKeyNotFound = []() {},
-          .emitArrayIndexOutOfBounds = []() {},
-          .instructionCount = instructionCount,
-          .emitInstruction = emitInstruction,
-          .patchInstructionImm = patchInstructionImm}, error) == Result::NotHandled);
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          soaGetCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                          std::string &) { return false; },
+              .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+              .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                     const primec::ir_lowerer::LocalMap &) { return false; },
+              .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::ir_lowerer::LocalMap &) { return false; },
+              .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                      const primec::ir_lowerer::LocalMap &) { return false; },
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                             const primec::ir_lowerer::LocalMap &) { return true; },
+              .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                           std::string &) { return false; },
+              .inferExprKind =
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::NotHandled);
   CHECK(error.empty());
 
   primec::Expr soaRefCall;
@@ -306,59 +397,85 @@ TEST_CASE("ir lowerer call helpers dispatch native call tail orchestration") {
   soaRefCall.mutableArgs() = {soaName, idxName};
   instructions.clear();
   error.clear();
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(soaRefCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
-          .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-          .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-          .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-          .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return LocalInfo::ValueKind::Int32;
-            },
-          .allocTempLocal = [&]() { return nextLocal++; },
-          .emitStringIndexOutOfBounds = []() {},
-          .emitMapKeyNotFound = []() {},
-          .emitArrayIndexOutOfBounds = []() {},
-          .instructionCount = instructionCount,
-          .emitInstruction = emitInstruction,
-          .patchInstructionImm = patchInstructionImm}, error) == Result::NotHandled);
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          soaRefCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                          std::string &) { return false; },
+              .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+              .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                     const primec::ir_lowerer::LocalMap &) { return false; },
+              .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::ir_lowerer::LocalMap &) { return false; },
+              .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                      const primec::ir_lowerer::LocalMap &) { return false; },
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                             const primec::ir_lowerer::LocalMap &) { return true; },
+              .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                           std::string &) { return false; },
+              .inferExprKind =
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::NotHandled);
   CHECK(error.empty());
 
   primec::Expr printCall;
   printCall.setKind(primec::Expr::Kind::Call);
   printCall.setName("print");
   error.clear();
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(printCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
-          .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-          .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-          .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-          .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &builtinName) {
-              builtinName = "print";
-              return true;
-            },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return LocalInfo::ValueKind::Int32;
-            },
-          .allocTempLocal = [&]() { return nextLocal++; },
-          .emitStringIndexOutOfBounds = []() {},
-          .emitMapKeyNotFound = []() {},
-          .emitArrayIndexOutOfBounds = []() {},
-          .instructionCount = instructionCount,
-          .emitInstruction = emitInstruction,
-          .patchInstructionImm = patchInstructionImm}, error) == Result::Error);
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          printCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                          std::string &) { return false; },
+              .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+              .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                     const primec::ir_lowerer::LocalMap &) { return false; },
+              .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::ir_lowerer::LocalMap &) { return false; },
+              .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                      const primec::ir_lowerer::LocalMap &) { return false; },
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                             const primec::ir_lowerer::LocalMap &) { return true; },
+              .tryGetPrintBuiltinName =
+                  [](const primec::ir_lowerer::HirExprView &, std::string &builtinName) {
+                    builtinName = "print";
+                    return true;
+                  },
+              .inferExprKind =
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::Error);
   CHECK(error == "print is only supported as a statement in the native backend");
 
   primec::Expr badAccessCall;
@@ -366,28 +483,41 @@ TEST_CASE("ir lowerer call helpers dispatch native call tail orchestration") {
   badAccessCall.setName("at");
   badAccessCall.mutableArgs() = {arrName};
   error.clear();
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(badAccessCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
-          .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-          .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-          .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-          .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return LocalInfo::ValueKind::Int32;
-            },
-          .allocTempLocal = [&]() { return nextLocal++; },
-          .emitStringIndexOutOfBounds = []() {},
-          .emitMapKeyNotFound = []() {},
-          .emitArrayIndexOutOfBounds = []() {},
-          .instructionCount = instructionCount,
-          .emitInstruction = emitInstruction,
-          .patchInstructionImm = patchInstructionImm}, error) == Result::NotHandled);
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          badAccessCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                          std::string &) { return false; },
+              .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+              .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                     const primec::ir_lowerer::LocalMap &) { return false; },
+              .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::ir_lowerer::LocalMap &) { return false; },
+              .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                      const primec::ir_lowerer::LocalMap &) { return false; },
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                             const primec::ir_lowerer::LocalMap &) { return true; },
+              .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                           std::string &) { return false; },
+              .inferExprKind =
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::NotHandled);
   CHECK(error.empty());
 
   primec::Expr accessCall;
@@ -396,43 +526,45 @@ TEST_CASE("ir lowerer call helpers dispatch native call tail orchestration") {
   accessCall.mutableArgs() = {arrName, idxName};
   instructions.clear();
   error.clear();
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
-            accessCall,
-            locals,
-            primec::ir_lowerer::NativeCallTailDispatchHooks{
-                .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-                .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-                .isArrayCountCall = [](const primec::Expr &,
-                                       const primec::ir_lowerer::LocalMap &) { return false; },
-                .isVectorCapacityCall = [](const primec::Expr &,
-                                           const primec::ir_lowerer::LocalMap &) { return false; },
-                .isStringCountCall = [](const primec::Expr &,
-                                        const primec::ir_lowerer::LocalMap &) { return false; },
-                .isEntryArgsName = [](const primec::Expr &,
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          accessCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                          std::string &) { return false; },
+              .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+              .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                     const primec::ir_lowerer::LocalMap &) { return false; },
+              .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::ir_lowerer::LocalMap &) { return false; },
+              .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
                                       const primec::ir_lowerer::LocalMap &) { return false; },
-                .resolveStringTableTarget = [](const primec::Expr &,
-                                               const primec::ir_lowerer::LocalMap &,
-                                               int32_t &,
-                                               size_t &) { return false; },
-                .emitExpr =
-                    [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-                      emitInstruction(primec::IrOpcode::LoadLocal,
-                                      valueExpr.name() == "arr" ? 9 : 3);
-                      return true;
-                    },
-                .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-                .inferExprKind =
-                    [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-                      return LocalInfo::ValueKind::Int32;
-                    },
-                .allocTempLocal = [&]() { return nextLocal++; },
-                .emitStringIndexOutOfBounds = []() {},
-                .emitMapKeyNotFound = []() {},
-                .emitArrayIndexOutOfBounds = []() {},
-                .instructionCount = instructionCount,
-                .emitInstruction = emitInstruction,
-                .patchInstructionImm = patchInstructionImm},
-            error) == Result::NotHandled);
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr =
+                  [&](const primec::ir_lowerer::HirExprView &valueExpr,
+                      const primec::ir_lowerer::LocalMap &) {
+                    emitInstruction(primec::IrOpcode::LoadLocal, valueExpr.name() == "arr" ? 9 : 3);
+                    return true;
+                  },
+              .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                           std::string &) { return false; },
+              .inferExprKind =
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::NotHandled);
   CHECK(error.empty());
   CHECK(instructions.empty());
 
@@ -440,28 +572,41 @@ TEST_CASE("ir lowerer call helpers dispatch native call tail orchestration") {
   plainCall.setKind(primec::Expr::Kind::Call);
   plainCall.setName("plain");
   error.clear();
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(plainCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
-          .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-          .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-          .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-          .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return LocalInfo::ValueKind::Int32;
-            },
-          .allocTempLocal = [&]() { return nextLocal++; },
-          .emitStringIndexOutOfBounds = []() {},
-          .emitMapKeyNotFound = []() {},
-          .emitArrayIndexOutOfBounds = []() {},
-          .instructionCount = instructionCount,
-          .emitInstruction = emitInstruction,
-          .patchInstructionImm = patchInstructionImm}, error) == Result::NotHandled);
+  CHECK(
+      primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+          plainCall,
+          locals,
+          primec::ir_lowerer::NativeCallTailDispatchHooks{
+              .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                          std::string &) { return false; },
+              .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+              .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                     const primec::ir_lowerer::LocalMap &) { return false; },
+              .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::ir_lowerer::LocalMap &) { return false; },
+              .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                      const primec::ir_lowerer::LocalMap &) { return false; },
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
+                                             const primec::ir_lowerer::LocalMap &,
+                                             int32_t &,
+                                             size_t &) { return false; },
+              .emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                             const primec::ir_lowerer::LocalMap &) { return true; },
+              .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                           std::string &) { return false; },
+              .inferExprKind =
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
+              .allocTempLocal = [&]() { return nextLocal++; },
+              .emitStringIndexOutOfBounds = []() {},
+              .emitMapKeyNotFound = []() {},
+              .emitArrayIndexOutOfBounds = []() {},
+              .instructionCount = instructionCount,
+              .emitInstruction = emitInstruction,
+              .patchInstructionImm = patchInstructionImm},
+          error) == Result::NotHandled);
 }
 
 TEST_CASE("ir lowerer native unsupported count diagnostics prefer semantic facts") {
@@ -532,25 +677,27 @@ TEST_CASE("ir lowerer native unsupported count diagnostics prefer semantic facts
         expr,
         locals,
         primec::ir_lowerer::NativeCallTailDispatchHooks{
-            .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
+            .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                        std::string &) { return false; },
             .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-            .isArrayCountCall = [](const primec::Expr &,
+            .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
                                    const primec::ir_lowerer::LocalMap &) { return false; },
-            .isVectorCapacityCall = [](const primec::Expr &,
+            .isVectorCapacityCall = [](const primec::ir_lowerer::HirExprView &,
                                        const primec::ir_lowerer::LocalMap &) { return false; },
-            .isStringCountCall = [](const primec::Expr &,
+            .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
                                     const primec::ir_lowerer::LocalMap &) { return false; },
-            .isEntryArgsName = [](const primec::Expr &,
+            .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
                                   const primec::ir_lowerer::LocalMap &) { return false; },
-            .resolveStringTableTarget = [](const primec::Expr &,
+            .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
                                            const primec::ir_lowerer::LocalMap &,
                                            int32_t &,
                                            size_t &) { return false; },
-            .emitExpr = [](const primec::Expr &,
+            .emitExpr = [](const primec::ir_lowerer::HirExprView &,
                            const primec::ir_lowerer::LocalMap &) { return true; },
-            .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
+            .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                         std::string &) { return false; },
             .inferExprKind =
-                [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                   return LocalInfo::ValueKind::Int32;
                 },
             .allocTempLocal = [&]() { return nextLocal++; },

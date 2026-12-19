@@ -206,10 +206,10 @@ std::string inferPointerStructTypePath(
   if (expr.isFieldAccess && expr.args().size() == 1) {
     auto inferArgsPackReceiverStruct = [&](const HirExprView &candidate) {
       std::string accessName;
-      const Expr *receiver = nullptr;
+      HirExprPtr receiver = nullptr;
       if (getBuiltinArrayAccessName(candidate, accessName) && candidate.args().size() == 2 &&
           (accessName == "at" || accessName == "at_unsafe")) {
-        receiver = &candidate.args().front().asExpr();
+        receiver = HirExprPtr(candidate.args().front());
       }
       if (receiver == nullptr || receiver->kind() != Expr::Kind::Name) {
         return std::string{};
@@ -320,7 +320,7 @@ bool isAggregatePointerLikeLocal(const LocalInfo &info, bool fromArgsPack) {
          info.pointerToBuffer;
 }
 
-bool resolveArgsPackAccessReceiver(const HirExprView &expr, const Expr *&receiverOut) {
+bool resolveArgsPackAccessReceiver(const HirExprView &expr, HirExprPtr &receiverOut) {
   receiverOut = nullptr;
   if (expr.kind() != Expr::Kind::Call || expr.args().size() != 2) {
     return false;
@@ -333,7 +333,7 @@ bool resolveArgsPackAccessReceiver(const HirExprView &expr, const Expr *&receive
   if (!isAccessCall) {
     return false;
   }
-  receiverOut = &expr.args().front().asExpr();
+  receiverOut = HirExprPtr(expr.args().front());
   return receiverOut->kind() == Expr::Kind::Name;
 }
 
@@ -346,7 +346,7 @@ bool isAggregatePointerLikeExpr(const HirExprView &expr, const LocalMap &localsI
     return false;
   }
 
-  const Expr *accessReceiver = nullptr;
+  HirExprPtr accessReceiver = nullptr;
   if (resolveArgsPackAccessReceiver(expr, accessReceiver)) {
     auto it = localsIn.find(accessReceiver->name());
     return it != localsIn.end() && it->second.isArgsPack && isAggregatePointerLikeLocal(it->second, true);
@@ -355,7 +355,7 @@ bool isAggregatePointerLikeExpr(const HirExprView &expr, const LocalMap &localsI
   std::string builtinPointer;
   if (getBuiltinPointerName(expr, builtinPointer) && builtinPointer == "location" &&
       expr.args().size() == 1) {
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     if (target.kind() != Expr::Kind::Name) {
       return false;
     }
@@ -585,7 +585,7 @@ bool pointerTargetsBytes(const HirExprView &expr, ConversionsAndCallsOperatorCon
     return pointerTargetsBytes(expr.args().front(), context);
   }
   if (isSimpleCallName(expr, "location") && expr.args().size() == 1) {
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     if (target.kind() == Expr::Kind::Name) {
       auto it = localsIn.find(target.name());
       return it != localsIn.end() && it->second.kind == LocalInfo::Kind::Value &&
@@ -912,12 +912,12 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
       return false;
     }
     if (builtin == "location") {
-      const Expr &target = expr.args().front();
+      const HirExprView target = expr.args().front();
       if (rejectSlotStructLocation(target, localsIn, inferStructExprPath, error)) {
         return false;
       }
       auto isBorrowedArgsPackAccessTarget = [&](const HirExprView &candidate) {
-        const Expr *receiver = nullptr;
+        HirExprPtr receiver = nullptr;
         resolveArgsPackAccessReceiver(candidate, receiver);
         if (receiver == nullptr || receiver->kind() != Expr::Kind::Name) {
           return false;
@@ -947,16 +947,16 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
         return emitExpr(target, localsIn);
       }
       if (target.kind() == Expr::Kind::Call && target.isFieldAccess && target.args().size() == 1) {
-        const Expr &receiver = target.args().front();
+        const HirExprView receiver = target.args().front();
         if (auto placed = emitCLayoutPlace(target, localsIn, instructions, error)) {
           return *placed;
         }
         auto inferArgsPackReceiverStruct = [&](const HirExprView &candidate) {
           std::string accessName;
-          const Expr *accessReceiver = nullptr;
+          HirExprPtr accessReceiver = nullptr;
           if (getBuiltinArrayAccessName(candidate, accessName) && candidate.args().size() == 2 &&
               (accessName == "at" || accessName == "at_unsafe")) {
-            accessReceiver = &candidate.args().front().asExpr();
+            accessReceiver = HirExprPtr(candidate.args().front());
           }
           if (accessReceiver == nullptr || accessReceiver->kind() != Expr::Kind::Name) {
             return std::string{};
@@ -1106,7 +1106,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
       return false;
     }
 
-    const Expr &pointerExpr = expr.args().front();
+    const HirExprView pointerExpr = expr.args().front();
     bool aggregatePointerLike = isAggregatePointerLikeExpr(pointerExpr, localsIn);
     if (builtin == "dereference" && !aggregatePointerLike) {
       if (!resolveAggregatePointerLikeCallExpr(pointerExpr,

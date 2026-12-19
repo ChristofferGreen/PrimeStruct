@@ -32,7 +32,9 @@ TEST_CASE("ir lowerer inline param helper aliases pure map variadic forwarding")
       callerLocals,
       nextLocal,
       calleeLocals,
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+      [](const primec::ir_lowerer::HirExprView &,
+         primec::ir_lowerer::LocalInfo &infoOut,
+         std::string &) {
         infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
         infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         infoOut.keyValueKeyKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
@@ -88,7 +90,9 @@ TEST_CASE("ir lowerer inline param helper rejects map variadic alias type mismat
       callerLocals,
       nextLocal,
       calleeLocals,
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+      [](const primec::ir_lowerer::HirExprView &,
+         primec::ir_lowerer::LocalInfo &infoOut,
+         std::string &) {
         infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
         infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
         infoOut.keyValueKeyKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
@@ -134,7 +138,9 @@ TEST_CASE("ir lowerer inline param helper aliases pure struct variadic forwardin
       callerLocals,
       nextLocal,
       calleeLocals,
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+      [](const primec::ir_lowerer::HirExprView &,
+         primec::ir_lowerer::LocalInfo &infoOut,
+         std::string &) {
         infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
         infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
         infoOut.structTypeName = "/pkg/Pair";
@@ -185,28 +191,31 @@ TEST_CASE("ir lowerer inline param helper materializes direct struct variadic ar
           .nextLocal = nextLocal,
           .calleeLocals = calleeLocals,
           .inferCallParameterLocalInfo =
-              [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+              [](const primec::ir_lowerer::HirExprView &,
+                 primec::ir_lowerer::LocalInfo &infoOut,
+                 std::string &) {
                 infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
                 infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
                 infoOut.structTypeName = "/pkg/Pair";
                 infoOut.isArgsPack = true;
                 return true;
               },
-          .isStringBinding = [](const primec::Expr &) { return false; },
-          .emitStringValueForCall = [](const primec::Expr &,
+          .isStringBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+          .emitStringValueForCall = [](const primec::ir_lowerer::HirExprView &,
                                        const primec::ir_lowerer::LocalMap &,
                                        primec::ir_lowerer::LocalInfo::StringSource &,
                                        int32_t &,
                                        bool &) { return true; },
           .inferStructExprPath =
-              [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
+              [&](const primec::ir_lowerer::HirExprView &arg,
+                  const primec::ir_lowerer::LocalMap &) {
                 if (arg.name() == "first" || arg.name() == "second") {
                   return std::string("/pkg/Pair");
                 }
                 return std::string();
               },
           .inferExprKind =
-              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
               },
           .resolveStructSlotLayout =
@@ -219,7 +228,8 @@ TEST_CASE("ir lowerer inline param helper materializes direct struct variadic ar
                 return true;
               },
           .emitExpr =
-              [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
+              [&](const primec::ir_lowerer::HirExprView &arg,
+                  const primec::ir_lowerer::LocalMap &) {
                 const uint64_t sourceLocal = (arg.name() == "first") ? 21u : 22u;
                 instructions.push_back({primec::IrOpcode::LoadLocal, sourceLocal});
                 return true;
@@ -306,28 +316,31 @@ TEST_CASE("ir lowerer inline param helper materializes mixed struct variadic for
           .nextLocal = nextLocal,
           .calleeLocals = calleeLocals,
           .inferCallParameterLocalInfo =
-              [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+              [](const primec::ir_lowerer::HirExprView &,
+                 primec::ir_lowerer::LocalInfo &infoOut,
+                 std::string &) {
                 infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
                 infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
                 infoOut.structTypeName = "/pkg/Pair";
                 infoOut.isArgsPack = true;
                 return true;
               },
-          .isStringBinding = [](const primec::Expr &) { return false; },
-          .emitStringValueForCall = [](const primec::Expr &,
+          .isStringBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+          .emitStringValueForCall = [](const primec::ir_lowerer::HirExprView &,
                                        const primec::ir_lowerer::LocalMap &,
                                        primec::ir_lowerer::LocalInfo::StringSource &,
                                        int32_t &,
                                        bool &) { return true; },
           .inferStructExprPath =
-              [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
+              [&](const primec::ir_lowerer::HirExprView &arg,
+                  const primec::ir_lowerer::LocalMap &) {
                 if (arg.name() == "head") {
                   return std::string("/pkg/Pair");
                 }
                 return std::string();
               },
           .inferExprKind =
-              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
               },
           .resolveStructSlotLayout =
@@ -340,7 +353,8 @@ TEST_CASE("ir lowerer inline param helper materializes mixed struct variadic for
                 return true;
               },
           .emitExpr =
-              [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
+              [&](const primec::ir_lowerer::HirExprView &arg,
+                  const primec::ir_lowerer::LocalMap &) {
                 if (arg.name() != "head") {
                   return false;
                 }
@@ -417,7 +431,7 @@ TEST_CASE(
   sourceArg.setKind(primec::Expr::Kind::Name);
   sourceArg.setName("source");
 
-  auto inferStructExprPath = [&](const primec::Expr &expr,
+  auto inferStructExprPath = [&](const primec::ir_lowerer::HirExprView &expr,
                                  const primec::ir_lowerer::LocalMap &locals) {
     if (expr.kind() != primec::Expr::Kind::Name) {
       return std::string();
@@ -445,12 +459,13 @@ TEST_CASE(
         return true;
       };
 
-  auto inferCallParameterLocalInfo =
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
-        infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
-        infoOut.structTypeName = "/std/collections/soa/SoaVector__Particle";
-        return true;
-      };
+  auto inferCallParameterLocalInfo = [](const primec::ir_lowerer::HirExprView &,
+                                        primec::ir_lowerer::LocalInfo &infoOut,
+                                        std::string &) {
+    infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
+    infoOut.structTypeName = "/std/collections/soa/SoaVector__Particle";
+    return true;
+  };
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo sourceInfo;
@@ -474,20 +489,21 @@ TEST_CASE(
             .nextLocal = nextLocal,
             .calleeLocals = calleeLocals,
             .inferCallParameterLocalInfo = inferCallParameterLocalInfo,
-            .isStringBinding = [](const primec::Expr &) { return false; },
-            .emitStringValueForCall = [](const primec::Expr &,
+            .isStringBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+            .emitStringValueForCall = [](const primec::ir_lowerer::HirExprView &,
                                          const primec::ir_lowerer::LocalMap &,
                                          primec::ir_lowerer::LocalInfo::StringSource &,
                                          int32_t &,
                                          bool &) { return true; },
             .inferStructExprPath = inferStructExprPath,
             .inferExprKind =
-                [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                   return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
                 },
             .resolveStructSlotLayout = resolveStructSlotLayout,
             .emitExpr =
-                [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+                [&](const primec::ir_lowerer::HirExprView &expr,
+                    const primec::ir_lowerer::LocalMap &) {
                   if (expr.kind() != primec::Expr::Kind::Name || expr.name() != "source") {
                     return false;
                   }
@@ -523,20 +539,21 @@ TEST_CASE(
             .nextLocal = nextLocal,
             .calleeLocals = calleeLocals,
             .inferCallParameterLocalInfo = inferCallParameterLocalInfo,
-            .isStringBinding = [](const primec::Expr &) { return false; },
-            .emitStringValueForCall = [](const primec::Expr &,
+            .isStringBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+            .emitStringValueForCall = [](const primec::ir_lowerer::HirExprView &,
                                          const primec::ir_lowerer::LocalMap &,
                                          primec::ir_lowerer::LocalInfo::StringSource &,
                                          int32_t &,
                                          bool &) { return true; },
             .inferStructExprPath = inferStructExprPath,
             .inferExprKind =
-                [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                   return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
                 },
             .resolveStructSlotLayout = resolveStructSlotLayout,
             .emitExpr =
-                [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+                [&](const primec::ir_lowerer::HirExprView &expr,
+                    const primec::ir_lowerer::LocalMap &) {
                   if (expr.kind() != primec::Expr::Kind::Name || expr.name() != "source") {
                     return false;
                   }
@@ -572,20 +589,21 @@ TEST_CASE(
             .nextLocal = nextLocal,
             .calleeLocals = calleeLocals,
             .inferCallParameterLocalInfo = inferCallParameterLocalInfo,
-            .isStringBinding = [](const primec::Expr &) { return false; },
-            .emitStringValueForCall = [](const primec::Expr &,
+            .isStringBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+            .emitStringValueForCall = [](const primec::ir_lowerer::HirExprView &,
                                          const primec::ir_lowerer::LocalMap &,
                                          primec::ir_lowerer::LocalInfo::StringSource &,
                                          int32_t &,
                                          bool &) { return true; },
             .inferStructExprPath = inferStructExprPath,
             .inferExprKind =
-                [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                   return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
                 },
             .resolveStructSlotLayout = resolveStructSlotLayout,
             .emitExpr =
-                [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+                [&](const primec::ir_lowerer::HirExprView &expr,
+                    const primec::ir_lowerer::LocalMap &) {
                   if (expr.kind() != primec::Expr::Kind::Name || expr.name() != "source") {
                     return false;
                   }
@@ -612,7 +630,7 @@ TEST_CASE("ir lowerer inline param helper bridges builtin soa for canonical coun
   sourceArg.setKind(primec::Expr::Kind::Name);
   sourceArg.setName("source");
 
-  auto inferStructExprPath = [&](const primec::Expr &expr,
+  auto inferStructExprPath = [&](const primec::ir_lowerer::HirExprView &expr,
                                  const primec::ir_lowerer::LocalMap &locals) {
     if (expr.kind() != primec::Expr::Kind::Name) {
       return std::string();
@@ -640,12 +658,13 @@ TEST_CASE("ir lowerer inline param helper bridges builtin soa for canonical coun
         return true;
       };
 
-  auto inferCallParameterLocalInfo =
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
-        infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
-        infoOut.structTypeName = "/std/collections/soa/SoaVector__Particle";
-        return true;
-      };
+  auto inferCallParameterLocalInfo = [](const primec::ir_lowerer::HirExprView &,
+                                        primec::ir_lowerer::LocalInfo &infoOut,
+                                        std::string &) {
+    infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
+    infoOut.structTypeName = "/std/collections/soa/SoaVector__Particle";
+    return true;
+  };
 
   primec::ir_lowerer::LocalMap callerLocals;
   primec::ir_lowerer::LocalInfo sourceInfo;
@@ -671,20 +690,21 @@ TEST_CASE("ir lowerer inline param helper bridges builtin soa for canonical coun
             .nextLocal = nextLocal,
             .calleeLocals = calleeLocals,
             .inferCallParameterLocalInfo = inferCallParameterLocalInfo,
-            .isStringBinding = [](const primec::Expr &) { return false; },
-            .emitStringValueForCall = [](const primec::Expr &,
+            .isStringBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+            .emitStringValueForCall = [](const primec::ir_lowerer::HirExprView &,
                                          const primec::ir_lowerer::LocalMap &,
                                          primec::ir_lowerer::LocalInfo::StringSource &,
                                          int32_t &,
                                          bool &) { return true; },
             .inferStructExprPath = inferStructExprPath,
             .inferExprKind =
-                [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                   return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
                 },
             .resolveStructSlotLayout = resolveStructSlotLayout,
             .emitExpr =
-                [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+                [&](const primec::ir_lowerer::HirExprView &expr,
+                    const primec::ir_lowerer::LocalMap &) {
                   if (expr.kind() != primec::Expr::Kind::Name || expr.name() != "source") {
                     return false;
                   }

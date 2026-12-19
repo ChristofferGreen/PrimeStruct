@@ -176,7 +176,7 @@ inline std::string hirStdlibVectorElementTypeText(const std::string &structPath)
   return {};
 }
 
-inline bool isPointerBuiltinCall(const Expr &expr) {
+inline bool isPointerBuiltinCall(const HirExprView &expr) {
   std::string pointerName;
   return getBuiltinPointerName(expr, pointerName);
 }
@@ -436,11 +436,11 @@ inline LocalInfo::ValueKind resolveAccessIndexSemanticKind(const HirExprView &in
   return LocalInfo::ValueKind::Unknown;
 }
 
-inline const Expr *findForwardedReturnValueExpr(const Definition &definition) {
+inline HirExprPtr findForwardedReturnValueExpr(const Definition &definition) {
   if (definition.returnExpr.has_value()) {
     return &*definition.returnExpr;
   }
-  const Expr *valueExpr = nullptr;
+  HirExprPtr valueExpr = nullptr;
   for (const auto &stmt : definition.statements) {
     if (stmt.isBinding) {
       continue;
@@ -456,12 +456,12 @@ inline const Expr *findForwardedReturnValueExpr(const Definition &definition) {
 inline bool resolveForwardedReturnParameterName(const Definition &definition,
                                          std::string &parameterNameOut) {
   parameterNameOut.clear();
-  const Expr *valueExpr = findForwardedReturnValueExpr(definition);
+  HirExprPtr valueExpr = findForwardedReturnValueExpr(definition);
   if (valueExpr == nullptr) {
     return false;
   }
   if (isReturnCall(*valueExpr) && valueExpr->args().size() == 1) {
-    valueExpr = &valueExpr->args().front();
+    valueExpr = HirExprPtr(valueExpr->args().front());
   }
   if (valueExpr->kind() != Expr::Kind::Name) {
     return false;
@@ -475,20 +475,20 @@ inline bool resolveForwardedReturnParameterName(const Definition &definition,
   return false;
 }
 
-inline const Expr *resolveCallArgumentForParameter(const HirExprView &target,
-                                                   const Definition &callee,
-                                                   const std::string &parameterName) {
+inline HirExprPtr resolveCallArgumentForParameter(const HirExprView &target,
+                                                  const Definition &callee,
+                                                  const std::string &parameterName) {
   for (size_t index = 0; index < target.args().size(); ++index) {
     if (index < target.argNames().size() && target.argNames()[index].has_value() &&
         *target.argNames()[index] == parameterName) {
-      return &target.args()[index].asExpr();
+      return HirExprPtr(target.args()[index]);
     }
   }
   for (size_t index = 0; index < callee.parameters.size(); ++index) {
     if (callee.parameters[index].name() != parameterName) {
       continue;
     }
-    return index < target.args().size() ? &target.args()[index].asExpr() : nullptr;
+    return index < target.args().size() ? HirExprPtr(target.args()[index]) : nullptr;
   }
   return nullptr;
 }

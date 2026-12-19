@@ -122,7 +122,7 @@ RuleResult tryReorderNamedAtAccess(const CallHeadServices &s,
   if (!isNamedAtAccess) {
     return std::nullopt;
   }
-  Expr reorderedExpr = expr;
+  Expr reorderedExpr = expr.toExpr();
   std::swap(reorderedExpr.mutableArgs()[0], reorderedExpr.mutableArgs()[1]);
   std::swap(reorderedExpr.mutableArgNames()[0], reorderedExpr.mutableArgNames()[1]);
   return s.emitExpr(reorderedExpr, localsIn);
@@ -237,7 +237,7 @@ std::optional<bool> tryEmitKeyValueHelperAlias(const CallHeadServices &s,
          !expr.templateArgs().empty()))) {
     return std::nullopt;
   }
-  Expr rewrittenExpr = expr;
+  Expr rewrittenExpr = expr.toExpr();
   rewrittenExpr.setName(canonicalKeyValueHelperName);
   rewrittenExpr.mutableNamespacePrefix().clear();
   rewrittenExpr.mutableTemplateArgs().clear();

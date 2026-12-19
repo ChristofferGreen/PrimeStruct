@@ -151,7 +151,7 @@ bool isSoaVectorTarget(const HirExprView &expr, const LocalMap &localsIn) {
       return isVectorTarget(expr.args().front(), localsIn);
     }
     if (isSimpleCallName(expr, "dereference") && expr.args().size() == 1) {
-      const Expr &derefTarget = expr.args().front();
+      const HirExprView derefTarget = expr.args().front();
       if (isWrappedSoaVectorLocal(derefTarget, false)) {
         return true;
       }

@@ -110,7 +110,7 @@ std::optional<bool> tryEmitCollectionVectorConstructorCall(const InlineCallConte
   if (isCollectionVectorConstructor(callee.fullPath)) {
     const std::string constructorCollectionName("vector");
 
-    Expr collectionLiteralExpr = callExpr;
+    Expr collectionLiteralExpr = callExpr.toExpr();
     collectionLiteralExpr.setName(constructorCollectionName);
     collectionLiteralExpr.mutableNamespacePrefix().clear();
     collectionLiteralExpr.isMethodCall = false;
@@ -285,7 +285,7 @@ std::optional<bool> tryEmitSoaMetadataReadCall(const InlineCallContext &context)
        isInternalSoaMetadataInlineHelper(callee.fullPath, "field_capacity") ||
        (isInternalSoaMetadataOwner(callee.fullPath) &&
         (callLeafName(callExpr) == "field_count" || callLeafName(callExpr) == "field_capacity")))) {
-    const Expr &receiver = callExpr.args().front();
+    const HirExprView receiver = callExpr.args().front();
     if (receiver.kind() == Expr::Kind::Name) {
       auto localIt = callerLocals.find(receiver.name());
       if (localIt != callerLocals.end()) {
@@ -327,8 +327,8 @@ std::optional<bool> tryEmitSoaMetadataWriteCall(const InlineCallContext &context
        (isInternalSoaMetadataOwner(callee.fullPath) &&
         (callLeafName(callExpr) == "set_field_count" ||
          callLeafName(callExpr) == "set_field_capacity")))) {
-    const Expr &receiver = callExpr.args().front();
-    const Expr &value = callExpr.args()[1];
+    const HirExprView receiver = callExpr.args().front();
+    const HirExprView value = callExpr.args()[1];
     auto emitBoundsTrapIfStackTrue = [&]() {
       const size_t okJump = function.instructions.size();
       function.instructions.push_back({IrOpcode::JumpIfZero, 0});

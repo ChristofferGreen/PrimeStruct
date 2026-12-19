@@ -20,7 +20,8 @@ TEST_CASE("ir lowerer expr emit setup dispatches upload/readback passthrough ste
   literalExpr.setLiteralValue(9);
 
   int emitExprCalls = 0;
-  auto emitExpr = [&](const primec::Expr &argExpr, const primec::ir_lowerer::LocalMap &) {
+  auto emitExpr = [&](const primec::ir_lowerer::HirExprView &argExpr,
+                      const primec::ir_lowerer::LocalMap &) {
     ++emitExprCalls;
     return argExpr.kind() == primec::Expr::Kind::Literal;
   };
@@ -94,7 +95,9 @@ TEST_CASE("ir lowerer expr emit setup validates upload/readback dispatch depende
             primec::ir_lowerer::LocalMap{},
             {},
             emitReadbackPassthroughCall,
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             error) == primec::ir_lowerer::UnaryPassthroughCallResult::Error);
   CHECK(error == "native backend missing expr emit setup dependency: emitUploadPassthroughCall");
 
@@ -103,7 +106,9 @@ TEST_CASE("ir lowerer expr emit setup validates upload/readback dispatch depende
             primec::ir_lowerer::LocalMap{},
             emitUploadPassthroughCall,
             {},
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             error) == primec::ir_lowerer::UnaryPassthroughCallResult::Error);
   CHECK(error == "native backend missing expr emit setup dependency: emitReadbackPassthroughCall");
 

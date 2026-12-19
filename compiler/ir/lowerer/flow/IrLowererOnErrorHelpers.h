@@ -32,7 +32,7 @@ bool parseTransformArgumentExpr(const std::string &text,
                                 Expr &out,
                                 std::string &error);
 
-bool parseOnErrorTransform(const std::vector<Transform> &transforms,
+bool parseOnErrorTransform(const HirExprTransforms &transforms,
                            const std::string &namespacePrefix,
                            const std::string &context,
                            const ExprStringFn &resolveExprPath,

@@ -557,7 +557,7 @@ classifySemanticStringKeyValueAccess(const HirExprView &accessExpr) {
   if (accessExpr.args().empty()) {
     return SemanticStringKeyValueAccessResolution::NoFact;
   }
-  const Expr &accessTarget = accessExpr.args().front();
+  const HirExprView accessTarget = accessExpr.args().front();
   if (!hasPublishedSemanticCountTargetFact(accessTarget)) {
     return SemanticStringKeyValueAccessResolution::NoFact;
   }
@@ -637,7 +637,7 @@ classifySemanticDereferencedCountTarget(const HirExprView &target) {
         target.args().size() == 1)) {
     return SemanticDereferencedCountTargetResolution::NoFact;
   }
-  const Expr &derefTarget = target.args().front();
+  const HirExprView derefTarget = target.args().front();
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || derefTarget.semanticNodeId == 0) {
     return SemanticDereferencedCountTargetResolution::NoFact;
   }

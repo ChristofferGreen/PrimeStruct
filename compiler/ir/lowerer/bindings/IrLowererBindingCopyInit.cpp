@@ -14,7 +14,7 @@ bool emitStructArgsPackAccessInit(const BindingInitContext &context,
                                   bool &emitted,
                                   std::string &error) {
   emitted = false;
-  const Expr &init = context.init;
+  const HirExprView init = context.init;
   std::string accessName;
   if (init.kind() != Expr::Kind::Call || !getBuiltinArrayAccessName(init, accessName) ||
       init.args().size() != 2) {
@@ -54,12 +54,12 @@ bool emitStructArgsPackAccessInit(const BindingInitContext &context,
 bool isPackedTryScalarInit(const BindingInitContext &context,
                            const StructCopyServices &services,
                            std::string &error) {
-  const Expr &init = context.init;
+  const HirExprView init = context.init;
   if (init.kind() != Expr::Kind::Call || init.isMethodCall || !isSimpleCallName(init, "try") ||
       init.args().size() != 1) {
     return false;
   }
-  const Expr &inner = init.args().front();
+  const HirExprView inner = init.args().front();
   if (inner.kind() == Expr::Kind::Call &&
       (inner.name() == "map" || inner.name() == "and_then" || inner.name() == "map2")) {
     return true;
@@ -83,7 +83,7 @@ bool lowerStructCopyBindingInit(const BindingInitContext &context,
                                 int32_t totalSlots,
                                 int32_t baseLocal,
                                 std::string &error) {
-  const Expr &init = context.init;
+  const HirExprView init = context.init;
   LocalInfo &info = context.info;
   std::vector<IrInstruction> &instructions = context.instructions;
   const int32_t srcPtrLocal = services.allocTempLocal();

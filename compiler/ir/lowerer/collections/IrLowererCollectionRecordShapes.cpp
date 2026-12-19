@@ -88,8 +88,8 @@ bool isCollectionRecordType(const std::string &name,
 bool takesOrReturnsCollectionRecord(const Definition &def,
                                     const std::unordered_set<std::string> &structNames) {
   for (const Expr &param : def.parameters) {
-    const Transform *type = taskParameterTypeTransform(param);
-    if (type != nullptr &&
+    const std::optional<Transform> type = taskParameterTypeTransform(param);
+    if (type &&
         isCollectionRecordType(type->name, type->templateArgs, def.namespacePrefix, structNames)) {
       return true;
     }

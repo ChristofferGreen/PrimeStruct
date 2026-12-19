@@ -17,21 +17,22 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic FileError par
   REQUIRE(primec::ir_lowerer::inferCallParameterLocalInfo(
       param,
       {},
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &expr) {
-        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr.toExpr());
       },
-      [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
+      [](const primec::ir_lowerer::HirExprView &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr.toExpr(),
+                                                                                kind);
       },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
       info,
       error));
   CHECK(error.empty());
@@ -56,21 +57,22 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic File handle p
   REQUIRE(primec::ir_lowerer::inferCallParameterLocalInfo(
       param,
       {},
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &expr) {
-        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr.toExpr());
       },
-      [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
+      [](const primec::ir_lowerer::HirExprView &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr.toExpr(),
+                                                                                kind);
       },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
       info,
       error));
   CHECK(error.empty());
@@ -95,21 +97,22 @@ TEST_CASE("ir lowerer statement binding helper classifies namespaced File handle
   REQUIRE(primec::ir_lowerer::inferCallParameterLocalInfo(
       param,
       {},
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &expr) {
-        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr.toExpr());
       },
-      [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
+      [](const primec::ir_lowerer::HirExprView &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr.toExpr(),
+                                                                                kind);
       },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
       info,
       error));
   CHECK(error.empty());
@@ -133,23 +136,24 @@ TEST_CASE("ir lowerer statement binding helper clears struct paths for File hand
   REQUIRE(primec::ir_lowerer::inferCallParameterLocalInfo(
       param,
       {},
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &expr) {
-        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr.toExpr());
       },
-      [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
+      [](const primec::ir_lowerer::HirExprView &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr.toExpr(),
+                                                                                kind);
       },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut) {
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &infoOut) {
         infoOut.structTypeName = "/std/file/File<Write>";
       },
-      [](const primec::Expr &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
       info,
       error));
   CHECK(error.empty());
@@ -170,7 +174,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic borrowed File
   primec::ir_lowerer::LocalInfo info;
   info.index = 12;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -190,7 +198,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic pointer File 
   primec::ir_lowerer::LocalInfo info;
   info.index = 13;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -210,7 +222,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic borrowed File
   primec::ir_lowerer::LocalInfo info;
   info.index = 11;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -230,7 +246,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic pointer FileE
   primec::ir_lowerer::LocalInfo info;
   info.index = 12;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -250,7 +270,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic borrowed Resu
   primec::ir_lowerer::LocalInfo info;
   info.index = 12;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -273,7 +297,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic pointer Resul
   primec::ir_lowerer::LocalInfo info;
   info.index = 12;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -296,7 +324,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic vector parame
   primec::ir_lowerer::LocalInfo info;
   info.index = 10;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -315,7 +347,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic array paramet
   primec::ir_lowerer::LocalInfo info;
   info.index = 11;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -334,7 +370,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic borrowed arra
   primec::ir_lowerer::LocalInfo info;
   info.index = 12;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -354,7 +394,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic pointer array
   primec::ir_lowerer::LocalInfo info;
   info.index = 12;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -374,7 +418,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic Buffer parame
   primec::ir_lowerer::LocalInfo info;
   info.index = 12;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -393,7 +441,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic borrowed Buff
   primec::ir_lowerer::LocalInfo info;
   info.index = 12;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -413,7 +465,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic pointer Buffe
   primec::ir_lowerer::LocalInfo info;
   info.index = 12;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -433,7 +489,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic scalar refere
   primec::ir_lowerer::LocalInfo info;
   info.index = 13;
   std::string error;
-  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(param, [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {}, info, error));
+  REQUIRE(primec::validation_test_support::inferCallParameterLocalInfoWithStructHook(
+      param,
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      info,
+      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);

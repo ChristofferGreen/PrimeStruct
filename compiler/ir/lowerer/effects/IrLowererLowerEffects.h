@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -24,26 +25,27 @@ bool validateNoRuntimeReflectionQueriesForBackendSurface(std::string_view backen
 bool effectBitForName(const std::string &name, uint64_t &outBit);
 bool isSupportedEffect(const std::string &name);
 
-std::unordered_set<std::string> resolveActiveEffects(const std::vector<Transform> &transforms,
-                                                     bool isEntry,
-                                                     const std::vector<std::string> &defaultEffects,
-                                                     const std::vector<std::string> &entryDefaultEffects);
+std::unordered_set<std::string>
+resolveActiveEffects(const HirExprTransforms &transforms,
+                     bool isEntry,
+                     const std::vector<std::string> &defaultEffects,
+                     const std::vector<std::string> &entryDefaultEffects);
 
-bool validateEffectsTransforms(const std::vector<Transform> &transforms,
+bool validateEffectsTransforms(const HirExprTransforms &transforms,
                                const std::string &context,
                                std::string &error);
-bool validateEffectsTransformsForBackendSurface(const std::vector<Transform> &transforms,
+bool validateEffectsTransformsForBackendSurface(const HirExprTransforms &transforms,
                                                 const std::string &context,
                                                 std::string_view backendSurfaceName,
                                                 std::string &error);
 
-bool validateActiveEffects(const std::vector<Transform> &transforms,
+bool validateActiveEffects(const HirExprTransforms &transforms,
                            const std::string &context,
                            bool isEntry,
                            const std::vector<std::string> &defaultEffects,
                            const std::vector<std::string> &entryDefaultEffects,
                            std::string &error);
-bool validateActiveEffectsForBackendSurface(const std::vector<Transform> &transforms,
+bool validateActiveEffectsForBackendSurface(const HirExprTransforms &transforms,
                                             const std::string &context,
                                             bool isEntry,
                                             const std::vector<std::string> &defaultEffects,
@@ -65,14 +67,14 @@ bool resolveEntryMetadataMasks(const Definition &entryDef,
                                uint64_t &entryCapabilityMaskOut,
                                std::string &error);
 
-bool resolveEffectMask(const std::vector<Transform> &transforms,
+bool resolveEffectMask(const HirExprTransforms &transforms,
                        bool isEntry,
                        const std::vector<std::string> &defaultEffects,
                        const std::vector<std::string> &entryDefaultEffects,
                        uint64_t &maskOut,
                        std::string &error);
 
-bool resolveCapabilityMask(const std::vector<Transform> &transforms,
+bool resolveCapabilityMask(const HirExprTransforms &transforms,
                            const std::unordered_set<std::string> &effects,
                            const std::string &duplicateContext,
                            uint64_t &maskOut,

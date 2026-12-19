@@ -48,7 +48,7 @@ LayoutFieldBinding layoutFieldBindingFromSemanticProduct(
 
 } // namespace
 
-const Expr *getEnvelopeValueExpr(const HirExprView &candidate, bool allowAnyName) {
+HirExprPtr getEnvelopeValueExpr(const HirExprView &candidate, bool allowAnyName) {
   if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
     return nullptr;
   }
@@ -62,12 +62,12 @@ const Expr *getEnvelopeValueExpr(const HirExprView &candidate, bool allowAnyName
   if (!allowAnyName && !isBlockCall(candidate)) {
     return nullptr;
   }
-  const Expr *valueExpr = nullptr;
+  HirExprPtr valueExpr = nullptr;
   for (const auto &bodyExpr : candidate.bodyArguments()) {
     if (bodyExpr.isBinding) {
       continue;
     }
-    valueExpr = &bodyExpr.asExpr();
+    valueExpr = HirExprPtr(bodyExpr);
   }
   return valueExpr;
 }
@@ -139,7 +139,7 @@ bool inferPrimitiveFieldBinding(
       return false;
     }
     if (expr.hasBodyArguments && expr.args().empty()) {
-      const Expr *valueExpr = getEnvelopeValueExpr(expr, false);
+      HirExprPtr valueExpr = getEnvelopeValueExpr(expr, false);
       return valueExpr != nullptr && infer(*valueExpr, out);
     }
     std::string collection;

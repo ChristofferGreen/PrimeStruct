@@ -28,7 +28,8 @@ TEST_CASE("ir lowerer inference call-return setup resolves canonical namespaced 
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &methodExpr,
+          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "at" ||
         methodExpr.args().empty()) {
@@ -46,10 +47,11 @@ TEST_CASE("ir lowerer inference call-return setup resolves canonical namespaced 
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {
           .defMap = &defMap,
-          .resolveExprPath = [](const primec::Expr &expr) { return expr.name(); },
-          .isArrayCountCall = [](const primec::Expr &,
+          .resolveExprPath =
+              [](const primec::ir_lowerer::HirExprView &expr) { return expr.name(); },
+          .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
                                  const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &,
+          .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
                                   const primec::ir_lowerer::LocalMap &) { return false; },
       },
       state,
@@ -109,7 +111,8 @@ TEST_CASE("ir lowerer inference call-return setup resolves canonical namespaced 
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &methodExpr,
+          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "at_unsafe" ||
         methodExpr.args().empty()) {
@@ -127,10 +130,11 @@ TEST_CASE("ir lowerer inference call-return setup resolves canonical namespaced 
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {
           .defMap = &defMap,
-          .resolveExprPath = [](const primec::Expr &expr) { return expr.name(); },
-          .isArrayCountCall = [](const primec::Expr &,
+          .resolveExprPath =
+              [](const primec::ir_lowerer::HirExprView &expr) { return expr.name(); },
+          .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
                                  const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &,
+          .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
                                   const primec::ir_lowerer::LocalMap &) { return false; },
       },
       state,
@@ -190,7 +194,8 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced push defin
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &methodExpr,
+          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "push" ||
         methodExpr.args().size() != 2) {
@@ -208,10 +213,11 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced push defin
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {
           .defMap = &defMap,
-          .resolveExprPath = [](const primec::Expr &expr) { return expr.name(); },
-          .isArrayCountCall = [](const primec::Expr &,
+          .resolveExprPath =
+              [](const primec::ir_lowerer::HirExprView &expr) { return expr.name(); },
+          .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
                                  const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &,
+          .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
                                   const primec::ir_lowerer::LocalMap &) { return false; },
       },
       state,
@@ -271,7 +277,8 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced pop defini
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &methodExpr,
+          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "pop" ||
         methodExpr.args().size() != 1) {
@@ -289,10 +296,11 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced pop defini
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {
           .defMap = &defMap,
-          .resolveExprPath = [](const primec::Expr &expr) { return expr.name(); },
-          .isArrayCountCall = [](const primec::Expr &,
+          .resolveExprPath =
+              [](const primec::ir_lowerer::HirExprView &expr) { return expr.name(); },
+          .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
                                  const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &,
+          .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
                                   const primec::ir_lowerer::LocalMap &) { return false; },
       },
       state,
@@ -325,7 +333,8 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced pop defini
 TEST_CASE("ir lowerer inference expr-kind call-return setup validates dependencies") {
   std::unordered_map<std::string, const primec::Definition *> defMap;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.resolveMethodCallDefinition = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+  state.resolveMethodCallDefinition = [](const primec::ir_lowerer::HirExprView &,
+                                         const primec::ir_lowerer::LocalMap &) {
     return static_cast<const primec::Definition *>(nullptr);
   };
 
@@ -334,8 +343,10 @@ TEST_CASE("ir lowerer inference expr-kind call-return setup validates dependenci
       {
           .defMap = &defMap,
           .resolveExprPath = {},
-          .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+          .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                 const primec::ir_lowerer::LocalMap &) { return false; },
+          .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
+                                  const primec::ir_lowerer::LocalMap &) { return false; },
       },
       state,
       error));
@@ -354,29 +365,40 @@ TEST_CASE("ir lowerer inference return-info setup handles declared return transf
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceReturnInfoSetup(
       {
-          .resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; },
+          .resolveStructTypeName =
+              [](const std::string &, const std::string &, std::string &) { return false; },
           .resolveStructArrayInfoFromPath =
               [](const std::string &, primec::ir_lowerer::StructArrayTypeInfo &) { return false; },
-          .isBindingMutable = [](const primec::Expr &) { return false; },
-          .bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          .bindingValueKind = [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
-            return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-          },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-          },
-          .isFileErrorBinding = [](const primec::Expr &) { return false; },
-          .setReferenceArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-          .applyStructArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-          .applyStructValueInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-          .inferStructExprPath = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-            return std::string{};
-          },
-          .isStringBinding = [](const primec::Expr &) { return false; },
-          .inferArrayElementKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-          },
-          .lowerMatchToIf = [](const primec::Expr &, primec::Expr &, std::string &) { return true; },
+          .isBindingMutable = [](const primec::ir_lowerer::HirExprView &) { return false; },
+          .bindingKind =
+              [](const primec::ir_lowerer::HirExprView &) {
+                return primec::ir_lowerer::LocalInfo::Kind::Value;
+              },
+          .bindingValueKind =
+              [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo::Kind) {
+                return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+              },
+          .inferExprKind =
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+                return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+              },
+          .isFileErrorBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+          .setReferenceArrayInfo = [](const primec::ir_lowerer::HirExprView &,
+                                      primec::ir_lowerer::LocalInfo &) {},
+          .applyStructArrayInfo = [](const primec::ir_lowerer::HirExprView &,
+                                     primec::ir_lowerer::LocalInfo &) {},
+          .applyStructValueInfo = [](const primec::ir_lowerer::HirExprView &,
+                                     primec::ir_lowerer::LocalInfo &) {},
+          .inferStructExprPath = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return std::string{}; },
+          .isStringBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+          .inferArrayElementKind =
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+                return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+              },
+          .lowerMatchToIf = [](const primec::ir_lowerer::HirExprView &,
+                               primec::Expr &,
+                               std::string &) { return true; },
       },
       definition,
       info,
@@ -400,29 +422,44 @@ TEST_CASE("ir lowerer inference return-info setup treats pointerish returns as a
     std::string error;
     CHECK(primec::ir_lowerer::runLowerInferenceReturnInfoSetup(
         {
-            .resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; },
+            .resolveStructTypeName =
+                [](const std::string &, const std::string &, std::string &) { return false; },
             .resolveStructArrayInfoFromPath =
-                [](const std::string &, primec::ir_lowerer::StructArrayTypeInfo &) { return false; },
-            .isBindingMutable = [](const primec::Expr &) { return false; },
-            .bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-            .bindingValueKind = [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-            },
-            .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            .isFileErrorBinding = [](const primec::Expr &) { return false; },
-            .setReferenceArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-            .applyStructArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-            .applyStructValueInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-            .inferStructExprPath = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return std::string{};
-            },
-            .isStringBinding = [](const primec::Expr &) { return false; },
-            .inferArrayElementKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-            },
-            .lowerMatchToIf = [](const primec::Expr &, primec::Expr &, std::string &) { return true; },
+                [](const std::string &, primec::ir_lowerer::StructArrayTypeInfo &) {
+                  return false;
+                },
+            .isBindingMutable = [](const primec::ir_lowerer::HirExprView &) { return false; },
+            .bindingKind =
+                [](const primec::ir_lowerer::HirExprView &) {
+                  return primec::ir_lowerer::LocalInfo::Kind::Value;
+                },
+            .bindingValueKind =
+                [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo::Kind) {
+                  return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+                },
+            .inferExprKind =
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+                  return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+                },
+            .isFileErrorBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+            .setReferenceArrayInfo = [](const primec::ir_lowerer::HirExprView &,
+                                        primec::ir_lowerer::LocalInfo &) {},
+            .applyStructArrayInfo = [](const primec::ir_lowerer::HirExprView &,
+                                       primec::ir_lowerer::LocalInfo &) {},
+            .applyStructValueInfo = [](const primec::ir_lowerer::HirExprView &,
+                                       primec::ir_lowerer::LocalInfo &) {},
+            .inferStructExprPath =
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+                  return std::string{};
+                },
+            .isStringBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+            .inferArrayElementKind =
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+                  return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+                },
+            .lowerMatchToIf = [](const primec::ir_lowerer::HirExprView &,
+                                 primec::Expr &,
+                                 std::string &) { return true; },
         },
         definition,
         info,
@@ -458,33 +495,40 @@ TEST_CASE("ir lowerer inference return-info setup infers auto returns") {
               [](const std::string &, const std::string &, std::string &) { return false; },
           .resolveStructArrayInfoFromPath =
               [](const std::string &, primec::ir_lowerer::StructArrayTypeInfo &) { return false; },
-          .isBindingMutable = [](const primec::Expr &) { return false; },
+          .isBindingMutable = [](const primec::ir_lowerer::HirExprView &) { return false; },
           .bindingKind =
-              [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
+              [](const primec::ir_lowerer::HirExprView &) {
+                return primec::ir_lowerer::LocalInfo::Kind::Value;
+              },
           .bindingValueKind =
-              [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
+              [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo::Kind) {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
               },
           .inferExprKind =
-              [](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+              [](const primec::ir_lowerer::HirExprView &expr,
+                 const primec::ir_lowerer::LocalMap &) {
                 if (expr.kind() == primec::Expr::Kind::Literal && expr.intWidth == 64) {
                   return primec::ir_lowerer::LocalInfo::ValueKind::Int64;
                 }
                 return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
               },
-          .isFileErrorBinding = [](const primec::Expr &) { return false; },
-          .setReferenceArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-          .applyStructArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-          .applyStructValueInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-          .inferStructExprPath = [](const primec::Expr &,
+          .isFileErrorBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+          .setReferenceArrayInfo = [](const primec::ir_lowerer::HirExprView &,
+                                      primec::ir_lowerer::LocalInfo &) {},
+          .applyStructArrayInfo = [](const primec::ir_lowerer::HirExprView &,
+                                     primec::ir_lowerer::LocalInfo &) {},
+          .applyStructValueInfo = [](const primec::ir_lowerer::HirExprView &,
+                                     primec::ir_lowerer::LocalInfo &) {},
+          .inferStructExprPath = [](const primec::ir_lowerer::HirExprView &,
                                     const primec::ir_lowerer::LocalMap &) { return std::string{}; },
-          .isStringBinding = [](const primec::Expr &) { return false; },
+          .isStringBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
           .inferArrayElementKind =
-              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                 return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
               },
-          .lowerMatchToIf =
-              [](const primec::Expr &, primec::Expr &, std::string &) { return true; },
+          .lowerMatchToIf = [](const primec::ir_lowerer::HirExprView &,
+                               primec::Expr &,
+                               std::string &) { return true; },
       },
       definition,
       info,
@@ -532,29 +576,40 @@ TEST_CASE("ir lowerer inference return-info setup infers implicit auto canonical
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceReturnInfoSetup(
       {
-          .resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; },
+          .resolveStructTypeName =
+              [](const std::string &, const std::string &, std::string &) { return false; },
           .resolveStructArrayInfoFromPath =
               [](const std::string &, primec::ir_lowerer::StructArrayTypeInfo &) { return false; },
-          .isBindingMutable = [](const primec::Expr &) { return false; },
-          .bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          .bindingValueKind = [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
-            return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-          },
-          .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-          },
-          .isFileErrorBinding = [](const primec::Expr &) { return false; },
-          .setReferenceArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-          .applyStructArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-          .applyStructValueInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-          .inferStructExprPath = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-            return std::string{};
-          },
-          .isStringBinding = [](const primec::Expr &) { return false; },
-          .inferArrayElementKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-          },
-          .lowerMatchToIf = [](const primec::Expr &, primec::Expr &, std::string &) { return true; },
+          .isBindingMutable = [](const primec::ir_lowerer::HirExprView &) { return false; },
+          .bindingKind =
+              [](const primec::ir_lowerer::HirExprView &) {
+                return primec::ir_lowerer::LocalInfo::Kind::Value;
+              },
+          .bindingValueKind =
+              [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo::Kind) {
+                return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+              },
+          .inferExprKind =
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+                return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+              },
+          .isFileErrorBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+          .setReferenceArrayInfo = [](const primec::ir_lowerer::HirExprView &,
+                                      primec::ir_lowerer::LocalInfo &) {},
+          .applyStructArrayInfo = [](const primec::ir_lowerer::HirExprView &,
+                                     primec::ir_lowerer::LocalInfo &) {},
+          .applyStructValueInfo = [](const primec::ir_lowerer::HirExprView &,
+                                     primec::ir_lowerer::LocalInfo &) {},
+          .inferStructExprPath = [](const primec::ir_lowerer::HirExprView &,
+                                    const primec::ir_lowerer::LocalMap &) { return std::string{}; },
+          .isStringBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+          .inferArrayElementKind =
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+                return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+              },
+          .lowerMatchToIf = [](const primec::ir_lowerer::HirExprView &,
+                               primec::Expr &,
+                               std::string &) { return true; },
       },
       definition,
       info,
@@ -594,26 +649,40 @@ TEST_CASE("ir lowerer inference get-return-info step resolves and caches returns
   std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;
   std::unordered_set<std::string> returnInferenceStack;
   const primec::ir_lowerer::LowerInferenceReturnInfoSetupInput returnInfoSetupInput = {
-      .resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; },
-      .resolveStructArrayInfoFromPath = [](const std::string &, primec::ir_lowerer::StructArrayTypeInfo &) { return false; },
-      .isBindingMutable = [](const primec::Expr &) { return false; },
-      .bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      .bindingValueKind = [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-      },
-      .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      },
-      .isFileErrorBinding = [](const primec::Expr &) { return false; },
-      .setReferenceArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      .applyStructArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      .applyStructValueInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      .inferStructExprPath = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string{}; },
-      .isStringBinding = [](const primec::Expr &) { return false; },
-      .inferArrayElementKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      },
-      .lowerMatchToIf = [](const primec::Expr &, primec::Expr &, std::string &) { return true; },
+      .resolveStructTypeName =
+          [](const std::string &, const std::string &, std::string &) { return false; },
+      .resolveStructArrayInfoFromPath =
+          [](const std::string &, primec::ir_lowerer::StructArrayTypeInfo &) { return false; },
+      .isBindingMutable = [](const primec::ir_lowerer::HirExprView &) { return false; },
+      .bindingKind =
+          [](const primec::ir_lowerer::HirExprView &) {
+            return primec::ir_lowerer::LocalInfo::Kind::Value;
+          },
+      .bindingValueKind =
+          [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo::Kind) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+          },
+      .inferExprKind =
+          [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          },
+      .isFileErrorBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+      .setReferenceArrayInfo = [](const primec::ir_lowerer::HirExprView &,
+                                  primec::ir_lowerer::LocalInfo &) {},
+      .applyStructArrayInfo = [](const primec::ir_lowerer::HirExprView &,
+                                 primec::ir_lowerer::LocalInfo &) {},
+      .applyStructValueInfo = [](const primec::ir_lowerer::HirExprView &,
+                                 primec::ir_lowerer::LocalInfo &) {},
+      .inferStructExprPath = [](const primec::ir_lowerer::HirExprView &,
+                                const primec::ir_lowerer::LocalMap &) { return std::string{}; },
+      .isStringBinding = [](const primec::ir_lowerer::HirExprView &) { return false; },
+      .inferArrayElementKind =
+          [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          },
+      .lowerMatchToIf = [](const primec::ir_lowerer::HirExprView &,
+                           primec::Expr &,
+                           std::string &) { return true; },
   };
 
   const primec::ir_lowerer::LowerInferenceGetReturnInfoStepInput input = {

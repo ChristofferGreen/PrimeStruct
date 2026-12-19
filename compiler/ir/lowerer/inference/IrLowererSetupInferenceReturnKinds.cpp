@@ -38,7 +38,7 @@ bool inferDereferencePointerExprValueKind(const HirExprView &expr,
   std::string pointerBuiltin;
   if (getBuiltinPointerName(expr, pointerBuiltin) && pointerBuiltin == "location" &&
       expr.args().size() == 1) {
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     if (target.kind() != Expr::Kind::Name) {
       return false;
     }
@@ -194,7 +194,7 @@ inferNonMathScalarCallReturnKind(const HirExprView &expr,
     if (expr.args().size() != 2) {
       return NonMathScalarCallReturnKindResolution::Resolved;
     }
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     if (target.kind() == Expr::Kind::Name) {
       auto it = localsIn.find(target.name());
       if (it == localsIn.end()) {

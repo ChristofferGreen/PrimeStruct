@@ -76,7 +76,7 @@ bool isForCall(const HirExprView &expr);
 bool isRepeatCall(const HirExprView &expr);
 bool isBlockCall(const HirExprView &expr);
 
-bool hasNamedArguments(const std::vector<std::optional<std::string>> &argNames);
+bool hasNamedArguments(const HirExprLabels &argNames);
 
 bool lowerMatchToIf(const HirExprView &expr, Expr &out, std::string &error);
 

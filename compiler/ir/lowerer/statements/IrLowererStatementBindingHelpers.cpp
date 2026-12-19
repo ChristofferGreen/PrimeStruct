@@ -746,7 +746,7 @@ bool inferCallParameterLocalInfo(
 
   if (infoOut.errorTypeName == "GfxError" && infoOut.errorHelperNamespacePath.empty() &&
       param.args().size() == 1) {
-    const Expr &initExpr = param.args().front();
+    const HirExprView initExpr = param.args().front();
     const Definition *initDef =
         initExpr.isMethodCall ? resolveMethodCallDefinitionFn(initExpr, localsForKindInference)
                               : resolveDefinitionCallFn(initExpr);

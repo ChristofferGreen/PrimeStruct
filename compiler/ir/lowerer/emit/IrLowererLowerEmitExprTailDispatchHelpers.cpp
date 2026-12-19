@@ -305,7 +305,7 @@ bool TailDispatchContext::rewriteBuiltinKeyValueInsertBuiltinExpr(const HirExprV
             return false;
           }
 
-          rewrittenExpr = callExpr;
+          rewrittenExpr = callExpr.toExpr();
           rewrittenExpr.setName(ir_lowerer::canonicalKeyValueHelperPath("insert"));
           rewrittenExpr.mutableNamespacePrefix().clear();
           rewrittenExpr.isMethodCall = false;
@@ -414,7 +414,7 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperForExperimentalReceiverE
     return false;
   }
 
-  Expr methodExpr = callExpr;
+  Expr methodExpr = callExpr.toExpr();
   methodExpr.isMethodCall = true;
   methodExpr.setName(helperName);
   methodExpr.mutableNamespacePrefix().clear();
@@ -430,7 +430,7 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperForExperimentalReceiverE
     return false;
   }
 
-  rewrittenExpr = callExpr;
+  rewrittenExpr = callExpr.toExpr();
   rewrittenExpr.setName(callee->fullPath);
   rewrittenExpr.mutableNamespacePrefix().clear();
   rewrittenExpr.isMethodCall = false;
@@ -554,7 +554,7 @@ bool TailDispatchContext::rewriteExplicitKeyValueHelperBuiltinExpr(const HirExpr
   if (helperName == "at" && receiverTargetInfo.isArgsPackTarget &&
       receiverTargetInfo.argsPackElementKind == LocalInfo::Kind::Value &&
       receiverTargetInfo.isKeyValueTarget) {
-    rewrittenExpr = callExpr;
+    rewrittenExpr = callExpr.toExpr();
     rewrittenExpr.setName("at");
     rewrittenExpr.mutableNamespacePrefix().clear();
     return true;
@@ -567,7 +567,7 @@ bool TailDispatchContext::rewriteExplicitKeyValueHelperBuiltinExpr(const HirExpr
   if (!keyValueTargetInfo.isKeyValueTarget) {
     return false;
   }
-  rewrittenExpr = callExpr;
+  rewrittenExpr = callExpr.toExpr();
   rewrittenExpr.setName(helperName);
   rewrittenExpr.mutableNamespacePrefix().clear();
   // Force later call resolution to use the rewritten builtin helper
@@ -664,7 +664,7 @@ bool TailDispatchContext::rewriteSameFamilyKeyValueCountExpr(const HirExprView &
   if (!importsCanonicalCount()) {
     return false;
   }
-  rewrittenExpr = callExpr;
+  rewrittenExpr = callExpr.toExpr();
   rewrittenExpr.setName(canonicalCountPath);
   rewrittenExpr.mutableNamespacePrefix().clear();
   rewrittenExpr.markRewritten();
@@ -714,7 +714,7 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperDefinitionExpr(const Hir
   if (!keyValueTargetInfo.isKeyValueTarget) {
     return false;
   }
-  Expr candidate = callExpr;
+  Expr candidate = callExpr.toExpr();
   candidate.isMethodCall = false;
   candidate.isFieldAccess = false;
   candidate.mutableNamespacePrefix().clear();
@@ -786,9 +786,9 @@ bool TailDispatchContext::rewriteImplicitBorrowedKeyValueReceiverExpr(const HirE
           Expr derefExpr;
           derefExpr.setKind(Expr::Kind::Call);
           derefExpr.setName("dereference");
-          derefExpr.mutableArgs().push_back(callExpr.args().front());
+          derefExpr.mutableArgs().push_back(callExpr.args().front().toExpr());
 
-          rewrittenExpr = callExpr;
+          rewrittenExpr = callExpr.toExpr();
           rewrittenExpr.mutableArgs().front() = derefExpr;
           return true;
 };
@@ -799,7 +799,7 @@ bool TailDispatchContext::resolveCanonicalMathBuiltinName(const HirExprView &cal
     return true;
   }
 
-  Expr resolvedCallExpr = callExpr;
+  Expr resolvedCallExpr = callExpr.toExpr();
   resolvedCallExpr.setName(resolveExprPath(callExpr));
   resolvedCallExpr.mutableNamespacePrefix().clear();
   return getMathBuiltinName(resolvedCallExpr, mathBuiltinName);

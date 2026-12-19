@@ -62,7 +62,7 @@ public:
   }
 
 private:
-  const Expr &expr;
+  const HirExprView expr;
   const LocalMap &localsIn;
   StatementsExprContext &statementsExprHelpers;
   const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
@@ -408,7 +408,7 @@ private:
         }
       }
       if (targetInfo.isKeyValueTarget) {
-        Expr accessExpr = expr;
+        Expr accessExpr = expr.toExpr();
         if (receiverArgIndex != 0 && accessExpr.args().size() > receiverArgIndex) {
           std::swap(accessExpr.mutableArgs()[0], accessExpr.mutableArgs()[receiverArgIndex]);
         }
@@ -528,7 +528,7 @@ private:
           if (vectorMetadataHelperName != "count" || !hasHirPublishedFacts()) {
             return false;
           }
-          const Expr &targetExpr = expr.args().front();
+          const HirExprView targetExpr = expr.args().front();
           if (inferExprKind(targetExpr, localsIn) == LocalInfo::ValueKind::String) {
             return true;
           }
@@ -558,7 +558,7 @@ private:
                   statementsExprHelpers.findDirectHelperDefinition(
                       primec::collection_helpers::kRootedStringCount);
               stringCountCallee != nullptr) {
-            Expr stringCountExpr = expr;
+            Expr stringCountExpr = expr.toExpr();
             stringCountExpr.setName(primec::collection_helpers::kRootedStringCount);
             stringCountExpr.mutableNamespacePrefix().clear();
             stringCountExpr.markRewritten();

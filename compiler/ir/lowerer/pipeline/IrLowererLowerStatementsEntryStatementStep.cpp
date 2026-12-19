@@ -20,7 +20,7 @@ bool runLowerStatementsEntryStatementStep(const LowerStatementsEntryStatementSte
   }
 
   const size_t startInstructionIndex = input.function->instructions.size();
-  const Expr sourceStmt = stmt;
+  const Expr sourceStmt = stmt.toExpr();
   if (!input.emitStatement(stmt)) {
     if (errorOut.empty()) {
       errorOut = "lower entry statement failed without diagnostic: " + stmt.name();

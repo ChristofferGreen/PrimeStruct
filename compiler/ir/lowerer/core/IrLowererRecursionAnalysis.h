@@ -170,7 +170,7 @@ struct TaskSpawnShape {
   bool resultIsVector = false;
 };
 // The parameter's type transform (past `mut`, `copy`, `move` and the like), or null.
-const Transform *taskParameterTypeTransform(const HirExprView &param);
+std::optional<Transform> taskParameterTypeTransform(const HirExprView &param);
 // False with the reason in `reasonOut` when `def` cannot run as a task: a `mut`, Pointer, Reference, `string` or
 // collection parameter, or a definition the address ABI does not call.
 bool resolveTaskSpawnShape(const Definition &def,

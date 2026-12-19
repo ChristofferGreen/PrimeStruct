@@ -35,8 +35,8 @@ bool mentionsUnsupportedScalar(std::string_view text) {
   return false;
 }
 
-std::optional<std::string> scanTransforms(const std::vector<Transform> &transforms) {
-  for (const Transform &transform : transforms) {
+std::optional<std::string> scanTransforms(const HirExprTransforms &transforms) {
+  for (const HirExprTransformView transform : transforms) {
     if (isUnsupportedScalarName(transform.name)) {
       return transform.name;
     }
@@ -61,12 +61,12 @@ std::optional<std::string> scanExpr(const HirExprView &expr) {
       return arg;
     }
   }
-  for (const Expr &arg : expr.args()) {
+  for (const HirExprView arg : expr.args()) {
     if (std::optional<std::string> found = scanExpr(arg)) {
       return found;
     }
   }
-  for (const Expr &arg : expr.bodyArguments()) {
+  for (const HirExprView arg : expr.bodyArguments()) {
     if (std::optional<std::string> found = scanExpr(arg)) {
       return found;
     }
@@ -75,7 +75,7 @@ std::optional<std::string> scanExpr(const HirExprView &expr) {
 }
 
 std::optional<std::string> scanExprs(const HirExprViewRange &exprs) {
-  for (const Expr &expr : exprs) {
+  for (const HirExprView expr : exprs) {
     if (std::optional<std::string> found = scanExpr(expr)) {
       return found;
     }

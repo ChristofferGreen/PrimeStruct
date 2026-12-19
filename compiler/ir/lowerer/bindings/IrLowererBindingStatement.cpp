@@ -45,7 +45,7 @@ using StructSlotLayout = StructSlotLayoutInfo;
 bool resolveBindingTypeExpr(const StatementServices &s,
                             const HirExprView &stmt,
                             Expr &semanticLocalAutoBindingExpr,
-                            const Expr *&bindingTypeExpr) {
+                            HirExprPtr &bindingTypeExpr) {
   auto isLocalAutoBindingCandidate = [&](const HirExprView &bindingExpr) {
     std::string explicitTypeName;
     std::vector<std::string> explicitTemplateArgs;
@@ -54,7 +54,7 @@ bool resolveBindingTypeExpr(const StatementServices &s,
     }
     return trimTemplateTypeText(explicitTypeName) == "auto";
   };
-  bindingTypeExpr = &stmt.asExpr();
+  bindingTypeExpr = HirExprPtr(stmt);
   if (hasHirPublishedFacts() && stmt.semanticNodeId != 0 && isLocalAutoBindingCandidate(stmt)) {
     std::string bindingTypeText;
     findHirLocalAutoTypeText(stmt, bindingTypeText);
@@ -65,7 +65,7 @@ bool resolveBindingTypeExpr(const StatementServices &s,
                 (stmt.name().empty() ? std::string("<unnamed>") : stmt.name());
       return false;
     }
-    semanticLocalAutoBindingExpr = stmt;
+    semanticLocalAutoBindingExpr = stmt.toExpr();
     semanticLocalAutoBindingExpr.markRewritten();
     semanticLocalAutoBindingExpr.mutableTransforms().clear();
     Transform semanticTypeTransform = makeSemanticTypeTransform(InvalidTypeId, bindingTypeText);
@@ -155,14 +155,14 @@ tryLowerBindingStatement(const StatementServices &s, const HirExprView &stmt, Lo
     s.error = "binding redefines existing name: " + stmt.name();
     return false;
   }
-  const Expr &init = stmt.args().front();
+  const HirExprView init = stmt.args().front();
   if (const std::optional<bool> uninitialized =
           tryLowerUninitializedBinding(s, stmt, init, localsIn);
       uninitialized.has_value()) {
     return uninitialized;
   }
   Expr semanticLocalAutoBindingExpr;
-  const Expr *bindingTypeExpr = &stmt.asExpr();
+  HirExprPtr bindingTypeExpr = HirExprPtr(stmt);
   if (!resolveBindingTypeExpr(s, stmt, semanticLocalAutoBindingExpr, bindingTypeExpr)) {
     return false;
   }
@@ -184,14 +184,14 @@ tryLowerBindingStatement(const StatementServices &s, const HirExprView &stmt, Lo
   std::string structTypeName = bindingTypeInfo.structTypeName;
   LocalInfo info;
   if (!ir_lowerer::buildBindingLocalInfo(
-          {stmt, *bindingTypeExpr, init, localsIn, bindingTypeExpr != &stmt.asExpr()},
+          {stmt, *bindingTypeExpr, init, localsIn, bindingTypeExpr != HirExprPtr(stmt)},
           bindingTypeInfo,
           s.bindingLocalInfoServices,
           info)) {
     return false;
   }
   valueKind = info.valueKind;
-  const Expr &bindingTypeExprRef = *bindingTypeExpr;
+  const HirExprView bindingTypeExprRef = *bindingTypeExpr;
   applyWrappedStdlibResultSumBindingInfo(s, stmt, bindingTypeExprRef, info);
   if (const Definition *sumDef =
           resolveBindingSumDefinition(s, stmt, init, bindingTypeExprRef, info)) {

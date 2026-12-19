@@ -274,7 +274,7 @@ resolveBufferTargetElementKind(const HirExprView &bufferExpr, const LocalMap &lo
 
   if (bufferExpr.kind() == Expr::Kind::Call && isSimpleCallName(bufferExpr, "dereference") &&
       bufferExpr.args().size() == 1) {
-    const Expr &targetExpr = bufferExpr.args().front();
+    const HirExprView targetExpr = bufferExpr.args().front();
     if (targetExpr.kind() == Expr::Kind::Name) {
       auto it = localsIn.find(targetExpr.name());
       if (it != localsIn.end() &&
@@ -439,7 +439,7 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
     return DispatchStatementEmitResult::Error;
   }
 
-  const Expr &kernelExpr = stmt.args().front();
+  const HirExprView kernelExpr = stmt.args().front();
   const std::string kernelPath = resolveExprPath(kernelExpr);
   const Definition *kernelDef = findDefinitionByPath(kernelPath);
   if (!kernelDef) {
@@ -558,7 +558,7 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
   kernelCall.setName(kernelPath);
   kernelCall.setNamespacePrefix(kernelExpr.namespacePrefix());
   for (size_t i = 4; i < stmt.args().size(); ++i) {
-    kernelCall.mutableArgs().push_back(stmt.args()[i]);
+    kernelCall.mutableArgs().push_back(stmt.args()[i].toExpr());
     kernelCall.mutableArgNames().push_back(std::nullopt);
   }
   if (!emitInlineDefinitionCall(kernelCall, *kernelDef, dispatchLocals, false)) {
@@ -626,7 +626,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     if (path.empty()) {
       return nullptr;
     }
-    Expr resolvedCall = callExpr;
+    Expr resolvedCall = callExpr.toExpr();
     resolvedCall.setName(path);
     resolvedCall.mutableNamespacePrefix().clear();
     resolvedCall.mutableTemplateArgs().clear();
@@ -789,7 +789,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   auto metadataCapacitySlotOffset = [&](const Definition & /*callee*/) {
     return 2;
   };
-  Expr directStmt = stmt;
+  Expr directStmt = stmt.toExpr();
 
   std::optional<const Definition *> bareTwoArgCalleeProbe;
   if (!directStmt.isMethodCall && directStmt.args().size() == 2) {
@@ -978,7 +978,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     return DirectCallStatementEmitResult::Error;
   }
   if (isNonEntryKeyValueConstructorCallee(*callee)) {
-    for (const Expr &arg : stmt.args()) {
+    for (const HirExprView arg : stmt.args()) {
       if (!emitExpr(arg, localsIn)) {
         return DirectCallStatementEmitResult::Error;
       }

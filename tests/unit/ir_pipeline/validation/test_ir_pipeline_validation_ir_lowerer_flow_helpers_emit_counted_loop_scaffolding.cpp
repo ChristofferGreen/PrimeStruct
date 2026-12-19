@@ -97,7 +97,7 @@ TEST_CASE("ir lowerer flow helpers emit body statements") {
   CHECK(primec::ir_lowerer::emitBodyStatements(
       {firstStmt, secondStmt},
       locals,
-      [&](const primec::Expr &stmt, primec::ir_lowerer::LocalMap &bodyLocals) {
+      [&](const primec::ir_lowerer::HirExprView &stmt, primec::ir_lowerer::LocalMap &bodyLocals) {
         seen.push_back(stmt.name());
         if (stmt.name() == "first") {
           primec::ir_lowerer::LocalInfo temp;
@@ -115,7 +115,7 @@ TEST_CASE("ir lowerer flow helpers emit body statements") {
   CHECK_FALSE(primec::ir_lowerer::emitBodyStatements(
       {firstStmt, secondStmt},
       locals,
-      [&](const primec::Expr &stmt, primec::ir_lowerer::LocalMap &) {
+      [&](const primec::ir_lowerer::HirExprView &stmt, primec::ir_lowerer::LocalMap &) {
         seen.push_back(stmt.name());
         return stmt.name() != "second";
       }));
@@ -134,7 +134,7 @@ TEST_CASE("ir lowerer flow helpers emit body statements with file scope") {
   CHECK(primec::ir_lowerer::emitBodyStatementsWithFileScope(
       {bodyStmt},
       locals,
-      [&](const primec::Expr &, primec::ir_lowerer::LocalMap &) {
+      [&](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalMap &) {
         events.push_back("body");
         return true;
       },
@@ -156,7 +156,7 @@ TEST_CASE("ir lowerer flow helpers emit body statements with file scope") {
   CHECK_FALSE(primec::ir_lowerer::emitBodyStatementsWithFileScope(
       {bodyStmt},
       locals,
-      [&](const primec::Expr &, primec::ir_lowerer::LocalMap &) {
+      [&](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalMap &) {
         events.push_back("body");
         return true;
       },
@@ -192,13 +192,17 @@ TEST_CASE("ir lowerer flow helpers declare for-condition bindings") {
       bindingExpr,
       locals,
       nextLocal,
-      [](const primec::Expr &) { return true; },
-      [](const primec::Expr &) { return Kind::Value; },
-      [](const primec::Expr &, Kind) { return ValueKind::Int64; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Unknown; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string(); },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &) { return true; },
+      [](const primec::ir_lowerer::HirExprView &) { return Kind::Value; },
+      [](const primec::ir_lowerer::HirExprView &, Kind) { return ValueKind::Int64; },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return ValueKind::Unknown;
+      },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return std::string();
+      },
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
       error));
   CHECK(error.empty());
   CHECK(nextLocal == 8);
@@ -213,13 +217,17 @@ TEST_CASE("ir lowerer flow helpers declare for-condition bindings") {
       structBindingExpr,
       locals,
       nextLocal,
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &) { return Kind::Value; },
-      [](const primec::Expr &, Kind) { return ValueKind::Unknown; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Unknown; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string("/Vec3"); },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &) { return Kind::Value; },
+      [](const primec::ir_lowerer::HirExprView &, Kind) { return ValueKind::Unknown; },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return ValueKind::Unknown;
+      },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return std::string("/Vec3");
+      },
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
       error));
   auto structIt = locals.find("cond_struct");
   REQUIRE(structIt != locals.end());
@@ -231,13 +239,17 @@ TEST_CASE("ir lowerer flow helpers declare for-condition bindings") {
       bindingExpr,
       locals,
       nextLocal,
-      [](const primec::Expr &) { return true; },
-      [](const primec::Expr &) { return Kind::Value; },
-      [](const primec::Expr &, Kind) { return ValueKind::Int64; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Unknown; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string(); },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &) { return true; },
+      [](const primec::ir_lowerer::HirExprView &) { return Kind::Value; },
+      [](const primec::ir_lowerer::HirExprView &, Kind) { return ValueKind::Int64; },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return ValueKind::Unknown;
+      },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return std::string();
+      },
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
       error));
   CHECK(error == "binding redefines existing name: cond");
 
@@ -248,13 +260,17 @@ TEST_CASE("ir lowerer flow helpers declare for-condition bindings") {
       badArityExpr,
       locals,
       nextLocal,
-      [](const primec::Expr &) { return true; },
-      [](const primec::Expr &) { return Kind::Value; },
-      [](const primec::Expr &, Kind) { return ValueKind::Int64; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Unknown; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string(); },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &) { return true; },
+      [](const primec::ir_lowerer::HirExprView &) { return Kind::Value; },
+      [](const primec::ir_lowerer::HirExprView &, Kind) { return ValueKind::Int64; },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return ValueKind::Unknown;
+      },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return std::string();
+      },
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
       error));
   CHECK(error == "binding requires exactly one argument");
 }
@@ -286,13 +302,17 @@ TEST_CASE("ir lowerer flow helpers recover bool for comparison-backed for-condit
       bindingExpr,
       locals,
       nextLocal,
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &) { return Kind::Value; },
-      [](const primec::Expr &, Kind) { return ValueKind::Unknown; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Unknown; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string(); },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &) { return Kind::Value; },
+      [](const primec::ir_lowerer::HirExprView &, Kind) { return ValueKind::Unknown; },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return ValueKind::Unknown;
+      },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return std::string();
+      },
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
+      [](const primec::ir_lowerer::HirExprView &, primec::ir_lowerer::LocalInfo &) {},
       error));
   CHECK(error.empty());
   auto it = locals.find("cond_bool");
@@ -322,7 +342,7 @@ TEST_CASE("ir lowerer flow helpers init for-condition bindings") {
   CHECK(primec::ir_lowerer::emitForConditionBindingInit(
       bindingExpr,
       locals,
-      [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+      [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
         ++emitExprCalls;
         return true;
       },
@@ -340,7 +360,9 @@ TEST_CASE("ir lowerer flow helpers init for-condition bindings") {
   CHECK_FALSE(primec::ir_lowerer::emitForConditionBindingInit(
       missingBindingExpr,
       locals,
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return true;
+      },
       [&](primec::IrOpcode, uint64_t) {},
       error));
   CHECK(error == "binding missing local: missing");
@@ -351,7 +373,9 @@ TEST_CASE("ir lowerer flow helpers init for-condition bindings") {
   CHECK_FALSE(primec::ir_lowerer::emitForConditionBindingInit(
       badArityExpr,
       locals,
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+        return true;
+      },
       [&](primec::IrOpcode, uint64_t) {},
       error));
   CHECK(error == "binding requires exactly one argument");
@@ -362,7 +386,7 @@ TEST_CASE("ir lowerer flow helpers init for-condition bindings") {
   CHECK_FALSE(primec::ir_lowerer::emitForConditionBindingInit(
       bindingExpr,
       locals,
-      [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+      [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
         ++emitExprCalls;
         return false;
       },

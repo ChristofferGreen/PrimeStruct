@@ -118,7 +118,7 @@ bool shouldDisarmStructCopySourceExpr(const HirExprView &expr) {
   // scope, a field or an element is a place the outer scope keeps owning, which a copy duplicates.
   if (isSimpleCallName(expr, "block") && expr.args().empty() && expr.bodyArguments().size() > 1 &&
       !expr.bodyArguments().back().isBinding) {
-    const Expr &value = expr.bodyArguments().back();
+    const HirExprView value = expr.bodyArguments().back();
     if (value.kind() != Expr::Kind::Name) {
       return shouldDisarmStructCopySourceExpr(value);
     }
@@ -223,7 +223,7 @@ bool isOwnedTemporaryArgumentExpr(
   }
   // `block() { [String] e{...} e }` yields `e`, which the block hands over: nobody else owns it.
   if (isSimpleCallName(expr, "block") && expr.args().empty() && expr.bodyArguments().size() > 1) {
-    const Expr &value = expr.bodyArguments().back();
+    const HirExprView value = expr.bodyArguments().back();
     if (value.kind() == Expr::Kind::Name) {
       for (size_t i = 0; i + 1 < expr.bodyArguments().size(); ++i) {
         if (expr.bodyArguments()[i].isBinding && expr.bodyArguments()[i].name() == value.name()) {

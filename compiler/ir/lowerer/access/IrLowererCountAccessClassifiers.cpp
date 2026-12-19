@@ -75,7 +75,7 @@ bool isSoaVectorTargetImpl(const HirExprView &target, const LocalMap &localsIn) 
       return isVectorTargetImpl(target.args().front(), localsIn);
     }
     if (isSimpleCallName(target, "dereference") && target.args().size() == 1) {
-      const Expr &derefTarget = target.args().front();
+      const HirExprView derefTarget = target.args().front();
       if (isWrappedSoaVectorLocal(derefTarget, false)) {
         return true;
       }
@@ -170,7 +170,7 @@ bool isDereferencedCollectionCountTarget(const HirExprView &,
     return true;
   };
 
-  const Expr &derefTarget = target.args().front();
+  const HirExprView derefTarget = target.args().front();
   if (derefTarget.kind() == Expr::Kind::Name) {
     auto it = localsIn.find(derefTarget.name());
     return it != localsIn.end() && isSupportedDereferenceTarget(it->second, false);

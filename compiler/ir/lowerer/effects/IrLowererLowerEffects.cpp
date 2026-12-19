@@ -1,4 +1,5 @@
 #include "core/IrLowererHirAstFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirFacts.h"
 #include "effects/IrLowererLowerEffects.h"
 
@@ -185,7 +186,7 @@ bool isSupportedEffect(const std::string &name) {
 }
 
 std::unordered_set<std::string>
-resolveActiveEffects(const std::vector<Transform> &transforms,
+resolveActiveEffects(const HirExprTransforms &transforms,
                      bool isEntry,
                      const std::vector<std::string> &defaultEffects,
                      const std::vector<std::string> &entryDefaultEffects) {
@@ -211,13 +212,13 @@ resolveActiveEffects(const std::vector<Transform> &transforms,
   return effects;
 }
 
-bool validateEffectsTransforms(const std::vector<Transform> &transforms,
+bool validateEffectsTransforms(const HirExprTransforms &transforms,
                                const std::string &context,
                                std::string &error) {
   return validateEffectsTransformsForBackendSurface(transforms, context, "native backend", error);
 }
 
-bool validateEffectsTransformsForBackendSurface(const std::vector<Transform> &transforms,
+bool validateEffectsTransformsForBackendSurface(const HirExprTransforms &transforms,
                                                 const std::string &context,
                                                 std::string_view backendSurfaceName,
                                                 std::string &error) {
@@ -235,7 +236,7 @@ bool validateEffectsTransformsForBackendSurface(const std::vector<Transform> &tr
   return true;
 }
 
-bool validateActiveEffects(const std::vector<Transform> &transforms,
+bool validateActiveEffects(const HirExprTransforms &transforms,
                            const std::string &context,
                            bool isEntry,
                            const std::vector<std::string> &defaultEffects,
@@ -245,7 +246,7 @@ bool validateActiveEffects(const std::vector<Transform> &transforms,
       transforms, context, isEntry, defaultEffects, entryDefaultEffects, "native backend", error);
 }
 
-bool validateActiveEffectsForBackendSurface(const std::vector<Transform> &transforms,
+bool validateActiveEffectsForBackendSurface(const HirExprTransforms &transforms,
                                             const std::string &context,
                                             bool isEntry,
                                             const std::vector<std::string> &defaultEffects,
@@ -272,7 +273,7 @@ bool validateProgramEffectsForBackendSurface(const std::string &entryPath,
     return true;
   }
   const auto validateCallableEffects = [&](const std::string &fullPath,
-                                           const std::vector<Transform> &transforms,
+                                           const HirExprTransforms &transforms,
                                            bool isEntry,
                                            const std::string &context) -> bool {
     if (hirHasCallableSummaries()) {
@@ -374,7 +375,7 @@ bool resolveEntryMetadataMasks(const Definition &entryDef,
   return true;
 }
 
-bool resolveEffectMask(const std::vector<Transform> &transforms,
+bool resolveEffectMask(const HirExprTransforms &transforms,
                        bool isEntry,
                        const std::vector<std::string> &defaultEffects,
                        const std::vector<std::string> &entryDefaultEffects,
@@ -393,7 +394,7 @@ bool resolveEffectMask(const std::vector<Transform> &transforms,
   return true;
 }
 
-bool resolveCapabilityMask(const std::vector<Transform> &transforms,
+bool resolveCapabilityMask(const HirExprTransforms &transforms,
                            const std::unordered_set<std::string> &effects,
                            const std::string &duplicateContext,
                            uint64_t &maskOut,

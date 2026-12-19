@@ -25,7 +25,9 @@ TEST_CASE("ir lowerer inline param helper materializes borrowed array variadic a
       {},
       nextLocal,
       calleeLocals,
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+      [](const primec::ir_lowerer::HirExprView &,
+         primec::ir_lowerer::LocalInfo &infoOut,
+         std::string &) {
         infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
         infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         infoOut.isArgsPack = true;
@@ -35,7 +37,7 @@ TEST_CASE("ir lowerer inline param helper materializes borrowed array variadic a
       },
       instructions,
       error,
-      [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
+      [&](const primec::ir_lowerer::HirExprView &arg, const primec::ir_lowerer::LocalMap &) {
         instructions.push_back(
             {primec::IrOpcode::LoadLocal, static_cast<uint64_t>(arg.name() == "left" ? 21 : 22)});
         return true;
@@ -96,7 +98,9 @@ TEST_CASE("ir lowerer inline param helper aliases pure borrowed array variadic f
       callerLocals,
       nextLocal,
       calleeLocals,
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+      [](const primec::ir_lowerer::HirExprView &,
+         primec::ir_lowerer::LocalInfo &infoOut,
+         std::string &) {
         infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
         infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         infoOut.isArgsPack = true;
@@ -154,7 +158,9 @@ TEST_CASE("ir lowerer inline param helper materializes Buffer variadic args pack
       callerLocals,
       nextLocal,
       calleeLocals,
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+      [](const primec::ir_lowerer::HirExprView &,
+         primec::ir_lowerer::LocalInfo &infoOut,
+         std::string &) {
         infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
         infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         infoOut.isArgsPack = true;
@@ -163,7 +169,7 @@ TEST_CASE("ir lowerer inline param helper materializes Buffer variadic args pack
       },
       instructions,
       error,
-      [&](const primec::Expr &arg, const primec::ir_lowerer::LocalMap &) {
+      [&](const primec::ir_lowerer::HirExprView &arg, const primec::ir_lowerer::LocalMap &) {
         instructions.push_back(
             {primec::IrOpcode::LoadLocal, static_cast<uint64_t>(arg.name() == "left" ? 21 : 22)});
         return true;
@@ -223,7 +229,9 @@ TEST_CASE("ir lowerer inline param helper aliases pure Buffer variadic forwardin
       callerLocals,
       nextLocal,
       calleeLocals,
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+      [](const primec::ir_lowerer::HirExprView &,
+         primec::ir_lowerer::LocalInfo &infoOut,
+         std::string &) {
         infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
         infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         infoOut.isArgsPack = true;
@@ -281,7 +289,9 @@ TEST_CASE("ir lowerer inline param helper materializes borrowed Buffer variadic 
       callerLocals,
       nextLocal,
       calleeLocals,
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+      [](const primec::ir_lowerer::HirExprView &,
+         primec::ir_lowerer::LocalInfo &infoOut,
+         std::string &) {
         infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
         infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         infoOut.isArgsPack = true;
@@ -354,7 +364,9 @@ TEST_CASE("ir lowerer inline param helper materializes pointer Buffer variadic a
       callerLocals,
       nextLocal,
       calleeLocals,
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+      [](const primec::ir_lowerer::HirExprView &,
+         primec::ir_lowerer::LocalInfo &infoOut,
+         std::string &) {
         infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
         infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         infoOut.isArgsPack = true;
@@ -405,7 +417,9 @@ TEST_CASE("ir lowerer inline param helper aliases pure borrowed Buffer variadic 
       callerLocals,
       nextLocal,
       calleeLocals,
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+      [](const primec::ir_lowerer::HirExprView &,
+         primec::ir_lowerer::LocalInfo &infoOut,
+         std::string &) {
         infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
         infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         infoOut.isArgsPack = true;
@@ -459,7 +473,9 @@ TEST_CASE("ir lowerer inline param helper aliases pure pointer Buffer variadic f
       callerLocals,
       nextLocal,
       calleeLocals,
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo &infoOut, std::string &) {
+      [](const primec::ir_lowerer::HirExprView &,
+         primec::ir_lowerer::LocalInfo &infoOut,
+         std::string &) {
         infoOut.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
         infoOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
         infoOut.isArgsPack = true;

@@ -464,8 +464,8 @@ bool emitForeignArguments(const InlineCallContext &context,
   const Definition &callee = context.callee;
   auto &error = context.error;
   std::vector<Expr> params;
-  std::vector<const Expr *> orderedArgs;
-  std::vector<const Expr *> packedArgs;
+  std::vector<HirExprPtr> orderedArgs;
+  std::vector<HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;
   if (!buildInlineCallOrderedArguments(context.callExpr,
                                        callee,
@@ -483,7 +483,7 @@ bool emitForeignArguments(const InlineCallContext &context,
     return false;
   }
   size_t argIndex = 0;
-  for (const Expr *argExpr : orderedArgs) {
+  for (HirExprPtr argExpr : orderedArgs) {
     if (argExpr == nullptr) {
       error = "internal error: missing argument for foreign call " + callee.fullPath;
       return false;

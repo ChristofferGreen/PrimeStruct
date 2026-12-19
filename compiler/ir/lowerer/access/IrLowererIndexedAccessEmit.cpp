@@ -290,10 +290,10 @@ bool emitArrayVectorIndexedAccess(
   }
 
   const int32_t ptrLocal = allocTempLocal();
-  const Expr *emittedTargetExpr = &targetExpr.asExpr();
+  HirExprPtr emittedTargetExpr = HirExprPtr(targetExpr);
   if (arrayVectorTargetInfo.isArgsPackTarget && isSimpleCallName(targetExpr, "dereference") &&
       targetExpr.args().size() == 1 && targetExpr.args().front().kind() == Expr::Kind::Name) {
-    emittedTargetExpr = &targetExpr.args().front().asExpr();
+    emittedTargetExpr = HirExprPtr(targetExpr.args().front());
   }
   if (!emitExpr(*emittedTargetExpr, localsIn)) {
     return false;

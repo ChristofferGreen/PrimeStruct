@@ -99,8 +99,8 @@ bool inferResultFromInitializer(const BindingLocalInfoInput &in,
   const auto &getReturnInfo = services.getReturnInfo;
   const auto &inferExprKind = services.inferExprKind;
   const bool semanticLocalAutoBinding = in.semanticLocalAutoBinding;
-  const Expr &stmt = in.stmt;
-  const Expr &init = in.init;
+  const HirExprView stmt = in.stmt;
+  const HirExprView init = in.init;
   const LocalMap &localsIn = in.localsIn;
   if (!semanticLocalAutoBinding && !bindingSpellsTypeInHir(stmt) &&
       info.kind == LocalInfo::Kind::Value) {
@@ -149,8 +149,8 @@ bool inferFileHandleFromInitializer(const BindingLocalInfoInput &in,
   const auto &getReturnInfo = services.getReturnInfo;
   const auto &inferExprKind = services.inferExprKind;
   const bool semanticLocalAutoBinding = in.semanticLocalAutoBinding;
-  const Expr &stmt = in.stmt;
-  const Expr &init = in.init;
+  const HirExprView stmt = in.stmt;
+  const HirExprView init = in.init;
   const LocalMap &localsIn = in.localsIn;
   if (semanticLocalAutoBinding || bindingSpellsTypeInHir(stmt) ||
       info.kind != LocalInfo::Kind::Value || info.isResult || info.isFileHandle) {
@@ -205,8 +205,8 @@ bool inferFileHandleFromInitializer(const BindingLocalInfoInput &in,
 void inferSoaVector(const BindingLocalInfoInput &in,
                     const BindingLocalInfoServices &,
                     LocalInfo &info) {
-  const Expr &bindingTypeExprRef = in.bindingTypeExpr;
-  const Expr &init = in.init;
+  const HirExprView bindingTypeExprRef = in.bindingTypeExpr;
+  const HirExprView init = in.init;
   const LocalMap &localsIn = in.localsIn;
   for (const auto &transform : bindingTypeExprRef.transforms()) {
     if (normalizeCollectionBindingTypeName(transform.name) == "soa") {
@@ -233,7 +233,7 @@ void applySpecializedWrappedMapBindingInfo(const BindingLocalInfoInput &in,
                                            const BindingLocalInfoServices &services,
                                            LocalInfo &info) {
   const auto &resolveDefinitionCall = services.resolveDefinitionCall;
-  const Expr &bindingTypeExprRef = in.bindingTypeExpr;
+  const HirExprView bindingTypeExprRef = in.bindingTypeExpr;
   if ((info.kind != LocalInfo::Kind::Reference && info.kind != LocalInfo::Kind::Pointer) ||
       hasKeyValueKinds(info)) {
     return;
@@ -270,7 +270,7 @@ void applySpecializedWrappedMapBindingInfo(const BindingLocalInfoInput &in,
 void assignErrorStructFromTransforms(const BindingLocalInfoInput &in,
                                      const BindingLocalInfoServices &,
                                      LocalInfo &info) {
-  const Expr &bindingTypeExprRef = in.bindingTypeExpr;
+  const HirExprView bindingTypeExprRef = in.bindingTypeExpr;
   if (info.kind == LocalInfo::Kind::Value && info.structTypeName.empty()) {
     for (const auto &transform : bindingTypeExprRef.transforms()) {
       if (transform.name == "effects" || transform.name == "capabilities" ||
@@ -305,7 +305,7 @@ void assignStructFromSemanticBindingFact(const BindingLocalInfoInput &in,
                                          LocalInfo &info) {
   const auto &resolveStructTypeName = services.resolveStructTypeName;
   const auto &valueKindFromTypeName = services.valueKindFromTypeName;
-  const Expr &stmt = in.stmt;
+  const HirExprView stmt = in.stmt;
   if (info.kind == LocalInfo::Kind::Value && info.structTypeName.empty() &&
       hasHirPublishedFacts() && stmt.semanticNodeId != 0) {
     if (std::string semanticTypeText; findHirBindingFactTypeText(stmt, semanticTypeText)) {
@@ -343,8 +343,8 @@ void assignStructFromSemanticBindingFact(const BindingLocalInfoInput &in,
 void inferUninitializedStorageTarget(const BindingLocalInfoInput &in,
                                      const BindingLocalInfoServices &,
                                      LocalInfo &info) {
-  const Expr &bindingTypeExprRef = in.bindingTypeExpr;
-  const Expr &init = in.init;
+  const HirExprView bindingTypeExprRef = in.bindingTypeExpr;
+  const HirExprView init = in.init;
   const LocalMap &localsIn = in.localsIn;
   for (const auto &transform : bindingTypeExprRef.transforms()) {
     if ((transform.name == "Reference" || transform.name == "Pointer") &&
@@ -375,7 +375,7 @@ void inferPointerInfoStructType(const BindingLocalInfoInput &in,
                                 const BindingLocalInfoServices &services,
                                 LocalInfo &info) {
   const auto &resolveStructTypeName = services.resolveStructTypeName;
-  const Expr &init = in.init;
+  const HirExprView init = in.init;
   const LocalMap &localsIn = in.localsIn;
   if ((info.kind == LocalInfo::Kind::Pointer || info.kind == LocalInfo::Kind::Reference) &&
       info.structTypeName.empty()) {
@@ -433,7 +433,7 @@ void inferValueStructPath(const BindingLocalInfoInput &in,
                           const BindingLocalInfoServices &services,
                           LocalInfo &info) {
   const auto &inferStructExprPath = services.inferStructExprPath;
-  const Expr &init = in.init;
+  const HirExprView init = in.init;
   const LocalMap &localsIn = in.localsIn;
   if (info.kind == LocalInfo::Kind::Value && info.structTypeName.empty()) {
     std::string inferredStruct = inferStructExprPath(init, localsIn);
@@ -459,8 +459,8 @@ void applyDeclaredTypeTransforms(const BindingLocalInfoInput &in,
                                  LocalInfo &info) {
   const auto &resolveStructTypeName = services.resolveStructTypeName;
   const auto &valueKindFromTypeName = services.valueKindFromTypeName;
-  const Expr &bindingTypeExprRef = in.bindingTypeExpr;
-  const Expr &stmt = in.stmt;
+  const HirExprView bindingTypeExprRef = in.bindingTypeExpr;
+  const HirExprView stmt = in.stmt;
   for (const auto &transform : bindingTypeExprRef.transforms()) {
     if (normalizeCollectionBindingTypeName(transform.name) == "File") {
       info.isFileHandle = true;
@@ -553,7 +553,7 @@ void finishFileHandleInfo(const BindingLocalInfoInput &in,
                           const BindingLocalInfoServices &services,
                           LocalInfo &info) {
   const auto &isFileErrorBinding = services.isFileErrorBinding;
-  const Expr &bindingTypeExprRef = in.bindingTypeExpr;
+  const HirExprView bindingTypeExprRef = in.bindingTypeExpr;
   if (info.isFileHandle) {
     info.structTypeName.clear();
     info.valueKind = LocalInfo::ValueKind::Int64;
@@ -568,7 +568,7 @@ void assignVectorStructElementSlots(const BindingLocalInfoInput &in,
   const auto &resolveStructTypeName = services.resolveStructTypeName;
   const auto &resolveStructSlotLayout = services.resolveStructSlotLayout;
   const auto &defMap = services.defMap;
-  const Expr &bindingTypeExprRef = in.bindingTypeExpr;
+  const HirExprView bindingTypeExprRef = in.bindingTypeExpr;
   // A vector of structs stores each element inline; element access steps by its slot count. A
   // `Reference<vector<T>>` / `Pointer<vector<T>>` local (a `[ref]` capture read in a closure body)
   // records the same count, so element access and inlined parameters through it use the inline layout.

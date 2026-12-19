@@ -57,7 +57,7 @@ bool declareForConditionBinding(const HirExprView &cond,
     return trimTemplateTypeText(explicitTypeName) == "auto";
   };
   Expr semanticForConditionBindingExpr;
-  const Expr *conditionBindingForDeclaration = &cond.asExpr();
+  HirExprPtr conditionBindingForDeclaration = HirExprPtr(cond);
   if (hasHirPublishedFacts() && cond.semanticNodeId != 0 &&
       isSemanticForConditionBindingCandidate(cond)) {
     std::string bindingTypeText;
@@ -69,7 +69,7 @@ bool declareForConditionBinding(const HirExprView &cond,
               (cond.name().empty() ? std::string("<unnamed>") : cond.name());
       return false;
     }
-    semanticForConditionBindingExpr = cond;
+    semanticForConditionBindingExpr = cond.toExpr();
     semanticForConditionBindingExpr.markRewritten();
     semanticForConditionBindingExpr.mutableTransforms().clear();
     Transform bindingTypeTransform = makeSemanticTypeTransform(InvalidTypeId, bindingTypeText);
@@ -126,7 +126,7 @@ std::optional<bool> tryEmitLoopStatement(const HirExprView &stmt,
     error = "loop requires count and body";
     return false;
   }
-  const Expr &countExpr = stmt.args()[0];
+  const HirExprView countExpr = stmt.args()[0];
   if (!emitExpr(countExpr, localsIn)) {
     return false;
   }
@@ -154,7 +154,7 @@ std::optional<bool> tryEmitLoopStatement(const HirExprView &stmt,
     return false;
   }
 
-  const Expr &body = stmt.args()[1];
+  const HirExprView body = stmt.args()[1];
   if (!isLoopBlockEnvelope(body)) {
     error = "loop body requires a block envelope";
     return false;
@@ -199,8 +199,8 @@ std::optional<bool> tryEmitWhileStatement(const HirExprView &stmt,
     error = "while requires condition and body";
     return false;
   }
-  const Expr &cond = stmt.args()[0];
-  const Expr &body = stmt.args()[1];
+  const HirExprView cond = stmt.args()[0];
+  const HirExprView body = stmt.args()[1];
   if (!isLoopBlockEnvelope(body)) {
     error = "while body requires a block envelope";
     return false;
@@ -270,9 +270,9 @@ std::optional<bool> tryEmitForStatement(const HirExprView &stmt,
   if (!emitStatement(stmt.args()[0], loopLocals)) {
     return false;
   }
-  const Expr &cond = stmt.args()[1];
-  const Expr &step = stmt.args()[2];
-  const Expr &body = stmt.args()[3];
+  const HirExprView cond = stmt.args()[1];
+  const HirExprView step = stmt.args()[2];
+  const HirExprView body = stmt.args()[3];
   if (!isLoopBlockEnvelope(body)) {
     error = "for body requires a block envelope";
     return false;

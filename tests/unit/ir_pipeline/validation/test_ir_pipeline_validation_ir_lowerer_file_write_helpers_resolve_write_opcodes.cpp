@@ -76,7 +76,7 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             fileCallExpr,
             locals,
-            [&](const primec::Expr &valueExpr,
+            [&](const primec::ir_lowerer::HirExprView &valueExpr,
                 const primec::ir_lowerer::LocalMap &localMap,
                 int32_t &stringIndexOut,
                 size_t &lengthOut) {
@@ -99,7 +99,7 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             scopedFileCallExpr,
             locals,
-            [&](const primec::Expr &valueExpr,
+            [&](const primec::ir_lowerer::HirExprView &valueExpr,
                 const primec::ir_lowerer::LocalMap &localMap,
                 int32_t &stringIndexOut,
                 size_t &lengthOut) {
@@ -122,9 +122,10 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             nonMatchExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
             emitInstruction,
             error) == Result::NotMatched);
   CHECK(instructions.empty());
@@ -137,9 +138,10 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             badTemplateExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return true;
-            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return true; },
             emitInstruction,
             error) == Result::NotMatched);
   CHECK(error.empty());
@@ -150,9 +152,10 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             badArityExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return true;
-            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return true; },
             emitInstruction,
             error) == Result::Error);
   CHECK(error == "File requires exactly one path argument");
@@ -161,9 +164,10 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             fileCallExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
             emitInstruction,
             error) == Result::Error);
   CHECK(error == "native backend only supports File() with string literals or literal-backed bindings");
@@ -174,7 +178,10 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             invalidModeExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &stringIndexOut, size_t &lengthOut) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &stringIndexOut,
+               size_t &lengthOut) {
               stringIndexOut = 9;
               lengthOut = 3;
               return true;
@@ -215,17 +222,20 @@ TEST_CASE("ir lowerer file write helpers prefer graph facts for File paths") {
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             fileCallExpr,
             staleStringLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Int32;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               return true;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             emitInstruction,
             error) == Result::Error);
   CHECK(error == "native backend only supports File() with string literals or literal-backed bindings");
@@ -246,20 +256,25 @@ TEST_CASE("ir lowerer file write helpers prefer graph facts for File paths") {
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             fileCallExpr,
             staleTableLocals,
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &stringIndexOut, size_t &lengthOut) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::LocalMap &,
+                int32_t &stringIndexOut,
+                size_t &lengthOut) {
               ++resolveStringCalls;
               stringIndexOut = 91;
               lengthOut = 5;
               return true;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Int32;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               return true;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             emitInstruction,
             error) == Result::Error);
   CHECK(error == "native backend only supports File() with string literals or literal-backed bindings");
@@ -274,18 +289,21 @@ TEST_CASE("ir lowerer file write helpers prefer graph facts for File paths") {
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             fileCallExpr,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::String;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               emitInstruction(primec::IrOpcode::LoadLocal, 33);
               return true;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             emitInstruction,
             error) == Result::Emitted);
   CHECK(error.empty());
@@ -303,20 +321,25 @@ TEST_CASE("ir lowerer file write helpers prefer graph facts for File paths") {
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             fileCallExpr,
             staleTableLocals,
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &stringIndexOut, size_t &lengthOut) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::LocalMap &,
+                int32_t &stringIndexOut,
+                size_t &lengthOut) {
               ++resolveStringCalls;
               stringIndexOut = 91;
               lengthOut = 5;
               return true;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Unknown;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               return true;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             emitInstruction,
             error) == Result::Emitted);
   CHECK(error.empty());
@@ -333,17 +356,20 @@ TEST_CASE("ir lowerer file write helpers prefer graph facts for File paths") {
   CHECK(primec::ir_lowerer::tryEmitFileConstructorCall(
             fileCallExpr,
             staleStringLocals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Unknown;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               return true;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             emitInstruction,
             error) == Result::Emitted);
   CHECK(error.empty());
@@ -404,13 +430,15 @@ TEST_CASE("ir lowerer file write helpers emit write steps") {
       arg,
       9,
       17,
-      [](const primec::Expr &, int32_t &stringIndex, size_t &length) {
+      [](const primec::ir_lowerer::HirExprView &, int32_t &stringIndex, size_t &length) {
         stringIndex = 23;
         length = 5;
         return true;
       },
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::ValueKind::Unknown; },
-      [&](const primec::Expr &) {
+      [](const primec::ir_lowerer::HirExprView &) {
+        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+      },
+      [&](const primec::ir_lowerer::HirExprView &) {
         emitExprCalled = true;
         return true;
       },
@@ -434,14 +462,16 @@ TEST_CASE("ir lowerer file write helpers emit write steps") {
       arg,
       7,
       13,
-      [&](const primec::Expr &, int32_t &stringIndex, size_t &length) {
+      [&](const primec::ir_lowerer::HirExprView &, int32_t &stringIndex, size_t &length) {
         ++resolveStringCalls;
         stringIndex = 29;
         length = 5;
         return true;
       },
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::ValueKind::Int64; },
-      [&](const primec::Expr &) {
+      [](const primec::ir_lowerer::HirExprView &) {
+        return primec::ir_lowerer::LocalInfo::ValueKind::Int64;
+      },
+      [&](const primec::ir_lowerer::HirExprView &) {
         emitExprCalled = true;
         emitInstruction(primec::IrOpcode::PushI64, 88);
         return true;
@@ -467,14 +497,16 @@ TEST_CASE("ir lowerer file write helpers emit write steps") {
       arg,
       7,
       13,
-      [&](const primec::Expr &, int32_t &stringIndex, size_t &length) {
+      [&](const primec::ir_lowerer::HirExprView &, int32_t &stringIndex, size_t &length) {
         ++resolveStringCalls;
         stringIndex = 31;
         length = 5;
         return true;
       },
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::ValueKind::String; },
-      [&](const primec::Expr &) {
+      [](const primec::ir_lowerer::HirExprView &) {
+        return primec::ir_lowerer::LocalInfo::ValueKind::String;
+      },
+      [&](const primec::ir_lowerer::HirExprView &) {
         emitExprCalled = true;
         return true;
       },
@@ -496,9 +528,11 @@ TEST_CASE("ir lowerer file write helpers emit write steps") {
       arg,
       4,
       8,
-      [](const primec::Expr &, int32_t &, size_t &) { return false; },
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::ValueKind::Int64; },
-      [&](const primec::Expr &) {
+      [](const primec::ir_lowerer::HirExprView &, int32_t &, size_t &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &) {
+        return primec::ir_lowerer::LocalInfo::ValueKind::Int64;
+      },
+      [&](const primec::ir_lowerer::HirExprView &) {
         emitExprCalled = true;
         emitInstruction(primec::IrOpcode::PushI64, 77);
         return true;
@@ -521,9 +555,11 @@ TEST_CASE("ir lowerer file write helpers emit write steps") {
       arg,
       3,
       6,
-      [](const primec::Expr &, int32_t &, size_t &) { return false; },
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::ValueKind::String; },
-      [&](const primec::Expr &) {
+      [](const primec::ir_lowerer::HirExprView &, int32_t &, size_t &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &) {
+        return primec::ir_lowerer::LocalInfo::ValueKind::String;
+      },
+      [&](const primec::ir_lowerer::HirExprView &) {
         emitExprCalled = true;
         emitInstruction(primec::IrOpcode::LoadLocal, 11);
         return true;
@@ -546,9 +582,11 @@ TEST_CASE("ir lowerer file write helpers emit write steps") {
       arg,
       4,
       8,
-      [](const primec::Expr &, int32_t &, size_t &) { return false; },
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::ValueKind::Float32; },
-      [](const primec::Expr &) { return true; },
+      [](const primec::ir_lowerer::HirExprView &, int32_t &, size_t &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &) {
+        return primec::ir_lowerer::LocalInfo::ValueKind::Float32;
+      },
+      [](const primec::ir_lowerer::HirExprView &) { return true; },
       emitInstruction,
       error));
   CHECK(error == "file write requires integer/bool or string arguments");
@@ -559,9 +597,11 @@ TEST_CASE("ir lowerer file write helpers emit write steps") {
       arg,
       4,
       8,
-      [](const primec::Expr &, int32_t &, size_t &) { return false; },
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::ValueKind::Int32; },
-      [](const primec::Expr &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &, int32_t &, size_t &) { return false; },
+      [](const primec::ir_lowerer::HirExprView &) {
+        return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+      },
+      [](const primec::ir_lowerer::HirExprView &) { return false; },
       emitInstruction,
       error));
   CHECK(instructions.size() == 1);
@@ -595,7 +635,7 @@ TEST_CASE("ir lowerer file write helpers emit write and write_line calls") {
   CHECK(primec::ir_lowerer::emitFileWriteCall(
       writeExpr,
       5,
-      [&](const primec::Expr &, int32_t errorLocal) {
+      [&](const primec::ir_lowerer::HirExprView &, int32_t errorLocal) {
         ++writeStepCalls;
         CHECK(errorLocal == 20);
         emitInstruction(primec::IrOpcode::PushI32, static_cast<uint64_t>(100 + writeStepCalls));
@@ -628,7 +668,7 @@ TEST_CASE("ir lowerer file write helpers emit write and write_line calls") {
   CHECK(primec::ir_lowerer::emitFileWriteCall(
       writeLineExpr,
       7,
-      [&](const primec::Expr &, int32_t) {
+      [&](const primec::ir_lowerer::HirExprView &, int32_t) {
         ++writeStepCalls;
         return true;
       },
@@ -659,7 +699,7 @@ TEST_CASE("ir lowerer file write helpers emit write and write_line calls") {
   CHECK_FALSE(primec::ir_lowerer::emitFileWriteCall(
       failingWriteExpr,
       9,
-      [](const primec::Expr &, int32_t) { return false; },
+      [](const primec::ir_lowerer::HirExprView &, int32_t) { return false; },
       [&]() { return nextLocal++; },
       emitInstruction,
       getInstructionCount,
@@ -694,7 +734,7 @@ TEST_CASE("ir lowerer file write helpers emit write_byte calls") {
   CHECK(primec::ir_lowerer::emitFileWriteByteCall(
       writeByteExpr,
       14,
-      [&](const primec::Expr &) {
+      [&](const primec::ir_lowerer::HirExprView &) {
         ++emitExprCalls;
         emitInstruction(primec::IrOpcode::PushI32, 255);
         return true;
@@ -715,7 +755,11 @@ TEST_CASE("ir lowerer file write helpers emit write_byte calls") {
   primec::Expr badArityExpr = writeByteExpr;
   badArityExpr.mutableArgs() = {receiver};
   CHECK_FALSE(primec::ir_lowerer::emitFileWriteByteCall(
-      badArityExpr, 14, [](const primec::Expr &) { return true; }, emitInstruction, error));
+      badArityExpr,
+      14,
+      [](const primec::ir_lowerer::HirExprView &) { return true; },
+      emitInstruction,
+      error));
   CHECK(error == "write_byte requires exactly one argument");
   CHECK(instructions.empty());
 
@@ -725,7 +769,7 @@ TEST_CASE("ir lowerer file write helpers emit write_byte calls") {
   CHECK_FALSE(primec::ir_lowerer::emitFileWriteByteCall(
       writeByteExpr,
       6,
-      [&](const primec::Expr &) {
+      [&](const primec::ir_lowerer::HirExprView &) {
         ++emitExprCalls;
         return false;
       },
@@ -814,7 +858,7 @@ TEST_CASE("ir lowerer file write helpers emit write_bytes calls") {
   CHECK(primec::ir_lowerer::emitFileWriteBytesCall(
       writeBytesExpr,
       3,
-      [&](const primec::Expr &) {
+      [&](const primec::ir_lowerer::HirExprView &) {
         ++emitExprCalls;
         emitInstruction(primec::IrOpcode::PushI64, 55);
         return true;
@@ -840,7 +884,7 @@ TEST_CASE("ir lowerer file write helpers emit write_bytes calls") {
   CHECK_FALSE(primec::ir_lowerer::emitFileWriteBytesCall(
       badArityExpr,
       3,
-      [](const primec::Expr &) { return true; },
+      [](const primec::ir_lowerer::HirExprView &) { return true; },
       [&]() { return 0; },
       emitInstruction,
       getInstructionCount,
@@ -856,7 +900,7 @@ TEST_CASE("ir lowerer file write helpers emit write_bytes calls") {
   CHECK_FALSE(primec::ir_lowerer::emitFileWriteBytesCall(
       writeBytesExpr,
       3,
-      [&](const primec::Expr &) {
+      [&](const primec::ir_lowerer::HirExprView &) {
         ++emitExprCalls;
         return false;
       },

@@ -1,4 +1,5 @@
 #include "inline/IrLowererLowerInlineCallActiveContextStep.h"
+#include "core/IrLowererHirExprView.h"
 
 namespace primec::ir_lowerer {
 
@@ -45,7 +46,7 @@ bool runLowerInlineCallActiveContextStep(const LowerInlineCallActiveContextStepI
         break;
       }
     }
-    const Expr *implicitReturnExpr = nullptr;
+    HirExprPtr implicitReturnExpr = nullptr;
     if (success && hasTopLevelReturn) {
       implicitReturnExpr = nullptr;
     } else if (success && input.callee->returnExpr.has_value()) {
@@ -64,7 +65,7 @@ bool runLowerInlineCallActiveContextStep(const LowerInlineCallActiveContextStepI
       returnStmt.setNamespacePrefix(input.callee->namespacePrefix);
       returnStmt.sourceLine = implicitReturnExpr->sourceLine;
       returnStmt.sourceColumn = implicitReturnExpr->sourceColumn;
-      returnStmt.mutableArgs().push_back(*implicitReturnExpr);
+      returnStmt.mutableArgs().push_back(implicitReturnExpr->toExpr());
       returnStmt.mutableArgNames().push_back(std::nullopt);
       if (!input.emitInlineStatement(returnStmt)) {
         success = false;

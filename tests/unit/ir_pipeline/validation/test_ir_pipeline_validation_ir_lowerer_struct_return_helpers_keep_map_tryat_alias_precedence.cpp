@@ -12,7 +12,7 @@ TEST_CASE("ir lowerer struct return helpers keep map tryAt alias precedence") {
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -79,7 +79,7 @@ TEST_CASE("ir lowerer struct return helpers reject explicit map tryAt method can
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -141,7 +141,7 @@ TEST_CASE("ir lowerer struct return helpers keep explicit map tryAt method alias
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }

@@ -11,7 +11,7 @@ TEST_CASE("ir lowerer struct return helpers reject canonical fallback from alias
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -73,7 +73,7 @@ TEST_CASE("ir lowerer struct return helpers keep empty result when alias candida
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -135,7 +135,7 @@ TEST_CASE("ir lowerer struct return helpers reject canonical vector access call 
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -211,7 +211,7 @@ TEST_CASE("ir lowerer struct return helpers keep vector method alias precedence"
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -280,7 +280,7 @@ TEST_CASE("ir lowerer struct return helpers reject canonical vector method forwa
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -354,7 +354,7 @@ TEST_CASE("ir lowerer struct return helpers keep bare map access canonical forwa
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -415,7 +415,7 @@ TEST_CASE("ir lowerer struct return helpers keep canonical slash-path map access
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -475,7 +475,7 @@ TEST_CASE("ir lowerer struct return helpers keep canonical map access call forwa
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -532,7 +532,7 @@ TEST_CASE("ir lowerer struct return helpers reject map access compatibility call
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -589,7 +589,7 @@ TEST_CASE("ir lowerer struct return helpers reject map tryAt compatibility call 
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }

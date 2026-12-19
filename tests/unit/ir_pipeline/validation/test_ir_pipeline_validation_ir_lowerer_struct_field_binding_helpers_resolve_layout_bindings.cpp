@@ -11,7 +11,7 @@ TEST_CASE("ir lowerer struct field binding helpers resolve layout bindings") {
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -217,7 +217,7 @@ TEST_CASE("ir lowerer struct field binding helpers collect struct layout binding
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -386,7 +386,7 @@ TEST_CASE("ir lowerer struct return path helpers infer from definitions") {
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -474,7 +474,7 @@ TEST_CASE("ir lowerer struct return path helpers infer from expressions") {
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }
@@ -574,7 +574,7 @@ TEST_CASE("ir lowerer struct return helpers reject vector alias canonical forwar
     return primec::ir_lowerer::resolveStructTypePathCandidateFromScope(
         typeName, namespacePrefix, structNames, importAliases);
   };
-  const auto resolveStructLayoutExprPath = [](const primec::Expr &expr) {
+  const auto resolveStructLayoutExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (!expr.name().empty() && expr.name()[0] == '/') {
       return expr.name();
     }

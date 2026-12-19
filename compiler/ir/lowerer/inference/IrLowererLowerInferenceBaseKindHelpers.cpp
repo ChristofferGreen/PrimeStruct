@@ -36,7 +36,7 @@ bool isIndexedBorrowedArgsPackFileHandleReceiver(const HirExprView &receiverExpr
     return false;
   }
   std::string accessName;
-  const Expr &targetExpr = receiverExpr.args().front();
+  const HirExprView targetExpr = receiverExpr.args().front();
   if (targetExpr.kind() != Expr::Kind::Call || !getBuiltinArrayAccessName(targetExpr, accessName) ||
       targetExpr.args().size() != 2 || targetExpr.args().front().kind() != Expr::Kind::Name) {
     return false;
@@ -53,7 +53,7 @@ bool isIndexedPointerArgsPackFileHandleReceiver(const HirExprView &receiverExpr,
     return false;
   }
   std::string accessName;
-  const Expr &targetExpr = receiverExpr.args().front();
+  const HirExprView targetExpr = receiverExpr.args().front();
   if (targetExpr.kind() != Expr::Kind::Call || !getBuiltinArrayAccessName(targetExpr, accessName) ||
       targetExpr.args().size() != 2 || targetExpr.args().front().kind() != Expr::Kind::Name) {
     return false;
@@ -270,7 +270,7 @@ bool inferCallExprBaseKindImpl(
     if (inferBaseSetupSemanticQueryFactValueKind(expr, kindOut)) {
       return true;
     }
-    const Expr &receiver = expr.args().front();
+    const HirExprView receiver = expr.args().front();
     bool hasSemanticFieldReceiver = false;
     if (inferBaseSetupSemanticFieldAccessKind(receiver,
                                               expr.name(),
@@ -386,7 +386,7 @@ bool inferCallExprBaseKindImpl(
       }
     }
     if (!expr.args().empty() && expr.name() == "why") {
-      const Expr &receiver = expr.args().front();
+      const HirExprView receiver = expr.args().front();
       bool hasSemanticReceiver = false;
       if (inferInferenceSemanticFileErrorWhyKind(receiver, kindOut, hasSemanticReceiver)) {
         return true;
@@ -438,7 +438,7 @@ bool inferCallExprBaseKindImpl(
           }
         }
         if (isSimpleCallName(receiver, "dereference") && receiver.args().size() == 1) {
-          const Expr &target = receiver.args().front();
+          const HirExprView target = receiver.args().front();
           if (target.kind() == Expr::Kind::Call && getBuiltinArrayAccessName(target, accessName) &&
               target.args().size() == 2 && target.args().front().kind() == Expr::Kind::Name) {
             auto it = localsIn.find(target.args().front().name());
@@ -453,7 +453,7 @@ bool inferCallExprBaseKindImpl(
       }
     }
     if (!expr.args().empty()) {
-      const Expr &receiver = expr.args().front();
+      const HirExprView receiver = expr.args().front();
       bool hasSemanticFileHandleReceiver = false;
       if (inferInferenceSemanticFileHandleMethodKind(receiver,
                                                      expr.name(),
@@ -476,7 +476,7 @@ bool inferCallExprBaseKindImpl(
       }
     }
     if (!expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name) {
-      const Expr &receiver = expr.args().front();
+      const HirExprView receiver = expr.args().front();
       auto it = localsIn.find(receiver.name());
       if (it != localsIn.end() && it->second.isFileHandle) {
         if (isInferenceFileHandleMethodName(expr.name())) {
@@ -531,7 +531,7 @@ bool inferCallExprBaseKindImpl(
     return true;
   }
   if (isSimpleCallName(expr, "try") && expr.args().size() == 1) {
-    const Expr &arg = expr.args().front();
+    const HirExprView arg = expr.args().front();
     if (arg.kind() == Expr::Kind::Call) {
       bool hasSemanticFileHandleArg = false;
       if (inferInferenceSemanticFileHandleCallKind(arg, kindOut, hasSemanticFileHandleArg)) {
@@ -622,7 +622,7 @@ bool inferCallExprBaseKindImpl(
         }
       }
       if (isSimpleCallName(arg, "dereference") && arg.args().size() == 1) {
-        const Expr &targetExpr = arg.args().front();
+        const HirExprView targetExpr = arg.args().front();
         if (targetExpr.kind() == Expr::Kind::Call &&
             getBuiltinArrayAccessName(targetExpr, accessName) && targetExpr.args().size() == 2 &&
             targetExpr.args().front().kind() == Expr::Kind::Name) {

@@ -10,8 +10,8 @@
   int reorderedPushEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             reorderedPushCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++reorderedPushResolveCalls;
               CHECK(methodExpr.isMethodCall);
@@ -42,8 +42,8 @@
   int aliasPushEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             aliasPushCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++aliasPushResolveCalls;
               CHECK(methodExpr.isMethodCall);
@@ -75,8 +75,8 @@
   int canonicalPushEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             canonicalPushCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++canonicalPushResolveCalls;
               CHECK(methodExpr.isMethodCall);
@@ -110,8 +110,8 @@
   int canonicalClearEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             canonicalClearCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++canonicalClearResolveCalls;
               CHECK(methodExpr.isMethodCall);
@@ -139,8 +139,8 @@
   int reorderedBoolPushEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             reorderedBoolPushCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++reorderedBoolPushResolveCalls;
               CHECK(methodExpr.isMethodCall);
@@ -175,8 +175,8 @@
   int namedPushEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             namedPushCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++namedPushResolveCalls;
               CHECK(methodExpr.isMethodCall);
@@ -206,15 +206,15 @@
   int tempFirstPushResolveCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             tempFirstPushCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++tempFirstPushResolveCalls;
               CHECK(methodExpr.isMethodCall);
               CHECK(methodExpr.name == "push");
               return nullptr;
             },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               CHECK(false);
               return false;
             },
@@ -225,13 +225,13 @@
   int builtinLikeResolveCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             countCall,
-            [](const primec::Expr &) { return true; },
-            [](const primec::Expr &) { return false; },
-            [&](const primec::Expr &) -> const primec::Definition * {
+            [](const primec::ir_lowerer::HirExprView &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
               ++builtinLikeResolveCalls;
               return nullptr;
             },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               CHECK(false);
               return false;
             },
@@ -240,10 +240,12 @@
 
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             countCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
-            [&](const primec::Expr &) -> const primec::Definition * { return nullptr; },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              return nullptr;
+            },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               CHECK(false);
               return false;
             },
@@ -252,10 +254,12 @@
   error = "preserve";
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             capacityCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
-            [&](const primec::Expr &) -> const primec::Definition * { return nullptr; },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              return nullptr;
+            },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               CHECK(false);
               return false;
             },
@@ -272,10 +276,12 @@
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             countWithBodyArgs,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
-            [&](const primec::Expr &) -> const primec::Definition * { return &callee; },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              return &callee;
+            },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               CHECK(false);
               return false;
             },
@@ -285,10 +291,12 @@
   error.clear();
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             countCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
-            [&](const primec::Expr &) -> const primec::Definition * { return &callee; },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              return &callee;
+            },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               error = "emit failed";
               return false;
             },

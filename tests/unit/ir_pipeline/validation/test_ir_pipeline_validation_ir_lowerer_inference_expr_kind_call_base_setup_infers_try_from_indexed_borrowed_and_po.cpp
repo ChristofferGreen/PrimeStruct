@@ -214,7 +214,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic File con
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
             .inferStructExprPath =
-                [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                   return std::string();
                 },
             .resolveStructFieldSlot =
@@ -222,7 +222,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic File con
                    const std::string &,
                    primec::ir_lowerer::StructSlotFieldInfo &) { return false; },
             .resolveUninitializedStorage =
-                [](const primec::Expr &,
+                [](const primec::ir_lowerer::HirExprView &,
                    const primec::ir_lowerer::LocalMap &,
                    primec::ir_lowerer::UninitializedStorageAccessInfo &,
                    bool &resolved) {
@@ -458,7 +458,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic try oper
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
             .inferStructExprPath =
-                [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                   return std::string();
                 },
             .resolveStructFieldSlot =
@@ -466,7 +466,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic try oper
                    const std::string &,
                    primec::ir_lowerer::StructSlotFieldInfo &) { return false; },
             .resolveUninitializedStorage =
-                [](const primec::Expr &,
+                [](const primec::ir_lowerer::HirExprView &,
                    const primec::ir_lowerer::LocalMap &,
                    primec::ir_lowerer::UninitializedStorageAccessInfo &,
                    bool &resolved) {
@@ -697,7 +697,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic try file
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
             .inferStructExprPath =
-                [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                   return std::string();
                 },
             .resolveStructFieldSlot =
@@ -705,7 +705,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic try file
                    const std::string &,
                    primec::ir_lowerer::StructSlotFieldInfo &) { return false; },
             .resolveUninitializedStorage =
-                [](const primec::Expr &,
+                [](const primec::ir_lowerer::HirExprView &,
                    const primec::ir_lowerer::LocalMap &,
                    primec::ir_lowerer::UninitializedStorageAccessInfo &,
                    bool &resolved) {
@@ -939,7 +939,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic field re
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
             .inferStructExprPath =
-                [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                   return std::string("/stale/Point");
                 },
             .resolveStructFieldSlot =
@@ -966,7 +966,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic field re
                   return false;
                 },
             .resolveUninitializedStorage =
-                [](const primec::Expr &,
+                [](const primec::ir_lowerer::HirExprView &,
                    const primec::ir_lowerer::LocalMap &,
                    primec::ir_lowerer::UninitializedStorageAccessInfo &,
                    bool &resolved) {
@@ -1094,7 +1094,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic take and
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
             .inferStructExprPath =
-                [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                   return std::string();
                 },
             .resolveStructFieldSlot =
@@ -1102,7 +1102,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic take and
                    const std::string &,
                    primec::ir_lowerer::StructSlotFieldInfo &) { return false; },
             .resolveUninitializedStorage =
-                [](const primec::Expr &,
+                [](const primec::ir_lowerer::HirExprView &,
                    const primec::ir_lowerer::LocalMap &,
                    primec::ir_lowerer::UninitializedStorageAccessInfo &access,
                    bool &resolved) {
@@ -1222,7 +1222,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic Result.o
   REQUIRE(static_cast<bool>(state.inferCallExprBaseKind));
 
   bool fallbackCalled = false;
-  state.inferExprKind = [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+  state.inferExprKind = [&](const primec::ir_lowerer::HirExprView &,
+                            const primec::ir_lowerer::LocalMap &) {
     fallbackCalled = true;
     return ValueKind::Int64;
   };
@@ -1287,7 +1288,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup does not infer missing
   REQUIRE(static_cast<bool>(state.inferCallExprBaseKind));
 
   bool fallbackCalled = false;
-  state.inferExprKind = [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+  state.inferExprKind = [&](const primec::ir_lowerer::HirExprView &,
+                            const primec::ir_lowerer::LocalMap &) {
     fallbackCalled = true;
     return ValueKind::Int64;
   };
@@ -1429,7 +1431,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic FileErro
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
             .inferStructExprPath =
-                [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                   return std::string();
                 },
             .resolveStructFieldSlot =
@@ -1437,7 +1439,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic FileErro
                    const std::string &,
                    primec::ir_lowerer::StructSlotFieldInfo &) { return false; },
             .resolveUninitializedStorage =
-                [](const primec::Expr &,
+                [](const primec::ir_lowerer::HirExprView &,
                    const primec::ir_lowerer::LocalMap &,
                    primec::ir_lowerer::UninitializedStorageAccessInfo &,
                    bool &resolved) {
@@ -1524,7 +1526,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup reads a field of a str
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
       {
           .inferStructExprPath =
-              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+              [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
                 return std::string("/std/text/view/StringView");
               },
           .resolveStructFieldSlot =
@@ -1541,7 +1543,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup reads a field of a str
                 return true;
               },
           .resolveUninitializedStorage =
-              [](const primec::Expr &,
+              [](const primec::ir_lowerer::HirExprView &,
                  const primec::ir_lowerer::LocalMap &,
                  primec::ir_lowerer::UninitializedStorageAccessInfo &,
                  bool &resolved) {

@@ -22,9 +22,9 @@ std::string scalarOnlyParameterBlocker(const Definition &def) {
       }
       continue;
     }
-    const Transform *type = taskParameterTypeTransform(param);
+    const std::optional<Transform> type = taskParameterTypeTransform(param);
     std::string typeText = typeName;
-    if (type != nullptr) {
+    if (type) {
       typeText = type->name;
       if (!type->templateArgs.empty()) {
         typeText += "<" + trimTemplateTypeText(type->templateArgs.front()) + ">";

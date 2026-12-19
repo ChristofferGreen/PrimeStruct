@@ -46,7 +46,7 @@ bool callTakesStringIndex(
 
 bool isIndexRead(const std::unordered_map<std::string, const Definition *> &definitionsByPath,
                  const HirExprView &call,
-                 const Expr *parent) {
+                 HirExprPtr parent) {
   if (parent == nullptr || parent->kind() != Expr::Kind::Call) {
     return false;
   }
@@ -57,7 +57,7 @@ bool isIndexRead(const std::unordered_map<std::string, const Definition *> &defi
     return true;
   }
   for (size_t index = 0; index < parent->args().size(); ++index) {
-    if (&parent->args()[index] == &call.asExpr()) {
+    if (HirExprPtr(parent->args()[index]) == HirExprPtr(call)) {
       return callTakesStringIndex(definitionsByPath, *parent, index);
     }
   }
@@ -77,17 +77,17 @@ bool isCallSite(const StringResultSites &sites, const HirExprView &expr) {
 
 bool sitesAreIndexReads(const StringResultSites &sites,
                         const HirExprView &expr,
-                        const Expr *parent) {
+                        HirExprPtr parent) {
   if (isCallSite(sites, expr) && !isIndexRead(sites.definitionsByPath, expr, parent)) {
     return false;
   }
-  for (const Expr &arg : expr.args()) {
-    if (!sitesAreIndexReads(sites, arg, &expr.asExpr())) {
+  for (const HirExprView arg : expr.args()) {
+    if (!sitesAreIndexReads(sites, arg, HirExprPtr(expr))) {
       return false;
     }
   }
-  for (const Expr &bodyArg : expr.bodyArguments()) {
-    if (!sitesAreIndexReads(sites, bodyArg, &expr.asExpr())) {
+  for (const HirExprView bodyArg : expr.bodyArguments()) {
+    if (!sitesAreIndexReads(sites, bodyArg, HirExprPtr(expr))) {
       return false;
     }
   }

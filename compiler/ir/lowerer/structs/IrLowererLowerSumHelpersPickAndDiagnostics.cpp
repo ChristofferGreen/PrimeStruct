@@ -651,36 +651,36 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
              isUnitBindingPickArmEnvelope(candidate);
     }
 
-    std::vector<const Expr *> SumHelpersContext::pickArmBodyExprs(const HirExprView &arm) {
-      std::vector<const Expr *> out;
+    std::vector<HirExprPtr> SumHelpersContext::pickArmBodyExprs(const HirExprView &arm) {
+      std::vector<HirExprPtr> out;
       if (isPayloadPickArmEnvelope(arm) || isUnitCallPickArmEnvelope(arm)) {
         out.reserve(arm.bodyArguments().size());
-        for (const Expr &bodyExpr : arm.bodyArguments()) {
-          out.push_back(&bodyExpr);
+        for (const HirExprView bodyExpr : arm.bodyArguments()) {
+          out.push_back(HirExprPtr(bodyExpr));
         }
         return out;
       }
       if (!isUnitBindingPickArmEnvelope(arm)) {
         return out;
       }
-      const Expr &initializer = arm.args().front();
+      const HirExprView initializer = arm.args().front();
       if (initializer.kind() == Expr::Kind::Call && initializer.name() == "block" &&
           initializer.hasBodyArguments && initializer.args().empty()) {
         out.reserve(initializer.bodyArguments().size());
-        for (const Expr &bodyExpr : initializer.bodyArguments()) {
-          out.push_back(&bodyExpr);
+        for (const HirExprView bodyExpr : initializer.bodyArguments()) {
+          out.push_back(HirExprPtr(bodyExpr));
         }
         return out;
       }
-      out.push_back(&initializer);
+      out.push_back(HirExprPtr(initializer));
       return out;
     }
 
-    const Expr *SumHelpersContext::findPickArmValueExpr(const HirExprView &arm) {
-      const Expr *valueExpr = nullptr;
+    HirExprPtr SumHelpersContext::findPickArmValueExpr(const HirExprView &arm) {
+      HirExprPtr valueExpr = nullptr;
       bool sawReturn = false;
-      for (const Expr *bodyExprPtr : pickArmBodyExprs(arm)) {
-        const Expr &bodyExpr = *bodyExprPtr;
+      for (HirExprPtr bodyExprPtr : pickArmBodyExprs(arm)) {
+        const HirExprView bodyExpr = *bodyExprPtr;
         if (bodyExpr.isBinding) {
           continue;
         }
@@ -688,12 +688,12 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
           if (bodyExpr.args().size() != 1) {
             return nullptr;
           }
-          valueExpr = &bodyExpr.args().front();
+          valueExpr = HirExprPtr(bodyExpr.args().front());
           sawReturn = true;
           continue;
         }
         if (!sawReturn) {
-          valueExpr = &bodyExpr;
+          valueExpr = HirExprPtr(bodyExpr);
         }
       }
       return valueExpr;
@@ -710,15 +710,15 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
     }
 
     bool SumHelpersContext::emitPickArmPrefixStatements(const HirExprView &arm,
-                                                        const Expr *valueExpr,
+                                                        HirExprPtr valueExpr,
                                                         LocalMap &branchLocals) {
-      for (const Expr *bodyExprPtr : pickArmBodyExprs(arm)) {
-        const Expr &bodyExpr = *bodyExprPtr;
+      for (HirExprPtr bodyExprPtr : pickArmBodyExprs(arm)) {
+        const HirExprView bodyExpr = *bodyExprPtr;
         if (isReturnCall(bodyExpr) && bodyExpr.args().size() == 1 &&
-            valueExpr == &bodyExpr.args().front()) {
+            valueExpr == HirExprPtr(bodyExpr.args().front())) {
           return true;
         }
-        if (&bodyExpr == valueExpr) {
+        if (HirExprPtr(bodyExpr) == valueExpr) {
           return true;
         }
         if (!emitStatement(bodyExpr, branchLocals)) {
@@ -824,7 +824,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
       structPathOut.clear();
       vectorLifecyclePathOut.clear();
       bool sawAggregateResult = false;
-      for (const Expr &arm : expr.bodyArguments()) {
+      for (const HirExprView arm : expr.bodyArguments()) {
         const bool payloadArm = isPayloadPickArmEnvelope(arm);
         if (!isSupportedPickArmEnvelope(arm)) {
           error = "native backend requires pick arms as variant blocks";
@@ -854,7 +854,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
           }
           branchLocals.emplace(arm.args().front().name(), payloadInfo);
         }
-        const Expr *valueExpr = findPickArmValueExpr(arm);
+        HirExprPtr valueExpr = findPickArmValueExpr(arm);
         if (valueExpr == nullptr) {
           error = "native backend requires pick arms to produce a value";
           return false;
@@ -951,7 +951,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
         function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
       }
       std::vector<size_t> endJumps;
-      for (const Expr &arm : expr.bodyArguments()) {
+      for (const HirExprView arm : expr.bodyArguments()) {
         const bool payloadArm = isPayloadPickArmEnvelope(arm);
         if (!isSupportedPickArmEnvelope(arm)) {
           error = "native backend requires pick arms as variant blocks";
@@ -991,7 +991,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
                                            subjectDropFlagLocal)) {
           return LoweredSumPickEmitResult::Error;
         }
-        const Expr *valueExpr = findPickArmValueExpr(arm);
+        HirExprPtr valueExpr = findPickArmValueExpr(arm);
         if (valueExpr == nullptr) {
           error = "native backend requires pick arms to produce a value";
           return LoweredSumPickEmitResult::Error;

@@ -29,7 +29,7 @@ struct LayoutFieldBinding {
       : typeName(typeNameIn), typeTemplateArg(typeTemplateArgIn), name(nameIn) {}
 };
 
-const Expr *getEnvelopeValueExpr(const HirExprView &candidate, bool allowAnyName);
+HirExprPtr getEnvelopeValueExpr(const HirExprView &candidate, bool allowAnyName);
 bool extractExplicitLayoutFieldBinding(const HirExprView &expr, LayoutFieldBinding &bindingOut);
 bool inferPrimitiveFieldBinding(
     const HirExprView &initializer,

@@ -16,10 +16,10 @@ namespace primec::ir_lowerer {
 
 // The binding statement whose local is being described.
 struct BindingLocalInfoInput {
-  const Expr &stmt;
+  const HirExprView stmt;
   // The statement itself, or a copy that spells the type the semantic product recorded for a local declared `auto`.
-  const Expr &bindingTypeExpr;
-  const Expr &init;
+  const HirExprView bindingTypeExpr;
+  const HirExprView init;
   const LocalMap &localsIn;
   bool semanticLocalAutoBinding;
 };

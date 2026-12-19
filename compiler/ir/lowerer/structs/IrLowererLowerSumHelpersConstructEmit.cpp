@@ -36,9 +36,9 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
             {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(tagValue))});
         function.instructions.push_back({IrOpcode::CmpEqI32, 0});
       };
-  auto findResultLambdaValueExpr = [](const HirExprView &lambdaExpr) -> const Expr * {
+  auto findResultLambdaValueExpr = [](const HirExprView &lambdaExpr) -> HirExprPtr {
     for (size_t i = 0; i < lambdaExpr.bodyArguments().size(); ++i) {
-      const Expr &bodyExpr = lambdaExpr.bodyArguments()[i];
+      const HirExprView bodyExpr = lambdaExpr.bodyArguments()[i];
       const bool isLast = (i + 1 == lambdaExpr.bodyArguments().size());
       if (bodyExpr.isBinding) {
         continue;
@@ -47,10 +47,10 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
         if (bodyExpr.args().size() != 1 || !isLast) {
           return nullptr;
         }
-        return &bodyExpr.args().front();
+        return HirExprPtr(bodyExpr.args().front());
       }
       if (isLast) {
-        return &bodyExpr;
+        return HirExprPtr(bodyExpr);
       }
     }
     return nullptr;
@@ -63,13 +63,13 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     return std::string{};
   };
   auto emitResultLambdaPrefixStatements =
-      [&](const HirExprView &lambdaExpr, const Expr *valueExpr, LocalMap &lambdaLocals) -> bool {
-    for (const Expr &bodyExpr : lambdaExpr.bodyArguments()) {
+      [&](const HirExprView &lambdaExpr, HirExprPtr valueExpr, LocalMap &lambdaLocals) -> bool {
+    for (const HirExprView bodyExpr : lambdaExpr.bodyArguments()) {
       if (isReturnCall(bodyExpr) && bodyExpr.args().size() == 1 &&
-          valueExpr == &bodyExpr.args().front()) {
+          valueExpr == HirExprPtr(bodyExpr.args().front())) {
         return true;
       }
-      if (&bodyExpr == valueExpr) {
+      if (HirExprPtr(bodyExpr) == valueExpr) {
         return true;
       }
       if (!emitStatement(bodyExpr, lambdaLocals)) {
@@ -691,7 +691,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     if (!isStdlibResultSumDefinition(sumDef) || !isLegacyResultMapCall(initializer)) {
       return std::nullopt;
     }
-    const Expr &sourceExpr = initializer.args()[1];
+    const HirExprView sourceExpr = initializer.args()[1];
     StdlibResultSumSource source;
     if (!materializeStdlibResultSumSource(sourceExpr, valueLocals, "Result.map", "", source)) {
       return false;
@@ -707,7 +707,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       error = "native backend Result.map requires value-carrying stdlib Result sums";
       return false;
     }
-    const Expr &lambdaExpr = initializer.args()[2];
+    const HirExprView lambdaExpr = initializer.args()[2];
     if (!lambdaExpr.isLambda) {
       error = "Result.map requires a lambda argument";
       return false;
@@ -719,7 +719,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       error = "Result.map requires a single-parameter lambda";
       return false;
     }
-    const Expr *mappedValueExpr = findResultLambdaValueExpr(lambdaExpr);
+    HirExprPtr mappedValueExpr = findResultLambdaValueExpr(lambdaExpr);
     if (mappedValueExpr == nullptr) {
       error = "IR backends require Result.map lambda bodies";
       return false;
@@ -791,7 +791,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     if (!isStdlibResultSumDefinition(sumDef) || !isLegacyResultAndThenCall(initializer)) {
       return std::nullopt;
     }
-    const Expr &sourceExpr = initializer.args()[1];
+    const HirExprView sourceExpr = initializer.args()[1];
     StdlibResultSumSource source;
     if (!materializeStdlibResultSumSource(sourceExpr, valueLocals, "Result.and_then", "", source)) {
       return false;
@@ -805,7 +805,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       error = "native backend Result.and_then requires value-carrying stdlib Result sums";
       return false;
     }
-    const Expr &lambdaExpr = initializer.args()[2];
+    const HirExprView lambdaExpr = initializer.args()[2];
     if (!lambdaExpr.isLambda) {
       error = "Result.and_then requires a lambda argument";
       return false;
@@ -817,7 +817,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       error = "Result.and_then requires a single-parameter lambda";
       return false;
     }
-    const Expr *chainedResultExpr = findResultLambdaValueExpr(lambdaExpr);
+    HirExprPtr chainedResultExpr = findResultLambdaValueExpr(lambdaExpr);
     if (chainedResultExpr == nullptr) {
       error = "IR backends require Result.and_then lambda bodies";
       return false;
@@ -880,8 +880,8 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     if (!isStdlibResultSumDefinition(sumDef) || !isLegacyResultMap2Call(initializer)) {
       return std::nullopt;
     }
-    const Expr &leftExpr = initializer.args()[1];
-    const Expr &rightExpr = initializer.args()[2];
+    const HirExprView leftExpr = initializer.args()[1];
+    const HirExprView rightExpr = initializer.args()[2];
     StdlibResultSumSource left;
     StdlibResultSumSource right;
     if (!materializeStdlibResultSumSource(leftExpr, valueLocals, "Result.map2", "left", left) ||
@@ -903,7 +903,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       error = "native backend Result.map2 requires value-carrying stdlib Result sums";
       return false;
     }
-    const Expr &lambdaExpr = initializer.args()[3];
+    const HirExprView lambdaExpr = initializer.args()[3];
     if (!lambdaExpr.isLambda) {
       error = "Result.map2 requires a lambda argument";
       return false;
@@ -918,7 +918,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       error = "Result.map2 requires a two-parameter lambda";
       return false;
     }
-    const Expr *mappedValueExpr = findResultLambdaValueExpr(lambdaExpr);
+    HirExprPtr mappedValueExpr = findResultLambdaValueExpr(lambdaExpr);
     if (mappedValueExpr == nullptr) {
       error = "IR backends require Result.map2 lambda bodies";
       return false;

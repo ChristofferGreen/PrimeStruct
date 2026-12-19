@@ -97,6 +97,69 @@ HirExprView HirExprView::of(const Expr &expr) {
   return HirExprView(expr);
 }
 
+Expr HirExprView::toExpr() const {
+  if (node_ == nullptr) {
+    return *built_;
+  }
+  Expr out;
+  out.setKind(kind_);
+  switch (kind_) {
+  case Expr::Kind::Literal:
+    out.setLiteralValue(literalValue_);
+    break;
+  case Expr::Kind::FloatLiteral:
+    out.setFloatValue(floatValue());
+    break;
+  case Expr::Kind::StringLiteral:
+    out.setStringValue(stringValue());
+    break;
+  default:
+    break;
+  }
+  out.boolValue = boolValue;
+  out.setName(name());
+  out.setNamespacePrefix(namespacePrefix());
+  out.setResolvedCallPath(resolvedCallPath());
+  out.setSourceName(sourceName());
+  out.semanticNodeId = semanticNodeId;
+  out.sourceLine = sourceLine;
+  out.sourceColumn = sourceColumn;
+  out.intWidth = intWidth;
+  out.floatWidth = floatWidth;
+  out.isUnsigned = isUnsigned;
+  out.sourceIsMethodCall = sourceIsMethodCall;
+  out.hasBodyArguments = hasBodyArguments;
+  out.isBinding = isBinding;
+  out.isBraceConstructor = isBraceConstructor;
+  out.isMethodCall = isMethodCall;
+  out.isFieldAccess = isFieldAccess;
+  out.isLambda = isLambda;
+  out.isSpread = isSpread;
+  for (size_t i = 0; i < argCount(); ++i) {
+    out.mutableArgs().push_back(arg(i).toExpr());
+    out.mutableArgNames().push_back(argName(i));
+  }
+  for (size_t i = 0; i < bodyArgumentCount(); ++i) {
+    out.mutableBodyArguments().push_back(bodyArgument(i).toExpr());
+  }
+  for (size_t i = 0; i < templateArgCount(); ++i) {
+    out.mutableTemplateArgs().push_back(templateArg(i));
+  }
+  for (size_t i = 0; i < transformCount(); ++i) {
+    const HirExprTransformView seen = transform(i);
+    Transform transform;
+    transform.name = seen.name;
+    for (const std::string &text : seen.templateArgs) {
+      transform.templateArgs.push_back(text);
+    }
+    for (const std::string &text : seen.arguments) {
+      transform.arguments.push_back(text);
+    }
+    out.mutableTransforms().push_back(std::move(transform));
+  }
+  return out;
+}
+
 const std::string &HirExprView::name() const {
   return node_ != nullptr ? hirAstTextRef(node_->nameId) : built_->name();
 }
@@ -213,6 +276,10 @@ std::optional<std::string> HirExprView::argName(size_t index) const {
   return names[index];
 }
 
+size_t HirExprView::argNameCount() const noexcept {
+  return node_ != nullptr ? node_->argNameIds.size() : built_->argNames().size();
+}
+
 size_t HirExprView::templateArgCount() const noexcept {
   return node_ != nullptr ? node_->templateArgIds.size() : built_->templateArgs().size();
 }
@@ -220,6 +287,55 @@ size_t HirExprView::templateArgCount() const noexcept {
 const std::string &HirExprView::templateArg(size_t index) const {
   return node_ != nullptr ? hirAstTextRef(node_->templateArgIds[index])
                           : built_->templateArgs()[index];
+}
+
+HirExprStrings HirExprView::templateArgs() const noexcept {
+  if (node_ != nullptr) {
+    return HirExprStrings{nullptr, &node_->templateArgIds};
+  }
+  return HirExprStrings{&built_->templateArgs(), nullptr};
+}
+
+HirExprTransforms HirExprView::transforms() const noexcept {
+  return HirExprTransforms(*this);
+}
+
+HirExprLabels HirExprView::argNames() const noexcept {
+  return HirExprLabels(*this);
+}
+
+size_t HirExprTransforms::size() const noexcept {
+  return list_ != nullptr ? list_->size() : owner_->transformCount();
+}
+
+std::vector<Transform> HirExprTransforms::toVector() const {
+  std::vector<Transform> out;
+  out.reserve(size());
+  for (const HirExprTransformView seen : *this) {
+    out.push_back(seen.toTransform());
+  }
+  return out;
+}
+
+HirExprTransformView HirExprTransforms::operator[](size_t index) const {
+  if (list_ != nullptr) {
+    const Transform &transform = (*list_)[index];
+    return HirExprTransformView{transform.name,
+                                HirExprStrings{&transform.templateArgs, nullptr},
+                                HirExprStrings{&transform.arguments, nullptr}};
+  }
+  return owner_->transform(index);
+}
+
+size_t HirExprLabels::size() const noexcept {
+  return list_ != nullptr ? list_->size() : owner_->argNameCount();
+}
+
+std::optional<std::string> HirExprLabels::operator[](size_t index) const {
+  if (list_ != nullptr) {
+    return (*list_)[index];
+  }
+  return owner_->argName(index);
 }
 
 size_t HirExprView::transformCount() const noexcept {

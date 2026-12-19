@@ -25,7 +25,7 @@ std::string wrapPointerType(LocalInfo::Kind kind, const std::string &inner) {
 }
 
 // The type the program wrote for a binding (`vector<i32>`, `Pointer<Point>`), empty without a declaration.
-std::string declaredTypeText(const Expr *declaration) {
+std::string declaredTypeText(HirExprPtr declaration) {
   std::string typeName;
   std::vector<std::string> templateArgs;
   if (declaration == nullptr || !extractFirstBindingTypeTransform(*declaration, typeName, templateArgs)) {
@@ -44,7 +44,7 @@ std::string declaredTypeText(const Expr *declaration) {
 // The type text of a local: a struct by its path, a scalar by its name, else the type the program wrote. A builtin
 // vector is named by what the program wrote (`vector<Bag>`): its struct path is an instance name without the
 // element type, which the heap walk of a debugger needs.
-std::string localTypeText(const Expr *declaration, const LocalInfo &info) {
+std::string localTypeText(HirExprPtr declaration, const LocalInfo &info) {
   if (info.kind == LocalInfo::Kind::Vector) {
     const std::string declared = declaredTypeText(declaration);
     if (!declared.empty()) {
@@ -136,7 +136,7 @@ void recordBindingDebugSlots(IrFunction &function,
     addSlot(function, info.index, stmt.name(), "Reference<" + info.structTypeName + ">");
     return;
   }
-  addSlot(function, info.index, stmt.name(), localTypeText(&stmt.asExpr(), info));
+  addSlot(function, info.index, stmt.name(), localTypeText(HirExprPtr(stmt), info));
 }
 
 void recordInlinedBodySlots(IrFunction &function,
@@ -162,12 +162,13 @@ void recordInlinedParameterSlots(IrFunction &function,
   }
   const size_t leafStart = calleePath.find_last_of('/');
   const std::string calleeName = leafStart == std::string::npos ? calleePath : calleePath.substr(leafStart + 1);
-  for (const Expr &param : callParams) {
+  for (const HirExprView param : callParams) {
     const auto found = calleeLocals.find(param.name());
     if (found == calleeLocals.end() || found->second.index < firstSlot || param.name().empty()) {
       continue;
     }
-    recordParameterDebugSlot(function, calleeName + "." + param.name(), &param, found->second);
+    recordParameterDebugSlot(
+        function, calleeName + "." + param.name(), HirExprPtr(param), found->second);
   }
 }
 
@@ -208,7 +209,7 @@ void recordStatementTemporarySlots(IrFunction &function,
 
 void recordParameterDebugSlot(IrFunction &function,
                               const std::string &name,
-                              const Expr *declaration,
+                              HirExprPtr declaration,
                               const LocalInfo &info) {
   if (name.empty()) {
     return;

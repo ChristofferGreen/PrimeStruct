@@ -214,7 +214,7 @@ emitClampMinMaxTrigOperatorExpr(const HirExprView &expr,
       return OperatorClampMinMaxTrigEmitResult::Error;
     }
     // One fused multiply-add: the product is not rounded before the addition (IrOpcode::FmaF64).
-    for (const Expr &argument : expr.args()) {
+    for (const HirExprView argument : expr.args()) {
       if (!emitExpr(argument, localsIn)) {
         return OperatorClampMinMaxTrigEmitResult::Error;
       }

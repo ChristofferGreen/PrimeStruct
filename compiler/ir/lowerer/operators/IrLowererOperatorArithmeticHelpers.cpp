@@ -95,7 +95,7 @@ bool classifySemanticPointerOperand(const HirExprView &expr, bool &isPointerOut)
 void rewriteHelperCall(const HirExprView &expr,
                        const std::string &helperPath,
                        Expr &rewrittenExpr) {
-  rewrittenExpr = expr;
+  rewrittenExpr = expr.toExpr();
   rewrittenExpr.setName(helperPath);
   rewrittenExpr.mutableNamespacePrefix().clear();
   rewrittenExpr.isMethodCall = false;
@@ -116,7 +116,7 @@ void rewriteScalarHelperCall(const HirExprView &expr,
   convertExpr.setKind(Expr::Kind::Call);
   convertExpr.setName("convert");
   convertExpr.mutableTemplateArgs() = {"f32"};
-  convertExpr.mutableArgs().push_back(expr.args()[scalarIndex]);
+  convertExpr.mutableArgs().push_back(expr.args()[scalarIndex].toExpr());
   convertExpr.mutableArgNames().push_back(std::nullopt);
   rewrittenExpr.mutableArgs()[scalarIndex] = std::move(convertExpr);
   if (rewrittenExpr.argNames().size() > scalarIndex) {
@@ -298,7 +298,7 @@ OperatorArithmeticEmitResult emitBitwiseOperatorExpr(const std::string &builtin,
         builtin + (isNot ? " requires exactly one argument" : " requires exactly two arguments");
     return OperatorArithmeticEmitResult::Error;
   }
-  for (const Expr &arg : expr.args()) {
+  for (const HirExprView arg : expr.args()) {
     if (!emitExpr(arg, localsIn)) {
       return OperatorArithmeticEmitResult::Error;
     }
@@ -522,7 +522,7 @@ emitArithmeticOperatorExpr(const HirExprView &expr,
       return OperatorArithmeticEmitResult::Error;
     }
     if (leftPointer || rightPointer) {
-      const Expr &offsetExpr = leftPointer ? expr.args()[1] : expr.args()[0];
+      const HirExprView offsetExpr = leftPointer ? expr.args()[1] : expr.args()[0];
       LocalInfo::ValueKind offsetKind = inferExprKind(offsetExpr, localsIn);
       if (offsetKind != LocalInfo::ValueKind::Int32 && offsetKind != LocalInfo::ValueKind::Int64 &&
           (offsetKind != LocalInfo::ValueKind::UInt64 && offsetKind != LocalInfo::ValueKind::UInt8)) {

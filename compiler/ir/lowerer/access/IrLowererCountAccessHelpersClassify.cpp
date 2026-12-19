@@ -60,7 +60,7 @@ bool isArrayCountCall(const HirExprView &expr,
   if (isExplicitRemovedCountLikeAliasCall(expr, "count")) {
     return false;
   }
-  const Expr &target = expr.args().front();
+  const HirExprView target = expr.args().front();
   if (isNamedArgumentCollectionTemporary(target, "vector")) {
     return false;
   }
@@ -180,7 +180,7 @@ bool isVectorCapacityCall(const HirExprView &expr, const LocalMap &localsIn) {
   if (isExplicitRemovedCountLikeAliasCall(expr, "capacity")) {
     return false;
   }
-  const Expr &target = expr.args().front();
+  const HirExprView target = expr.args().front();
   if (isNamedArgumentCollectionTemporary(target, "vector")) {
     return false;
   }
@@ -231,7 +231,7 @@ bool isVectorCapacityCall(const HirExprView &expr, const LocalMap &localsIn) {
       return isSemanticVectorCapacityTarget(target);
     }
     if (isSimpleCallName(target, "dereference") && target.args().size() == 1) {
-      const Expr &derefTarget = target.args().front();
+      const HirExprView derefTarget = target.args().front();
       if (derefTarget.semanticNodeId != 0 && hasSemanticCapacityTargetFact(derefTarget)) {
         return isSemanticVectorCapacityTarget(derefTarget);
       }
@@ -278,7 +278,7 @@ bool isStringCountCall(const HirExprView &expr, const LocalMap &localsIn) {
   if (isExplicitRemovedCountLikeAliasCall(expr, "count")) {
     return false;
   }
-  const Expr &target = expr.args().front();
+  const HirExprView target = expr.args().front();
   if (target.kind() == Expr::Kind::StringLiteral) {
     return true;
   }
@@ -312,7 +312,7 @@ StringCountCallEmitResult tryEmitStringCountCall(
     error = "count requires exactly one argument";
     return StringCountCallEmitResult::Error;
   }
-  const Expr &target = expr.args().front();
+  const HirExprView target = expr.args().front();
   if (inferExprKind) {
     const LocalInfo::ValueKind targetKind = inferExprKind(target, localsIn);
     if (targetKind != LocalInfo::ValueKind::Unknown &&

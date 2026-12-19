@@ -453,8 +453,8 @@ TEST_CASE("ir lowerer call helpers build inline call parameter lists") {
 TEST_CASE("ir lowerer call helpers build inline call ordered arguments") {
   const std::unordered_set<std::string> structNames = {"/pkg/MyStruct"};
   std::vector<primec::Expr> paramsOut;
-  std::vector<const primec::Expr *> orderedArgs;
-  std::vector<const primec::Expr *> packedArgs;
+  std::vector<primec::ir_lowerer::HirExprPtr> orderedArgs;
+  std::vector<primec::ir_lowerer::HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;
   std::string error;
 
@@ -518,8 +518,8 @@ TEST_CASE("ir lowerer call helpers build inline call ordered arguments") {
 TEST_CASE("ir lowerer call helpers collect packed variadic inline call arguments") {
   std::unordered_set<std::string> structNames;
   std::vector<primec::Expr> paramsOut;
-  std::vector<const primec::Expr *> orderedArgs;
-  std::vector<const primec::Expr *> packedArgs;
+  std::vector<primec::ir_lowerer::HirExprPtr> orderedArgs;
+  std::vector<primec::ir_lowerer::HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;
   std::string error;
 
@@ -619,7 +619,8 @@ TEST_CASE("ir lowerer call helpers emit resolved inline definition call") {
   CHECK(primec::ir_lowerer::emitResolvedInlineDefinitionCall(
             callExpr,
             &callee,
-            [&](const primec::Expr &resolvedExpr, const primec::Definition &resolvedCallee) {
+            [&](const primec::ir_lowerer::HirExprView &resolvedExpr,
+                const primec::Definition &resolvedCallee) {
               ++emitCalls;
               CHECK(resolvedExpr.name() == "work");
               CHECK(resolvedCallee.fullPath == "/pkg/work");
@@ -632,7 +633,7 @@ TEST_CASE("ir lowerer call helpers emit resolved inline definition call") {
   CHECK(primec::ir_lowerer::emitResolvedInlineDefinitionCall(
             callExpr,
             nullptr,
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               CHECK(false);
               return false;
             },
@@ -649,7 +650,7 @@ TEST_CASE("ir lowerer call helpers emit resolved inline definition call") {
   CHECK(primec::ir_lowerer::emitResolvedInlineDefinitionCall(
             callWithBodyArgs,
             &callee,
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               CHECK(false);
               return false;
             },
@@ -660,7 +661,7 @@ TEST_CASE("ir lowerer call helpers emit resolved inline definition call") {
   CHECK(primec::ir_lowerer::emitResolvedInlineDefinitionCall(
             callExpr,
             &callee,
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               error = "emit failed";
               return false;
             },

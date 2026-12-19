@@ -126,7 +126,7 @@ std::string inferVectorLikeStructPathFromLocalInfo(const LocalInfo &localInfo) {
 
 } // namespace
 
-std::string joinTemplateArgsText(const std::vector<std::string> &args) {
+std::string joinTemplateArgsText(const HirExprStrings &args) {
   std::string out;
   for (size_t i = 0; i < args.size(); ++i) {
     if (i > 0) {
@@ -825,7 +825,7 @@ inferStructPathFromFieldAccessCall(const HirExprView &expr,
 
   std::string receiverStruct = inferStructExprPath(expr.args().front(), localsIn);
   if (receiverStruct.empty()) {
-    const Expr &receiver = expr.args().front();
+    const HirExprView receiver = expr.args().front();
     if (receiver.kind() == Expr::Kind::Call && receiver.args().size() == 2 &&
         receiver.args().front().kind() == Expr::Kind::Name) {
       const auto localIt = localsIn.find(receiver.args().front().name());

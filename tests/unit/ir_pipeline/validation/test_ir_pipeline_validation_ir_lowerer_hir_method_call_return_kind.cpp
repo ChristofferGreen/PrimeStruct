@@ -226,7 +226,7 @@ primec::Definition makeDefinition(const std::string &path) {
 
 const primec::Definition *resolveDefinition(const primec::Expr &call, const DefinitionMap &defMap) {
   return resolveCallDefinitionFromHir(
-      call, defMap, [](const primec::Expr &expr) { return "/" + expr.name(); });
+      call, defMap, [](const primec::ir_lowerer::HirExprView &expr) { return "/" + expr.name(); });
 }
 
 } // namespace

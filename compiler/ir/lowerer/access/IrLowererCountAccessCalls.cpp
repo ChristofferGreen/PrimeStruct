@@ -63,7 +63,7 @@ public:
   }
 
 private:
-  const Expr &expr;
+  const HirExprView expr;
   const LocalMap &localsIn;
   StatementsExprContext &statementsExprHelpers;
   const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
@@ -265,7 +265,7 @@ private:
       if (const Definition *stringCountCallee = statementsExprHelpers.findDirectHelperDefinition(
               primec::collection_helpers::kRootedStringCount);
           stringCountCallee != nullptr) {
-        Expr directStringCountExpr = expr;
+        Expr directStringCountExpr = expr.toExpr();
         directStringCountExpr.isMethodCall = false;
         directStringCountExpr.isFieldAccess = false;
         directStringCountExpr.mutableNamespacePrefix().clear();
@@ -286,7 +286,7 @@ private:
     if (expr.isMethodCall && expr.args().size() == 1 &&
         (resolveExprPath(expr) == primec::collection_helpers::kRootedStringCount ||
          isSimpleCallName(expr, "count"))) {
-      const Expr &stringCountTarget = expr.args().front();
+      const HirExprView stringCountTarget = expr.args().front();
       std::string stringAccessName;
       // `map.at(key)` returns the stored value (which may itself be a
       // string); a chained `.count()` on it must not be rewritten as a
@@ -300,7 +300,7 @@ private:
           stringCountTarget.args().size() == 2 &&
           getBuiltinArrayAccessName(stringCountTarget, stringAccessName) &&
           (stringAccessName == "at" || stringAccessName == "at_unsafe")) {
-        Expr rewrittenStringTarget = stringCountTarget;
+        Expr rewrittenStringTarget = stringCountTarget.toExpr();
         rewrittenStringTarget.isMethodCall = false;
         rewrittenStringTarget.isFieldAccess = false;
         rewrittenStringTarget.mutableNamespacePrefix().clear();
@@ -348,7 +348,7 @@ private:
               primec::collection_helpers::kRootedStringCount);
         }
         if (stringCountCallee != nullptr) {
-          Expr directStringCountExpr = expr;
+          Expr directStringCountExpr = expr.toExpr();
           directStringCountExpr.isMethodCall = false;
           directStringCountExpr.isFieldAccess = false;
           directStringCountExpr.mutableNamespacePrefix().clear();
@@ -373,7 +373,7 @@ private:
 
   // `count` and `capacity` of the builtin collections, with the key-value and vector metadata fast paths first.
   RuleResult countAccessRule() {
-    Expr countAccessExpr = expr;
+    Expr countAccessExpr = expr.toExpr();
     if (!expr.isMethodCall && expr.args().size() == 1) {
       auto resolveSourceQueryPath = [&](const HirExprView &callExpr) {
         if (!hasHirPublishedFacts()) {
@@ -422,7 +422,7 @@ private:
           if (const Definition *semanticCountDef =
                   statementsExprHelpers.findDirectHelperDefinition(semanticResolvedPath);
               semanticCountDef != nullptr) {
-            Expr directCountExpr = expr;
+            Expr directCountExpr = expr.toExpr();
             directCountExpr.setName(semanticResolvedPath);
             directCountExpr.mutableNamespacePrefix().clear();
             directCountExpr.markRewritten();

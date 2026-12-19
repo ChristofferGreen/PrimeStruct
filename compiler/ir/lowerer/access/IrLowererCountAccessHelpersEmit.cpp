@@ -57,9 +57,9 @@ bool isSoaRecordAddressLocal(const LocalInfo &info) {
 
 // The local `target` names, or the one `dereference(target)` reads through, when it holds a soa record's address.
 const LocalInfo *soaRecordAddressLocal(const HirExprView &target, const LocalMap &locals) {
-  const Expr *name = &target.asExpr();
+  HirExprPtr name = HirExprPtr(target);
   if (isDereferencedVectorRecordTarget(target)) {
-    name = &target.args().front().asExpr();
+    name = HirExprPtr(target.args().front());
   }
   if (name->kind() != Expr::Kind::Name) {
     return nullptr;
@@ -134,7 +134,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       error = "count requires exactly one argument";
       return CountAccessCallEmitResult::Error;
     }
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     if (target.kind() == Expr::Kind::Name) {
       auto localIt = localsIn.find(target.name());
       if (localIt != localsIn.end()) {
@@ -166,7 +166,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   if ((count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
        isSimpleCallName(expr, "count")) &&
       expr.args().size() == 1) {
-    const Expr &guardedCountTarget = expr.args().front();
+    const HirExprView guardedCountTarget = expr.args().front();
     std::string guardedAccessName;
     if (guardedCountTarget.kind() == Expr::Kind::Call && guardedCountTarget.args().size() == 2 &&
         getBuiltinArrayAccessName(guardedCountTarget, guardedAccessName) &&
@@ -201,7 +201,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     if (!isResolvedVectorCountMethodCall(expr) || expr.args().size() != 1) {
       return false;
     }
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     if (isDynamicVectorCountTargetFn != nullptr &&
         isDynamicVectorCountTargetFn(target, localsIn)) {
       return true;
@@ -251,7 +251,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     if (!isBareSimpleCountLikeCall(helperName)) {
       return false;
     }
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     if (helperName == "count") {
       const bool isRuntimeStringTarget =
           inferExprKind &&
@@ -473,7 +473,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     if (!isCountLikeCall()) {
       return false;
     }
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     if (target.kind() == Expr::Kind::StringLiteral) {
       return true;
     }
@@ -500,7 +500,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         return false;
       }
     }
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     const SemanticStringCountTargetResolution semanticStringTarget =
         classifySemanticStringCountTarget(target);
     if (semanticStringTarget == SemanticStringCountTargetResolution::String) {
@@ -539,7 +539,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     return false;
   };
   const auto emitRuntimeStringCountTarget = [&]() {
-    Expr rewrittenStringTarget = expr.args().front();
+    Expr rewrittenStringTarget = expr.args().front().toExpr();
     std::string explicitKeyValueAccessName;
     if (hasExplicitStdKeyValueSourceSpelling(rewrittenStringTarget) &&
         getBuiltinArrayAccessName(rewrittenStringTarget, explicitKeyValueAccessName) &&
@@ -571,7 +571,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     return CountAccessCallEmitResult::Emitted;
   };
   if (isCountLikeCall() && expr.args().front().kind() == Expr::Kind::Call) {
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     std::string accessName;
     if (target.name().find('/') == std::string::npos &&
         !hasExplicitStdKeyValueSourceSpelling(target) &&
@@ -712,7 +712,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   }
 
   if (isCountLikeCall()) {
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     std::string vectorAccessName;
     if (target.kind() == Expr::Kind::Call && target.args().size() == 2 &&
         getBuiltinArrayAccessName(target, vectorAccessName) &&
@@ -792,7 +792,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
        explicitPublishedKeyValueCountCall) &&
       expr.args().size() == 1 && expr.args().front().kind() == Expr::Kind::Call) {
     std::string accessName;
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     if (getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2) {
       const auto semanticStringKeyValueAccess = classifySemanticStringKeyValueAccess(target);
       if (semanticStringKeyValueAccess ==
@@ -820,7 +820,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
           return CountAccessCallEmitResult::NotHandled;
         }
       }
-      const Expr &accessTarget = target.args().front();
+      const HirExprView accessTarget = target.args().front();
       bool stringKeyValueAccess = false;
       if (accessTarget.kind() == Expr::Kind::Name) {
         auto it = localsIn.find(accessTarget.name());
@@ -862,7 +862,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         inferExprKind(expr.args().front(), localsIn) != LocalInfo::ValueKind::String) {
       return CountAccessCallEmitResult::NotHandled;
     }
-    Expr rewrittenStringTarget = expr.args().front();
+    Expr rewrittenStringTarget = expr.args().front().toExpr();
     std::string accessName;
     if (isSourceMethodStringKeyValueAccessTarget(rewrittenStringTarget, &accessName)) {
       rewrittenStringTarget.isMethodCall = false;

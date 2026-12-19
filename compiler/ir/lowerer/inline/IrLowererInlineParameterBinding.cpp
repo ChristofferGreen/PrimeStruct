@@ -123,14 +123,14 @@ bool InlineExpansion::bindParameters() {
                                     const LocalMap &localsForInference,
                                     LocalInfo &infoOut,
                                     std::string &infoError) -> bool {
-            const Expr *targetExpr = &argExpr.asExpr();
+            HirExprPtr targetExpr = HirExprPtr(argExpr);
             for (size_t peelSteps = 0; peelSteps < 8; ++peelSteps) {
               if (targetExpr->kind() != Expr::Kind::Call || targetExpr->args().size() != 1 ||
                   (!isSimpleCallName(*targetExpr, "location") &&
                    !isSimpleCallName(*targetExpr, "dereference"))) {
                 break;
               }
-              targetExpr = &targetExpr->args().front();
+              targetExpr = HirExprPtr(targetExpr->args().front());
             }
 
             if (targetExpr->kind() == Expr::Kind::Name) {
@@ -196,8 +196,8 @@ bool InlineExpansion::bindParameters() {
           .instructions = &function.instructions,
           .structNames = &structNames})) {
     if (std::string_view(error) == VariadicArgsReferenceForwardingDiagnosticMessage) {
-      const Expr *diagnosticAnchor = &callExpr;
-      for (const Expr *packedArg : packedArgs) {
+      HirExprPtr diagnosticAnchor = HirExprPtr(callExpr);
+      for (HirExprPtr packedArg : packedArgs) {
         if (packedArg != nullptr) {
           diagnosticAnchor = packedArg;
           break;
@@ -219,7 +219,7 @@ bool InlineExpansion::bindParameters() {
 }
 
 InlineExpansion::ParameterOwnership InlineExpansion::registerArrayParameter(
-    const HirExprView &param, const Expr *argExpr, bool temporaryArg) {
+    const HirExprView &param, HirExprPtr argExpr, bool temporaryArg) {
   // An `array<T>` parameter reads struct elements by their slots; a `copy` one owns a copy of the caller's array.
   if (const auto arrayIt = calleeLocals.find(param.name());
       arrayIt != calleeLocals.end() && arrayIt->second.kind == LocalInfo::Kind::Array &&
@@ -252,7 +252,7 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerArrayParameter(
 }
 
 InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParameter(
-    const HirExprView &param, const Expr *argExpr, bool /*temporaryArg*/) {
+    const HirExprView &param, HirExprPtr argExpr, bool /*temporaryArg*/) {
   // A builtin `vector<T>` `copy` parameter gets a buffer of its own, except from a fresh vector
   // (a constructor or a call returning one) or `move(x)`, which the callee takes over; a fresh vector passed
   // to a read-only parameter belongs to the callee too. The callee's scope frees it
@@ -387,7 +387,7 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParame
 }
 
 InlineExpansion::ParameterOwnership InlineExpansion::registerArgsPackParameter(
-    const HirExprView &param, const Expr * /*argExpr*/, bool /*temporaryArg*/) {
+    const HirExprView &param, HirExprPtr /*argExpr*/, bool /*temporaryArg*/) {
   // An `args<T>` pack of a struct with a `Destroy` helper owns its elements (the call site copied places into
   // it and took temporaries over): the callee's body destroys them, first element first, when it ends.
   if (const auto packIt = calleeLocals.find(param.name());
@@ -425,7 +425,7 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerArgsPackParameter(
 }
 
 InlineExpansion::ParameterOwnership InlineExpansion::registerOwnedValueParameter(
-    const HirExprView &param, const Expr * /*argExpr*/, bool temporaryArg) {
+    const HirExprView &param, HirExprPtr /*argExpr*/, bool temporaryArg) {
   const bool ownedParam = ir_lowerer::parameterHasTransform(param, "copy") ||
                           ir_lowerer::parameterHasTransform(param, "move");
   if (fileScopeStack.empty() || (!ownedParam && !temporaryArg)) {
@@ -484,7 +484,7 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerOwnedValueParameter
 bool InlineExpansion::registerOwnedParameters() {
   for (size_t paramIndex = 0; paramIndex < callParams.size(); ++paramIndex) {
     const Expr &param = callParams[paramIndex];
-    const Expr *argExpr = paramIndex < orderedArgs.size() ? orderedArgs[paramIndex] : nullptr;
+    HirExprPtr argExpr = paramIndex < orderedArgs.size() ? orderedArgs[paramIndex] : nullptr;
     const bool temporaryArg =
         argExpr != nullptr &&
         ir_lowerer::isOwnedTemporaryArgumentExpr(
@@ -495,7 +495,7 @@ bool InlineExpansion::registerOwnedParameters() {
               return stateOut.isBuiltinVectorElementPlace(candidate, callerLocals);
             });
     using Rule = ParameterOwnership (InlineExpansion::*)(
-        const HirExprView &param, const Expr *argExpr, bool temporaryArg);
+        const HirExprView &param, HirExprPtr argExpr, bool temporaryArg);
     static const Rule Rules[] = {&InlineExpansion::registerArrayParameter,
                                  &InlineExpansion::registerBuiltinVectorParameter,
                                  &InlineExpansion::registerArgsPackParameter,

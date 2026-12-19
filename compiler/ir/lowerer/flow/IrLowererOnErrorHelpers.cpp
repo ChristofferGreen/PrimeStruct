@@ -138,7 +138,7 @@ bool parseTransformArgumentExpr(const std::string &text,
   return true;
 }
 
-bool parseOnErrorTransform(const std::vector<Transform> &transforms,
+bool parseOnErrorTransform(const HirExprTransforms &transforms,
                            const std::string &namespacePrefix,
                            const std::string &context,
                            const ExprStringFn &resolveExprPath,

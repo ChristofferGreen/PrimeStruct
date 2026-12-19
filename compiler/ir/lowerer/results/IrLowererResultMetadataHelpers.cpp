@@ -847,7 +847,7 @@ bool resolveBodyResultExprInfo(const HirExprViewRange &bodyExprs,
   LocalMap bodyLocals = localsIn;
 
   for (size_t i = 0; i < bodyExprs.size(); ++i) {
-    const Expr &bodyExpr = bodyExprs[i];
+    const HirExprView bodyExpr = bodyExprs[i];
     const bool isLast = (i + 1 == bodyExprs.size());
     if (bodyExpr.isBinding) {
       if (!populateMetadataBindingInfo(
@@ -863,14 +863,14 @@ bool resolveBodyResultExprInfo(const HirExprViewRange &bodyExprs,
       continue;
     }
 
-    const Expr *valueExpr = nullptr;
+    HirExprPtr valueExpr = nullptr;
     if (isSimpleCallName(bodyExpr, "return")) {
       if (bodyExpr.args().size() != 1 || !isLast) {
         return false;
       }
-      valueExpr = &bodyExpr.args().front();
+      valueExpr = HirExprPtr(bodyExpr.args().front());
     } else if (isLast) {
-      valueExpr = &bodyExpr;
+      valueExpr = HirExprPtr(bodyExpr);
     } else {
       continue;
     }
@@ -895,7 +895,7 @@ bool resolveResultLambdaValueExprForMetadata(const HirExprView &lambdaExpr,
                                              const ResolveCallDefinitionFn &resolveDefinitionCall,
                                              const LookupReturnInfoFn &lookupReturnInfo,
                                              const ExprLocalsValueKindFn &inferExprKind,
-                                             const Expr *&valueExprOut,
+                                             HirExprPtr &valueExprOut,
                                              std::string *errorOut) {
   valueExprOut = nullptr;
   if (!lambdaExpr.isLambda ||
@@ -904,7 +904,7 @@ bool resolveResultLambdaValueExprForMetadata(const HirExprView &lambdaExpr,
   }
 
   for (size_t i = 0; i < lambdaExpr.bodyArguments().size(); ++i) {
-    const Expr &bodyExpr = lambdaExpr.bodyArguments()[i];
+    const HirExprView bodyExpr = lambdaExpr.bodyArguments()[i];
     const bool isLast = (i + 1 == lambdaExpr.bodyArguments().size());
     if (bodyExpr.isBinding) {
       if (!populateMetadataBindingInfo(
@@ -924,7 +924,7 @@ bool resolveResultLambdaValueExprForMetadata(const HirExprView &lambdaExpr,
       if (bodyExpr.args().size() != 1 || !isLast) {
         return false;
       }
-      valueExprOut = &bodyExpr.args().front();
+      valueExprOut = HirExprPtr(bodyExpr.args().front());
       break;
     }
 
@@ -932,7 +932,7 @@ bool resolveResultLambdaValueExprForMetadata(const HirExprView &lambdaExpr,
       continue;
     }
 
-    valueExprOut = &bodyExpr;
+    valueExprOut = HirExprPtr(bodyExpr);
   }
 
   return valueExprOut != nullptr;

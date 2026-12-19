@@ -25,14 +25,14 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   std::string error;
   CHECK(primec::ir_lowerer::resolveBufferLoadInfo(
       bufferLoadExpr,
-      [](const primec::Expr &candidate) -> std::optional<ValueKind> {
+      [](const primec::ir_lowerer::HirExprView &candidate) -> std::optional<ValueKind> {
         if (candidate.kind() == primec::Expr::Kind::Name && candidate.name() == "buf") {
           return ValueKind::Int64;
         }
         return std::nullopt;
       },
       [](const std::string &) { return ValueKind::Unknown; },
-      [](const primec::Expr &) { return ValueKind::Int32; },
+      [](const primec::ir_lowerer::HirExprView &) { return ValueKind::Int32; },
       info,
       error));
   CHECK(error.empty());
@@ -45,14 +45,16 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   inlineBufferExpr.mutableArgs().front().mutableTemplateArgs() = {"f32"};
   CHECK(primec::ir_lowerer::resolveBufferLoadInfo(
       inlineBufferExpr,
-      [](const primec::Expr &) -> std::optional<ValueKind> { return std::nullopt; },
+      [](const primec::ir_lowerer::HirExprView &) -> std::optional<ValueKind> {
+        return std::nullopt;
+      },
       [](const std::string &typeName) {
         if (typeName == "f32") {
           return ValueKind::Float32;
         }
         return ValueKind::Unknown;
       },
-      [](const primec::Expr &) { return ValueKind::UInt64; },
+      [](const primec::ir_lowerer::HirExprView &) { return ValueKind::UInt64; },
       info,
       error));
   CHECK(error.empty());
@@ -64,9 +66,11 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::resolveBufferLoadInfo(
       wrongArityExpr,
-      [](const primec::Expr &) -> std::optional<ValueKind> { return std::nullopt; },
+      [](const primec::ir_lowerer::HirExprView &) -> std::optional<ValueKind> {
+        return std::nullopt;
+      },
       [](const std::string &) { return ValueKind::Unknown; },
-      [](const primec::Expr &) { return ValueKind::Int32; },
+      [](const primec::ir_lowerer::HirExprView &) { return ValueKind::Int32; },
       info,
       error));
   CHECK(error == "buffer_load requires buffer and index");
@@ -75,9 +79,11 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::resolveBufferLoadInfo(
       unknownBufferExpr,
-      [](const primec::Expr &) -> std::optional<ValueKind> { return std::nullopt; },
+      [](const primec::ir_lowerer::HirExprView &) -> std::optional<ValueKind> {
+        return std::nullopt;
+      },
       [](const std::string &) { return ValueKind::Unknown; },
-      [](const primec::Expr &) { return ValueKind::Int32; },
+      [](const primec::ir_lowerer::HirExprView &) { return ValueKind::Int32; },
       info,
       error));
   CHECK(error == "buffer_load requires numeric/bool buffer");
@@ -98,7 +104,7 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   error.clear();
   CHECK(primec::ir_lowerer::resolveBufferLoadInfo(
       indexedArgsPackExpr,
-      [](const primec::Expr &candidate) -> std::optional<ValueKind> {
+      [](const primec::ir_lowerer::HirExprView &candidate) -> std::optional<ValueKind> {
         if (candidate.kind() == primec::Expr::Kind::Call && candidate.name() == "at" &&
             candidate.args().size() == 2 &&
             candidate.args().front().kind() == primec::Expr::Kind::Name &&
@@ -108,7 +114,7 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
         return std::nullopt;
       },
       [](const std::string &) { return ValueKind::Unknown; },
-      [](const primec::Expr &) { return ValueKind::Int32; },
+      [](const primec::ir_lowerer::HirExprView &) { return ValueKind::Int32; },
       info,
       error));
   CHECK(error.empty());
@@ -135,7 +141,7 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   error.clear();
   CHECK(primec::ir_lowerer::resolveBufferLoadInfo(
       borrowedArgsPackExpr,
-      [](const primec::Expr &candidate) -> std::optional<ValueKind> {
+      [](const primec::ir_lowerer::HirExprView &candidate) -> std::optional<ValueKind> {
         if (candidate.kind() == primec::Expr::Kind::Call && candidate.name() == "dereference" &&
             candidate.args().size() == 1 &&
             candidate.args().front().kind() == primec::Expr::Kind::Call &&
@@ -148,7 +154,7 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
         return std::nullopt;
       },
       [](const std::string &) { return ValueKind::Unknown; },
-      [](const primec::Expr &) { return ValueKind::Int32; },
+      [](const primec::ir_lowerer::HirExprView &) { return ValueKind::Int32; },
       info,
       error));
   CHECK(error.empty());
@@ -175,7 +181,7 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   error.clear();
   CHECK(primec::ir_lowerer::resolveBufferLoadInfo(
       pointerArgsPackExpr,
-      [](const primec::Expr &candidate) -> std::optional<ValueKind> {
+      [](const primec::ir_lowerer::HirExprView &candidate) -> std::optional<ValueKind> {
         if (candidate.kind() == primec::Expr::Kind::Call && candidate.name() == "dereference" &&
             candidate.args().size() == 1 &&
             candidate.args().front().kind() == primec::Expr::Kind::Call &&
@@ -188,7 +194,7 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
         return std::nullopt;
       },
       [](const std::string &) { return ValueKind::Unknown; },
-      [](const primec::Expr &) { return ValueKind::Int32; },
+      [](const primec::ir_lowerer::HirExprView &) { return ValueKind::Int32; },
       info,
       error));
   CHECK(error.empty());
@@ -198,9 +204,11 @@ TEST_CASE("ir lowerer flow helpers resolve buffer load info") {
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::resolveBufferLoadInfo(
       bufferLoadExpr,
-      [](const primec::Expr &) -> std::optional<ValueKind> { return ValueKind::Int32; },
+      [](const primec::ir_lowerer::HirExprView &) -> std::optional<ValueKind> {
+        return ValueKind::Int32;
+      },
       [](const std::string &) { return ValueKind::Unknown; },
-      [](const primec::Expr &) { return ValueKind::Float32; },
+      [](const primec::ir_lowerer::HirExprView &) { return ValueKind::Float32; },
       info,
       error));
   CHECK(error == "buffer_load requires integer index");
@@ -228,7 +236,7 @@ TEST_CASE("ir lowerer flow helpers emit buffer load calls") {
   CHECK(primec::ir_lowerer::emitBufferLoadCall(
       bufferLoadExpr,
       primec::ir_lowerer::LocalInfo::ValueKind::Int32,
-      [&](const primec::Expr &) {
+      [&](const primec::ir_lowerer::HirExprView &) {
         if (emitStep == 0) {
           instructions.push_back({primec::IrOpcode::PushI64, 123});
         } else {
@@ -261,7 +269,7 @@ TEST_CASE("ir lowerer flow helpers emit buffer load calls") {
   CHECK_FALSE(primec::ir_lowerer::emitBufferLoadCall(
       bufferLoadExpr,
       primec::ir_lowerer::LocalInfo::ValueKind::Int32,
-      [&](const primec::Expr &) {
+      [&](const primec::ir_lowerer::HirExprView &) {
         ++emitStep;
         return false;
       },
@@ -287,10 +295,14 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
             expr,
             locals,
             [](const std::string &) { return Kind::Unknown; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Int32; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return Kind::Int32;
+            },
             [](int32_t) { return 0; },
             []() { return 0; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::NotMatched);
   CHECK(error == "stale");
@@ -315,14 +327,18 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
               }
               return Kind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Int32; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return Kind::Int32;
+            },
             [&](int32_t localCount) {
               const int32_t baseLocal = nextLocal;
               nextLocal += localCount;
               return baseLocal;
             },
             []() { return 0; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::Emitted);
   CHECK(error.empty());
@@ -366,13 +382,15 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
               }
               return Kind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Int32; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return Kind::Int32;
+            },
             [&](int32_t) {
               allocRangeCalled = true;
               return 0;
             },
             [&]() { return nextTemp++; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               if (emitStep == 0) {
                 instructions.push_back({primec::IrOpcode::PushI64, 555});
               } else {
@@ -426,10 +444,12 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
             expr,
             locals,
             [](const std::string &) { return Kind::Unknown; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Int32; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return Kind::Int32;
+            },
             [](int32_t) { return 0; },
             [&]() { return nextTemp++; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               if (emitStep == 0) {
                 instructions.push_back({primec::IrOpcode::PushI64, 777});
               } else {
@@ -487,10 +507,12 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
             expr,
             locals,
             [](const std::string &) { return Kind::Unknown; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Int32; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return Kind::Int32;
+            },
             [](int32_t) { return 0; },
             [&]() { return nextTemp++; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               if (emitStep == 0) {
                 instructions.push_back({primec::IrOpcode::PushI64, 999});
               } else {
@@ -548,10 +570,12 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
             expr,
             locals,
             [](const std::string &) { return Kind::Unknown; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Int32; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return Kind::Int32;
+            },
             [](int32_t) { return 0; },
             [&]() { return nextTemp++; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               if (emitStep == 0) {
                 instructions.push_back({primec::IrOpcode::PushI64, 111});
               } else {
@@ -578,10 +602,14 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
             expr,
             locals,
             [](const std::string &) { return Kind::Unknown; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Int32; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return Kind::Int32;
+            },
             [](int32_t) { return 0; },
             []() { return 0; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::Error);
   CHECK(error == "buffer_load requires numeric/bool buffer");
@@ -594,10 +622,14 @@ TEST_CASE("ir lowerer flow helpers emit buffer builtin calls") {
             expr,
             locals,
             [](const std::string &) { return Kind::Unknown; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Int32; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return Kind::Int32;
+            },
             [](int32_t) { return 0; },
             []() { return 70; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
             error) == Result::Error);
   CHECK(instructions.empty());
@@ -712,12 +744,10 @@ TEST_CASE("ir lowerer flow helpers use semantic buffer facts before stale locals
   auto resolveType = [](const std::string &typeName) {
     return primec::ir_lowerer::valueKindFromTypeName(typeName);
   };
-  auto inferIndex = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-    return Kind::Int32;
-  };
-  auto emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-    return true;
-  };
+  auto inferIndex = [](const primec::ir_lowerer::HirExprView &,
+                       const primec::ir_lowerer::LocalMap &) { return Kind::Int32; };
+  auto emitExpr = [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return true; };
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;

@@ -216,7 +216,7 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
               }
               if (bufferExpr.kind() == Expr::Kind::Call &&
                   isSimpleCallName(bufferExpr, "dereference") && bufferExpr.args().size() == 1) {
-                const Expr &targetExpr = bufferExpr.args().front();
+                const HirExprView targetExpr = bufferExpr.args().front();
                 if (targetExpr.kind() == Expr::Kind::Name) {
                   if (const auto semanticKind = inferSemanticBufferElementKind(targetExpr)) {
                     return *semanticKind;

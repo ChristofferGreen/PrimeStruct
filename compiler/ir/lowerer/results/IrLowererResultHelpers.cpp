@@ -331,7 +331,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
     }
   }
   if (isSimpleCallName(expr, "dereference") && expr.args().size() == 1) {
-    const Expr &targetExpr = expr.args().front();
+    const HirExprView targetExpr = expr.args().front();
     if (targetExpr.kind() == Expr::Kind::Name) {
       bool hasSemanticTargetBinding = false;
       if (resolveSemanticBindingResultInfoWithPresence(
@@ -464,7 +464,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
     applyResultValueInfoToLocal(sourceResultInfo, paramInfo);
     lambdaLocals[expr.args()[2].args().front().name()] = paramInfo;
 
-    const Expr *mappedValueExpr = nullptr;
+    HirExprPtr mappedValueExpr = nullptr;
     if (!resolveResultLambdaValueExprForMetadata(expr.args()[2],
                                                  lambdaLocals,
                                                  resolveMethodCallFn,
@@ -507,7 +507,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
     applyResultValueInfoToLocal(sourceResultInfo, paramInfo);
     lambdaLocals[expr.args()[2].args().front().name()] = paramInfo;
 
-    const Expr *chainedResultExpr = nullptr;
+    HirExprPtr chainedResultExpr = nullptr;
     if (!resolveResultLambdaValueExprForMetadata(expr.args()[2],
                                                  lambdaLocals,
                                                  resolveMethodCallFn,
@@ -585,7 +585,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
     applyResultValueInfoToLocal(rightResultInfo, rightParamInfo);
     lambdaLocals[expr.args()[3].args()[1].name()] = rightParamInfo;
 
-    const Expr *mappedValueExpr = nullptr;
+    HirExprPtr mappedValueExpr = nullptr;
     if (!resolveResultLambdaValueExprForMetadata(expr.args()[3],
                                                  lambdaLocals,
                                                  resolveMethodCallFn,
@@ -635,7 +635,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
       return true;
     }
     if (expr.args().front().kind() == Expr::Kind::Call) {
-      const Expr &receiverExpr = expr.args().front();
+      const HirExprView receiverExpr = expr.args().front();
       const Definition *receiverDef = receiverExpr.isMethodCall ? resolveMethod(receiverExpr)
                                                                 : resolveDefinitionCallFn(receiverExpr);
       if (receiverDef != nullptr) {

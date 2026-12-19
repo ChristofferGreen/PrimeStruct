@@ -491,7 +491,7 @@ bool isBlockCall(const HirExprView &expr) {
   return isSimpleCallName(expr, call_names::Block.data());
 }
 
-bool hasNamedArguments(const std::vector<std::optional<std::string>> &argNames) {
+bool hasNamedArguments(const HirExprLabels &argNames) {
   for (const auto &name : argNames) {
     if (name.has_value()) {
       return true;
@@ -502,7 +502,7 @@ bool hasNamedArguments(const std::vector<std::optional<std::string>> &argNames) 
 
 bool lowerMatchToIf(const HirExprView &expr, Expr &out, std::string &error) {
   if (!isMatchCall(expr)) {
-    out = expr;
+    out = expr.toExpr();
     return true;
   }
   if (hasNamedArguments(expr.argNames())) {
@@ -538,7 +538,7 @@ bool lowerMatchToIf(const HirExprView &expr, Expr &out, std::string &error) {
     block.setName("else");
     block.setNamespacePrefix(expr.namespacePrefix());
     block.hasBodyArguments = true;
-    block.mutableBodyArguments() = {value};
+    block.mutableBodyArguments() = {value.toExpr()};
     return block;
   };
   if (expr.args().size() == 3 && isBlockEnvelope(expr.args()[1], 0) &&
@@ -547,8 +547,9 @@ bool lowerMatchToIf(const HirExprView &expr, Expr &out, std::string &error) {
     ifCall.setKind(Expr::Kind::Call);
     ifCall.setName("if");
     ifCall.setNamespacePrefix(expr.namespacePrefix());
-    ifCall.mutableTransforms() = expr.transforms();
-    ifCall.mutableArgs() = {expr.args()[0], expr.args()[1], expr.args()[2]};
+    ifCall.mutableTransforms() = expr.transforms().toVector();
+    ifCall.mutableArgs() = {
+        expr.args()[0].toExpr(), expr.args()[1].toExpr(), expr.args()[2].toExpr()};
     ifCall.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
     // The `if` answers for the match it replaces: the HIR knows the match under its node id.
     ifCall.rewrittenFromNodeId = expr.hirNodeId();
@@ -556,7 +557,7 @@ bool lowerMatchToIf(const HirExprView &expr, Expr &out, std::string &error) {
     return true;
   }
 
-  const Expr &elseArg = expr.args().back();
+  const HirExprView elseArg = expr.args().back();
   if (!isBlockEnvelope(elseArg, 0)) {
     error = "match requires final else block";
     return false;
@@ -568,17 +569,17 @@ bool lowerMatchToIf(const HirExprView &expr, Expr &out, std::string &error) {
     }
   }
 
-  Expr currentElse = elseArg;
+  Expr currentElse = elseArg.toExpr();
   for (size_t i = expr.args().size() - 1; i-- > 1;) {
-    const Expr &caseExpr = expr.args()[i];
-    Expr branch = caseExpr;
+    const HirExprView caseExpr = expr.args()[i];
+    Expr branch = caseExpr.toExpr();
     branch.mutableArgs().clear();
     branch.mutableArgNames().clear();
     Expr cond;
     cond.setKind(Expr::Kind::Call);
     cond.setName("equal");
     cond.setNamespacePrefix(expr.namespacePrefix());
-    cond.mutableArgs() = {expr.args()[0], caseExpr.args().front()};
+    cond.mutableArgs() = {expr.args()[0].toExpr(), caseExpr.args().front().toExpr()};
     cond.mutableArgNames() = {std::nullopt, std::nullopt};
 
     Expr ifCall;
@@ -594,7 +595,7 @@ bool lowerMatchToIf(const HirExprView &expr, Expr &out, std::string &error) {
     ifCall.rewrittenFromNodeId = expr.hirNodeId();
     currentElse = std::move(ifCall);
   }
-  currentElse.mutableTransforms() = expr.transforms();
+  currentElse.mutableTransforms() = expr.transforms().toVector();
   currentElse.setNamespacePrefix(expr.namespacePrefix());
   out = std::move(currentElse);
   return true;

@@ -37,7 +37,7 @@ bool resultErrorTypesMatch(std::string left, std::string right) {
 
 namespace {
 
-const Expr *resultWhyValueArgument(const HirExprView &expr, std::string &error) {
+HirExprPtr resultWhyValueArgument(const HirExprView &expr, std::string &error) {
   const bool methodCall = expr.isMethodCall && !expr.args().empty() &&
                           expr.args().front().kind() == Expr::Kind::Name &&
                           expr.args().front().name() == "Result" && expr.name() == "why";
@@ -58,7 +58,7 @@ const Expr *resultWhyValueArgument(const HirExprView &expr, std::string &error) 
     error = "Result.why requires exactly one argument";
     return nullptr;
   }
-  return &expr.args()[(methodCall || receiverArgCall) ? 1u : 0u].asExpr();
+  return HirExprPtr(expr.args()[(methodCall || receiverArgCall) ? 1u : 0u]);
 }
 
 } // namespace
@@ -86,7 +86,7 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
     std::vector<IrInstruction> *instructionsOut,
     std::string &error) {
   std::string matchError;
-  const Expr *valueArg = resultWhyValueArgument(expr, matchError);
+  HirExprPtr valueArg = resultWhyValueArgument(expr, matchError);
   if (valueArg == nullptr && matchError.empty()) {
     return ResultWhyMethodCallEmitResult::NotHandled;
   }
@@ -163,7 +163,7 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
 
   auto tryEmitStdlibResultSumValue = [&](bool &emittedOut) -> bool {
     emittedOut = false;
-    const Expr &valueExpr = *valueArg;
+    const HirExprView valueExpr = *valueArg;
     if (valueExpr.kind() == Expr::Kind::Name) {
       auto localIt = localsIn.find(valueExpr.name());
       if (localIt != localsIn.end()) {

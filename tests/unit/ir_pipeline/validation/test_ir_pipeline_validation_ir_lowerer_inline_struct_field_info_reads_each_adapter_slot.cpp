@@ -9,19 +9,32 @@ namespace {
 // `only`, so a predicate handed to the wrong slot shows in the local it describes.
 primec::ir_lowerer::InlineStructFieldAdapters fieldAdaptersAnsweringOnly(const std::string &only) {
   primec::ir_lowerer::InlineStructFieldAdapters adapters;
-  adapters.isBindingMutable = [only](const primec::Expr &) { return only == "mutable"; };
-  adapters.isFileErrorBinding = [only](const primec::Expr &) { return only == "fileError"; };
-  adapters.isStringBinding = [only](const primec::Expr &) { return only == "string"; };
-  adapters.bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; };
-  adapters.bindingValueKind = [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
+  adapters.isBindingMutable = [only](const primec::ir_lowerer::HirExprView &) {
+    return only == "mutable";
+  };
+  adapters.isFileErrorBinding = [only](const primec::ir_lowerer::HirExprView &) {
+    return only == "fileError";
+  };
+  adapters.isStringBinding = [only](const primec::ir_lowerer::HirExprView &) {
+    return only == "string";
+  };
+  adapters.bindingKind = [](const primec::ir_lowerer::HirExprView &) {
+    return primec::ir_lowerer::LocalInfo::Kind::Value;
+  };
+  adapters.bindingValueKind = [](const primec::ir_lowerer::HirExprView &,
+                                 primec::ir_lowerer::LocalInfo::Kind) {
     return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
   };
-  adapters.inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+  adapters.inferExprKind = [](const primec::ir_lowerer::HirExprView &,
+                              const primec::ir_lowerer::LocalMap &) {
     return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   };
-  adapters.setReferenceArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {};
-  adapters.applyStructArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {};
-  adapters.applyStructValueInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {};
+  adapters.setReferenceArrayInfo = [](const primec::ir_lowerer::HirExprView &,
+                                      primec::ir_lowerer::LocalInfo &) {};
+  adapters.applyStructArrayInfo = [](const primec::ir_lowerer::HirExprView &,
+                                     primec::ir_lowerer::LocalInfo &) {};
+  adapters.applyStructValueInfo = [](const primec::ir_lowerer::HirExprView &,
+                                     primec::ir_lowerer::LocalInfo &) {};
   return adapters;
 }
 

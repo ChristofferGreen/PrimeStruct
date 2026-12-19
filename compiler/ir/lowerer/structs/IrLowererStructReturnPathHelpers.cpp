@@ -343,7 +343,7 @@ std::string inferStructReturnPathFromDefinitionInternal(
 
   std::string inferred;
   std::unordered_map<std::string, LayoutFieldBinding> knownLocalBindings;
-  const Expr *lastValueStmt = nullptr;
+  HirExprPtr lastValueStmt = nullptr;
   for (const auto &stmt : def.statements) {
     if (stmt.isBinding) {
       LayoutFieldBinding bindingInfo;
@@ -418,10 +418,10 @@ std::string inferStructReturnPathFromExprInternal(
         lowered, knownFields, structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap, visitedDefs);
   }
   if (isIfCall(expr) && expr.args().size() == 3) {
-    const Expr *thenValue = getEnvelopeValueExpr(expr.args()[1], true);
-    const Expr *elseValue = getEnvelopeValueExpr(expr.args()[2], true);
-    const Expr &thenExpr = thenValue ? *thenValue : expr.args()[1].asExpr();
-    const Expr &elseExpr = elseValue ? *elseValue : expr.args()[2].asExpr();
+    HirExprPtr thenValue = getEnvelopeValueExpr(expr.args()[1], true);
+    HirExprPtr elseValue = getEnvelopeValueExpr(expr.args()[2], true);
+    const HirExprView thenExpr = thenValue ? *thenValue : expr.args()[1];
+    const HirExprView elseExpr = elseValue ? *elseValue : expr.args()[2];
     const std::string thenPath = inferStructReturnPathFromExprInternal(
         thenExpr, knownFields, structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap, visitedDefs);
     if (thenPath.empty()) {
@@ -431,7 +431,7 @@ std::string inferStructReturnPathFromExprInternal(
         elseExpr, knownFields, structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap, visitedDefs);
     return thenPath == elsePath ? thenPath : "";
   }
-  if (const Expr *valueExpr = getEnvelopeValueExpr(expr, false)) {
+  if (HirExprPtr valueExpr = getEnvelopeValueExpr(expr, false)) {
     if (isReturnCall(*valueExpr) && !valueExpr->args().empty()) {
       return inferStructReturnPathFromExprInternal(valueExpr->args().front(),
                                                    knownFields,

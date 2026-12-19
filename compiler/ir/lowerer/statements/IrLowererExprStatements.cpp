@@ -78,7 +78,7 @@ tryCallWithBody(const ExprStatementServices &s, const HirExprView &stmt, LocalMa
       !((stmt.hasBodyArguments || !stmt.bodyArguments().empty()) && !isBlockCall(stmt))) {
     return std::nullopt;
   }
-  Expr callExpr = stmt;
+  Expr callExpr = stmt.toExpr();
   callExpr.mutableBodyArguments().clear();
   callExpr.hasBodyArguments = false;
   const Definition *callee = nullptr;

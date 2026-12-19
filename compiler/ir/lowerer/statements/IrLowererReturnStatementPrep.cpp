@@ -25,7 +25,7 @@ void releaseReturnedLocals(const HirExprView &returnedExpr,
   if (sumHelpers.isLegacyResultOkCall(returnedExpr) ||
       sumHelpers.isStdlibResultVariantHelperCall(returnedExpr, "ok") ||
       sumHelpers.isStdlibResultVariantHelperCall(returnedExpr, "error")) {
-    for (const Expr &arg : returnedExpr.args()) {
+    for (const HirExprView arg : returnedExpr.args()) {
       releaseReturnedLocals(arg, locals, instructions, sumHelpers);
     }
     return;
@@ -100,7 +100,7 @@ bool rewriteReturnedVectorPlace(const HirExprView &stmt,
   copiedVectorInfo.index = recordPtrLocal;
   const std::string copiedVectorName = "__native_return_vector_" + std::to_string(recordPtrLocal);
   rewrite.locals.emplace(copiedVectorName, copiedVectorInfo);
-  rewrite.stmt = stmt;
+  rewrite.stmt = stmt.toExpr();
   Expr copiedVectorExpr;
   copiedVectorExpr.setKind(Expr::Kind::Name);
   copiedVectorExpr.setName(copiedVectorName);
@@ -186,13 +186,13 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
                               LowerSetupStageState &setupStage,
                               const ReturnPrepServices &services,
                               ReturnRewrite &rewrite,
-                              const Expr *&emittedStmt,
+                              HirExprPtr &emittedStmt,
                               const LocalMap *&emittedLocals,
                               std::string &error) {
   SumHelpersContext &sumHelpers = services.sumHelpers;
   std::vector<IrInstruction> &instructions = setupStage.function.instructions;
   int32_t &nextLocal = setupStage.nextLocal;
-  const Expr &stableReturnValueExpr = emittedStmt->args().front();
+  const HirExprView stableReturnValueExpr = emittedStmt->args().front();
   const bool stableReturnValueIsPackedResult =
       stableReturnValueExpr.kind() == Expr::Kind::Name && [&]() {
         auto localIt = emittedLocals->find(stableReturnValueExpr.name());
@@ -304,7 +304,7 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
   }
   const std::string tempReturnName = "__native_return_struct_" + std::to_string(ptrLocal);
   rewrite.locals.emplace(tempReturnName, returnInfo);
-  rewrite.stmt = *emittedStmt;
+  rewrite.stmt = emittedStmt->toExpr();
   Expr stableNameExpr;
   stableNameExpr.setKind(Expr::Kind::Name);
   stableNameExpr.setName(tempReturnName);

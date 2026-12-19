@@ -50,7 +50,7 @@ comparisonRule(const OperatorExprServices &s, const HirExprView &expr, const Loc
       localsIn,
       [&](const HirExprView &operandExpr, const LocalMap &operandLocals) {
         // The right side of `and`/`or` may not run.
-        if (expr.args().size() == 2 && &operandExpr.asExpr() == &expr.args()[1].asExpr()) {
+        if (expr.args().size() == 2 && HirExprPtr(operandExpr) == HirExprPtr(expr.args()[1])) {
           std::string logicalBuiltin;
           if (getBuiltinComparisonName(expr, logicalBuiltin) &&
               (logicalBuiltin == "and" || logicalBuiltin == "or")) {

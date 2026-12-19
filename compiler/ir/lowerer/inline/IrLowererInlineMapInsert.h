@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <vector>
 
@@ -16,7 +17,7 @@ bool isGeneratedMapInsertHelper(const Definition &callee);
 // (file scope, inline stack). nullopt when the receiver is an experimental map struct: its helper is expanded.
 std::optional<bool> tryEmitGeneratedMapInsert(const InlineCallContext &context,
                                               LocalMap &calleeLocals,
-                                              const std::vector<const Expr *> &orderedArgs,
+                                              const std::vector<HirExprPtr> &orderedArgs,
                                               const std::function<void()> &popInlineStack);
 
 } // namespace primec::ir_lowerer

@@ -176,7 +176,7 @@ namespace {
 // The number of `return` statements in a body, nested blocks included.
 size_t countReturnStatements(const HirExprViewRange &statements) {
   size_t count = 0;
-  for (const Expr &stmt : statements) {
+  for (const HirExprView stmt : statements) {
     if (stmt.kind() != Expr::Kind::Call) {
       continue;
     }

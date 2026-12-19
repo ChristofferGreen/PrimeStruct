@@ -20,7 +20,7 @@ bool emitVectorElementLocation(const HirExprView &target,
       (accessName != "at" && accessName != "at_unsafe")) {
     return true;
   }
-  const Expr &receiver = target.args().front();
+  const HirExprView receiver = target.args().front();
   const ArrayVectorAccessTargetInfo targetInfo =
       resolveArrayVectorAccessTargetInfo(receiver, context.localsIn, {});
   if (!targetInfo.isVectorTarget || targetInfo.isArgsPackTarget || targetInfo.isSoaVector ||

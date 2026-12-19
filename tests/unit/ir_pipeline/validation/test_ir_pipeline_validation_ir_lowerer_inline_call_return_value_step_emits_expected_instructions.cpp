@@ -113,15 +113,16 @@ TEST_CASE("ir lowerer statements entry-execution step wires context and cleanup"
           .currentReturnResult = &currentReturnResult,
           .entryHasResultInfo = true,
           .entryResultInfo = &entryResultInfo,
-          .emitEntryStatement = [&](const primec::Expr &) {
-            ++emitStatementCalls;
-            REQUIRE(currentOnError.has_value());
-            CHECK(currentOnError->handlerPath == "/handler");
-            REQUIRE(currentReturnResult.has_value());
-            CHECK(currentReturnResult->isResult);
-            CHECK(currentReturnResult->hasValue);
-            return true;
-          },
+          .emitEntryStatement =
+              [&](const primec::ir_lowerer::HirExprView &) {
+                ++emitStatementCalls;
+                REQUIRE(currentOnError.has_value());
+                CHECK(currentOnError->handlerPath == "/handler");
+                REQUIRE(currentReturnResult.has_value());
+                CHECK(currentReturnResult->isResult);
+                CHECK(currentReturnResult->hasValue);
+                return true;
+              },
           .pushFileScope = [&]() { ++pushScopeCalls; },
           .emitCurrentFileScopeCleanup = [&]() { ++cleanupCalls; },
           .popFileScope = [&]() { ++popScopeCalls; },
@@ -164,7 +165,7 @@ TEST_CASE("ir lowerer statements entry-execution step validates dependencies") {
           .currentReturnResult = &currentReturnResult,
           .entryHasResultInfo = false,
           .entryResultInfo = &entryResultInfo,
-          .emitEntryStatement = [](const primec::Expr &) { return true; },
+          .emitEntryStatement = [](const primec::ir_lowerer::HirExprView &) { return true; },
           .pushFileScope = []() {},
           .emitCurrentFileScopeCleanup = []() {},
           .popFileScope = []() {},
@@ -183,7 +184,7 @@ TEST_CASE("ir lowerer statements entry-execution step validates dependencies") {
           .currentReturnResult = &currentReturnResult,
           .entryHasResultInfo = true,
           .entryResultInfo = nullptr,
-          .emitEntryStatement = [](const primec::Expr &) { return true; },
+          .emitEntryStatement = [](const primec::ir_lowerer::HirExprView &) { return true; },
           .pushFileScope = []() {},
           .emitCurrentFileScopeCleanup = []() {},
           .popFileScope = []() {},
@@ -407,7 +408,7 @@ TEST_CASE("ir lowerer expr emit setup wires unary passthrough callbacks") {
     const auto result = emitPassthrough(
         callExpr,
         primec::ir_lowerer::LocalMap{},
-        [&](const primec::Expr &argExpr, const primec::ir_lowerer::LocalMap &) {
+        [&](const primec::ir_lowerer::HirExprView &argExpr, const primec::ir_lowerer::LocalMap &) {
           ++emitExprCalls;
           return argExpr.kind() == primec::Expr::Kind::Literal;
         },
@@ -427,7 +428,9 @@ TEST_CASE("ir lowerer expr emit setup wires unary passthrough callbacks") {
   CHECK(emitUploadPassthroughCall(
             unknownCallExpr,
             primec::ir_lowerer::LocalMap{},
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             error) == primec::ir_lowerer::UnaryPassthroughCallResult::NotMatched);
 }
 
@@ -487,7 +490,8 @@ TEST_CASE("ir lowerer expr emit setup dispatches move passthrough step") {
   literalExpr.setLiteralValue(4);
 
   int emitExprCalls = 0;
-  auto emitExpr = [&](const primec::Expr &argExpr, const primec::ir_lowerer::LocalMap &) {
+  auto emitExpr = [&](const primec::ir_lowerer::HirExprView &argExpr,
+                      const primec::ir_lowerer::LocalMap &) {
     ++emitExprCalls;
     return argExpr.kind() == primec::Expr::Kind::Literal;
   };
@@ -544,7 +548,9 @@ TEST_CASE("ir lowerer expr emit setup validates move dispatch dependencies") {
             moveExpr,
             primec::ir_lowerer::LocalMap{},
             {},
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
             error) == primec::ir_lowerer::UnaryPassthroughCallResult::Error);
   CHECK(error == "native backend missing expr emit setup dependency: emitMovePassthroughCall");
 

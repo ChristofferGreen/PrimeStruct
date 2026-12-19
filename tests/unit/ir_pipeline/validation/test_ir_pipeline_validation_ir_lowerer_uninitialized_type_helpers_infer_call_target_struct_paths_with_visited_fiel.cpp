@@ -43,7 +43,7 @@ TEST_CASE("ir lowerer uninitialized type helpers unwrap HIR pointer-like struct 
     }
     return false;
   };
-  auto resolveExprPath = [](const primec::Expr &) { return std::string(); };
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &) { return std::string(); };
   const primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
 
   CHECK(inferStructExprPathViaInferer(
@@ -56,7 +56,7 @@ TEST_CASE("ir lowerer uninitialized type helpers infer dereference expression st
   const primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
 
   auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; };
-  auto resolveExprPath = [](const primec::Expr &) { return std::string(); };
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &) { return std::string(); };
   auto resolveStructFieldSlot = [](const std::string &, const std::string &, primec::ir_lowerer::StructSlotFieldInfo &) {
     return false;
   };
@@ -118,7 +118,7 @@ TEST_CASE("ir lowerer uninitialized type helpers only infer namespaced internal 
   const primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
 
   auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; };
-  auto resolveExprPath = [](const primec::Expr &) { return std::string(); };
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &) { return std::string(); };
   auto resolveStructFieldSlot = [](const std::string &, const std::string &, primec::ir_lowerer::StructSlotFieldInfo &) {
     return false;
   };
@@ -356,9 +356,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use HIR try value types") {
     }
     return false;
   };
-  auto resolveExprPath = [](const primec::Expr &) {
-    return std::string();
-  };
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &) { return std::string(); };
   const primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
   auto resolveStructFieldSlot = [](const std::string &,
                                    const std::string &,
@@ -460,7 +458,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use HIR source types") {
     }
     return false;
   };
-  auto resolveExprPath = [](const primec::Expr &expr) {
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "makePair") {
       return std::string("/pkg/makePair");
     }

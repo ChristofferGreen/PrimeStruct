@@ -46,8 +46,8 @@ emitPowAbsSignOperatorExpr(const HirExprView &expr,
       const int32_t tempBase = allocTempLocal();
       const int32_t tempExponent = allocTempLocal();
       const int32_t tempOut = allocTempLocal();
-      for (const auto &[arg, local] : {std::pair{&expr.args()[0].asExpr(), tempBase},
-                                       std::pair{&expr.args()[1].asExpr(), tempExponent}}) {
+      for (const auto &[arg, local] : {std::pair{HirExprPtr(expr.args()[0]), tempBase},
+                                       std::pair{HirExprPtr(expr.args()[1]), tempExponent}}) {
         if (!emitExpr(*arg, localsIn)) {
           return OperatorPowAbsSignEmitResult::Error;
         }

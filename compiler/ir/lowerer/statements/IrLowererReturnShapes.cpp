@@ -231,7 +231,7 @@ bool emitRealCallVectorReturn(
     LocalMap &rewrittenLocals,
     std::string &error) {
   constexpr int32_t VectorRecordSlots = 5;
-  const Expr &valueExpr = returnStmt.args().front();
+  const HirExprView valueExpr = returnStmt.args().front();
   const auto vectorIt =
       valueExpr.kind() == Expr::Kind::Name ? locals.find(valueExpr.name()) : locals.end();
   if (vectorIt == locals.end() || vectorIt->second.kind != LocalInfo::Kind::Vector ||
@@ -257,7 +257,7 @@ bool emitRealCallVectorReturn(
   returnInfo.index = resultBlockLocal;
   const std::string tempName = "__native_return_vector_" + std::to_string(srcPtrLocal);
   rewrittenLocals.emplace(tempName, returnInfo);
-  rewrittenStmt = returnStmt;
+  rewrittenStmt = returnStmt.toExpr();
   Expr nameExpr;
   nameExpr.setKind(Expr::Kind::Name);
   nameExpr.setName(tempName);

@@ -1023,7 +1023,7 @@ std::string inferStructReturnPathFromDefinition(
     if (bindingExpr.args().size() != 1) {
       return std::string{};
     }
-    const Expr &initializer = bindingExpr.args().front();
+    const HirExprView initializer = bindingExpr.args().front();
     if (initializer.kind() == Expr::Kind::Name) {
       auto bindingIt = knownBindings.find(initializer.name());
       if (bindingIt != knownBindings.end()) {
@@ -1049,18 +1049,18 @@ std::string inferStructReturnPathFromDefinition(
       }
     }
     if (isIfCall(valueExpr) && valueExpr.args().size() == 3) {
-      const Expr *thenValue = getEnvelopeValueExpr(valueExpr.args()[1], true);
-      const Expr *elseValue = getEnvelopeValueExpr(valueExpr.args()[2], true);
-      const std::string thenStruct = inferValueStructPath(
-          thenValue ? *thenValue : valueExpr.args()[1].asExpr(), knownBindings);
+      HirExprPtr thenValue = getEnvelopeValueExpr(valueExpr.args()[1], true);
+      HirExprPtr elseValue = getEnvelopeValueExpr(valueExpr.args()[2], true);
+      const std::string thenStruct =
+          inferValueStructPath(thenValue ? *thenValue : valueExpr.args()[1], knownBindings);
       if (thenStruct.empty()) {
         return {};
       }
-      const std::string elseStruct = inferValueStructPath(
-          elseValue ? *elseValue : valueExpr.args()[2].asExpr(), knownBindings);
+      const std::string elseStruct =
+          inferValueStructPath(elseValue ? *elseValue : valueExpr.args()[2], knownBindings);
       return thenStruct == elseStruct ? thenStruct : std::string{};
     }
-    if (const Expr *innerValue = getEnvelopeValueExpr(valueExpr, false)) {
+    if (HirExprPtr innerValue = getEnvelopeValueExpr(valueExpr, false)) {
       if (isReturnCall(*innerValue) && !innerValue->args().empty()) {
         return inferValueStructPath(innerValue->args().front(), knownBindings);
       }
@@ -1115,7 +1115,7 @@ std::string inferStructReturnPathFromDefinition(
   }
 
   std::unordered_map<std::string, std::string> knownBindings;
-  const Expr *lastValueStmt = nullptr;
+  HirExprPtr lastValueStmt = nullptr;
   for (const auto &stmt : def.statements) {
     if (stmt.isBinding) {
       std::string inferredBinding = inferBindingStructPath(stmt, knownBindings);

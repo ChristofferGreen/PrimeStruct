@@ -69,7 +69,7 @@ TEST_CASE("ir lowerer call helpers order positional named and default args") {
   paramC.setName("c");
   const std::vector<primec::Expr> params = {paramA, paramB, paramC};
 
-  std::vector<const primec::Expr *> ordered;
+  std::vector<primec::ir_lowerer::HirExprPtr> ordered;
   std::string error;
   REQUIRE(primec::ir_lowerer::buildOrderedCallArguments(callExpr, params, ordered, error));
   CHECK(error.empty());
@@ -101,7 +101,7 @@ TEST_CASE("ir lowerer call helpers skip empty brace block placeholders") {
   param.mutableArgs().push_back(defaultValue);
   const std::vector<primec::Expr> params = {param};
 
-  std::vector<const primec::Expr *> ordered;
+  std::vector<primec::ir_lowerer::HirExprPtr> ordered;
   std::string error;
   REQUIRE(primec::ir_lowerer::buildOrderedCallArguments(
       callExpr, params, ordered, error));
@@ -128,8 +128,8 @@ TEST_CASE("ir lowerer call helpers skip empty brace blocks before packed args") 
   argsTransform.name = "args";
   packedParam.mutableTransforms().push_back(argsTransform);
 
-  std::vector<const primec::Expr *> ordered;
-  std::vector<const primec::Expr *> packedArgs;
+  std::vector<primec::ir_lowerer::HirExprPtr> ordered;
+  std::vector<primec::ir_lowerer::HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;
   std::string error;
   REQUIRE(primec::ir_lowerer::buildOrderedCallArgumentsWithPackedArgs(
@@ -155,7 +155,7 @@ TEST_CASE("ir lowerer call helpers reject unknown named arg") {
   param.setName("a");
   const std::vector<primec::Expr> params = {param};
 
-  std::vector<const primec::Expr *> ordered;
+  std::vector<primec::ir_lowerer::HirExprPtr> ordered;
   std::string error;
   CHECK_FALSE(primec::ir_lowerer::buildOrderedCallArguments(callExpr, params, ordered, error));
   CHECK(error == "unknown named argument: missing");
@@ -498,7 +498,7 @@ TEST_CASE("ir lowerer struct field binding helpers resolve envelope values") {
   blockCall.hasBodyArguments = true;
   blockCall.mutableBodyArguments() = {bindingExpr, literalExpr};
 
-  const primec::Expr *valueExpr =
+  const primec::ir_lowerer::HirExprPtr valueExpr =
       primec::ir_lowerer::getEnvelopeValueExpr(blockCall, false);
   REQUIRE(valueExpr != nullptr);
   CHECK(valueExpr->kind() == primec::Expr::Kind::Literal);

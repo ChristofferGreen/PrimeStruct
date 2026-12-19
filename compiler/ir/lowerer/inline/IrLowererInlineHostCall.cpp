@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineHostCall.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "operators/IrLowererNarrowIntegerCut.h"
 
@@ -131,8 +132,8 @@ bool emitHostCallArguments(const InlineCallContext &context, const HostCallSigna
   auto &resolveStructSlotLayout = context.resolveStructSlotLayout;
   auto &emitExpr = context.emitExpr;
   std::vector<Expr> hostParams;
-  std::vector<const Expr *> hostOrderedArgs;
-  std::vector<const Expr *> hostPackedArgs;
+  std::vector<HirExprPtr> hostOrderedArgs;
+  std::vector<HirExprPtr> hostPackedArgs;
   size_t hostPackedParamIndex = 0;
   if (!ir_lowerer::buildInlineCallOrderedArguments(callExpr,
                                                    callee,
@@ -150,7 +151,7 @@ bool emitHostCallArguments(const InlineCallContext &context, const HostCallSigna
     return false;
   }
   size_t hostArgIndex = 0;
-  for (const Expr *argExpr : hostOrderedArgs) {
+  for (HirExprPtr argExpr : hostOrderedArgs) {
     if (argExpr == nullptr) {
       error = "internal error: missing argument for host call " + callee.fullPath;
       return false;

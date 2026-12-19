@@ -46,9 +46,9 @@ private:
   bool emitFieldOfPlace(const StructSlotFieldInfo &fieldInfo);
 
   const FieldAccessServices &s_;
-  const Expr &expr_;
+  const HirExprView expr_;
   const LocalMap &localsIn_;
-  const Expr &receiver_;
+  const HirExprView receiver_;
 };
 
 bool isStaticField(const HirExprView &stmt) {
@@ -115,7 +115,7 @@ FieldAccessEmitter::tryEmitScalarFieldOfTemporary(const std::string &temporaryRe
   receiverInfo.structTypeName = temporaryReceiverStruct;
   receiverInfo.index = receiverPtrLocal;
   LocalMap fieldLocals = localsIn_;
-  Expr fieldExpr = expr_;
+  Expr fieldExpr = expr_.toExpr();
   Expr &receiverName = fieldExpr.mutableArgs().front();
   receiverName = Expr{};
   receiverName.setKind(Expr::Kind::Name);
@@ -157,7 +157,7 @@ FieldAccessEmitter::tryEmitFieldOfStatementTemporary(const std::string &temporar
     return std::nullopt;
   }
   Expr hiddenBinding = makeTemporaryReceiverBinding(receiver_, s_.allocTempLocal());
-  Expr fieldExpr = expr_;
+  Expr fieldExpr = expr_.toExpr();
   replaceWithHiddenLocalName(
       fieldExpr.mutableArgs().front(), hiddenBinding.name(), receiver_.namespacePrefix());
   LocalMap readLocals = localsIn_;

@@ -16,8 +16,8 @@
   int emitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             countCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++resolveCalls;
               CHECK(methodExpr.isMethodCall);
@@ -41,15 +41,15 @@
   int vectorCountEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             countCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++vectorCountResolveCalls;
               CHECK(methodExpr.isMethodCall);
               CHECK(methodExpr.name == "count");
               return &vectorCountCallee;
             },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               ++vectorCountEmitCalls;
               return true;
             },
@@ -64,15 +64,15 @@
   int canonicalVectorCountEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             countCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++canonicalVectorCountResolveCalls;
               CHECK(methodExpr.isMethodCall);
               CHECK(methodExpr.name == "count");
               return &canonicalVectorCountCallee;
             },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               ++canonicalVectorCountEmitCalls;
               return true;
             },
@@ -88,15 +88,15 @@
   int canonicalVectorCountOverloadEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             countCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++canonicalVectorCountOverloadResolveCalls;
               CHECK(methodExpr.isMethodCall);
               CHECK(methodExpr.name == "count");
               return &canonicalVectorCountOverloadCallee;
             },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               ++canonicalVectorCountOverloadEmitCalls;
               return true;
             },
@@ -111,8 +111,8 @@
   int aliasCountEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             aliasCountCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++aliasCountResolveCalls;
               CHECK(methodExpr.isMethodCall);
@@ -137,8 +137,8 @@
   int canonicalCountEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             canonicalCountCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++canonicalCountResolveCalls;
               CHECK(methodExpr.isMethodCall);
@@ -163,13 +163,13 @@
   int aliasMapCountEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             aliasMapCountCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
-            [&](const primec::Expr &) -> const primec::Definition * {
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
               ++aliasMapCountResolveCalls;
               return &callee;
             },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               ++aliasMapCountEmitCalls;
               return true;
             },
@@ -189,15 +189,15 @@
   int capacityEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             capacityCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++capacityResolveCalls;
               CHECK(methodExpr.isMethodCall);
               CHECK(methodExpr.name == "capacity");
               return &vectorCapacityCallee;
             },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               ++capacityEmitCalls;
               return true;
             },
@@ -213,15 +213,15 @@
   int canonicalVectorCapacityOverloadEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             capacityCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++canonicalVectorCapacityOverloadResolveCalls;
               CHECK(methodExpr.isMethodCall);
               CHECK(methodExpr.name == "capacity");
               return &canonicalVectorCapacityOverloadCallee;
             },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               ++canonicalVectorCapacityOverloadEmitCalls;
               return true;
             },
@@ -236,8 +236,8 @@
   int canonicalCapacityEmitCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             canonicalCapacityCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
             [&](const primec::Expr &methodExpr) -> const primec::Definition * {
               ++canonicalCapacityResolveCalls;
               CHECK(methodExpr.isMethodCall);
@@ -268,13 +268,13 @@
   int atResolveCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             atCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
-            [&](const primec::Expr &) -> const primec::Definition * {
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
               ++atResolveCalls;
               return &callee;
             },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               CHECK(false);
               return true;
             },
@@ -287,13 +287,13 @@
   int aliasMapAtResolveCalls = 0;
   CHECK(primec::ir_lowerer::tryEmitNonMethodCountFallback(
             aliasMapAtCall,
-            [](const primec::Expr &) { return false; },
-            [](const primec::Expr &) { return false; },
-            [&](const primec::Expr &) -> const primec::Definition * {
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
               ++aliasMapAtResolveCalls;
               return &callee;
             },
-            [&](const primec::Expr &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
               CHECK(false);
               return true;
             },

@@ -92,12 +92,12 @@ bool containsTryUsage(const HirExprView &expr) {
   if (expr.kind() == Expr::Kind::Call && expr.name() == "try") {
     return true;
   }
-  for (const Expr &arg : expr.args()) {
+  for (const HirExprView arg : expr.args()) {
     if (containsTryUsage(arg)) {
       return true;
     }
   }
-  for (const Expr &bodyArg : expr.bodyArguments()) {
+  for (const HirExprView bodyArg : expr.bodyArguments()) {
     if (containsTryUsage(bodyArg)) {
       return true;
     }
@@ -448,7 +448,7 @@ std::string realCallStructReturnPath(
 namespace {
 
 bool paramHasTransformNamed(const HirExprView &param, const char *name) {
-  for (const Transform &transform : param.transforms()) {
+  for (const Transform &transform : param.transforms().toVector()) {
     if (transform.name == name) {
       return true;
     }
@@ -496,7 +496,7 @@ bool isAddressAbiParameter(
   }
   const bool ownedParam =
       paramHasTransformNamed(param, "copy") || paramHasTransformNamed(param, "move");
-  for (const Transform &transform : param.transforms()) {
+  for (const Transform &transform : param.transforms().toVector()) {
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
         transform.name == "placement" || transform.name == "align" || transform.name == "packed" ||
@@ -614,8 +614,8 @@ bool isSumParameter(const Definition &def,
                     const HirExprView &param,
                     const std::unordered_set<std::string> &structNames,
                     const std::unordered_map<std::string, const Definition *> &definitionsByPath) {
-  const Transform *type = taskParameterTypeTransform(param);
-  if (type == nullptr) {
+  const std::optional<Transform> type = taskParameterTypeTransform(param);
+  if (!type) {
     return false;
   }
   std::string name = type->name;
@@ -747,8 +747,9 @@ bool isAddressAbiRealCallShape(const Definition &def, const RealCallShapeContext
 
 } // namespace
 
-const Transform *taskParameterTypeTransform(const HirExprView &param) {
-  for (const Transform &transform : param.transforms()) {
+std::optional<Transform> taskParameterTypeTransform(const HirExprView &param) {
+  for (const HirExprTransformView seen : param.transforms()) {
+    const Transform transform = seen.toTransform();
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
         transform.name == "placement" || transform.name == "align" || transform.name == "packed" ||
@@ -756,9 +757,9 @@ const Transform *taskParameterTypeTransform(const HirExprView &param) {
         transform.name == "capabilities" || transform.name == "copy" || transform.name == "move") {
       continue;
     }
-    return &transform;
+    return transform;
   }
-  return nullptr;
+  return std::nullopt;
 }
 
 bool resolveTaskSpawnShape(const Definition &def,
@@ -780,21 +781,8 @@ bool resolveTaskSpawnShape(const Definition &def,
       reasonOut = subject + "is `mut`, and a task has no place of its spawner to write";
       return false;
     }
-    const Transform *typeTransform = nullptr;
-    for (const Transform &transform : param.transforms()) {
-      if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
-          transform.name == "static" || transform.name == "ctor_only" ||
-          transform.name == "shared" || transform.name == "placement" ||
-          transform.name == "align" || transform.name == "packed" ||
-          transform.name == "reflection" || transform.name == "effects" ||
-          transform.name == "capabilities" || transform.name == "copy" ||
-          transform.name == "move") {
-        continue;
-      }
-      typeTransform = &transform;
-      break;
-    }
-    if (typeTransform == nullptr) {
+    const std::optional<Transform> typeTransform = taskParameterTypeTransform(param);
+    if (!typeTransform) {
       reasonOut = subject + "has no type a real call takes";
       return false;
     }
@@ -963,13 +951,13 @@ namespace {
 
 size_t countExprNodes(const HirExprView &expr, size_t limit) {
   size_t count = 1;
-  for (const Expr &arg : expr.args()) {
+  for (const HirExprView arg : expr.args()) {
     if (count > limit) {
       return count;
     }
     count += countExprNodes(arg, limit - count);
   }
-  for (const Expr &arg : expr.bodyArguments()) {
+  for (const HirExprView arg : expr.bodyArguments()) {
     if (count > limit) {
       return count;
     }
@@ -1127,8 +1115,8 @@ RealCallBlocker realCallBlocker(const Definition &def, const RealCallShapeContex
     if (isArgsPackBinding(param) || param.args().size() > 1) {
       return {"argument-pack", subject + "is an argument pack"};
     }
-    const Transform *type = taskParameterTypeTransform(param);
-    if (type == nullptr) {
+    const std::optional<Transform> type = taskParameterTypeTransform(param);
+    if (!type) {
       return {"untyped-parameter", subject + "has no type the address ABI passes"};
     }
     if (type->name == "vector" && !type->templateArgs.empty()) {

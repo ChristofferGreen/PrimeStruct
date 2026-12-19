@@ -183,7 +183,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
       }
 
       for (size_t i = 0; i < expr.args().size(); ++i) {
-        const Expr &arg = expr.args()[i];
+        const HirExprView arg = expr.args()[i];
         if (isSoaStructLiteral) {
           const std::string argStructPath = inferStructExprPath(arg, localsIn);
           if (argStructPath.empty() || !areCompatibleStructPaths(argStructPath, soaStructPath)) {
@@ -290,7 +290,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
       error = std::string(mutateName) + " requires exactly one argument";
       return false;
     }
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     const NarrowInteger narrowTarget = narrowIntegerOfExpr(target);
     auto validateDeltaKind = [&](LocalInfo::ValueKind kind) -> bool {
       if (kind == LocalInfo::ValueKind::Int32 || kind == LocalInfo::ValueKind::Int64 ||
@@ -397,7 +397,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         return false;
       }
       LocalInfo::ValueKind valueKind = inferExprKind(target, localsIn);
-      const Expr &pointerExpr = target.args().front();
+      const HirExprView pointerExpr = target.args().front();
       LocalInfo::ValueKind semanticValueKind = LocalInfo::ValueKind::Unknown;
       if (inferSemanticMutationTargetValueKind(
               pointerExpr, valueKindFromTypeName, semanticValueKind)) {
@@ -448,7 +448,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
       error = "assign requires exactly two arguments";
       return false;
     }
-    const Expr &target = expr.args().front();
+    const HirExprView target = expr.args().front();
     if (target.kind() == Expr::Kind::Name) {
       auto it = localsIn.find(target.name());
       if (it == localsIn.end()) {
@@ -520,7 +520,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         // A builtin vector local that owns its record, or a mutable borrow of one: the lowerer destroys what it
         // held and gives it the new vector (`BuiltinVectorAssignPath` marks the target as the local holding the
         // record pointer).
-        const Expr &rhsExpr = expr.args()[1];
+        const HirExprView rhsExpr = expr.args()[1];
         if (!emitExpr(rhsExpr, localsIn)) {
           return false;
         }
@@ -540,7 +540,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
       if (isOwnedArrayAssignTarget(it->second) && !it->second.arrayElementLifecyclePath.empty() &&
           context.emitOwnedStructAssign) {
         // Elements with copy and destroy code: the lowerer runs it for each element.
-        const Expr &rhsExpr = expr.args()[1];
+        const HirExprView rhsExpr = expr.args()[1];
         if (!emitExpr(rhsExpr, localsIn)) {
           return false;
         }
@@ -581,7 +581,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         error = "dereference requires exactly one argument";
         return false;
       }
-      const Expr &pointerExpr = target.args().front();
+      const HirExprView pointerExpr = target.args().front();
       const int32_t ptrLocal = allocTempLocal();
       if (pointerExpr.kind() == Expr::Kind::Name) {
         auto it = localsIn.find(pointerExpr.name());
@@ -597,7 +597,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         if (!it->second.structTypeName.empty()) {
           // Struct pointee: copy every slot instead of storing the source
           // struct's address into the first slot.
-          const Expr &rhsExpr = expr.args()[1];
+          const HirExprView rhsExpr = expr.args()[1];
           if (const auto copied = tryEmitCLayoutAssignThroughPointer(
                   rhsExpr, localsIn, allocTempLocal, instructions)) {
             return *copied;
@@ -650,7 +650,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
             return false;
           }
         }
-        const Expr &rhsExpr = expr.args()[1];
+        const HirExprView rhsExpr = expr.args()[1];
         const std::string rhsStruct =
             referenceReturn ? inferStructExprPath(rhsExpr, localsIn) : std::string();
         int32_t structSlotCount = 0;
@@ -691,8 +691,8 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         resolveSemanticBareArrayVectorAssignmentAccessName(target, accessName);
     if ((hasArrayVectorAssignmentAccess || hasSemanticBareArrayVectorAssignmentAccess) &&
         target.args().size() == 2) {
-      const Expr &collectionTarget = target.args().front();
-      const Expr &indexExpr = target.args()[1];
+      const HirExprView collectionTarget = target.args().front();
+      const HirExprView indexExpr = target.args()[1];
       ArrayVectorAccessTargetInfo targetInfo;
       bool hasSemanticArrayVectorFact = false;
       if (!resolveSemanticArrayVectorTargetInfo(collectionTarget,
@@ -876,7 +876,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         error = "assign target must be a mutable binding";
         return false;
       }
-      const Expr &receiverExpr = target.args().front();
+      const HirExprView receiverExpr = target.args().front();
       std::string cLayoutError;
       if (CLayoutPlace place; resolveCLayoutPlace(target, localsIn, place, cLayoutError)) {
         if (!place.local->isMutable) {
@@ -937,8 +937,8 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         }
       }
       auto emitSoaRefFieldPointer = [&](const HirExprView &candidate) -> bool {
-        const Expr *valuesExpr = nullptr;
-        const Expr *indexExpr = nullptr;
+        HirExprPtr valuesExpr = nullptr;
+        HirExprPtr indexExpr = nullptr;
         if (!resolveSoaRefWriteTarget(context, candidate, valuesExpr, indexExpr) ||
             valuesExpr == nullptr || indexExpr == nullptr) {
           return false;
@@ -1076,7 +1076,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         }
         if (receiverExpr.kind() == Expr::Kind::Call && !receiverExpr.isMethodCall &&
             isSimpleCallName(receiverExpr, "dereference") && receiverExpr.args().size() == 1) {
-          const Expr &pointerExpr = receiverExpr.args().front();
+          const HirExprView pointerExpr = receiverExpr.args().front();
           if (pointerExpr.kind() == Expr::Kind::Name) {
             auto it = localsIn.find(pointerExpr.name());
             if (it != localsIn.end() &&
@@ -1141,7 +1141,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         return true;
       }
       if (!fieldStructPath.empty()) {
-        const Expr &rhsExpr = expr.args()[1];
+        const HirExprView rhsExpr = expr.args()[1];
         const std::string rhsStruct = inferStructExprPath(rhsExpr, localsIn);
         if (rhsStruct.empty() || !areCompatibleStructPaths(rhsStruct, fieldStructPath)) {
           error = "assign requires matching struct value";

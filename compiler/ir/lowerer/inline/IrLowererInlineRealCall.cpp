@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineRealCall.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "calls/IrLowererFunctionAddress.h"
 #include "strings/IrLowererStringPushMarks.h"
@@ -101,8 +102,8 @@ std::optional<bool> tryEmitScalarAbiRealCall(const InlineCallContext &context,
       return false;
     }
     std::vector<Expr> realCallParams;
-    std::vector<const Expr *> realCallOrderedArgs;
-    std::vector<const Expr *> realCallPackedArgs;
+    std::vector<HirExprPtr> realCallOrderedArgs;
+    std::vector<HirExprPtr> realCallPackedArgs;
     size_t realCallPackedParamIndex = 0;
     if (!ir_lowerer::buildInlineCallOrderedArguments(callExpr,
                                                      callee,
@@ -131,7 +132,7 @@ std::optional<bool> tryEmitScalarAbiRealCall(const InlineCallContext &context,
     argLocals.reserve(realCallOrderedArgs.size());
     int32_t receiverSlots = 0;
     for (size_t argIndex = 0; argIndex < realCallOrderedArgs.size(); ++argIndex) {
-      const Expr *argExpr = realCallOrderedArgs[argIndex];
+      HirExprPtr argExpr = realCallOrderedArgs[argIndex];
       if (argExpr == nullptr) {
         error = "internal error: missing argument for real-call target " + callee.fullPath;
         return false;

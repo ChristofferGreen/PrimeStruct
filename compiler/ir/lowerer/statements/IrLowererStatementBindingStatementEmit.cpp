@@ -206,7 +206,7 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
       return UninitializedStorageInitDropEmitResult::Emitted;
     }
     if (access.location == UninitializedStorageAccessInfo::Location::Field) {
-      const Expr &receiver = stmt.args().front().args().front();
+      const HirExprView receiver = stmt.args().front().args().front();
       const int32_t ptrLocal = allocTempLocal();
       if (!emitFieldPointer(receiver, access.receiver, access.fieldSlot, ptrLocal)) {
         return UninitializedStorageInitDropEmitResult::Error;
@@ -227,7 +227,7 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
     return UninitializedStorageInitDropEmitResult::Emitted;
   }
 
-  const Expr &valueExpr = stmt.args().back();
+  const HirExprView valueExpr = stmt.args().back();
   // A builtin `vector<T>` slot holds the whole five-slot record: copy it, then settle who owns the buffer.
   auto emitStructOrVectorCopy = [&](int32_t destPtrLocal,
                                     int32_t srcPtrLocal,
@@ -273,7 +273,7 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
   }
 
   if (access.location == UninitializedStorageAccessInfo::Location::Field) {
-    const Expr &receiver = stmt.args().front().args().front();
+    const HirExprView receiver = stmt.args().front().args().front();
     const StructSlotFieldInfo &field = access.fieldSlot;
     const int32_t ptrLocal = allocTempLocal();
     if (!emitFieldPointer(receiver, access.receiver, field, ptrLocal)) {
@@ -537,7 +537,7 @@ ReturnStatementEmitResult tryEmitReturnStatement(
       return ReturnStatementEmitResult::Error;
     }
 
-    const Expr &valueExpr = stmt.args().front();
+    const HirExprView valueExpr = stmt.args().front();
     auto emitOpaqueReturnHandle = [&](const HirExprView &exprIn) -> bool {
       if (context.returnsArray || exprIn.kind() != Expr::Kind::Name) {
         return false;
@@ -642,7 +642,7 @@ ReturnStatementEmitResult tryEmitReturnStatement(
     return ReturnStatementEmitResult::Error;
   }
 
-  const Expr &valueExpr = stmt.args().front();
+  const HirExprView valueExpr = stmt.args().front();
   auto emitOpaqueReturnHandle = [&](const HirExprView &exprIn) -> bool {
     if (exprIn.kind() != Expr::Kind::Name) {
       return false;
@@ -791,8 +791,8 @@ StatementMatchIfEmitResult tryEmitMatchIfStatement(const HirExprView &stmt,
     return StatementMatchIfEmitResult::Error;
   }
 
-  const Expr &thenArg = stmt.args()[1];
-  const Expr &elseArg = stmt.args()[2];
+  const HirExprView thenArg = stmt.args()[1];
+  const HirExprView elseArg = stmt.args()[2];
   auto isIfBlockEnvelope = [&](const HirExprView &candidate) -> bool {
     if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;

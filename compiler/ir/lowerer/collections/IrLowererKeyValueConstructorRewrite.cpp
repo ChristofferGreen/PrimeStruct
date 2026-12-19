@@ -68,7 +68,7 @@ bool rewritePublishedKeyValueConstructorExpr(const HirExprView &callExpr,
       !isResolvedPublishedConstructor) {
     return false;
   }
-  rewrittenExpr = callExpr;
+  rewrittenExpr = callExpr.toExpr();
   // With `useResolvedCalleePath` the already-resolved concrete overload's own
   // path is used (callExpr's semanticNodeId arity-matched it above). The id is
   // zeroed below, so downstream resolution is a plain exact-path lookup with no

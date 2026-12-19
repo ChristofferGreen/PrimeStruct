@@ -308,11 +308,11 @@ inline void deferSurfaceStructTypeName(StatementBindingTypeInfo &info) {
   }
 }
 
-inline const Expr *findIfBranchValueExprForBindingTypeInfo(const HirExprView &candidate) {
+inline HirExprPtr findIfBranchValueExprForBindingTypeInfo(const HirExprView &candidate) {
   if (!isIfBlockEnvelopeForBindingTypeInfo(candidate)) {
-    return &candidate.asExpr();
+    return HirExprPtr(candidate);
   }
-  const Expr *valueExpr = nullptr;
+  HirExprPtr valueExpr = nullptr;
   for (const auto &bodyExpr : candidate.bodyArguments()) {
     if (bodyExpr.isBinding) {
       continue;
@@ -321,9 +321,9 @@ inline const Expr *findIfBranchValueExprForBindingTypeInfo(const HirExprView &ca
       if (bodyExpr.args().size() != 1) {
         return nullptr;
       }
-      return &bodyExpr.args().front().asExpr();
+      return HirExprPtr(bodyExpr.args().front());
     }
-    valueExpr = &bodyExpr.asExpr();
+    valueExpr = HirExprPtr(bodyExpr);
   }
   return valueExpr;
 }
@@ -739,8 +739,8 @@ inferExprBindingTypeInfo(const HirExprView &expr,
     return true;
   }
   if (isIfCall(expr) && expr.args().size() == 3) {
-    const Expr *thenValue = findIfBranchValueExprForBindingTypeInfo(expr.args()[1]);
-    const Expr *elseValue = findIfBranchValueExprForBindingTypeInfo(expr.args()[2]);
+    HirExprPtr thenValue = findIfBranchValueExprForBindingTypeInfo(expr.args()[1]);
+    HirExprPtr elseValue = findIfBranchValueExprForBindingTypeInfo(expr.args()[2]);
     if (thenValue == nullptr || elseValue == nullptr) {
       return false;
     }

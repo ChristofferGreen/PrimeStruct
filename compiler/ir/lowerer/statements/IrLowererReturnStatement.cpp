@@ -30,7 +30,7 @@ public:
   ReturnStatementEmitter(const StatementServices &services,
                          const HirExprView &returnStmt,
                          LocalMap &locals)
-      : s(services), stmt(returnStmt), localsIn(locals), emittedReturnStmt(&returnStmt.asExpr()),
+      : s(services), stmt(returnStmt), localsIn(locals), emittedReturnStmt(HirExprPtr(returnStmt)),
         emittedReturnLocals(&locals) {
     declaredReturnDef = declaredReturnDefinition(s);
     const std::string declaredReturnBase =
@@ -85,14 +85,14 @@ public:
 
 private:
   const StatementServices &s;
-  const Expr &stmt;
+  const HirExprView stmt;
   LocalMap &localsIn;
   const Definition *declaredReturnDef = nullptr;
   bool declaredReturnIsReferenceHandle = false;
   bool declaredReturnIsPointerLikeHandle = false;
   std::optional<ReturnStatementInlineContext> returnInlineContext;
   ReturnRewrite returnRewrite;
-  const Expr *emittedReturnStmt;
+  HirExprPtr emittedReturnStmt;
   const LocalMap *emittedReturnLocals;
   bool returnsStdlibResultSum = false;
   int32_t packedResultBlockSlots = 0;
@@ -117,7 +117,7 @@ private:
       if (!s.emitStatement(stmt.args().front(), localsIn)) {
         return false;
       }
-      Expr bareReturn = stmt;
+      Expr bareReturn = stmt.toExpr();
       bareReturn.mutableArgs().clear();
       bareReturn.mutableArgNames().clear();
       return s.emitStatement(bareReturn, localsIn);

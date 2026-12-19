@@ -384,8 +384,13 @@ bool isArrayTypeTransform(const Transform &transform) {
   return transform.name == "array" && transform.templateArgs.size() == 1;
 }
 
-bool hasArrayTypeTransform(const std::vector<Transform> &transforms) {
-  return std::any_of(transforms.begin(), transforms.end(), isArrayTypeTransform);
+bool hasArrayTypeTransform(const HirExprTransforms &transforms) {
+  for (const HirExprTransformView transform : transforms) {
+    if (transform.name == "array" && transform.templateArgs.size() == 1) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // The type a definition declares for its result: 1 an `array<T>`, -1 another type, 0 none (inferred).
@@ -412,17 +417,17 @@ int declaredResultKind(const Definition &callee) {
 // Collects the names bound with an `array<T>` type and the arguments of the `return` statements of a body.
 void collectArrayBindingsAndReturns(const HirExprView &expr,
                                     std::set<std::string> &arrayNames,
-                                    std::vector<const Expr *> &returned) {
+                                    std::vector<HirExprPtr> &returned) {
   if (expr.isBinding && hasArrayTypeTransform(expr.transforms())) {
     arrayNames.insert(expr.name());
   }
   if (isSimpleCallName(expr, "return") && expr.args().size() == 1) {
-    returned.push_back(&expr.args().front().asExpr());
+    returned.push_back(HirExprPtr(expr.args().front()));
   }
-  for (const Expr &arg : expr.args()) {
+  for (const HirExprView arg : expr.args()) {
     collectArrayBindingsAndReturns(arg, arrayNames, returned);
   }
-  for (const Expr &arg : expr.bodyArguments()) {
+  for (const HirExprView arg : expr.bodyArguments()) {
     collectArrayBindingsAndReturns(arg, arrayNames, returned);
   }
 }
@@ -488,7 +493,7 @@ bool decideResultIsArray(
   // An inferred result is an array when every `return` hands back an `array<T>` local or parameter, an array
   // literal, or the result of a call to such a definition.
   std::set<std::string> arrayNames;
-  std::vector<const Expr *> returned;
+  std::vector<HirExprPtr> returned;
   for (const Expr &parameter : callee.parameters) {
     if (hasArrayTypeTransform(parameter.transforms())) {
       arrayNames.insert(parameter.name());
@@ -503,7 +508,7 @@ bool decideResultIsArray(
   if (returned.empty()) {
     return false;
   }
-  for (const Expr *value : returned) {
+  for (HirExprPtr value : returned) {
     if (value->kind() == Expr::Kind::Name && arrayNames.count(value->name()) > 0) {
       continue;
     }

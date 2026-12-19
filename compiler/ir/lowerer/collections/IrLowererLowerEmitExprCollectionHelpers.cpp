@@ -92,7 +92,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     std::string experimentalVectorElementType;
     if (getExperimentalVectorConstructorElementTypeAlias(candidate,
                                                          experimentalVectorElementType)) {
-      Expr rewrittenVectorCtor = candidate;
+      Expr rewrittenVectorCtor = candidate.toExpr();
       rewrittenVectorCtor.setName(experimentalCollectionMemberPath("vector", "vector"));
       rewrittenVectorCtor.mutableNamespacePrefix().clear();
       rewrittenVectorCtor.mutableTemplateArgs() = {experimentalVectorElementType};
@@ -253,7 +253,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     if (resolveDefinitionCall(callExpr) != nullptr) {
       return false;
     }
-    rewrittenExpr = callExpr;
+    rewrittenExpr = callExpr.toExpr();
     rewrittenExpr.setName(helperName);
     rewrittenExpr.mutableNamespacePrefix().clear();
     rewrittenExpr.mutableTemplateArgs().clear();
@@ -269,7 +269,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     }
 
     std::string helperName;
-    const Expr *receiverExpr = nullptr;
+    HirExprPtr receiverExpr = nullptr;
     if (callExpr.isMethodCall) {
       if (!resolvePublishedLateVectorMemberName(callExpr, helperName)) {
         helperName = resolveCollectionExprDirectPath(callExpr);
@@ -281,14 +281,14 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
           helperName = helperName.substr(lastSlash + 1);
         }
       }
-      receiverExpr = &callExpr.args().front().asExpr();
+      receiverExpr = HirExprPtr(callExpr.args().front());
     } else if (callExpr.args().size() == 2 && getBuiltinArrayAccessName(callExpr, helperName)) {
-      receiverExpr = &callExpr.args().front().asExpr();
+      receiverExpr = HirExprPtr(callExpr.args().front());
     } else {
       if (!resolvePublishedLateVectorMemberName(callExpr, helperName)) {
         return false;
       }
-      receiverExpr = &callExpr.args().front().asExpr();
+      receiverExpr = HirExprPtr(callExpr.args().front());
     }
 
     if (receiverExpr == nullptr || receiverExpr->kind() != Expr::Kind::Call) {
@@ -329,7 +329,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       return std::nullopt;
     }
     std::string helperName;
-    const Expr *receiverExpr = nullptr;
+    HirExprPtr receiverExpr = nullptr;
     bool materializedWrappedMapReceiver = false;
     ir_lowerer::LocalInfo::Kind materializedMapReceiverKind = ir_lowerer::LocalInfo::Kind::Value;
     auto resolveMaterializedCollectionHelperName = [&](const HirExprView &candidate,
@@ -386,9 +386,9 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
           helperName = helperName.substr(lastSlash + 1);
         }
       }
-      receiverExpr = &callExpr.args().front().asExpr();
+      receiverExpr = HirExprPtr(callExpr.args().front());
     } else if (getBuiltinArrayAccessName(callExpr, helperName) && callExpr.args().size() == 2) {
-      receiverExpr = &callExpr.args().front().asExpr();
+      receiverExpr = HirExprPtr(callExpr.args().front());
     } else if ((matchesDirectHelperName(callExpr, "count") ||
                 matchesDirectHelperName(callExpr, "at") ||
                 matchesDirectHelperName(callExpr, "at_unsafe") ||
@@ -424,7 +424,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
           helperName = "insert";
         }
       }
-      receiverExpr = &callExpr.args().front().asExpr();
+      receiverExpr = HirExprPtr(callExpr.args().front());
     } else {
       return std::nullopt;
     }
@@ -691,7 +691,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
           {IrOpcode::StoreLocal, static_cast<uint64_t>(materializedInfo.index)});
     }
 
-    Expr rewrittenExpr = callExpr;
+    Expr rewrittenExpr = callExpr.toExpr();
     Expr rewrittenReceiver;
     rewrittenReceiver.setKind(Expr::Kind::Name);
     rewrittenReceiver.setName("__collection_receiver_" + std::to_string(materializedInfo.index));
@@ -737,7 +737,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       if (!targetInfo.isKeyValueTarget) {
         return false;
       }
-      rewrittenExpr = callExpr;
+      rewrittenExpr = callExpr.toExpr();
       rewrittenExpr.isMethodCall = true;
       return true;
     }
@@ -752,7 +752,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         collectionName != "map" || collectionArgs.size() != 2) {
       return false;
     }
-    rewrittenExpr = callExpr;
+    rewrittenExpr = callExpr.toExpr();
     rewrittenExpr.isMethodCall = true;
     return true;
   };

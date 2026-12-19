@@ -69,7 +69,7 @@ Expr makeHiddenBinding(const HirExprView &arg, int32_t id, const Definition &cal
   hiddenBinding.setNamespacePrefix(arg.namespacePrefix());
   hiddenBinding.sourceLine = arg.sourceLine;
   hiddenBinding.sourceColumn = arg.sourceColumn;
-  hiddenBinding.mutableArgs().push_back(arg);
+  hiddenBinding.mutableArgs().push_back(arg.toExpr());
   // The binding holds the value of `arg`: its type is the HIR type of that call.
   hiddenBinding.rewrittenFromNodeId = arg.hirNodeId();
   if (std::optional<Transform> arrayType = declaredStructArrayType(callee); arrayType.has_value()) {
@@ -155,10 +155,10 @@ bool hoistReturnedArrayArguments(const ReturnedArrayHoistInput &input,
       return false;
     }
   }
-  result.rewritten = expr;
+  result.rewritten = expr.toExpr();
   result.locals = locals;
   for (size_t i = 0; i < expr.args().size(); ++i) {
-    const Expr &arg = expr.args()[i];
+    const HirExprView arg = expr.args()[i];
     const Definition *argCallee = returnedArrayCallee(input, arg);
     if (argCallee == nullptr) {
       continue;

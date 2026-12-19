@@ -65,7 +65,7 @@ bool emitConversionsAndCallsControlExprTail(
       return true;
     };
     for (size_t i = 0; i < expr.bodyArguments().size(); ++i) {
-      const Expr &bodyStmt = expr.bodyArguments()[i];
+      const HirExprView bodyStmt = expr.bodyArguments()[i];
       const bool isLast = (i + 1 == expr.bodyArguments().size());
       if (bodyStmt.isBinding) {
         if (isLast) {
@@ -113,9 +113,9 @@ bool emitConversionsAndCallsControlExprTail(
       return false;
     }
 
-    const Expr &cond = expr.args()[0];
-    const Expr &thenArg = expr.args()[1];
-    const Expr &elseArg = expr.args()[2];
+    const HirExprView cond = expr.args()[0];
+    const HirExprView thenArg = expr.args()[1];
+    const HirExprView elseArg = expr.args()[2];
     auto isIfBlockEnvelope = [&](const HirExprView &candidate) -> bool {
       if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
         return false;
@@ -204,7 +204,7 @@ bool emitConversionsAndCallsControlExprTail(
     auto inferBranchValueTypeInfo = [&](const HirExprView &candidate,
                                         const LocalMap &localsBase) -> StatementBindingTypeInfo {
       StatementBindingTypeInfo info;
-      const Expr *valueExpr = &candidate.asExpr();
+      HirExprPtr valueExpr = HirExprPtr(candidate);
       if (isIfBlockEnvelope(candidate)) {
         valueExpr = nullptr;
         for (const auto &bodyExpr : candidate.bodyArguments()) {
@@ -215,10 +215,10 @@ bool emitConversionsAndCallsControlExprTail(
             if (bodyExpr.args().size() != 1) {
               return info;
             }
-            valueExpr = &bodyExpr.args().front().asExpr();
+            valueExpr = HirExprPtr(bodyExpr.args().front());
             break;
           }
-          valueExpr = &bodyExpr.asExpr();
+          valueExpr = HirExprPtr(bodyExpr);
         }
       }
       if (valueExpr == nullptr) {
@@ -228,7 +228,7 @@ bool emitConversionsAndCallsControlExprTail(
       syntheticBinding.isBinding = true;
       // The binding stands for the value: its type is the HIR type of that expression.
       syntheticBinding.rewrittenFromNodeId = valueExpr->hirNodeId();
-      syntheticBinding.mutableArgs().push_back(*valueExpr);
+      syntheticBinding.mutableArgs().push_back(valueExpr->toExpr());
       return inferStatementBindingTypeInfo(syntheticBinding,
                                            *valueExpr,
                                            localsBase,
@@ -273,7 +273,7 @@ bool emitConversionsAndCallsControlExprTail(
 
       LocalMap branchLocals = localsBase;
       for (size_t i = 0; i < candidate.bodyArguments().size(); ++i) {
-        const Expr &bodyStmt = candidate.bodyArguments()[i];
+        const HirExprView bodyStmt = candidate.bodyArguments()[i];
         const bool isLast = (i + 1 == candidate.bodyArguments().size());
         if (bodyStmt.isBinding) {
           if (isLast) {
@@ -342,7 +342,7 @@ bool emitConversionsAndCallsControlExprTail(
       if (candidate.bodyArguments().size() != 1 || candidate.bodyArguments().front().isBinding) {
         return {};
       }
-      const Expr &valueExpr = candidate.bodyArguments().front();
+      const HirExprView valueExpr = candidate.bodyArguments().front();
       return inferStructExprPath(isReturnCall(valueExpr) && valueExpr.args().size() == 1
                                      ? valueExpr.args().front()
                                      : valueExpr,

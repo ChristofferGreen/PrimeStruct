@@ -19,7 +19,7 @@ TEST_CASE("ir lowerer struct type helpers infer struct return paths") {
     }
     return false;
   };
-  auto inferExpr = [](const primec::Expr &expr) {
+  auto inferExpr = [](const primec::ir_lowerer::HirExprView &expr) {
     if (expr.kind() == primec::Expr::Kind::Call && expr.name() == "factory") {
       return std::string("/pkg/FromExpr");
     }
@@ -79,7 +79,7 @@ TEST_CASE("ir lowerer struct type helpers infer struct return paths") {
 }
 
 TEST_CASE("ir lowerer struct type helpers infer call target struct paths") {
-  auto resolveExprPath = [](const primec::Expr &expr) {
+  auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) {
     if (expr.name() == "Ctor") {
       return std::string("/pkg/Ctor");
     }
@@ -192,7 +192,7 @@ TEST_CASE("ir lowerer struct type helpers infer field-access struct paths") {
   receiverInfo.structTypeName = "/pkg/Container";
   locals.emplace("self", receiverInfo);
 
-  auto inferStructExprPath = [](const primec::Expr &expr,
+  auto inferStructExprPath = [](const primec::ir_lowerer::HirExprView &expr,
                                 const primec::ir_lowerer::LocalMap &localsIn) {
     if (expr.kind() != primec::Expr::Kind::Name) {
       return std::string();
@@ -248,9 +248,8 @@ TEST_CASE("ir lowerer struct type helpers infer args-pack indexed field-access p
   valuesInfo.structTypeName = "/pkg/Container";
   locals.emplace("values", valuesInfo);
 
-  auto inferStructExprPath = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-    return std::string();
-  };
+  auto inferStructExprPath = [](const primec::ir_lowerer::HirExprView &,
+                                const primec::ir_lowerer::LocalMap &) { return std::string(); };
   auto resolveStructFieldSlot =
       [](const std::string &structPath, const std::string &fieldName, primec::ir_lowerer::StructSlotFieldInfo &out) {
         if (structPath == "/pkg/Container" && fieldName == "nested") {

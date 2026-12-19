@@ -85,7 +85,7 @@ bool InlineCallDispatcher::isStringReceiverBareAccessCall(const HirExprView &cal
       !(isSimpleCallName(callExpr, "at") || isSimpleCallName(callExpr, "at_unsafe"))) {
     return false;
   }
-  const Expr &receiver = callExpr.args().front();
+  const HirExprView receiver = callExpr.args().front();
   if (receiver.kind() == Expr::Kind::StringLiteral) {
     return true;
   }
@@ -229,7 +229,7 @@ const Definition *InlineCallDispatcher::resolveInlineMethodCallee(const HirExprV
   if (callee == nullptr && callExpr.isMethodCall && hasHirPublishedFacts()) {
     const std::string semanticTarget = findHirMethodCallTarget(callExpr);
     if (semanticTarget == collection_helpers::kRootedStringCount) {
-      Expr directCall = callExpr;
+      Expr directCall = callExpr.toExpr();
       directCall.isMethodCall = false;
       directCall.isFieldAccess = false;
       directCall.mutableNamespacePrefix().clear();
@@ -249,7 +249,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleStringCountMet
       (isStringCountCallFn(expr, localsIn) || isSemanticStringCountMethod)) {
     const Definition *stringCountCallee = resolveMethodCallDefinitionFn(expr, localsIn);
     if (stringCountCallee == nullptr) {
-      Expr directStringCountExpr = expr;
+      Expr directStringCountExpr = expr.toExpr();
       directStringCountExpr.isMethodCall = false;
       directStringCountExpr.isFieldAccess = false;
       directStringCountExpr.mutableNamespacePrefix().clear();
@@ -259,7 +259,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleStringCountMet
     }
     if (stringCountCallee != nullptr &&
         stringCountCallee->fullPath == collection_helpers::kRootedStringCount) {
-      Expr directStringCountExpr = expr;
+      Expr directStringCountExpr = expr.toExpr();
       directStringCountExpr.isMethodCall = false;
       directStringCountExpr.isFieldAccess = false;
       directStringCountExpr.mutableNamespacePrefix().clear();

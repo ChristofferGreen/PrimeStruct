@@ -261,11 +261,11 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic direct-name facts
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
-  auto makeCountCall = [](const primec::Expr &target) {
+  auto makeCountCall = [](const primec::ir_lowerer::HirExprView &target) {
     primec::Expr expr;
     expr.setKind(primec::Expr::Kind::Call);
     expr.setName("count");
-    expr.mutableArgs() = {target};
+    expr.mutableArgs() = {target.toExpr()};
     return expr;
   };
 
@@ -393,18 +393,18 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic dereferenced targ
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
-  auto makeDeref = [](const primec::Expr &target) {
+  auto makeDeref = [](const primec::ir_lowerer::HirExprView &target) {
     primec::Expr expr;
     expr.setKind(primec::Expr::Kind::Call);
     expr.setName("dereference");
-    expr.mutableArgs() = {target};
+    expr.mutableArgs() = {target.toExpr()};
     return expr;
   };
-  auto makeCountCall = [](const primec::Expr &target) {
+  auto makeCountCall = [](const primec::ir_lowerer::HirExprView &target) {
     primec::Expr expr;
     expr.setKind(primec::Expr::Kind::Call);
     expr.setName("count");
-    expr.mutableArgs() = {target};
+    expr.mutableArgs() = {target.toExpr()};
     return expr;
   };
 
@@ -498,11 +498,11 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic indexed target fa
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
-  auto makeCountCall = [](const primec::Expr &target) {
+  auto makeCountCall = [](const primec::ir_lowerer::HirExprView &target) {
     primec::Expr expr;
     expr.setKind(primec::Expr::Kind::Call);
     expr.setName("count");
-    expr.mutableArgs() = {target};
+    expr.mutableArgs() = {target.toExpr()};
     return expr;
   };
 
@@ -597,29 +597,29 @@ TEST_CASE("ir lowerer capacity classifiers prefer semantic target facts") {
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
-  auto makeDeref = [](const primec::Expr &target) {
+  auto makeDeref = [](const primec::ir_lowerer::HirExprView &target) {
     primec::Expr expr;
     expr.setKind(primec::Expr::Kind::Call);
     expr.setName("dereference");
-    expr.mutableArgs() = {target};
+    expr.mutableArgs() = {target.toExpr()};
     return expr;
   };
-  auto makeAt = [](const primec::Expr &target, uint64_t semanticNodeId) {
+  auto makeAt = [](const primec::ir_lowerer::HirExprView &target, uint64_t semanticNodeId) {
     primec::Expr zeroIndex;
     zeroIndex.setKind(primec::Expr::Kind::Literal);
     zeroIndex.setLiteralValue(0);
     primec::Expr expr;
     expr.setKind(primec::Expr::Kind::Call);
     expr.setName("at");
-    expr.mutableArgs() = {target, zeroIndex};
+    expr.mutableArgs() = {target.toExpr(), zeroIndex};
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
-  auto makeCapacityCall = [](const primec::Expr &target) {
+  auto makeCapacityCall = [](const primec::ir_lowerer::HirExprView &target) {
     primec::Expr expr;
     expr.setKind(primec::Expr::Kind::Call);
     expr.setName("capacity");
-    expr.mutableArgs() = {target};
+    expr.mutableArgs() = {target.toExpr()};
     return expr;
   };
 
@@ -862,11 +862,16 @@ TEST_CASE("ir lowerer count access helpers emit string count calls") {
   CHECK(primec::ir_lowerer::tryEmitStringCountCall(
             countCall,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
             [&](int32_t) {},
             error) == Result::NotHandled);
 
@@ -874,11 +879,16 @@ TEST_CASE("ir lowerer count access helpers emit string count calls") {
   CHECK(primec::ir_lowerer::tryEmitStringCountCall(
             countCall,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return true; },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return true; },
             [&](int32_t) {},
             error) == Result::Error);
   CHECK(error == "count requires exactly one argument");
@@ -888,11 +898,16 @@ TEST_CASE("ir lowerer count access helpers emit string count calls") {
   CHECK(primec::ir_lowerer::tryEmitStringCountCall(
             countCall,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
             [&](int32_t) {},
             error) == Result::Error);
   CHECK(error == "native backend only supports count() on string literals or string bindings");
@@ -902,11 +917,16 @@ TEST_CASE("ir lowerer count access helpers emit string count calls") {
   CHECK(primec::ir_lowerer::tryEmitStringCountCall(
             countCall,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
             },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::LocalMap &,
+                int32_t &,
+                size_t &) {
               resolvedStringTableTarget = true;
               return true;
             },
@@ -919,11 +939,16 @@ TEST_CASE("ir lowerer count access helpers emit string count calls") {
   CHECK(primec::ir_lowerer::tryEmitStringCountCall(
             countCall,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &stringIndex, size_t &length) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &stringIndex,
+               size_t &length) {
               stringIndex = 7;
               length = static_cast<size_t>(std::numeric_limits<int32_t>::max()) + 1;
               return true;
@@ -936,11 +961,16 @@ TEST_CASE("ir lowerer count access helpers emit string count calls") {
   CHECK(primec::ir_lowerer::tryEmitStringCountCall(
             countCall,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return true;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::String;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &stringIndex, size_t &length) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &stringIndex,
+               size_t &length) {
               stringIndex = 3;
               length = 42;
               return true;
@@ -969,15 +999,26 @@ TEST_CASE("ir lowerer count access helpers emit dynamic string count calls") {
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             {},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return primec::ir_lowerer::LocalInfo::ValueKind::String;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               instructions.push_back({primec::IrOpcode::PushI64, 3});
               return true;
@@ -1019,13 +1060,21 @@ TEST_CASE("ir lowerer count access helpers defer canonical runtime string count 
   CHECK(primec::ir_lowerer::tryEmitCountAccessCall(
             callExpr,
             locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &countExpr, const primec::ir_lowerer::LocalMap &countLocals) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &countExpr,
+               const primec::ir_lowerer::LocalMap &countLocals) {
               return primec::ir_lowerer::isStringCountCall(countExpr, countLocals);
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &valueLocals) {
+            [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+              return false;
+            },
+            [](const primec::ir_lowerer::HirExprView &valueExpr,
+               const primec::ir_lowerer::LocalMap &valueLocals) {
               if (valueExpr.kind() == primec::Expr::Kind::Name) {
                 auto it = valueLocals.find(valueExpr.name());
                 if (it != valueLocals.end()) {
@@ -1034,10 +1083,11 @@ TEST_CASE("ir lowerer count access helpers defer canonical runtime string count 
               }
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::LocalMap &,
+               int32_t &,
+               size_t &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               ++emitExprCalls;
               instructions.push_back({primec::IrOpcode::LoadLocal, 11});
               return true;
@@ -1093,15 +1143,15 @@ TEST_CASE("ir lowerer count access helpers defer canonical runtime string facts"
     expr.semanticNodeId = semanticNodeId;
     return expr;
   };
-  auto makeCountCall = [](const primec::Expr &target) {
+  auto makeCountCall = [](const primec::ir_lowerer::HirExprView &target) {
     primec::Expr expr;
     expr.setKind(primec::Expr::Kind::Call);
     expr.setName("/std/collections/vector/count");
-    expr.mutableArgs() = {target};
+    expr.mutableArgs() = {target.toExpr()};
     return expr;
   };
 
-  auto inferLocalKind = [](const primec::Expr &valueExpr,
+  auto inferLocalKind = [](const primec::ir_lowerer::HirExprView &valueExpr,
                            const primec::ir_lowerer::LocalMap &valueLocals) {
     if (valueExpr.kind() == primec::Expr::Kind::Name) {
       auto it = valueLocals.find(valueExpr.name());
@@ -1112,25 +1162,40 @@ TEST_CASE("ir lowerer count access helpers defer canonical runtime string facts"
     return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   };
   const HirCallTargetsScope hirScope28(semanticProgram);
-  auto emitCall = [&](const primec::Expr &callExpr, std::vector<primec::IrInstruction> &instructions) {
+  auto emitCall = [&](const primec::ir_lowerer::HirExprView &callExpr,
+                      std::vector<primec::IrInstruction> &instructions) {
     std::string error;
     return primec::ir_lowerer::tryEmitCountAccessCall(
         callExpr,
         locals,
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-        [&](const primec::Expr &countExpr, const primec::ir_lowerer::LocalMap &countLocals) {
-          return primec::ir_lowerer::isStringCountCall(countExpr, countLocals);
-        },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-        inferLocalKind,
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+        [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
           return false;
         },
-        [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+        [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+          return false;
+        },
+        [&](const primec::ir_lowerer::HirExprView &countExpr,
+            const primec::ir_lowerer::LocalMap &countLocals) {
+          return primec::ir_lowerer::isStringCountCall(countExpr, countLocals);
+        },
+        [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+          return false;
+        },
+        [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+          return false;
+        },
+        [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+          return false;
+        },
+        [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
+          return false;
+        },
+        inferLocalKind,
+        [](const primec::ir_lowerer::HirExprView &,
+           const primec::ir_lowerer::LocalMap &,
+           int32_t &,
+           size_t &) { return false; },
+        [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
           instructions.push_back({primec::IrOpcode::LoadLocal, 11});
           return true;
         },
@@ -1186,29 +1251,34 @@ TEST_CASE("ir lowerer call helpers lower soa count calls") {
           countCall,
           locals,
           primec::ir_lowerer::NativeCallTailDispatchHooks{
-              .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
+              .tryGetMathBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                          std::string &) { return false; },
               .isSupportedMathBuiltinName = [](const std::string &) { return true; },
               .isArrayCountCall =
-                  [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
+                  [](const primec::ir_lowerer::HirExprView &callExpr,
+                     const primec::ir_lowerer::LocalMap &callLocals) {
                     return primec::ir_lowerer::isArrayCountCall(
                         callExpr, callLocals, false, "argv");
                   },
               .isVectorCapacityCall =
-                  [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
+                  [](const primec::ir_lowerer::HirExprView &callExpr,
+                     const primec::ir_lowerer::LocalMap &callLocals) {
                     return primec::ir_lowerer::isVectorCapacityCall(callExpr, callLocals);
                   },
               .isStringCountCall =
-                  [](const primec::Expr &callExpr, const primec::ir_lowerer::LocalMap &callLocals) {
+                  [](const primec::ir_lowerer::HirExprView &callExpr,
+                     const primec::ir_lowerer::LocalMap &callLocals) {
                     return primec::ir_lowerer::isStringCountCall(callExpr, callLocals);
                   },
-              .isEntryArgsName = [](const primec::Expr &,
+              .isEntryArgsName = [](const primec::ir_lowerer::HirExprView &,
                                     const primec::ir_lowerer::LocalMap &) { return false; },
-              .resolveStringTableTarget = [](const primec::Expr &,
+              .resolveStringTableTarget = [](const primec::ir_lowerer::HirExprView &,
                                              const primec::ir_lowerer::LocalMap &,
                                              int32_t &,
                                              size_t &) { return false; },
               .emitExpr =
-                  [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &emitLocals) {
+                  [&](const primec::ir_lowerer::HirExprView &expr,
+                      const primec::ir_lowerer::LocalMap &emitLocals) {
                     if (expr.kind() != primec::Expr::Kind::Name) {
                       return false;
                     }
@@ -1220,11 +1290,11 @@ TEST_CASE("ir lowerer call helpers lower soa count calls") {
                                     static_cast<uint64_t>(it->second.index));
                     return true;
                   },
-              .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
+              .tryGetPrintBuiltinName = [](const primec::ir_lowerer::HirExprView &,
+                                           std::string &) { return false; },
               .inferExprKind =
-                  [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-                    return LocalInfo::ValueKind::Int32;
-                  },
+                  [](const primec::ir_lowerer::HirExprView &,
+                     const primec::ir_lowerer::LocalMap &) { return LocalInfo::ValueKind::Int32; },
               .allocTempLocal = [&]() { return nextLocal++; },
               .emitStringIndexOutOfBounds = []() {},
               .emitMapKeyNotFound = []() {},

@@ -125,7 +125,7 @@ public:
     return candidates.size() == 1;
   }
   bool tryEmitDereferencedStdlibResultPointerOperand() {
-    const Expr &operandExpr = expr.args().front();
+    const HirExprView operandExpr = expr.args().front();
     if (!(operandExpr.kind() == Expr::Kind::Call && isSimpleCallName(operandExpr, "dereference") &&
           operandExpr.args().size() == 1 &&
           operandExpr.args().front().kind() == Expr::Kind::Name)) {

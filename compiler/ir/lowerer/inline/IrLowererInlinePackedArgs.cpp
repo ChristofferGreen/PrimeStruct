@@ -59,7 +59,7 @@ bool namesExplicitExperimentalKeyValueType(const std::string &typeText) {
 bool emitInlinePackedCallParameter(
     const HirExprView &param,
     LocalInfo &paramInfo,
-    const std::vector<const Expr *> &packedArgs,
+    const std::vector<HirExprPtr> &packedArgs,
     const LocalMap &callerLocals,
     int32_t &nextLocal,
     LocalMap &calleeLocals,
@@ -99,7 +99,7 @@ bool emitInlinePackedCallParameter(
     if (!isSimpleCallName(argExpr, "location") || argExpr.args().size() != 1) {
       return false;
     }
-    const Expr &targetExpr = argExpr.args().front();
+    const HirExprView targetExpr = argExpr.args().front();
     if (targetExpr.kind() == Expr::Kind::Name) {
       auto it = callerLocals.find(targetExpr.name());
       if (it == callerLocals.end()) {
@@ -245,7 +245,7 @@ bool emitInlinePackedCallParameter(
 
   auto emitPackedValueToLocal = [&](const HirExprView &argExpr, int32_t destLocal) -> bool {
     Expr rewrittenKeyValueArgExpr;
-    const Expr *emittedArgExpr = &argExpr.asExpr();
+    HirExprPtr emittedArgExpr = HirExprPtr(argExpr);
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Value &&
         paramInfo.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
         paramInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown &&
@@ -637,7 +637,7 @@ bool emitInlinePackedCallParameter(
       return true;
     };
 
-    for (const Expr *packedArg : packedArgs) {
+    for (HirExprPtr packedArg : packedArgs) {
       if (packedArg == nullptr) {
         continue;
       }
@@ -681,7 +681,7 @@ bool emitInlinePackedCallParameter(
   const bool packOwnsElements =
       isStructPack && structOwnsResources && structOwnsResources(paramInfo.structTypeName);
   if (packedArgs.size() == 1) {
-    const Expr &packedArg = *packedArgs.front();
+    const HirExprView packedArg = *packedArgs.front();
     if (!packOwnsElements && emitArgsPackAlias(packedArg, true)) {
       return true;
     }
@@ -708,7 +708,7 @@ bool emitInlinePackedCallParameter(
   int32_t totalPackedCount = 0;
   std::vector<LocalInfo> spreadSourceInfos;
   spreadSourceInfos.reserve(packedArgs.size());
-  for (const Expr *packedArg : packedArgs) {
+  for (HirExprPtr packedArg : packedArgs) {
     if (packedArg == nullptr) {
       continue;
     }
@@ -753,7 +753,7 @@ bool emitInlinePackedCallParameter(
 
   size_t spreadInfoIndex = 0;
   int32_t destElementIndex = 0;
-  for (const Expr *packedArg : packedArgs) {
+  for (HirExprPtr packedArg : packedArgs) {
     if (packedArg == nullptr) {
       continue;
     }

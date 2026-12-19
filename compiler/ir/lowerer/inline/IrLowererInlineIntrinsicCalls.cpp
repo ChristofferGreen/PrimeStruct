@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineIntrinsicCalls.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "calls/IrLowererFunctionAddress.h"
 #include "strings/IrLowererStringPushMarks.h"
@@ -39,8 +40,8 @@ namespace {
 
 // The arguments of the intrinsic in the parameter order of its definition.
 bool orderIntrinsicArguments(const InlineCallContext &context,
-                             std::vector<const Expr *> &orderedArgs,
-                             std::vector<const Expr *> &packedArgs) {
+                             std::vector<HirExprPtr> &orderedArgs,
+                             std::vector<HirExprPtr> &packedArgs) {
   std::vector<Expr> params;
   size_t packedParamIndex = 0;
   return ir_lowerer::buildInlineCallOrderedArguments(context.callExpr,
@@ -99,8 +100,8 @@ std::optional<bool> tryEmitAtomicIntrinsicCall(const InlineCallContext &context)
     error = "unknown atomic operation: " + callee.fullPath;
     return false;
   }
-  std::vector<const Expr *> atomicOrderedArgs;
-  std::vector<const Expr *> atomicPackedArgs;
+  std::vector<HirExprPtr> atomicOrderedArgs;
+  std::vector<HirExprPtr> atomicPackedArgs;
   if (!orderIntrinsicArguments(context, atomicOrderedArgs, atomicPackedArgs)) {
     return false;
   }
@@ -109,7 +110,7 @@ std::optional<bool> tryEmitAtomicIntrinsicCall(const InlineCallContext &context)
     error = "atomic operation argument mismatch for " + callee.fullPath;
     return false;
   }
-  for (const Expr *argExpr : atomicOrderedArgs) {
+  for (HirExprPtr argExpr : atomicOrderedArgs) {
     if (argExpr == nullptr) {
       error = "internal error: missing argument for atomic operation " + callee.fullPath;
       return false;
@@ -148,8 +149,8 @@ std::optional<bool> tryEmitMutexIntrinsicCall(const InlineCallContext &context) 
     error = "unknown mutex operation: " + callee.fullPath;
     return false;
   }
-  std::vector<const Expr *> mutexOrderedArgs;
-  std::vector<const Expr *> mutexPackedArgs;
+  std::vector<HirExprPtr> mutexOrderedArgs;
+  std::vector<HirExprPtr> mutexPackedArgs;
   if (!orderIntrinsicArguments(context, mutexOrderedArgs, mutexPackedArgs)) {
     return false;
   }
@@ -192,8 +193,8 @@ std::optional<bool> tryEmitChannelIntrinsicCall(const InlineCallContext &context
     error = "unknown channel operation: " + callee.fullPath;
     return false;
   }
-  std::vector<const Expr *> channelOrderedArgs;
-  std::vector<const Expr *> channelPackedArgs;
+  std::vector<HirExprPtr> channelOrderedArgs;
+  std::vector<HirExprPtr> channelPackedArgs;
   if (!orderIntrinsicArguments(context, channelOrderedArgs, channelPackedArgs)) {
     return false;
   }
@@ -202,7 +203,7 @@ std::optional<bool> tryEmitChannelIntrinsicCall(const InlineCallContext &context
     error = "channel operation argument mismatch for " + callee.fullPath;
     return false;
   }
-  for (const Expr *argExpr : channelOrderedArgs) {
+  for (HirExprPtr argExpr : channelOrderedArgs) {
     if (argExpr == nullptr) {
       error = "internal error: missing argument for channel operation " + callee.fullPath;
       return false;

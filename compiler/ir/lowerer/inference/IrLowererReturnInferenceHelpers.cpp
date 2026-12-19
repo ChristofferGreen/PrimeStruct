@@ -502,7 +502,7 @@ bool inferDefinitionReturnType(const Definition &def,
     if (isIfCall(valueExpr) && valueExpr.args().size() == 3) {
       auto recordBlockValue = [&](const HirExprView &block) -> bool {
         LocalMap blockLocals = activeLocals;
-        const Expr *lastValueExpr = nullptr;
+        HirExprPtr lastValueExpr = nullptr;
         for (const auto &bodyStmt : block.bodyArguments()) {
           if (bodyStmt.isBinding) {
             if (!inferBindingIntoLocals(bodyStmt, false, blockLocals, error)) {
@@ -517,7 +517,7 @@ bool inferDefinitionReturnType(const Definition &def,
             }
             return recordInferredReturn(bodyStmt.args().front(), blockLocals);
           }
-          lastValueExpr = &bodyStmt.asExpr();
+          lastValueExpr = HirExprPtr(bodyStmt);
         }
         if (lastValueExpr == nullptr) {
           error = "unable to infer return type on " + def.fullPath;
@@ -606,8 +606,8 @@ bool inferDefinitionReturnType(const Definition &def,
     }
 
     if (isIfCall(stmt) && stmt.args().size() == 3) {
-      const Expr &thenBlock = stmt.args()[1];
-      const Expr &elseBlock = stmt.args()[2];
+      const HirExprView thenBlock = stmt.args()[1];
+      const HirExprView elseBlock = stmt.args()[2];
       auto walkBlock = [&](const HirExprView &block) -> bool {
         LocalMap blockLocals = activeLocals;
         for (const auto &bodyStmt : block.bodyArguments()) {
@@ -644,7 +644,7 @@ bool inferDefinitionReturnType(const Definition &def,
   }
 
   LocalMap locals = localsForInference;
-  const Expr *lastValueStmt = nullptr;
+  HirExprPtr lastValueStmt = nullptr;
   LocalMap localsAtLastValue = locals;
   for (const auto &stmt : def.statements) {
     if (!stmt.isBinding) {

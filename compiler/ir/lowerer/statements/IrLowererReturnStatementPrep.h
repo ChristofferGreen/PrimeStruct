@@ -99,7 +99,7 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
                               LowerSetupStageState &setupStage,
                               const ReturnPrepServices &services,
                               ReturnRewrite &rewrite,
-                              const Expr *&emittedStmt,
+                              HirExprPtr &emittedStmt,
                               const LocalMap *&emittedLocals,
                               std::string &error);
 

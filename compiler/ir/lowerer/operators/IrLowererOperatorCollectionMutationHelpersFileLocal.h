@@ -268,8 +268,8 @@ inline bool inferSemanticMutationTargetValueKind(
 // the values and the index expression.
 inline bool resolveSoaRefWriteTarget(ConversionsAndCallsOperatorContext &context,
                                      const HirExprView &candidate,
-                                     const Expr *&valuesExprOut,
-                                     const Expr *&indexExprOut) {
+                                     HirExprPtr &valuesExprOut,
+                                     HirExprPtr &indexExprOut) {
   valuesExprOut = nullptr;
   indexExprOut = nullptr;
   if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 2 ||
@@ -300,8 +300,8 @@ inline bool resolveSoaRefWriteTarget(ConversionsAndCallsOperatorContext &context
       return false;
     }
   }
-  valuesExprOut = &candidate.args().front().asExpr();
-  indexExprOut = &candidate.args()[1].asExpr();
+  valuesExprOut = HirExprPtr(candidate.args().front());
+  indexExprOut = HirExprPtr(candidate.args()[1]);
   return true;
 }
 

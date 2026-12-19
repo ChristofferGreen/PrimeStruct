@@ -33,7 +33,7 @@ using EmitInlineStructCopySlotsFn = std::function<bool(int32_t, int32_t, int32_t
 bool emitInlineStructDefinitionArguments(
     const std::string &calleePath,
     const HirExprViewRange &params,
-    const std::vector<const Expr *> &orderedArgs,
+    const std::vector<HirExprPtr> &orderedArgs,
     const LocalMap &callerLocals,
     bool requireValue,
     int32_t &nextLocal,
@@ -59,18 +59,19 @@ bool emitInlineStructDefinitionArguments(
     // call. `emitViewCopy` copies a result that views a place with its elements' copy code (emitReturnedArrayFieldInit).
     const ReturnedArrayFieldInitFn &emitReturnedArrayFieldInit = {});
 
-bool emitInlineStructDefinitionArguments(const std::string &calleePath,
-                                         const std::vector<const Expr *> &orderedArgs,
-                                         const LocalMap &callerLocals,
-                                         bool requireValue,
-                                         int32_t &nextLocal,
-                                         const ResolveInlineStructSlotLayoutFn &resolveStructSlotLayout,
-                                         const ExprLocalsValueKindFn &inferExprKind,
-                                         const InferInlineStructExprPathFn &inferStructExprPath,
-                                         const ExprLocalsPredicateFn &emitExpr,
-                                         const EmitInlineStructCopySlotsFn &emitStructCopySlots,
-                                         const Int32ProviderFn &allocTempLocal,
-                                         const EmitInstructionFn &emitInstruction,
-                                         std::string &error);
+bool emitInlineStructDefinitionArguments(
+    const std::string &calleePath,
+    const std::vector<HirExprPtr> &orderedArgs,
+    const LocalMap &callerLocals,
+    bool requireValue,
+    int32_t &nextLocal,
+    const ResolveInlineStructSlotLayoutFn &resolveStructSlotLayout,
+    const ExprLocalsValueKindFn &inferExprKind,
+    const InferInlineStructExprPathFn &inferStructExprPath,
+    const ExprLocalsPredicateFn &emitExpr,
+    const EmitInlineStructCopySlotsFn &emitStructCopySlots,
+    const Int32ProviderFn &allocTempLocal,
+    const EmitInstructionFn &emitInstruction,
+    std::string &error);
 
 } // namespace primec::ir_lowerer
