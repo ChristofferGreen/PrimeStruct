@@ -2105,4 +2105,30 @@ fresh_learner() {
                         "21\n21\n125\n21\n4\n");
 }
 
+// A string literal passed to a generic method of a `Vector<String>` (`push`) is the owned `String` the element type
+// asks for, as at a call of a plain function, so reading the element back is sound.
+TEST_CASE("a string literal pushed into a Vector<String> becomes an owned String") {
+  program_matrix::ProgramCase program;
+  program.name = "vector_string_literal_push";
+  program.source = R"(
+import /std/collections/*
+import /std/text/*
+
+[effects(heap_alloc io_out) return<int>]
+main() {
+  [Vector<String> mut] labels{Vector<String>()}
+  labels.push("right")
+  labels.push("no")
+  [String] copied{labels.at(0i32)}
+  print_line(copied.count())
+  print_line(labels.at(1i32).count())
+  print_line(labels.count())
+  return(0i32)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "5\n2\n2\n";
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();

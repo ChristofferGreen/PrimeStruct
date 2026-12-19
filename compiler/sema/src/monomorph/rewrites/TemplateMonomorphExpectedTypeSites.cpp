@@ -140,9 +140,8 @@ std::string receiverStructPath(const Expr &receiver, const ExpectedTypeScope &sc
   return receiverPath;
 }
 
-// The definitions a call or method call can target, before monomorphization: one, or the same-arity overloads of a
-// family in overload order. A generic candidate is null (its parameter types are not known here).
-std::vector<const Definition *> conversionCallees(const Expr &expr, const ExpectedTypeScope &scope) {
+// The path of the definition (or overload family) a call or method call names; empty when it is not known.
+std::string conversionCalleePath(const Expr &expr, const ExpectedTypeScope &scope) {
   Context &ctx = scope.ctx;
   std::string path;
   if (expr.isMethodCall) {
@@ -163,6 +162,18 @@ std::vector<const Definition *> conversionCallees(const Expr &expr, const Expect
     }
   } else {
     path = resolveCalleePath(expr, scope.namespacePrefix, ctx, &scope.locals, &scope.params);
+  }
+  return path;
+}
+
+// The definitions a call or method call can target, before monomorphization: one, or the same-arity overloads of a
+// family in overload order. A generic candidate is null (its parameter types are not known here).
+std::vector<const Definition *> conversionCallees(const Expr &expr,
+                                                  const ExpectedTypeScope &scope) {
+  Context &ctx = scope.ctx;
+  const std::string path = conversionCalleePath(expr, scope);
+  if (path.empty()) {
+    return {};
   }
   auto genericOrNull = [](const Definition &def) { return def.templateArgs.empty() ? &def : nullptr; };
   if (auto defIt = ctx.sourceDefs.find(path); defIt != ctx.sourceDefs.end()) {
@@ -236,6 +247,91 @@ std::vector<std::optional<ExpectedType>> expectedParameterTypes(
   return expected;
 }
 
+// The parameter types a generic method (`push<T>([Box<T> mut] values, [T move] value)`) expects of the arguments of
+// a method call whose receiver type spells the template argument (`Box<String>`): the method's own `T` replaced by
+// that spelling, which resolves in the caller's namespace. Empty entries where the type is not known.
+std::vector<std::optional<ExpectedType>>
+genericMethodParameterTypes(const Expr &expr, const ExpectedTypeScope &scope) {
+  std::vector<std::optional<ExpectedType>> none(expr.args().size());
+  if (!expr.isMethodCall || expr.args().empty()) {
+    return none;
+  }
+  std::string path = conversionCalleePath(expr, scope);
+  if (path.empty()) {
+    return none;
+  }
+  auto defIt = scope.ctx.sourceDefs.find(path);
+  if (defIt == scope.ctx.sourceDefs.end()) {
+    // A method written beside its struct (`/ns/push` for a `Box` of `/ns`) is a function of the namespace.
+    const std::string receiverPath = receiverStructPath(expr.args().front(), scope);
+    const size_t slash = receiverPath.rfind('/');
+    if (slash == std::string::npos) {
+      return none;
+    }
+    path = receiverPath.substr(0, slash) + "/" + expr.name();
+    defIt = scope.ctx.sourceDefs.find(path);
+  }
+  if (defIt == scope.ctx.sourceDefs.end()) {
+    return none;
+  }
+  const Definition &callee = defIt->second;
+  if (callee.templateArgs.size() != 1 || callee.parameters.empty() || isStructDefinition(callee)) {
+    return none;
+  }
+  const Transform *selfType = bindingTypeTransform(callee.parameters.front());
+  if (selfType == nullptr || selfType->templateArgs.size() != 1 ||
+      selfType->templateArgs.front() != callee.templateArgs.front()) {
+    return none;
+  }
+  semantics::BindingInfo receiverInfo;
+  if (!inferBindingTypeForMonomorph(expr.args().front(),
+                                    scope.params,
+                                    scope.locals,
+                                    scope.allowMathBare,
+                                    scope.ctx,
+                                    receiverInfo)) {
+    return none;
+  }
+  std::string argument = receiverInfo.typeTemplateArg;
+  if (argument.empty()) {
+    // The receiver is an instance already (`Box__t31..`): the specialization it was made for names its argument.
+    for (const auto &entry : scope.ctx.specializationCache) {
+      const size_t open = entry.first.find('<');
+      if (entry.second == receiverInfo.typeName && open != std::string::npos &&
+          entry.first.back() == '>') {
+        argument = entry.first.substr(open + 1, entry.first.size() - open - 2);
+        // A type argument of the key is spelled `type:Name`.
+        argument = argument.rfind("type:", 0) == 0 ? argument.substr(5) : std::string();
+        break;
+      }
+    }
+  }
+  if (receiverInfo.typeName == "Reference" || receiverInfo.typeName == "Pointer") {
+    std::string base;
+    if (!semantics::splitTemplateTypeName(receiverInfo.typeTemplateArg, base, argument)) {
+      return none;
+    }
+  }
+  if (argument.empty() || argument.find(',') != std::string::npos) {
+    return none;
+  }
+  // The method is a function of the namespace: its first parameter is the receiver, then one parameter per argument.
+  std::vector<std::optional<ExpectedType>> expected(expr.args().size());
+  if (callee.parameters.size() != expr.args().size()) {
+    return none;
+  }
+  for (size_t i = 1; i < expr.args().size(); ++i) {
+    const Transform *type = bindingTypeTransform(callee.parameters[i]);
+    if (type != nullptr && type->name == callee.templateArgs.front() &&
+        type->templateArgs.empty()) {
+      Transform replaced = *type;
+      replaced.name = argument;
+      expected[i] = ExpectedType{replaced, scope.namespacePrefix, nullptr, nullptr};
+    }
+  }
+  return expected;
+}
+
 bool rewriteCallSite(Expr &expr,
                      const std::vector<const ExpectedTypeConversion *> &active,
                      const ExpectedTypeScope &scope,
@@ -253,8 +349,20 @@ bool rewriteCallSite(Expr &expr,
   if (!anyCandidateArgument) {
     return true;
   }
-  const std::vector<const Definition *> callees = conversionCallees(expr, scope);
-  bool anyTarget = false;
+  std::vector<const Definition *> callees = conversionCallees(expr, scope);
+  std::vector<std::optional<ExpectedType>> genericTypes;
+  if (callees.empty() || (callees.size() == 1 && callees.front() == nullptr)) {
+    genericTypes = genericMethodParameterTypes(expr, scope);
+    if (callees.empty() && !genericTypes.empty()) {
+      callees.push_back(nullptr);
+    }
+  }
+  bool anyTarget =
+      !genericTypes.empty() &&
+      std::any_of(
+          genericTypes.begin(), genericTypes.end(), [&](const std::optional<ExpectedType> &type) {
+            return type.has_value() && !conversionsFor(active, type->type.name).empty();
+          });
   for (const Definition *callee : callees) {
     if (callee != nullptr && !isStructDefinition(*callee) && declaresTargetBinding(callee->parameters, active)) {
       anyTarget = true;
@@ -268,7 +376,9 @@ bool rewriteCallSite(Expr &expr,
   std::vector<std::vector<std::optional<ExpectedType>>> perCallee;
   perCallee.reserve(callees.size());
   for (const Definition *callee : callees) {
-    if (callee == nullptr || isStructDefinition(*callee)) {
+    if (callee == nullptr && !genericTypes.empty()) {
+      perCallee.push_back(genericTypes);
+    } else if (callee == nullptr || isStructDefinition(*callee)) {
       perCallee.emplace_back(expr.args().size());
     } else {
       perCallee.push_back(expectedParameterTypes(expr, *callee, callsThis ? &scope : nullptr));

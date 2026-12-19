@@ -161,7 +161,6 @@ of sync with them.
 | TODO-7976 | Drop the `Program` parameter of `IrLowerer::lower` | blocked | gemini-audit |
 | TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | blocked | gemini-audit |
 | TODO-7977 | The HIR answers that a call result like `make_vec()` is no vector target in the native tail `count` dispatch, so `vectorCount<Noisy>(make_vec())` prints 0 | ready | gemini-audit |
-| TODO-7981 | `String` `count()` on an indexed `Vector<String>` element (`labels.at(1).count()`) stops the VM and optexe with `invalid indirect address in IR` | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
@@ -733,19 +732,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - if yes: the region is removed and the six apps are regenerated; if no: the HIR answer is made to copy like the AST one (a bug only if the copy is needed)
     - `withoutHirProduct`, `HirProductSuppression`, `HirProductRestore` and `restoringHirProduct` are deleted from `core/IrLowererHirFacts.h` (moved here from TODO-7968, which removed every other region)
   - stop_rule: this one call site.
-
-- [~] TODO-7981: `String` `count()` on an indexed `Vector<String>` element (`labels.at(1).count()`) stops the VM and optexe with `invalid indirect address in IR`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b, 2026-12-19
-  - created_at: 2026-12-19
-  - phase: found by lang-b while proving TODO-7977, present on origin/master before that change
-  - parallel_track: gemini-audit
-  - scope: A program with `import /std/collections/*`, `import /std/text/*` and `[Vector<String> mut] labels{Vector<String>()}`, two `labels.push("x")` calls and `print_line(labels.at(1i32).count())` (or `labels[1i32].count()` on a `vector<String>`) prints `2` for `labels.count()` and then `VM error: invalid indirect address in IR: 9223653511831486624` on the VM and on `--emit=optexe`. Find which temporary or view the element read leaves unresolved and fix it.
-  - acceptance:
-    - the repro prints the length of the element
-    - a program-matrix case covers a `String` element read through `at` and through indexing
-  - stop_rule: this one element read.
 
 - [~] TODO-7977: The HIR answers that a call result like `make_vec()` is no vector target in the native tail `count` dispatch, so `vectorCount<Noisy>(make_vec())` prints 0
   - owner: ai
