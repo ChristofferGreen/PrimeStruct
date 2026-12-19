@@ -719,15 +719,40 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's inputs only; if an attempt at the remaining readers fails, file one leaf per directory of `compiler/ir/lowerer/` (Operating Rule 4).
 
-- [~] TODO-7970: The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it
+- [ ] TODO-7970: The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it
   - owner: ai
   - status: ready
-  - claimed_by: lang-b, 2026-12-19
   - decision: 2026-12-19 the user answered "Yes, if it is more correct" to whether the lowerer may change the output of hsk1_tutor and todo_web where the HIR answer is more precise; prove the smaller frame correct with a runtime comparison (VM and optexe, base against new) before keeping it (see TODO-7977)
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, found in TODO-7965
   - parallel_track: gemini-audit
   - finding: 2026-12-20 lang-b tried the removal. Without the region the HIR answers the `at` of a stdlib `Vector<String>` field or local (`this.ids[index].view()`, `ids[0].view()`) with an in-place read, but the argument ownership (`isBuiltinVectorElementHelperCall`) still classes the access as a copy-returning temporary, so the by-value `this` of `String.view` is destroyed: the VM stops with `string heap block freed twice` (repro: a `Store` struct with `[Vector<String> mut] ids`, `add(a)`, `this.ids[0i32].view().count()`; or a local `ids` with `ids[0i32].view().count()`). So the smaller frame is not "more correct": it is wrong. Flagging the target as a record-boxed receiver (the AST local branch does) fixes it but regresses hello_button (locals 436 to 479, the field receivers `clicks`, `keys`, `pointers`, `routes` with struct elements read in place on master), so the fix has to separate "borrowing consumer reads in place" from "owning consumer takes a copy" per call site, not per receiver. The `withoutHirProduct` region stays until then.
+  - next_attempt: (lang-b, 2026-12-20; the WIP is on branch `lang-b-7970`, not gated)
+    - rule to implement: per call site, a borrowing consumer (a parameter that is not `copy`/`move`, a `this` that only reads) reads the element in place and nothing destroys it; an owning consumer takes a copy (`Copy`, then destroy). The in-place emission in `emit/IrLowererNativeTailDispatch.cpp` and the ownership answer (`isBuiltinVectorElementHelperCall`, `isOwnedTemporaryArgumentExpr`, `registerOwnedValueParameter`) must give the same answer for the same call; today they disagree for stdlib `Vector<String>` elements.
+    - repro pk2 (field), expected output `5`, the VM must not report an error afterwards:
+      ```
+      import /std/collections/*
+      import /std/text/*
+      import /std/text/view/*
+      [struct]
+      Store() {
+        [Vector<String> mut] ids{Vector<String>()}
+        [effects(heap_alloc)] add([String] id) { this.ids.push(id) }
+        [return<i32> effects(none)]
+        first() { return(this.ids[0i32].view().count()) }
+      }
+      [effects(heap_alloc io_out) return<int>]
+      main() {
+        [Store mut] store{Store{}}
+        [String] a{"alpha"}
+        store.add(a)
+        print_line(store.first())
+        return(0i32)
+      }
+      ```
+    - repro pk5 (local), expected `5`: the same imports, `main()` with `[Vector<String> mut] ids{Vector<String>()}`, `[String] a{"alpha"}`, `ids.push(a)`, `print_line(ids[0i32].view().count())`.
+    - tried fixes with results: (1) unwrap the region only: `unaligned indirect address` on both repros; (2) unwrap plus `elementTypeText` read from the vector's `data` field (`Pointer<uninitialized<T>>`): stride right, `string heap block freed twice`; (3) set `isStructBoxedRecordTarget` for stdlib vectors with struct elements (a local, a field, `dereference`) so `at` is the real helper: pk, pk2, pk5 correct on the VM, but every app differs from master and `hello_button` `hello_app` locals go 436 to 479, because master reads field receivers with struct elements (`clicks`, `keys`, `pointers`, `routes`: 7 to 12 slots) in place and correctly; (4) make `isBuiltinVectorElementHelperCall` always answer "place": `unaligned indirect address`, since the struct-copy path expects a copied value, not an address.
+    - the debug dump of the call sites on `hello_button` shows struct-element fields (boxed by the flag) and scalar fields / a `views` local (`elem` 0, not boxed); a fix must keep those in-place reads byte-identical to master.
   - scope: In `compiler/ir/lowerer/emit/IrLowererNativeTailDispatch.cpp`, `arrayVectorTargetInfo` of the `at`/`at_unsafe` tail path runs inside `withoutHirProduct`. With the HIR answering it, `/std/http/sessions/Sessions<T>/peekAt` (`session_ids_equal(this.ids[index].view(), id)`) has `locals=70` instead of `109` and drops the 16-byte struct copy of `this.ids[index]` (`PS_COPY_FIELDS(frame[46], frame[44], 0u, 0u, 16u, 5u)` in `hsk1_tutor.optcpp.cpp`, `ps_f661`) that the AST answer emits before `.view()`; `todo_web` has the same function. The HIR answer reads the element in place, which is the language's meaning of a method call on an index expression; the AST answer copies it first. Repro: `primec apps/hsk1_tutor/main.prime --emit=optcpp -o /tmp/x.cpp --dump-stage ir_lowered` and look at `function .* /std/http/sessions/Sessions__*/peekAt locals=`; make the call stop using `withoutHirProduct` to see the 70. A hand-written struct with a `vector<String>` field did not reproduce it.
   - acceptance:
     - the owner has said whether the smaller output is accepted
