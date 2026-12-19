@@ -177,6 +177,8 @@ of sync with them.
 | TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | deferred | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
+| TODO-7960 | Accept `&&`, `||` and `!` in `require(...)` clauses | ready | verify-proptest |
+| TODO-7961 | Give property-test diagnostics the source span of the test | ready | verify-proptest |
 | TODO-7958 | Allow quantifier and `->` contract clauses on template definitions | ready | verify-proptest |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
@@ -1057,9 +1059,35 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: inline aligned stack storage for `layout(cpp)` value types on VM and Native only.
 
-- [ ] TODO-7958: Allow quantifier and `->` contract clauses on template definitions
+- [ ] TODO-7960: Accept `&&`, `||` and `!` in `require(...)` clauses
   - owner: ai
   - status: ready
+  - created_at: 2026-12-19
+  - phase: Formal Verification — Phase 1 (`docs/architecture/FormalVerificationPlan.md`), found in TODO-7720
+  - parallel_track: verify-proptest
+  - scope: A `require(...)` predicate must be one comparison (or a comma-separated list of them); `and(...)` is rejected by the requirement-predicate classifier (`compiler/sema/src/definitions/SemanticsValidatorBuildRequirements.cpp`, `buildRequirementPredicateFactDraft`) and by `HirContractClauses.cpp`, so a precondition cannot be written with `&&`, `||` or `!`. Repro: `[test require(n > 0 && n < 10) effects(none)] in_range([i32] n) { }` with `primec --test` fails with `unknown requirement predicate: and`. The same holds for `ensure(a && b)`.
+  - acceptance:
+    - `require(n > 0 && n < 10)`, `||` and `!` work in `require` and `ensure`, checked at run time with the same exit code 3 and clause text on the VM, optexe and native
+    - a property test's generator narrows the range for `&&` joined comparisons
+    - the comma-separated form and every existing clause keep their messages
+  - stop_rule: boolean combinations of the clauses the contract grammar already takes (reuse the generated check function of `TODO-7956` for any clause that is not a single comparison); no new predicate kinds.
+
+- [ ] TODO-7961: Give property-test diagnostics the source span of the test
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-19
+  - phase: Formal Verification — Phase 1 (`docs/architecture/FormalVerificationPlan.md`), found in TODO-7720
+  - parallel_track: verify-proptest
+  - scope: `runProperty` in `compiler/driver/src/TestCommand.cpp` builds its `--emit-diagnostics` record with no primary span, so the JSON has `"line":0,"column":0` and an editor cannot jump to the failing test. The test definition has `sourceLine`/`sourceColumn` in the expanded source; `ownDefinitionPaths` already maps them to a file, line and column with `SourceLocationMapper`. Repro: `primec --test --emit-diagnostics` on a failing property prints `"primary_span":{"file":"...","line":0,...}`.
+  - acceptance:
+    - the diagnostic of a failing property has the file, line and column of the `[test]` definition (in the user's file, also for a test in an imported file)
+    - a test in the unit test suite checks the span of a failing property
+  - stop_rule: the span of the property diagnostic only.
+
+- [~] TODO-7958: Allow quantifier and `->` contract clauses on template definitions
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-19
   - created_at: 2026-12-19
   - phase: Formal Verification — Phase 1 (`docs/architecture/FormalVerificationPlan.md`), follow-up of TODO-7956
   - parallel_track: verify-proptest
