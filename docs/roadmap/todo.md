@@ -152,7 +152,6 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
-| TODO-7965 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/emit/` | ready | gemini-audit |
 | TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` | blocked | gemini-audit |
 | TODO-7971 | Publish what the lowerer reads from an AST `Expr` and `Definition` on the HIR (transforms, template-argument texts, names, body arguments) | ready | gemini-audit |
 | TODO-7972 | Move the whole-program analyses (effects, recursion, reachability, error locator, entry lookup) of `lowerer/core` and `effects` onto the HIR | blocked | gemini-audit |
@@ -706,7 +705,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - owner: ai
   - status: blocked
   - note: attempted 2026-12-19 by lang-b; split into TODO-7965..TODO-7969 (see todo_log.md). This leaf closes when they do, with the `Program` input (TODO-7969).
-  - blocked_on: TODO-7965, TODO-7966, TODO-7967, TODO-7968, TODO-7969
+  - blocked_on: TODO-7966, TODO-7967, TODO-7968, TODO-7969
   - children: TODO-7885..TODO-7891 (one leaf per fact family, then the signature)
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
@@ -719,21 +718,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `rg -l 'findSemanticProduct|semanticProgramResolve' compiler/ir/lowerer` prints nothing
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's inputs only; if an attempt at the remaining readers fails, file one leaf per directory of `compiler/ir/lowerer/` (Operating Rule 4).
-
-- [~] TODO-7965: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/emit/`
-  - owner: ai
-  - claimed_by: lang-b (on lang-b-7357, local), 2026-12-19
-  - status: ready
-  - created_at: 2026-12-19
-  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
-  - parallel_track: gemini-audit
-  - scope: `compiler/ir/lowerer/emit/` (`IrLowererNativeTailDispatch.cpp`) still run 16 `withoutHirProduct`/`HirProductSuppression` regions (`rg -n 'withoutHirProduct|HirProductSuppression' <dirs>`): each is a call whose original code ran with no semantic product, so the AST re-inference answered. Make the HIR answer the same facts and delete the region. The regions guard `resolveCollectionPairTypeInfo` and `resolveArrayVectorAccessTargetInfo`. Repro of the difference: remove the suppression in `currentHirPublishedFacts` (`IrLowererHirFacts.h`) and compare the six apps: `hsk1_tutor` and `todo_web` change (frame 109 vs 70 in `hsk1_tutor.optcpp.cpp`; a `Reference<Writer>` local keeps the text `Reference<Writer>` in its debug name under the AST path and becomes `/std/html/Writer` under the HIR path).
-  - acceptance:
-    - no `withoutHirProduct` or `HirProductSuppression` in the directories above
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `apps` are byte-identical before and after, or the changed output is explained and accepted by the owner
-    - `./scripts/compile.sh --release` green
-  - progress: 2026-12-19 (lang-b, bisect): 15 of the 16 regions in `emit/IrLowererNativeTailDispatch.cpp` change nothing when removed (six apps byte-identical); the one in the `at`/`at_unsafe` tail path (`arrayVectorTargetInfo`, the `resolveArrayVectorAccessTargetInfo` call before `resolvePublishedNativeTailVectorHelperName`) changes `hsk1_tutor` and `todo_web`. It stays until TODO-7970 is decided.
-  - stop_rule: the listed directories only.
 
 - [ ] TODO-7970: The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it
   - owner: ai
@@ -755,12 +739,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, found in TODO-7965
   - parallel_track: gemini-audit
-  - scope: In `compiler/ir/lowerer/emit/IrLowererNativeTailDispatch.cpp` the `isVectorTarget` classifier passed to `tryEmitCountAccessCall` (the first of the two `[&](const Expr &targetExpr, const LocalMap &targetLocals)` lambdas after `isArrayOrVectorTarget`; region 4 of 16) runs `resolveArrayVectorAccessTargetInfo` inside `withoutHirProduct`. With the HIR answering, the program `temporaries_mut_params_vector_copy` (`tests/unit/program_matrix/test_program_matrix_lifecycle.cpp`, `vectorCount<Noisy>(make_vec())`) prints `0` where it must print `7` then `1`, so the HIR answer is wrong for a call that returns a `Vector<Noisy>`, a changed run-time result and not only a different frame size. Repro: delete the `withoutHirProduct` wrapper of that lambda and run `PrimeStruct_program_matrix_tests --test-case='temporaries passed to mut parameters*'` (tests `PrimeStruct_primestruct_program_matrix_lifecycle_13_13` and `lifecycle_slow_13_15` fail); the other 14 regions removed do not change this.
+  - scope: In `compiler/ir/lowerer/emit/IrLowererNativeTailDispatch.cpp` the four classifiers of the `tryEmitCountAccessCall` call (the key-value check and `isArrayOrVectorTarget` of the first lambda, and the two `isVectorTarget` lambdas; regions 2 to 5 of 16; region 4 is the one that changes the result) run `resolveArrayVectorAccessTargetInfo` inside `withoutHirProduct`. With the HIR answering, the program `temporaries_mut_params_vector_copy` (`tests/unit/program_matrix/test_program_matrix_lifecycle.cpp`, `vectorCount<Noisy>(make_vec())`) prints `0` where it must print `7` then `1`, so the HIR answer is wrong for a call that returns a `Vector<Noisy>`, a changed run-time result and not only a different frame size. Repro: delete the `withoutHirProduct` wrapper of the second lambda (region 4 alone; with 2, 3 and 5 removed too the program is fine, and removing 2, 3 and 5 while 4 stays fails `ir lowerer call helpers dispatch native call tail orchestration`) and run `PrimeStruct_program_matrix_tests --test-case='temporaries passed to mut parameters*'` (tests `PrimeStruct_primestruct_program_matrix_lifecycle_13_13` and `lifecycle_slow_13_15` fail); the other 14 regions removed do not change this.
   - acceptance:
     - the HIR answer for a call returning a vector is a vector target, as the AST answer is
-    - the `withoutHirProduct` wrapper of that lambda is removed and the six apps are byte-identical
+    - the four `withoutHirProduct` wrappers of that call are removed and the six apps are byte-identical
     - `temporaries_mut_params_vector_copy` passes
-  - stop_rule: this one classifier.
+  - stop_rule: these four classifiers.
 
 - [ ] TODO-7969: Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const Program &`)
   - owner: ai

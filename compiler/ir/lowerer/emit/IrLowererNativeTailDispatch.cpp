@@ -562,9 +562,9 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnostic(
     const LocalMap &localsIn,
     const std::function<bool(const Expr &, std::string &)> &tryGetPrintBuiltinName,
     std::string &error) {
-  return withoutHirProduct([&]() {
+  return ([&]() {
     return emitUnsupportedNativeCallDiagnosticImpl(expr, localsIn, tryGetPrintBuiltinName, error);
-  });
+  })();
 }
 
 NativeCallTailDispatchResult
@@ -626,15 +626,17 @@ tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
         directHelperPath == "vector/capacity";
     if (isExplicitVectorMetadataCall &&
         (expr.args().front().kind() == Expr::Kind::Call ||
-         withoutHirProduct([&]() {
+         ([&]() {
            return resolveCollectionPairTypeInfo(
-               expr.args().front(),
-               localsIn,
-               restoringHirProduct(resolveCallCollectionPairTypeInfo));
-         }).isKeyValueTarget)) {
+               expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
+         })()
+             .isKeyValueTarget)) {
       return NativeCallTailDispatchResult::NotHandled;
     }
   }
+  // TODO-7977: the HIR answer says a call result such as `make_vec()` is no vector target, so
+  // `vectorCount<Noisy>(make_vec())` prints 0. The three classifiers below answer together (a mix of the HIR and the
+  // AST answer fails `ir lowerer call helpers dispatch native call tail orchestration`), so all keep the AST path.
   const auto countAccessResult = tryEmitCountAccessCall(
       expr,
       localsIn,
@@ -723,10 +725,11 @@ tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
 
   std::string accessName;
   if (isExplicitDirectKeyValueCountContainsTryAtCall(expr) && !expr.args().empty() &&
-      withoutHirProduct([&]() {
+      ([&]() {
         return resolveCollectionPairTypeInfo(
-            expr.args().front(), localsIn, restoringHirProduct(resolveCallCollectionPairTypeInfo));
-      }).isKeyValueTarget) {
+            expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
+      })()
+          .isKeyValueTarget) {
     return NativeCallTailDispatchResult::NotHandled;
   }
   const bool hasBuiltinArrayAccessName =
@@ -780,27 +783,28 @@ tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
         collection_helpers::isAtUnsafeHelperName(accessName);
     if (expr.isMethodCall && isCollectionPairAccessName && !expr.args().empty() &&
         accessName != "at" && accessName != "at_unsafe" &&
-        withoutHirProduct([&]() {
+        ([&]() {
           return resolveCollectionPairTypeInfo(
-              expr.args().front(),
-              localsIn,
-              restoringHirProduct(resolveCallCollectionPairTypeInfo));
-        }).isKeyValueTarget) {
+              expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
+        })()
+            .isKeyValueTarget) {
       return NativeCallTailDispatchResult::NotHandled;
     }
     const bool isMethodCallTempReceiver = expr.isMethodCall && !expr.args().empty() &&
                                           expr.args().front().kind() == Expr::Kind::Call &&
                                           (accessName == "at" || accessName == "at_unsafe");
     const bool isKeyValueMethodTempReceiver =
-        isMethodCallTempReceiver && withoutHirProduct([&]() {
-                                      return resolveCollectionPairTypeInfo(
-                                          expr.args().front(),
-                                          localsIn,
-                                          restoringHirProduct(resolveCallCollectionPairTypeInfo));
-                                    }).isKeyValueTarget;
+        isMethodCallTempReceiver &&
+        ([&]() {
+          return resolveCollectionPairTypeInfo(
+              expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
+        })()
+            .isKeyValueTarget;
     if (isMethodCallTempReceiver && !isKeyValueMethodTempReceiver) {
       return NativeCallTailDispatchResult::NotHandled;
     }
+    // TODO-7970: the HIR answer drops a copy of the element that the AST answer makes (hsk1_tutor `peekAt`); until the
+    // output change is accepted this call keeps the AST path.
     const auto arrayVectorTargetInfo = !expr.args().empty() ? withoutHirProduct([&]() {
       return resolveArrayVectorAccessTargetInfo(
           expr.args().front(),
@@ -861,10 +865,10 @@ tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
             candidate.args().size() == 1) {
           return self(candidate.args().front(), self);
         }
-        const auto accessTargetInfo = withoutHirProduct([&]() {
+        const auto accessTargetInfo = ([&]() {
           return resolveArrayVectorAccessTargetInfo(
-              candidate, localsIn, restoringHirProduct(resolveCallArrayVectorAccessTargetInfo));
-        });
+              candidate, localsIn, resolveCallArrayVectorAccessTargetInfo);
+        })();
         return accessTargetInfo.isArgsPackTarget &&
                (accessTargetInfo.isKeyValueTarget ||
                 accessTargetInfo.isWrappedKeyValueTarget);
@@ -874,20 +878,20 @@ tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
     };
     if (isExplicitKeyValueAccessCall && !expr.args().empty() &&
         expr.args().front().kind() == Expr::Kind::Call) {
-      const auto keyValueTargetInfo = withoutHirProduct([&]() {
+      const auto keyValueTargetInfo = ([&]() {
         return resolveCollectionPairTypeInfo(
-            expr.args().front(), localsIn, restoringHirProduct(resolveCallCollectionPairTypeInfo));
-      });
+            expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
+      })();
       if (!keyValueTargetInfo.isKeyValueTarget ||
           !isKeyValueArgsPackAccessReceiver(expr.args().front())) {
         return NativeCallTailDispatchResult::NotHandled;
       }
     }
     if (isExplicitKeyValueAccessCall && !expr.args().empty()) {
-      const auto keyValueTargetInfo = withoutHirProduct([&]() {
+      const auto keyValueTargetInfo = ([&]() {
         return resolveCollectionPairTypeInfo(
-            expr.args().front(), localsIn, restoringHirProduct(resolveCallCollectionPairTypeInfo));
-      });
+            expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
+      })();
       if (keyValueTargetInfo.isKeyValueTarget &&
           (expr.args().front().kind() != Expr::Kind::Call ||
            !isKeyValueArgsPackAccessReceiver(expr.args().front()))) {
@@ -901,10 +905,10 @@ tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
     if (!expr.isMethodCall && expr.namespacePrefix().empty() &&
         (expr.name() == "at" || expr.name() == "at_unsafe") && !isExplicitKeyValueAccessCall &&
         !hasSemanticKeyValueAccessHelperDefinition(accessName)) {
-      const auto keyValueTargetInfo = withoutHirProduct([&]() {
+      const auto keyValueTargetInfo = ([&]() {
         return resolveCollectionPairTypeInfo(
-            expr.args().front(), localsIn, restoringHirProduct(resolveCallCollectionPairTypeInfo));
-      });
+            expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
+      })();
       if (keyValueTargetInfo.isKeyValueTarget && hasSemanticRootDefinition("/" + expr.name())) {
         // The program's own root `at` / `at_unsafe` takes the map: an ordinary call.
         return NativeCallTailDispatchResult::NotHandled;
@@ -916,10 +920,10 @@ tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
       }
     }
     if (!expr.isMethodCall && !expr.args().empty()) {
-      const auto keyValueTargetInfo = withoutHirProduct([&]() {
+      const auto keyValueTargetInfo = ([&]() {
         return resolveCollectionPairTypeInfo(
-            expr.args().front(), localsIn, restoringHirProduct(resolveCallCollectionPairTypeInfo));
-      });
+            expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
+      })();
       if (keyValueTargetInfo.isKeyValueTarget &&
           (isStringReturningKeyValueAccessAlias(expr) ||
            (expr.name().find('/') == std::string::npos &&
@@ -930,10 +934,10 @@ tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
       }
     }
     if ((accessName == "at" || accessName == "at_unsafe") && expr.args().size() == 2) {
-      const auto keyValueTargetInfo = withoutHirProduct([&]() {
+      const auto keyValueTargetInfo = ([&]() {
         return resolveCollectionPairTypeInfo(
-            expr.args().front(), localsIn, restoringHirProduct(resolveCallCollectionPairTypeInfo));
-      });
+            expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
+      })();
       if (keyValueTargetInfo.isKeyValueTarget) {
         if (keyValueTargetInfo.structTypeName.empty() ||
             isKeyValueStorageStructPath(keyValueTargetInfo.structTypeName)) {
