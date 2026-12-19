@@ -153,7 +153,7 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` | blocked | gemini-audit |
-| TODO-7980 | Move the shared `const Expr &` signatures of the lowerer onto `HirExprView` | blocked | gemini-audit |
+| TODO-7980 | Move the shared `const Expr &` signatures of the lowerer onto `HirExprView` | ready | gemini-audit |
 | TODO-7973 | Lower `lowerer/pipeline`, `structs` and `bindings` from HIR statements and expressions | blocked | gemini-audit |
 | TODO-7974 | Lower `lowerer/inference`, `inline`, `calls` and `collections` from HIR statements and expressions | blocked | gemini-audit |
 | TODO-7975 | Lower `lowerer/statements`, `flow`, `access`, `results`, `operators`, `strings` and `emit` from HIR statements and expressions | blocked | gemini-audit |
@@ -751,7 +751,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-7969: Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const Program &`)
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7973, TODO-7974, TODO-7975, TODO-7976, TODO-7978, TODO-7979, TODO-7980
+  - blocked_on: TODO-7973, TODO-7974, TODO-7975, TODO-7976, TODO-7978, TODO-7980
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
   - parallel_track: gemini-audit
@@ -766,12 +766,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7980: Move the shared `const Expr &` signatures of the lowerer onto `HirExprView`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7979
+  - status: ready
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
   - parallel_track: gemini-audit
-  - depends_on: TODO-7979
   - scope: One mechanical commit: the 48 callback aliases and every function that takes `const Expr &` under `compiler/ir/lowerer` (2929 uses in 315 files) take `const HirExprView &` instead, with the `LocalMap`/`defMap` plumbing unchanged. Where a callee still needs the `Definition` (`defMap`), keep the `Definition *` for now. A token-aware codemod (TODO-7891 showed regex rewrites cut statements) and a syntax-only check of all 228 translation units come before the first link.
   - acceptance:
     - no function declaration under `compiler/ir/lowerer` names `Expr` except the view's constructor
