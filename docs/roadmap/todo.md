@@ -931,9 +931,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - backend parity and program matrix suites pass
   - stop_rule: the two opcodes.
 
-- [ ] TODO-7406: The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule`
+- [~] TODO-7406: The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule`
   - owner: ai
   - status: ready
+  - claimed_by: lang-b, 2026-12-20
   - created_at: 2026-12-12
   - decision: 2026-12-20, the user chose the converted stack form: serialization and the `ir-optimized` dump print `convertSsaToPsir` of the `SsaModule`, and the tests that pin their text are re-stated.
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
