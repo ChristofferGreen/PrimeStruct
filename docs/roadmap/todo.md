@@ -705,9 +705,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's inputs only; if an attempt at the remaining readers fails, file one leaf per directory of `compiler/ir/lowerer/` (Operating Rule 4).
 
-- [ ] TODO-7986: The lowerer copies an expression to an AST `Expr` (`toExpr()`) at 95 sites before it rewrites it; rewrite through `HirRewriteChain` or a check-then-copy
+- [~] TODO-7986: The lowerer copies an expression to an AST `Expr` (`toExpr()`) at 95 sites before it rewrites it; rewrite through `HirRewriteChain` or a check-then-copy
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-20
   - phase: Gemini independent audit, typed HIR boundary, residue of TODO-7969
   - parallel_track: gemini-audit
