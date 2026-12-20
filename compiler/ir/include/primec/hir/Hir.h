@@ -613,6 +613,38 @@ struct HirAstNode {
 
 // A definition or an execution as written: the same facts, and what the whole-program analyses of the lowerer read of
 // its body, found while the facts were published.
+// A sum variant of a definition as written (`SumVariant`), the texts as symbols.
+struct HirAstSumVariant {
+  SymbolId nameId = InvalidSymbolId;
+  bool hasPayload = true;
+  SymbolId payloadTypeId = InvalidSymbolId;
+  std::vector<SymbolId> payloadTemplateArgIds;
+  SymbolId payloadTypeTextId = InvalidSymbolId;
+  uint64_t variantIndex = 0;
+  int32_t sourceLine = 0;
+  int32_t sourceColumn = 0;
+  uint64_t semanticNodeId = 0;
+  bool operator==(const HirAstSumVariant &) const = default;
+};
+
+// A `require` or `ensure` clause of a definition as written (`ContractClause`).
+struct HirAstContractClause {
+  bool postcondition = false;
+  SymbolId textId = InvalidSymbolId;
+  SymbolId checkPathId = InvalidSymbolId;
+  std::vector<SymbolId> argumentNameIds;
+  int32_t sourceLine = 0;
+  int32_t sourceColumn = 0;
+  bool operator==(const HirAstContractClause &) const = default;
+};
+
+// A parameter pack bound to its template arguments (`TemplatePackBinding`).
+struct HirAstPackBinding {
+  SymbolId parameterNameId = InvalidSymbolId;
+  std::vector<SymbolId> argumentIds;
+  bool operator==(const HirAstPackBinding &) const = default;
+};
+
 struct HirAstCallable {
   bool isExecution = false;
   bool isNested = false;
@@ -645,6 +677,21 @@ struct HirAstCallable {
   std::vector<std::vector<SymbolId>> effectsTransformArguments;
   int32_t sourceLine = 0;
   int32_t sourceColumn = 0;
+  // The rest of what a definition says about itself (an execution leaves these empty).
+  SymbolId instanceRequestedById = InvalidSymbolId;
+  std::vector<HirAstContractClause> contractClauses;
+  std::vector<bool> templateArgIsPack;
+  std::vector<HirAstPackBinding> templatePackBindings;
+  std::vector<HirAstSumVariant> sumVariants;
+  std::vector<SymbolId> functionStatedEffectIds;
+  bool hasReturnStatement = false;
+  bool isGeneratedLambdaClosure = false;
+  bool lambdaDeclaresEffects = false;
+  bool isGeneratedFunctionCall = false;
+  bool isGeneratedFunctionForwarder = false;
+  bool isGeneratedFunctionBox = false;
+  int32_t sourceEndLine = 0;
+  int32_t sourceEndColumn = 0;
   bool operator==(const HirAstCallable &) const = default;
 };
 

@@ -1,6 +1,7 @@
 set(_primestruct_ir_lowerer_sources
   calls/IrLowererCallHelpers.cpp
   core/IrLowererHirScope.cpp
+  core/IrLowererHirDefinitionTable.cpp
   core/IrLowererHirDefinitionView.cpp
   core/IrLowererHirExprView.cpp
   core/IrLowererHirFacts.cpp

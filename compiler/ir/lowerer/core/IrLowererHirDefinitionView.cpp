@@ -1,4 +1,5 @@
 #include "core/IrLowererHirDefinitionView.h"
+#include "core/IrLowererHirDefinitionTable.h"
 
 namespace primec::ir_lowerer {
 
@@ -25,7 +26,9 @@ HirDefinitionView::HirDefinitionView(const Definition &definition)
       instanceOfTemplate(definition.instanceOfTemplate),
       instanceTemplateArgs(definition.instanceTemplateArgs),
       instanceRequestedBy(definition.instanceRequestedBy), definition_(&definition) {
-  countAstDefinitionView();
+  if (!HirDefinitionTable::builtFromHir(&definition)) {
+    countAstDefinitionView();
+  }
 }
 
 } // namespace primec::ir_lowerer

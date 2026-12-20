@@ -43,6 +43,7 @@ public:
     }
     callable.sourceLine = definition.sourceLine;
     callable.sourceColumn = definition.sourceColumn;
+    publishDefinitionDetails(definition, callable);
     place(std::move(callable));
   }
 
@@ -71,6 +72,50 @@ public:
   }
 
 private:
+  // What a definition says about itself beyond its body: contracts, sum variants, flags and the end of its body.
+  void publishDefinitionDetails(const Definition &definition, HirAstCallable &callable) {
+    callable.instanceRequestedById = internOrInvalid(definition.instanceRequestedBy);
+    for (const ContractClause &clause : definition.contractClauses) {
+      HirAstContractClause fact;
+      fact.postcondition = clause.postcondition;
+      fact.textId = intern(clause.text);
+      fact.checkPathId = internOrInvalid(clause.checkPath);
+      fact.argumentNameIds = symbolsOf(clause.argumentNames);
+      fact.sourceLine = clause.sourceLine;
+      fact.sourceColumn = clause.sourceColumn;
+      callable.contractClauses.push_back(std::move(fact));
+    }
+    callable.templateArgIsPack = definition.templateArgIsPack;
+    for (const TemplatePackBinding &binding : definition.templatePackBindings) {
+      HirAstPackBinding fact;
+      fact.parameterNameId = intern(binding.parameterName);
+      fact.argumentIds = symbolsOf(binding.arguments);
+      callable.templatePackBindings.push_back(std::move(fact));
+    }
+    for (const SumVariant &variant : definition.sumVariants) {
+      HirAstSumVariant fact;
+      fact.nameId = intern(variant.name);
+      fact.hasPayload = variant.hasPayload;
+      fact.payloadTypeId = internOrInvalid(variant.payloadType);
+      fact.payloadTemplateArgIds = symbolsOf(variant.payloadTemplateArgs);
+      fact.payloadTypeTextId = internOrInvalid(variant.payloadTypeText);
+      fact.variantIndex = variant.variantIndex;
+      fact.sourceLine = variant.sourceLine;
+      fact.sourceColumn = variant.sourceColumn;
+      fact.semanticNodeId = variant.semanticNodeId;
+      callable.sumVariants.push_back(std::move(fact));
+    }
+    callable.functionStatedEffectIds = symbolsOf(definition.functionStatedEffects);
+    callable.hasReturnStatement = definition.hasReturnStatement;
+    callable.isGeneratedLambdaClosure = definition.isGeneratedLambdaClosure;
+    callable.lambdaDeclaresEffects = definition.lambdaDeclaresEffects;
+    callable.isGeneratedFunctionCall = definition.isGeneratedFunctionCall;
+    callable.isGeneratedFunctionForwarder = definition.isGeneratedFunctionForwarder;
+    callable.isGeneratedFunctionBox = definition.isGeneratedFunctionBox;
+    callable.sourceEndLine = definition.sourceEndLine;
+    callable.sourceEndColumn = definition.sourceEndColumn;
+  }
+
   SymbolId intern(const std::string &text) {
     return module_.symbols.intern(text);
   }
