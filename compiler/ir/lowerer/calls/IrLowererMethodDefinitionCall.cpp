@@ -55,7 +55,7 @@ std::string stripGeneratedSpecialization(std::string path) {
 bool isInternalSoaMetadataReceiver(const DirectDefinitionCallServices &s,
                                    const HirExprView &receiver,
                                    const LocalMap &localsIn) {
-  if (receiver.kind() == Expr::Kind::Name) {
+  if (receiver.kind() == HirExprKind::Name) {
     auto localIt = localsIn.find(receiver.name());
     if (localIt != localsIn.end()) {
       const std::string localStructPath = stripGeneratedSpecialization(
@@ -72,7 +72,7 @@ bool isInternalSoaMetadataReceiver(const DirectDefinitionCallServices &s,
 bool emitInternalSoaMetadataBase(const DirectDefinitionCallServices &s,
                                  const HirExprView &receiver,
                                  const LocalMap &localsIn) {
-  if (receiver.kind() == Expr::Kind::Name) {
+  if (receiver.kind() == HirExprKind::Name) {
     auto localIt = localsIn.find(receiver.name());
     if (localIt != localsIn.end() && isInternalSoaMetadataReceiver(s, receiver, localsIn)) {
       s.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index)});

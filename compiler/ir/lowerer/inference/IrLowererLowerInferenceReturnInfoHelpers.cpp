@@ -203,13 +203,13 @@ bool buildSemanticProductReturnInfo(const LowerInferenceReturnInfoSetupInput &in
     return false;
   }
 
-  Definition semanticReturnDefinition;
+  HirBuiltDefinition semanticReturnDefinition;
   semanticReturnDefinition.fullPath = definition.fullPath;
   semanticReturnDefinition.namespacePrefix = definition.namespacePrefix;
   semanticReturnDefinition.sourceLine = definition.sourceLine;
   semanticReturnDefinition.sourceColumn = definition.sourceColumn;
   semanticReturnDefinition.semanticNodeId = definition.semanticNodeId;
-  semanticReturnDefinition.transforms.push_back(Transform{
+  semanticReturnDefinition.transforms.push_back(HirBuiltTransform{
       .name = "return",
       .templateArgs = {returnBindingTypeText},
   });
@@ -520,7 +520,7 @@ bool runLowerInferenceReturnInfoSetupImpl(const LowerInferenceReturnInfoSetupInp
               [&](const HirExprView &expr, const LocalMap &localsIn) {
                 return inferStructExprPath(expr, localsIn);
               },
-              [&](const HirExprView &expr, Expr &expanded, std::string &inferError) {
+              [&](const HirExprView &expr, HirBuiltExpr &expanded, std::string &inferError) {
                 return lowerMatchToIf(expr, expanded, inferError);
               },
               options,
@@ -565,7 +565,7 @@ bool runLowerInferenceReturnInfoSetupImpl(const LowerInferenceReturnInfoSetupInp
             [&](const HirExprView &expr, const LocalMap &localsIn) {
               return inferStructExprPath(expr, localsIn);
             },
-            [&](const HirExprView &expr, Expr &expanded, std::string &inferError) {
+            [&](const HirExprView &expr, HirBuiltExpr &expanded, std::string &inferError) {
               return lowerMatchToIf(expr, expanded, inferError);
             },
             options,

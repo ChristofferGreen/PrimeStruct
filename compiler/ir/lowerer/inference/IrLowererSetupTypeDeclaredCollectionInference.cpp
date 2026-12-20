@@ -100,26 +100,26 @@ bool inferDeclaredReturnCollection(const HirDefinitionView &definition,
   };
   auto inferLiteralTypeName = [&](const HirExprView &value, std::string &typeOut) {
     typeOut.clear();
-    if (value.kind() == Expr::Kind::Literal) {
+    if (value.kind() == HirExprKind::Literal) {
       typeOut = value.integerTypeName();
       return true;
     }
-    if (value.kind() == Expr::Kind::BoolLiteral) {
+    if (value.kind() == HirExprKind::BoolLiteral) {
       typeOut = "bool";
       return true;
     }
-    if (value.kind() == Expr::Kind::FloatLiteral) {
+    if (value.kind() == HirExprKind::FloatLiteral) {
       typeOut = value.floatWidth == 64 ? "f64" : "f32";
       return true;
     }
-    if (value.kind() == Expr::Kind::StringLiteral) {
+    if (value.kind() == HirExprKind::StringLiteral) {
       typeOut = "string";
       return true;
     }
     return false;
   };
   auto isEnvelopeValueExpr = [&](const HirExprView &candidate, bool allowAnyName) -> bool {
-    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+    if (candidate.kind() != HirExprKind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
     if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
@@ -149,7 +149,7 @@ bool inferDeclaredReturnCollection(const HirDefinitionView &definition,
                                        std::vector<std::string> &argsOut) -> bool {
     nameOut.clear();
     argsOut.clear();
-    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+    if (candidate.kind() != HirExprKind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
     std::string collection;
@@ -284,7 +284,7 @@ bool inferDeclaredReturnCollection(const HirDefinitionView &definition,
     return false;
   };
   inferCollectionFromExpr = [&](const HirExprView &candidate) -> bool {
-    if (candidate.kind() == Expr::Kind::Name && inferCollectionFromNamedValue(candidate.name())) {
+    if (candidate.kind() == HirExprKind::Name && inferCollectionFromNamedValue(candidate.name())) {
       return true;
     }
     if (isIfCall(candidate) && candidate.args().size() == 3) {

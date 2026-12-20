@@ -8,7 +8,6 @@
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererSharedTypes.h"
 #include "structs/IrLowererStructTypeHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/support/CallbackTypes.h"
 
@@ -34,7 +33,7 @@ struct EntryReturnConfig {
 
 using InferBindingIntoLocalsFn =
     std::function<bool(const HirExprView &, bool, LocalMap &, std::string &)>;
-using ExpandMatchToIfFn = std::function<bool(const HirExprView &, Expr &, std::string &)>;
+using ExpandMatchToIfFn = std::function<bool(const HirExprView &, HirBuiltExpr &, std::string &)>;
 using BindingKindForInferenceFn = std::function<LocalInfo::Kind(const HirExprView &)>;
 using BindingValueKindForInferenceFn =
     std::function<LocalInfo::ValueKind(const HirExprView &, LocalInfo::Kind)>;

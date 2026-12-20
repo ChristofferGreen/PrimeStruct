@@ -14,7 +14,7 @@ bool inferDereferencePointerExprValueKind(const HirExprView &expr,
                                           LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
 
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
       return false;
@@ -31,7 +31,7 @@ bool inferDereferencePointerExprValueKind(const HirExprView &expr,
     return kindOut != LocalInfo::ValueKind::Unknown;
   }
 
-  if (!(expr.kind() == Expr::Kind::Call)) {
+  if (!(expr.kind() == HirExprKind::Call)) {
     return false;
   }
 
@@ -39,7 +39,7 @@ bool inferDereferencePointerExprValueKind(const HirExprView &expr,
   if (getBuiltinPointerName(expr, pointerBuiltin) && pointerBuiltin == "location" &&
       expr.args().size() == 1) {
     const HirExprView target = expr.args().front();
-    if (target.kind() != Expr::Kind::Name) {
+    if (target.kind() != HirExprKind::Name) {
       return false;
     }
     auto it = localsIn.find(target.name());
@@ -195,7 +195,7 @@ inferNonMathScalarCallReturnKind(const HirExprView &expr,
       return NonMathScalarCallReturnKindResolution::Resolved;
     }
     const HirExprView target = expr.args().front();
-    if (target.kind() == Expr::Kind::Name) {
+    if (target.kind() == HirExprKind::Name) {
       auto it = localsIn.find(target.name());
       if (it == localsIn.end()) {
         return NonMathScalarCallReturnKindResolution::Resolved;
@@ -206,7 +206,7 @@ inferNonMathScalarCallReturnKind(const HirExprView &expr,
       kindOut = it->second.valueKind;
       return NonMathScalarCallReturnKindResolution::Resolved;
     }
-    if (target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
+    if (target.kind() == HirExprKind::Call && isSimpleCallName(target, "dereference") &&
         target.args().size() == 1) {
       kindOut = inferPointerTargetKind(target.args().front(), localsIn);
     }
@@ -230,7 +230,7 @@ inferControlFlowCallReturnKind(const HirExprView &expr,
   kindOut = LocalInfo::ValueKind::Unknown;
 
   if (isMatchCall(expr)) {
-    Expr expanded;
+    HirBuiltExpr expanded;
     if (!lowerMatchToIf(expr, expanded, error)) {
       return ControlFlowCallReturnKindResolution::Resolved;
     }
@@ -239,7 +239,7 @@ inferControlFlowCallReturnKind(const HirExprView &expr,
   }
 
   auto isIfBlockEnvelope = [&](const HirExprView &candidate) -> bool {
-    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+    if (candidate.kind() != HirExprKind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
     if (!candidate.args().empty() || !candidate.templateArgs().empty() ||

@@ -1,11 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include <string>
 
 #include "core/IrLowererRecursionAnalysis.h"
-#include "primec/ast/Ast.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 
 namespace primec::ir_lowerer {

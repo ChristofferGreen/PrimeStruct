@@ -150,7 +150,7 @@ bool isArgsPackParam(const HirExprView &param) {
 }
 
 bool isEmptyBraceBlockArgument(const HirExprView &arg) {
-  return arg.kind() == Expr::Kind::Call && arg.name() == "block" && arg.args().empty() &&
+  return arg.kind() == HirExprKind::Call && arg.name() == "block" && arg.args().empty() &&
          arg.bodyArguments().empty() && arg.hasBodyArguments;
 }
 
@@ -207,7 +207,7 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
     return expr.name();
   };
   auto isExplicitRemovedCountLikeAliasCall = [&](std::string_view helperName) {
-    if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
+    if (expr.kind() != HirExprKind::Call || expr.isMethodCall) {
       return false;
     }
     const std::string directHelperPath = resolveDirectHelperPath();
@@ -221,7 +221,7 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
            matchesCollectionRoot("soa");
   };
   auto isExplicitRemovedKeyValueHelperAliasCall = [&]() {
-    if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
+    if (expr.kind() != HirExprKind::Call || expr.isMethodCall) {
       return false;
     }
     const std::string directHelperPath = resolveDirectHelperPath();
@@ -292,7 +292,7 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
     return false;
   };
   auto buildMethodExprForReceiverIndex = [&](size_t receiverIndex) {
-    Expr methodExpr = expr.toExpr();
+    HirBuiltExpr methodExpr = expr.toExpr();
     methodExpr.isMethodCall = true;
     methodExpr.markRewritten();
     if (hasVectorHelperAlias) {
@@ -354,11 +354,11 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
   }
   const bool probePositionalReorderedVectorMutatorReceiver =
       isVectorMutatorCall && !hasNamedArgsValue && expr.args().size() > 1 &&
-      (expr.args().front().kind() == Expr::Kind::Literal ||
-       expr.args().front().kind() == Expr::Kind::BoolLiteral ||
-       expr.args().front().kind() == Expr::Kind::FloatLiteral ||
-       expr.args().front().kind() == Expr::Kind::StringLiteral ||
-       expr.args().front().kind() == Expr::Kind::Name);
+      (expr.args().front().kind() == HirExprKind::Literal ||
+       expr.args().front().kind() == HirExprKind::BoolLiteral ||
+       expr.args().front().kind() == HirExprKind::FloatLiteral ||
+       expr.args().front().kind() == HirExprKind::StringLiteral ||
+       expr.args().front().kind() == HirExprKind::Name);
   if (probePositionalReorderedVectorMutatorReceiver) {
     for (size_t i = 1; i < expr.args().size(); ++i) {
       appendReceiverIndex(i);
@@ -366,11 +366,11 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
   }
   const bool probePositionalReorderedAccessReceiver =
       isAccessCall && !hasNamedArgsValue && expr.args().size() > 1 &&
-      (expr.args().front().kind() == Expr::Kind::Literal ||
-       expr.args().front().kind() == Expr::Kind::BoolLiteral ||
-       expr.args().front().kind() == Expr::Kind::FloatLiteral ||
-       expr.args().front().kind() == Expr::Kind::StringLiteral ||
-       (expr.args().front().kind() == Expr::Kind::Name &&
+      (expr.args().front().kind() == HirExprKind::Literal ||
+       expr.args().front().kind() == HirExprKind::BoolLiteral ||
+       expr.args().front().kind() == HirExprKind::FloatLiteral ||
+       expr.args().front().kind() == HirExprKind::StringLiteral ||
+       (expr.args().front().kind() == HirExprKind::Name &&
         (!isCollectionAccessReceiverExpr || !isCollectionAccessReceiverExpr(expr.args().front()))));
   if (probePositionalReorderedAccessReceiver) {
     for (size_t i = 1; i < expr.args().size(); ++i) {
@@ -398,7 +398,7 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
     return false;
   };
   for (size_t receiverIndex : receiverIndices) {
-    Expr methodExpr = buildMethodExprForReceiverIndex(receiverIndex);
+    HirBuiltExpr methodExpr = buildMethodExprForReceiverIndex(receiverIndex);
     HirDefinitionPtr callee = resolveMethodCallDefinition(methodExpr);
     if (hasAlternativeCollectionReceiver && receiverIndex == 0 && callee != nullptr) {
       continue;
@@ -582,7 +582,7 @@ bool definitionHasTransform(const HirDefinitionView &def, const std::string &tra
 }
 
 bool isStructConstructorCallShape(const HirExprView &expr) {
-  return expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.isFieldAccess;
+  return expr.kind() == HirExprKind::Call && !expr.isMethodCall && !expr.isFieldAccess;
 }
 
 bool isStructTransformName(const std::string &name) {
@@ -677,17 +677,17 @@ bool isStructHelperDefinition(const HirDefinitionView &def,
   return true;
 }
 
-Expr makeStructHelperThisParam(const std::string &structPath, bool isMutable) {
-  Expr param;
-  param.setKind(Expr::Kind::Name);
+HirBuiltExpr makeStructHelperThisParam(const std::string &structPath, bool isMutable) {
+  HirBuiltExpr param;
+  param.setKind(HirExprKind::Name);
   param.isBinding = true;
   param.setName("this");
-  Transform typeTransform;
+  HirBuiltTransform typeTransform;
   typeTransform.name = "Reference";
   typeTransform.templateArgs.push_back(structPath);
   param.mutableTransforms().push_back(std::move(typeTransform));
   if (isMutable) {
-    Transform mutTransform;
+    HirBuiltTransform mutTransform;
     mutTransform.name = "mut";
     param.mutableTransforms().push_back(std::move(mutTransform));
   }
@@ -760,7 +760,7 @@ bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
   }
   if (callExpr.isMethodCall && !callExpr.args().empty()) {
     const HirExprView receiver = callExpr.args().front();
-    if (receiver.kind() == Expr::Kind::Name &&
+    if (receiver.kind() == HirExprKind::Name &&
         callerLocals.find(receiver.name()) == callerLocals.end()) {
       const size_t methodSlash = callee.fullPath.find_last_of('/');
       if (methodSlash != std::string::npos && methodSlash > 0) {
@@ -769,7 +769,7 @@ bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
         const std::string receiverTypeName =
             receiverSlash == std::string::npos ? receiverPath : receiverPath.substr(receiverSlash + 1);
         if (receiverTypeName == receiver.name()) {
-          Expr trimmedCallExpr = callExpr.toExpr();
+          HirBuiltExpr trimmedCallExpr = callExpr.toExpr();
           trimmedCallExpr.mutableArgs().erase(trimmedCallExpr.args().begin());
           if (!trimmedCallExpr.argNames().empty()) {
             trimmedCallExpr.mutableArgNames().erase(trimmedCallExpr.argNames().begin());

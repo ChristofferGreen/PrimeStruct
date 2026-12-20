@@ -8,7 +8,6 @@
 #include <unordered_set>
 #include <vector>
 
-#include "primec/ast/Ast.h"
 #include "primec/support/CanonicalReceiverType.h"
 
 #include "core/IrLowererHirFacts.h"

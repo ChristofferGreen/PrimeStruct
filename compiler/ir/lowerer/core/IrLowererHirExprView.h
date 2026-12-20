@@ -1,6 +1,7 @@
 #pragma once
 
 #include "primec/ast/Ast.h"
+#include "primec/ast/AstCallPathHelpers.h"
 #include "primec/hir/Hir.h"
 
 #include <cassert>
@@ -24,6 +25,7 @@ using HirSumVariant = SumVariant;
 // A node the lowerer builds itself (a rewritten or synthetic expression) before it reads it through a view.
 using HirBuiltExpr = Expr;
 using HirBuiltTransform = Transform;
+using HirBuiltDefinition = Definition;
 
 class HirExprView;
 

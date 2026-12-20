@@ -23,13 +23,13 @@ bool isOwnedArrayLocalBinding(const LocalInfo &info, bool isOwnedCallResult) {
 bool isArrayCopySourcePlace(const HirExprView &init,
                             const LocalMap &locals,
                             bool isTemporarySource) {
-  if (init.kind() == Expr::Kind::Name) {
+  if (init.kind() == HirExprKind::Name) {
     const auto sourceIt = locals.find(init.name());
     return sourceIt != locals.end() && sourceIt->second.kind == LocalInfo::Kind::Array &&
            (sourceIt->second.structTypeName.empty() ||
             ownedArrayElementSlots(sourceIt->second) > 0);
   }
-  return init.kind() == Expr::Kind::Call &&
+  return init.kind() == HirExprKind::Call &&
          (init.isFieldAccess || isElementAccessCopySourceExpr(init)) && !isTemporarySource;
 }
 
@@ -335,13 +335,13 @@ bool isScalarStructPlaceSource(const HirExprView &init,
                                const LocalMap &locals,
                                const std::string &structTypeName,
                                bool isTemporarySource) {
-  if (init.kind() == Expr::Kind::Name) {
+  if (init.kind() == HirExprKind::Name) {
     const auto sourceIt = locals.find(init.name());
     return sourceIt != locals.end() && sourceIt->second.kind == LocalInfo::Kind::Array &&
            sourceIt->second.structTypeName == structTypeName;
   }
   const bool isFieldPlace =
-      init.kind() == Expr::Kind::Call && init.isFieldAccess && init.args().size() == 1;
+      init.kind() == HirExprKind::Call && init.isFieldAccess && init.args().size() == 1;
   return (isElementAccessCopySourceExpr(init) || isFieldPlace) && !isTemporarySource;
 }
 
@@ -354,8 +354,9 @@ void bindOwnedArrayLocal(
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     LowerSetupStageState &setupStage) {
-  HirDefinitionPtr initCallee =
-      init.kind() == Expr::Kind::Call && !init.isMethodCall ? resolveDefinitionCall(init) : nullptr;
+  HirDefinitionPtr initCallee = init.kind() == HirExprKind::Call && !init.isMethodCall
+                                    ? resolveDefinitionCall(init)
+                                    : nullptr;
   const int32_t callResultFlagLocal =
       returnedArrayOwnedFlag(setupStage.returnedArrayResult, initCallee);
   // Elements whose copy or destroy runs code: a copy runs it per element, and a binding of a literal owns the

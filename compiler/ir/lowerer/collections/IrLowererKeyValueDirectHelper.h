@@ -6,7 +6,6 @@
 #include <string>
 
 #include "pipeline/IrLowererLowerStatementsExprHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "core/IrLowererSharedTypes.h"
 

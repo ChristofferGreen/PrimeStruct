@@ -38,7 +38,7 @@ std::string extractParameterTypeName(const HirExprView &paramExpr) {
 }
 
 bool isPublishedKeyValueConstructorExpr(const HirExprView &callExpr, bool acceptBuiltinMap) {
-  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
+  if (callExpr.kind() != HirExprKind::Call || callExpr.isMethodCall) {
     return false;
   }
   std::string collectionName;
@@ -54,9 +54,9 @@ bool rewritePublishedKeyValueConstructorExpr(const HirExprView &callExpr,
                                              LocalInfo::ValueKind fallbackKeyKind,
                                              LocalInfo::ValueKind fallbackValueKind,
                                              const ResolveCallDefinitionFn &resolveDefinitionCall,
-                                             Expr &rewrittenExpr,
+                                             HirBuiltExpr &rewrittenExpr,
                                              const KeyValueConstructorRewriteOptions &options) {
-  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
+  if (callExpr.kind() != HirExprKind::Call || callExpr.isMethodCall) {
     return false;
   }
   HirDefinitionPtr callee = resolveDefinitionCall ? resolveDefinitionCall(callExpr) : nullptr;

@@ -6,7 +6,6 @@
 #include <string>
 
 #include "core/IrLowererSharedTypes.h"
-#include "primec/ast/Ast.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec {
@@ -33,7 +32,7 @@ using InferSetupInferenceStructExprPathFn =
 using SetupInferenceCombineNumericKindsFn =
     std::function<LocalInfo::ValueKind(LocalInfo::ValueKind, LocalInfo::ValueKind)>;
 using LowerSetupInferenceMatchToIfFn =
-    std::function<bool(const HirExprView &, Expr &, std::string &)>;
+    std::function<bool(const HirExprView &, HirBuiltExpr &, std::string &)>;
 using InferSetupInferenceBodyValueKindFn =
     std::function<LocalInfo::ValueKind(const HirExprViewRange &, const LocalMap &)>;
 using IsSetupInferenceKnownDefinitionPathFn = std::function<bool(const std::string &)>;

@@ -39,7 +39,7 @@ RuleResult tryEmitExperimentalVectorConstructor(const DirectDefinitionCallServic
   if (!isCollectionVectorConstructorAlias) {
     return std::nullopt;
   }
-  Expr rewrittenVectorCtor = expr.toExpr();
+  HirBuiltExpr rewrittenVectorCtor = expr.toExpr();
   rewrittenVectorCtor.setName(helpers.experimentalCollectionMemberPath("vector", "vector"));
   rewrittenVectorCtor.mutableNamespacePrefix().clear();
   rewrittenVectorCtor.mutableTemplateArgs() = {experimentalVectorElementType};
@@ -121,7 +121,7 @@ HirDefinitionPtr findVectorMetadataMethodDefinition(const DirectDefinitionCallSe
     return nullptr;
   }
   const HirExprView receiver = expr.args().front();
-  if (receiver.kind() != Expr::Kind::Name) {
+  if (receiver.kind() != HirExprKind::Name) {
     return nullptr;
   }
   auto localIt = localsIn.find(receiver.name());
@@ -270,7 +270,7 @@ RuleResult tryEmitVectorFamilyHelper(const DirectDefinitionCallServices &s,
   std::string vectorHelperName;
   const bool isMaterializableVectorMetadataReceiver =
       resolveVectorHelperAliasName(expr, vectorHelperName) && expr.args().size() == 1 &&
-      expr.args().front().kind() == Expr::Kind::Call && !expr.args().front().isFieldAccess &&
+      expr.args().front().kind() == HirExprKind::Call && !expr.args().front().isFieldAccess &&
       helpers.resolveDirectHelperDefinition(expr.args().front()) != nullptr &&
       (vectorHelperName == "count" || vectorHelperName == "capacity");
   const bool isExplicitVectorMetadataHelper =

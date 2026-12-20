@@ -69,7 +69,7 @@ bool inferSemanticElementKindForName(const HirExprView &expr,
                                      bool bufferOnly,
                                      LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind() != Expr::Kind::Name || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
+  if (expr.kind() != HirExprKind::Name || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
       expr.semanticNodeId == 0) {
     return false;
   }

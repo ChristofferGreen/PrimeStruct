@@ -46,26 +46,20 @@ HirDefinitionPtr findDirectKeyValueHelperDefinition(const StatementServices &s,
   return nullptr;
 }
 
-} // namespace
-
-void canonicalizeExplicitBuiltinKeyValueHelpers(const StatementServices &s, Expr &exprIn) {
-  for (auto &argExpr : exprIn.mutableArgsSpan()) {
-    canonicalizeExplicitBuiltinKeyValueHelpers(s, argExpr);
-  }
-  for (auto &bodyExpr : exprIn.mutableBodyArgumentsSpan()) {
-    canonicalizeExplicitBuiltinKeyValueHelpers(s, bodyExpr);
-  }
-  if (exprIn.kind() != Expr::Kind::Call || exprIn.isMethodCall || exprIn.args().empty()) {
-    return;
+// The canonical name one call of the expression gets, when its explicit builtin spelling is to be rewritten.
+std::optional<std::string> canonicalKeyValueHelperName(const StatementServices &s,
+                                                       const HirExprView &exprIn) {
+  if (exprIn.kind() != HirExprKind::Call || exprIn.isMethodCall || exprIn.args().empty()) {
+    return std::nullopt;
   }
   std::string helperName;
   if (!resolveKeyValueHelperAliasName(exprIn, helperName) ||
       (helperName != "count" && helperName != "contains" && helperName != "tryAt")) {
-    return;
+    return std::nullopt;
   }
   if (exprIn.name().find('/') == std::string::npos && exprIn.namespacePrefix().empty() &&
       exprIn.templateArgs().empty()) {
-    return;
+    return std::nullopt;
   }
   const std::string rawPath = resolveDirectKeyValueHelperPath(exprIn);
   std::string directHelperName;
@@ -73,9 +67,39 @@ void canonicalizeExplicitBuiltinKeyValueHelpers(const StatementServices &s, Expr
   if (metadata != nullptr &&
       resolvePublishedStdlibSurfaceMemberName(rawPath, metadata->id, directHelperName) &&
       findDirectKeyValueHelperDefinition(s, rawPath) != nullptr) {
+    return std::nullopt;
+  }
+  return helperName;
+}
+
+} // namespace
+
+bool needsKeyValueHelperCanonicalization(const StatementServices &s, const HirExprView &exprIn) {
+  for (const HirExprView arg : exprIn.args()) {
+    if (needsKeyValueHelperCanonicalization(s, arg)) {
+      return true;
+    }
+  }
+  for (const HirExprView body : exprIn.bodyArguments()) {
+    if (needsKeyValueHelperCanonicalization(s, body)) {
+      return true;
+    }
+  }
+  return canonicalKeyValueHelperName(s, exprIn).has_value();
+}
+
+void canonicalizeExplicitBuiltinKeyValueHelpers(const StatementServices &s, HirBuiltExpr &exprIn) {
+  for (auto &argExpr : exprIn.mutableArgsSpan()) {
+    canonicalizeExplicitBuiltinKeyValueHelpers(s, argExpr);
+  }
+  for (auto &bodyExpr : exprIn.mutableBodyArgumentsSpan()) {
+    canonicalizeExplicitBuiltinKeyValueHelpers(s, bodyExpr);
+  }
+  const std::optional<std::string> helperName = canonicalKeyValueHelperName(s, exprIn);
+  if (!helperName.has_value()) {
     return;
   }
-  exprIn.setName(helperName);
+  exprIn.setName(*helperName);
   exprIn.mutableNamespacePrefix().clear();
   exprIn.mutableTemplateArgs().clear();
 }

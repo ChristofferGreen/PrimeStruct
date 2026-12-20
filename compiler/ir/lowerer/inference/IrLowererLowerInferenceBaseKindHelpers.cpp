@@ -18,9 +18,9 @@ using namespace base_kind_internal;
 bool isIndexedArgsPackFileHandleReceiver(const HirExprView &receiverExpr,
                                          const LocalMap &localsIn) {
   std::string accessName;
-  if (receiverExpr.kind() != Expr::Kind::Call ||
+  if (receiverExpr.kind() != HirExprKind::Call ||
       !getBuiltinArrayAccessName(receiverExpr, accessName) || receiverExpr.args().size() != 2 ||
-      receiverExpr.args().front().kind() != Expr::Kind::Name) {
+      receiverExpr.args().front().kind() != HirExprKind::Name) {
     return false;
   }
   auto it = localsIn.find(receiverExpr.args().front().name());
@@ -32,14 +32,15 @@ bool isIndexedArgsPackFileHandleReceiver(const HirExprView &receiverExpr,
 
 bool isIndexedBorrowedArgsPackFileHandleReceiver(const HirExprView &receiverExpr,
                                                  const LocalMap &localsIn) {
-  if (!(receiverExpr.kind() == Expr::Kind::Call && isSimpleCallName(receiverExpr, "dereference") &&
+  if (!(receiverExpr.kind() == HirExprKind::Call && isSimpleCallName(receiverExpr, "dereference") &&
         receiverExpr.args().size() == 1)) {
     return false;
   }
   std::string accessName;
   const HirExprView targetExpr = receiverExpr.args().front();
-  if (targetExpr.kind() != Expr::Kind::Call || !getBuiltinArrayAccessName(targetExpr, accessName) ||
-      targetExpr.args().size() != 2 || targetExpr.args().front().kind() != Expr::Kind::Name) {
+  if (targetExpr.kind() != HirExprKind::Call ||
+      !getBuiltinArrayAccessName(targetExpr, accessName) || targetExpr.args().size() != 2 ||
+      targetExpr.args().front().kind() != HirExprKind::Name) {
     return false;
   }
   auto it = localsIn.find(targetExpr.args().front().name());
@@ -49,14 +50,15 @@ bool isIndexedBorrowedArgsPackFileHandleReceiver(const HirExprView &receiverExpr
 
 bool isIndexedPointerArgsPackFileHandleReceiver(const HirExprView &receiverExpr,
                                                 const LocalMap &localsIn) {
-  if (!(receiverExpr.kind() == Expr::Kind::Call && isSimpleCallName(receiverExpr, "dereference") &&
+  if (!(receiverExpr.kind() == HirExprKind::Call && isSimpleCallName(receiverExpr, "dereference") &&
         receiverExpr.args().size() == 1)) {
     return false;
   }
   std::string accessName;
   const HirExprView targetExpr = receiverExpr.args().front();
-  if (targetExpr.kind() != Expr::Kind::Call || !getBuiltinArrayAccessName(targetExpr, accessName) ||
-      targetExpr.args().size() != 2 || targetExpr.args().front().kind() != Expr::Kind::Name) {
+  if (targetExpr.kind() != HirExprKind::Call ||
+      !getBuiltinArrayAccessName(targetExpr, accessName) || targetExpr.args().size() != 2 ||
+      targetExpr.args().front().kind() != HirExprKind::Name) {
     return false;
   }
   auto it = localsIn.find(targetExpr.args().front().name());
@@ -106,7 +108,7 @@ bool inferMapTryAtResultValueKind(const HirExprView &expr,
                                   const LocalMap &localsIn,
                                   LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind() != Expr::Kind::Call || expr.args().empty() || !isMapTryAtCallName(expr)) {
+  if (expr.kind() != HirExprKind::Call || expr.args().empty() || !isMapTryAtCallName(expr)) {
     return false;
   }
   const auto targetInfo = resolveCollectionPairTypeInfo(expr.args().front(), localsIn, {});
@@ -121,7 +123,7 @@ bool inferMapContainsResultKind(const HirExprView &expr,
                                 const LocalMap &localsIn,
                                 LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind() != Expr::Kind::Call || expr.args().empty() || !isMapContainsCallName(expr)) {
+  if (expr.kind() != HirExprKind::Call || expr.args().empty() || !isMapContainsCallName(expr)) {
     return false;
   }
   const auto targetInfo = resolveCollectionPairTypeInfo(expr.args().front(), localsIn, {});
@@ -206,20 +208,20 @@ bool inferLiteralOrNameExprKindImpl(const HirExprView &expr,
                                     LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   switch (expr.kind()) {
-  case Expr::Kind::Literal:
+  case HirExprKind::Literal:
     kindOut = integerLiteralValueKind(expr);
     return true;
-  case Expr::Kind::FloatLiteral:
+  case HirExprKind::FloatLiteral:
     kindOut =
         (expr.floatWidth == 64) ? LocalInfo::ValueKind::Float64 : LocalInfo::ValueKind::Float32;
     return true;
-  case Expr::Kind::BoolLiteral:
+  case HirExprKind::BoolLiteral:
     kindOut = LocalInfo::ValueKind::Bool;
     return true;
-  case Expr::Kind::StringLiteral:
+  case HirExprKind::StringLiteral:
     kindOut = LocalInfo::ValueKind::String;
     return true;
-  case Expr::Kind::Name: {
+  case HirExprKind::Name: {
     auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
       std::string mathConstant;
@@ -261,7 +263,7 @@ bool inferCallExprBaseKindImpl(
     const ExprLocalsValueKindFn *fallbackInferExprKind,
     LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind() != Expr::Kind::Call) {
+  if (expr.kind() != HirExprKind::Call) {
     return false;
   }
   if (expr.isFieldAccess) {
@@ -345,7 +347,7 @@ bool inferCallExprBaseKindImpl(
     return true;
   }
   if (expr.isMethodCall) {
-    if (!expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
+    if (!expr.args().empty() && expr.args().front().kind() == HirExprKind::Name &&
         expr.args().front().name() == "Result") {
       ResultExprInfo resultInfo;
       if (hasSemanticProductResultMethodFactContext(expr) && expr.name() == "ok" &&
@@ -403,7 +405,7 @@ bool inferCallExprBaseKindImpl(
       if (hasSemanticDereferenceTarget) {
         return true;
       }
-      if (receiver.kind() == Expr::Kind::Name) {
+      if (receiver.kind() == HirExprKind::Name) {
         const std::string receiverPath = resolveScopedExprPath(receiver);
         if (receiverPath == "FileError" || receiverPath == "/std/file/FileError") {
           kindOut = LocalInfo::ValueKind::String;
@@ -425,10 +427,10 @@ bool inferCallExprBaseKindImpl(
       // fixes gate on - so require a semantic context to exist before
       // trusting it, matching the un-annotated/no-semantics-at-all unit
       // test cases that must defer here instead of silently resolving.
-      if (receiver.kind() == Expr::Kind::Call && hasHirPublishedFacts()) {
+      if (receiver.kind() == HirExprKind::Call && hasHirPublishedFacts()) {
         std::string accessName;
         if (getBuiltinArrayAccessName(receiver, accessName) && receiver.args().size() == 2 &&
-            receiver.args().front().kind() == Expr::Kind::Name) {
+            receiver.args().front().kind() == HirExprKind::Name) {
           auto it = localsIn.find(receiver.args().front().name());
           if (it != localsIn.end() && it->second.isArgsPack && it->second.isFileError &&
               (it->second.argsPackElementKind == LocalInfo::Kind::Value ||
@@ -440,8 +442,8 @@ bool inferCallExprBaseKindImpl(
         }
         if (isSimpleCallName(receiver, "dereference") && receiver.args().size() == 1) {
           const HirExprView target = receiver.args().front();
-          if (target.kind() == Expr::Kind::Call && getBuiltinArrayAccessName(target, accessName) &&
-              target.args().size() == 2 && target.args().front().kind() == Expr::Kind::Name) {
+          if (target.kind() == HirExprKind::Call && getBuiltinArrayAccessName(target, accessName) &&
+              target.args().size() == 2 && target.args().front().kind() == HirExprKind::Name) {
             auto it = localsIn.find(target.args().front().name());
             if (it != localsIn.end() && it->second.isArgsPack && it->second.isFileError &&
                 (it->second.argsPackElementKind == LocalInfo::Kind::Reference ||
@@ -476,7 +478,7 @@ bool inferCallExprBaseKindImpl(
         return true;
       }
     }
-    if (!expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name) {
+    if (!expr.args().empty() && expr.args().front().kind() == HirExprKind::Name) {
       const HirExprView receiver = expr.args().front();
       auto it = localsIn.find(receiver.name());
       if (it != localsIn.end() && it->second.isFileHandle) {
@@ -533,7 +535,7 @@ bool inferCallExprBaseKindImpl(
   }
   if (isSimpleCallName(expr, "try") && expr.args().size() == 1) {
     const HirExprView arg = expr.args().front();
-    if (arg.kind() == Expr::Kind::Call) {
+    if (arg.kind() == HirExprKind::Call) {
       bool hasSemanticFileHandleArg = false;
       if (inferInferenceSemanticFileHandleCallKind(arg, kindOut, hasSemanticFileHandleArg)) {
         return true;
@@ -557,7 +559,7 @@ bool inferCallExprBaseKindImpl(
     if (hasSemanticDereferencedResultOperand) {
       return true;
     }
-    if (arg.kind() == Expr::Kind::Call && arg.isMethodCall && !arg.args().empty()) {
+    if (arg.kind() == HirExprKind::Call && arg.isMethodCall && !arg.args().empty()) {
       bool hasSemanticFileHandleReceiver = false;
       if (inferInferenceSemanticFileHandleMethodKind(arg.args().front(),
                                                      arg.name(),
@@ -569,14 +571,14 @@ bool inferCallExprBaseKindImpl(
         return true;
       }
     }
-    if (arg.kind() == Expr::Kind::Name) {
+    if (arg.kind() == HirExprKind::Name) {
       auto it = localsIn.find(arg.name());
       if (it != localsIn.end() && it->second.isResult) {
         kindOut = it->second.resultHasValue ? it->second.resultValueKind : LocalInfo::ValueKind::Int32;
         return true;
       }
     }
-    if (arg.kind() == Expr::Kind::Call) {
+    if (arg.kind() == HirExprKind::Call) {
       if (isBaseSetupResultTypeMethodCall(arg) && hasSemanticProductResultMethodFactContext(arg)) {
         ResultExprInfo resultInfo;
         if (arg.name() == "ok" &&
@@ -615,7 +617,7 @@ bool inferCallExprBaseKindImpl(
       }
       std::string accessName;
       if (getBuiltinArrayAccessName(arg, accessName) && arg.args().size() == 2 &&
-          arg.args().front().kind() == Expr::Kind::Name) {
+          arg.args().front().kind() == HirExprKind::Name) {
         auto it = localsIn.find(arg.args().front().name());
         if (it != localsIn.end() && it->second.isArgsPack && it->second.isResult) {
           kindOut = it->second.resultHasValue ? it->second.resultValueKind : LocalInfo::ValueKind::Int32;
@@ -624,9 +626,9 @@ bool inferCallExprBaseKindImpl(
       }
       if (isSimpleCallName(arg, "dereference") && arg.args().size() == 1) {
         const HirExprView targetExpr = arg.args().front();
-        if (targetExpr.kind() == Expr::Kind::Call &&
+        if (targetExpr.kind() == HirExprKind::Call &&
             getBuiltinArrayAccessName(targetExpr, accessName) && targetExpr.args().size() == 2 &&
-            targetExpr.args().front().kind() == Expr::Kind::Name) {
+            targetExpr.args().front().kind() == HirExprKind::Name) {
           auto it = localsIn.find(targetExpr.args().front().name());
           if (it != localsIn.end() && it->second.isArgsPack && it->second.isResult &&
               (it->second.argsPackElementKind == LocalInfo::Kind::Reference ||
@@ -650,7 +652,7 @@ bool inferCallExprBaseKindImpl(
         return true;
       }
     }
-    if (arg.kind() == Expr::Kind::Call) {
+    if (arg.kind() == HirExprKind::Call) {
       bool hasSemanticFileHandleArg = false;
       if (inferInferenceSemanticFileHandleCallKind(arg, kindOut, hasSemanticFileHandleArg)) {
         return true;
@@ -663,7 +665,7 @@ bool inferCallExprBaseKindImpl(
         return true;
       }
       if (arg.isMethodCall && !arg.args().empty() &&
-          arg.args().front().kind() == Expr::Kind::Name) {
+          arg.args().front().kind() == HirExprKind::Name) {
         auto it = localsIn.find(arg.args().front().name());
         if (it != localsIn.end() && it->second.isFileHandle) {
           if (arg.name() == "write" || arg.name() == "write_line" || arg.name() == "write_byte" ||

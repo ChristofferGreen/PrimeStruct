@@ -52,14 +52,14 @@ std::string resolveHirExprStructPath(const HirExprView &expr,
   const std::string path = structPathOfHirTypeText(std::string(typeText),
                                                    expr.namespacePrefix(),
                                                    resolveStructTypeName,
-                                                   expr.kind() == Expr::Kind::Name);
+                                                   expr.kind() == HirExprKind::Name);
   // A construction of a map or soa is no struct value to the callers: the value is built from its arguments.
   static const std::string mapValuePrefix =
       collection_paths::memberPath(collection_paths::kMapFolder,
                                    collection_paths::kMapValueTypeName) +
       "__";
   const bool constructsMapOrSoa =
-      expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding &&
+      expr.kind() == HirExprKind::Call && !expr.isMethodCall && !expr.isBinding &&
       !expr.templateArgs().empty() &&
       (path.rfind(mapValuePrefix, 0) == 0 ||
        soa_paths::isExperimentalColumnarVectorSpecializedTypePath(path));
@@ -76,7 +76,7 @@ std::string inferStructExprPath(const HirExprView &expr,
     return hirStructPath;
   }
   // The soa helpers `location` and `dereference` the lowerer builds around an expression are their argument.
-  if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall && expr.args().size() == 1) {
+  if (expr.kind() == HirExprKind::Call && !expr.isMethodCall && expr.args().size() == 1) {
     const std::string scopedCallPath = resolveScopedCallPath(expr);
     const std::string soaModule =
         collection_paths::modulePrefix(collection_paths::kInternalSoaStorageFolder);

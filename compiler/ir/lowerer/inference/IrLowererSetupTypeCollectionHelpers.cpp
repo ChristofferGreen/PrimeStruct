@@ -152,7 +152,7 @@ bool resolveKeyValueSurfaceMemberToken(std::string_view memberToken,
 }
 
 bool isBorrowedKeyValueHelperSurface(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
   const std::optional<StdlibSurfaceId> surfaceId = keyValueHelperSurfaceId();
@@ -741,7 +741,7 @@ bool isExplicitKeyValueContainsOrTryAtMethodPath(const std::string &methodName) 
 }
 
 bool isUnqualifiedCollectionBuiltinName(const HirExprView &expr, const char *name) {
-  if (expr.kind() != Expr::Kind::Call || name == nullptr || expr.name() != name) {
+  if (expr.kind() != HirExprKind::Call || name == nullptr || expr.name() != name) {
     return false;
   }
   if (!expr.namespacePrefix().empty()) {
@@ -751,7 +751,7 @@ bool isUnqualifiedCollectionBuiltinName(const HirExprView &expr, const char *nam
 }
 
 bool isExplicitKeyValueHelperFallbackPath(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty() || expr.isMethodCall) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty() || expr.isMethodCall) {
     return false;
   }
   if (isBorrowedKeyValueHelperSurface(expr)) {
@@ -765,7 +765,7 @@ bool isExplicitKeyValueHelperFallbackPath(const HirExprView &expr) {
 }
 
 bool isExplicitKeyValueReceiverProbeHelperExpr(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
   std::string helperName;
@@ -786,7 +786,7 @@ bool isExplicitVectorAccessHelperPath(const std::string &path) {
 }
 
 bool isExplicitVectorAccessHelperExpr(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
   std::string helperName;
@@ -795,7 +795,7 @@ bool isExplicitVectorAccessHelperExpr(const HirExprView &expr) {
 }
 
 bool isExplicitVectorReceiverProbeHelperExpr(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
   std::string helperName;
@@ -872,7 +872,7 @@ bool resolvePublishedStdlibSurfaceExprMemberName(const HirExprView &expr,
                                                  StdlibSurfaceId surfaceId,
                                                  std::string &memberNameOut) {
   memberNameOut.clear();
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
   if (expr.namespacePrefix().empty() && expr.name().find('/') == std::string::npos) {
@@ -943,7 +943,7 @@ bool resolvePublishedStdlibSurfaceConstructorExprMemberName(const HirExprView &e
                                                             StdlibSurfaceId surfaceId,
                                                             std::string &memberNameOut) {
   memberNameOut.clear();
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
 
@@ -1021,7 +1021,7 @@ bool resolvePublishedSemanticStdlibSurfaceMemberName(const HirExprView &expr,
                                                      StdlibSurfaceId surfaceId,
                                                      std::string &memberNameOut) {
   memberNameOut.clear();
-  if (!hasHirPublishedFacts() || expr.kind() != Expr::Kind::Call) {
+  if (!hasHirPublishedFacts() || expr.kind() != HirExprKind::Call) {
     return false;
   }
 
@@ -1118,7 +1118,7 @@ bool getNamespacedCollectionHelperName(const HirExprView &expr,
   collectionOut.clear();
   helperOut.clear();
 
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
 

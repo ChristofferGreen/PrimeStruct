@@ -6,7 +6,6 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "flow/IrLowererOnErrorHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/support/Diagnostics.h"
 

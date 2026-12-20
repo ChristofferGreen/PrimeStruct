@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "primec/support/StdlibCollectionPaths.h"
-#include "primec/ast/Ast.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 
 namespace primec {

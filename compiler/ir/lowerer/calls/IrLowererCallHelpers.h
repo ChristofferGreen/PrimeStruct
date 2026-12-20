@@ -14,7 +14,6 @@
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSharedTypes.h"
 #include "primec/ir/Ir.h"
-#include "primec/ast/Ast.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {
@@ -571,7 +570,7 @@ bool isStructDefinitionWithProduct(const HirDefinitionView &def);
 bool isStructHelperDefinition(const HirDefinitionView &def,
                               const std::unordered_set<std::string> &structNames,
                               std::string &parentStructPathOut);
-Expr makeStructHelperThisParam(const std::string &structPath, bool isMutable);
+HirBuiltExpr makeStructHelperThisParam(const std::string &structPath, bool isMutable);
 bool isStaticFieldBinding(const HirExprView &expr);
 bool collectInstanceStructFieldParams(const HirDefinitionView &structDef,
                                       HirParameterList &paramsOut,

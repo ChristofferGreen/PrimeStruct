@@ -89,7 +89,7 @@ bool isCollectionRecordType(const std::string &name,
 bool takesOrReturnsCollectionRecord(const HirDefinitionView &def,
                                     const std::unordered_set<std::string> &structNames) {
   for (const HirExprView param : def.parameters) {
-    const std::optional<Transform> type = taskParameterTypeTransform(param);
+    const std::optional<HirBuiltTransform> type = taskParameterTypeTransform(param);
     if (type &&
         isCollectionRecordType(type->name, type->templateArgs, def.namespacePrefix, structNames)) {
       return true;

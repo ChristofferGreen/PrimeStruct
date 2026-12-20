@@ -290,7 +290,7 @@ bool resolveDefinitionCallReturnKindFromHir(const HirExprView &callExpr,
     *definitionMatchedOut = false;
   }
   const HirIndex *index = currentHirIndex();
-  if (index == nullptr || callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
+  if (index == nullptr || callExpr.kind() != HirExprKind::Call || callExpr.isMethodCall) {
     return false;
   }
   HirCallReturnKind answer;
@@ -399,7 +399,7 @@ bool resolveCallReturnKindFromHir(const HirExprView &callExpr,
     *matchedOut = false;
   }
   const HirIndex *index = currentHirIndex();
-  if (index == nullptr || callExpr.kind() != Expr::Kind::Call || callExpr.semanticNodeId == 0) {
+  if (index == nullptr || callExpr.kind() != HirExprKind::Call || callExpr.semanticNodeId == 0) {
     return false;
   }
   const HirCallReturnKind answer = returnKindOfHirCallExpr(
@@ -447,7 +447,7 @@ HirDefinitionPtr
 resolveCallDefinitionFromHir(const HirExprView &callExpr,
                              const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                              const ExprStringFn &resolveExprPath) {
-  if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding) {
+  if (callExpr.kind() != HirExprKind::Call || callExpr.isBinding) {
     return nullptr;
   }
   if (!callExpr.isMethodCall) {
@@ -474,7 +474,7 @@ resolveCallDefinitionFromHir(const HirExprView &callExpr,
 
 bool callsProgramFunctionInHir(const HirExprView &callExpr) {
   const HirIndex *index = currentHirIndex();
-  if (index == nullptr || callExpr.kind() != Expr::Kind::Call || callExpr.hirNodeId() == 0) {
+  if (index == nullptr || callExpr.kind() != HirExprKind::Call || callExpr.hirNodeId() == 0) {
     return false;
   }
   const HirExpr *expr = index->findExpr(callExpr.hirNodeId());

@@ -1,10 +1,10 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include <vector>
 
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "core/IrLowererRecursionAnalysis.h"
 #include "pipeline/IrLowererLowerSetupStage.h"

@@ -93,7 +93,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     std::string experimentalVectorElementType;
     if (getExperimentalVectorConstructorElementTypeAlias(candidate,
                                                          experimentalVectorElementType)) {
-      Expr rewrittenVectorCtor = candidate.toExpr();
+      HirBuiltExpr rewrittenVectorCtor = candidate.toExpr();
       rewrittenVectorCtor.setName(experimentalCollectionMemberPath("vector", "vector"));
       rewrittenVectorCtor.mutableNamespacePrefix().clear();
       rewrittenVectorCtor.mutableTemplateArgs() = {experimentalVectorElementType};
@@ -186,7 +186,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
            resolvePublishedLateCollectionConstructorName(candidate, metadata->id, memberNameOut);
   };
   auto isEntryArgsPackKeyValueConstructorExpr = [&](const HirExprView &callExpr) {
-    if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
+    if (callExpr.kind() != HirExprKind::Call || callExpr.isMethodCall) {
       return false;
     }
     std::string constructorName;
@@ -211,8 +211,8 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     return false;
   }
   auto rewriteExplicitBuiltinKeyValueHelperExpr = [&](const HirExprView &callExpr,
-                                                      Expr &rewrittenExpr) {
-    if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall || callExpr.args().empty()) {
+                                                      HirBuiltExpr &rewrittenExpr) {
+    if (callExpr.kind() != HirExprKind::Call || callExpr.isMethodCall || callExpr.args().empty()) {
       return false;
     }
     const auto *metadata = keyValueHelperSurfaceMetadataForLowerEmitExpr();
@@ -260,12 +260,12 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     rewrittenExpr.mutableTemplateArgs().clear();
     return true;
   };
-  Expr rewrittenExplicitBuiltinKeyValueHelperExpr;
+  HirBuiltExpr rewrittenExplicitBuiltinKeyValueHelperExpr;
   if (rewriteExplicitBuiltinKeyValueHelperExpr(expr, rewrittenExplicitBuiltinKeyValueHelperExpr)) {
     return emitExpr(rewrittenExplicitBuiltinKeyValueHelperExpr, localsIn);
   }
   auto rejectCanonicalVectorTemporaryReceiverExpr = [&](const HirExprView &callExpr) -> bool {
-    if (callExpr.kind() != Expr::Kind::Call || callExpr.args().empty()) {
+    if (callExpr.kind() != HirExprKind::Call || callExpr.args().empty()) {
       return false;
     }
 
@@ -292,7 +292,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       receiverExpr = HirExprPtr(callExpr.args().front());
     }
 
-    if (receiverExpr == nullptr || receiverExpr->kind() != Expr::Kind::Call) {
+    if (receiverExpr == nullptr || receiverExpr->kind() != HirExprKind::Call) {
       return false;
     }
     if (helperName != "count" && helperName != "capacity" && helperName != "at" &&
@@ -326,7 +326,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
   }
   auto emitMaterializedCollectionReceiverExpr =
       [&](const HirExprView &callExpr) -> std::optional<bool> {
-    if (callExpr.kind() != Expr::Kind::Call || callExpr.args().empty()) {
+    if (callExpr.kind() != HirExprKind::Call || callExpr.args().empty()) {
       return std::nullopt;
     }
     std::string helperName;
@@ -430,7 +430,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       return std::nullopt;
     }
 
-    if (receiverExpr == nullptr || receiverExpr->kind() != Expr::Kind::Call) {
+    if (receiverExpr == nullptr || receiverExpr->kind() != HirExprKind::Call) {
       return std::nullopt;
     }
     std::string collectionName;
@@ -450,7 +450,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     }
     if (!resolvedCollectionFromDef) {
       auto isKeyValueAccessValueCall = [&](const HirExprView &candidateExpr) {
-        if (candidateExpr.kind() != Expr::Kind::Call || candidateExpr.isMethodCall) {
+        if (candidateExpr.kind() != HirExprKind::Call || candidateExpr.isMethodCall) {
           return false;
         }
         std::string keyValueHelperAlias;
@@ -539,8 +539,8 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         if (getBuiltinArrayAccessName(candidate, accessNameOut)) {
           return true;
         }
-        if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 2 ||
-            candidate.args().front().kind() != Expr::Kind::Name ||
+        if (candidate.kind() != HirExprKind::Call || candidate.args().size() != 2 ||
+            candidate.args().front().kind() != HirExprKind::Name ||
             !candidate.namespacePrefix().empty()) {
           return false;
         }
@@ -561,7 +561,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         }
         return false;
       };
-      if (valueExpr.kind() == Expr::Kind::Call &&
+      if (valueExpr.kind() == HirExprKind::Call &&
           getMaterializedArgsPackAccessName(valueExpr, accessName) &&
           valueExpr.args().size() == 2) {
         const auto targetInfo =
@@ -692,9 +692,9 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
           {IrOpcode::StoreLocal, static_cast<uint64_t>(materializedInfo.index)});
     }
 
-    Expr rewrittenExpr = callExpr.toExpr();
-    Expr rewrittenReceiver;
-    rewrittenReceiver.setKind(Expr::Kind::Name);
+    HirBuiltExpr rewrittenExpr = callExpr.toExpr();
+    HirBuiltExpr rewrittenReceiver;
+    rewrittenReceiver.setKind(HirExprKind::Name);
     rewrittenReceiver.setName("__collection_receiver_" + std::to_string(materializedInfo.index));
     ir_lowerer::LocalMap rewrittenLocals = localsIn;
     rewrittenLocals.emplace(rewrittenReceiver.mutableName(), materializedInfo);
@@ -706,8 +706,9 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       materializedReceiverResult.has_value()) {
     return *materializedReceiverResult;
   }
-  auto rewriteBareKeyValueAccessMethodExpr = [&](const HirExprView &callExpr, Expr &rewrittenExpr) {
-    if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall ||
+  auto rewriteBareKeyValueAccessMethodExpr = [&](const HirExprView &callExpr,
+                                                 HirBuiltExpr &rewrittenExpr) {
+    if (callExpr.kind() != HirExprKind::Call || callExpr.isMethodCall ||
         callExpr.args().size() != 2) {
       return false;
     }
@@ -732,7 +733,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         return false;
       }
     }
-    if (callExpr.args().front().kind() != Expr::Kind::Call) {
+    if (callExpr.args().front().kind() != HirExprKind::Call) {
       const auto targetInfo =
           ir_lowerer::resolveCollectionPairTypeInfo(callExpr.args().front(), localsIn, {});
       if (!targetInfo.isKeyValueTarget) {
@@ -757,7 +758,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     rewrittenExpr.isMethodCall = true;
     return true;
   };
-  Expr rewrittenBareKeyValueAccessMethodExpr;
+  HirBuiltExpr rewrittenBareKeyValueAccessMethodExpr;
   if (rewriteBareKeyValueAccessMethodExpr(expr, rewrittenBareKeyValueAccessMethodExpr)) {
     const std::string priorError = error;
     if (!emitExpr(rewrittenBareKeyValueAccessMethodExpr, localsIn)) {

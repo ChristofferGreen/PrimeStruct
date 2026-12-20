@@ -107,7 +107,7 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
   }
 
   const HirExprView pathExpr = expr.args().front();
-  if (pathExpr.kind() == Expr::Kind::StringLiteral) {
+  if (pathExpr.kind() == HirExprKind::StringLiteral) {
     int32_t stringIndex = -1;
     size_t length = 0;
     if (resolveStringTableTarget(pathExpr, localsIn, stringIndex, length)) {
@@ -118,7 +118,7 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
     }
   }
 
-  if (pathExpr.kind() == Expr::Kind::Call) {
+  if (pathExpr.kind() == HirExprKind::Call) {
     std::string accessName;
     if (getBuiltinArrayAccessName(pathExpr, accessName) && !pathExpr.args().empty() &&
         isEntryArgsName(pathExpr.args().front(), localsIn)) {
@@ -155,7 +155,7 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
     return FileConstructorCallEmitResult::Emitted;
   }
 
-  if (pathExpr.kind() == Expr::Kind::Name) {
+  if (pathExpr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(pathExpr.name());
     if (it != localsIn.end() && it->second.valueKind == LocalInfo::ValueKind::String &&
         it->second.stringSource == LocalInfo::StringSource::RuntimeIndex) {
@@ -204,7 +204,7 @@ FileConstructorCallEmitResult tryEmitFileOpenByViewCall(
   const std::string directPath = resolveScopedExprPath(expr);
   if (expr.isMethodCall || !(directPath == "File" || directPath == "/std/file/File") ||
       expr.templateArgs().size() != 1 || expr.args().size() != 1 ||
-      expr.args().front().kind() == Expr::Kind::StringLiteral ||
+      expr.args().front().kind() == HirExprKind::StringLiteral ||
       !spellingNamesBuiltinGenericType("File", expr.templateArgs().size(), true)) {
     return FileConstructorCallEmitResult::NotMatched;
   }
@@ -265,7 +265,7 @@ bool emitFileWriteStep(const HirExprView &arg,
                        const ExprPredicateFn &emitExpr,
                        const EmitInstructionFn &emitInstruction,
                        std::string &error) {
-  if (arg.kind() == Expr::Kind::StringLiteral) {
+  if (arg.kind() == HirExprKind::StringLiteral) {
     int32_t stringIndex = -1;
     size_t length = 0;
     if (resolveStringTableTarget(arg, stringIndex, length)) {
@@ -380,7 +380,7 @@ bool emitFileReadByteCall(const HirExprView &expr,
     error = "read_byte requires exactly one argument";
     return false;
   }
-  if (expr.args()[1].kind() != Expr::Kind::Name) {
+  if (expr.args()[1].kind() != HirExprKind::Name) {
     error = "read_byte requires mutable integer binding";
     return false;
   }
@@ -541,26 +541,26 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
   }
   int32_t handleIndex = -1;
   const HirExprView receiverExpr = expr.args().front();
-  if (receiverExpr.kind() == Expr::Kind::Name) {
+  if (receiverExpr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(receiverExpr.name());
     if (it == localsIn.end() || !it->second.isFileHandle) {
       return FileHandleMethodCallEmitResult::NotMatched;
     }
     handleIndex = it->second.index;
-  } else if (receiverExpr.kind() == Expr::Kind::Call &&
+  } else if (receiverExpr.kind() == HirExprKind::Call &&
              isSimpleCallName(receiverExpr, "dereference") && receiverExpr.args().size() == 1) {
     const HirExprView targetExpr = receiverExpr.args().front();
     bool isIndirectFileHandle = false;
-    if (targetExpr.kind() == Expr::Kind::Name) {
+    if (targetExpr.kind() == HirExprKind::Name) {
       auto it = localsIn.find(targetExpr.name());
       isIndirectFileHandle =
           it != localsIn.end() &&
           (it->second.kind == LocalInfo::Kind::Reference || it->second.kind == LocalInfo::Kind::Pointer) &&
           it->second.isFileHandle;
-    } else if (targetExpr.kind() == Expr::Kind::Call) {
+    } else if (targetExpr.kind() == HirExprKind::Call) {
       std::string accessName;
       if (resolveBuiltinAccessName(targetExpr, accessName) && targetExpr.args().size() == 2 &&
-          targetExpr.args().front().kind() == Expr::Kind::Name) {
+          targetExpr.args().front().kind() == HirExprKind::Name) {
         auto it = localsIn.find(targetExpr.args().front().name());
         isIndirectFileHandle =
             it != localsIn.end() && it->second.isArgsPack && it->second.isFileHandle &&
@@ -576,10 +576,10 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     }
     handleIndex = allocTempLocal();
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(handleIndex));
-  } else if (receiverExpr.kind() == Expr::Kind::Call) {
+  } else if (receiverExpr.kind() == HirExprKind::Call) {
     std::string accessName;
     if (!resolveBuiltinAccessName(receiverExpr, accessName) || receiverExpr.args().size() != 2 ||
-        receiverExpr.args().front().kind() != Expr::Kind::Name) {
+        receiverExpr.args().front().kind() != HirExprKind::Name) {
       return FileHandleMethodCallEmitResult::NotMatched;
     }
     auto it = localsIn.find(receiverExpr.args().front().name());
@@ -587,10 +587,10 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
       return FileHandleMethodCallEmitResult::NotMatched;
     }
     HirExprPtr materializedReceiverExpr = HirExprPtr(receiverExpr);
-    Expr derefExpr;
+    HirBuiltExpr derefExpr;
     if (it->second.argsPackElementKind == LocalInfo::Kind::Reference ||
         it->second.argsPackElementKind == LocalInfo::Kind::Pointer) {
-      derefExpr.setKind(Expr::Kind::Call);
+      derefExpr.setKind(HirExprKind::Call);
       derefExpr.setName("dereference");
       derefExpr.mutableArgs().push_back(receiverExpr.toExpr());
       materializedReceiverExpr = &derefExpr;

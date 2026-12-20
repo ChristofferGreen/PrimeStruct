@@ -50,14 +50,14 @@ bool lowerBuiltinVectorBindingTail(const HirExprView &stmt,
   // statement.
   bool copiedNamedVector = false;
   if (vectorElementTypeFound && info.isMutable && !setupStage.fileScopeStack.empty() &&
-      init.kind() == Expr::Kind::Name) {
+      init.kind() == HirExprKind::Name) {
     const auto sourceIt = locals.find(init.name());
     copiedNamedVector = sourceIt != locals.end() &&
                         sourceIt->second.kind == LocalInfo::Kind::Vector &&
                         !sourceIt->second.isSoaVector;
   } else if (vectorElementTypeFound &&
              (info.isMutable || services.isPlaceInStatementVectorTemporary(init, locals)) &&
-             !setupStage.fileScopeStack.empty() && init.kind() == Expr::Kind::Call &&
+             !setupStage.fileScopeStack.empty() && init.kind() == HirExprKind::Call &&
              (init.isFieldAccess || ir_lowerer::isElementAccessCopySourceExpr(init)) &&
              !services.isTemporaryStructCopySource(init, locals)) {
     copiedNamedVector = true;

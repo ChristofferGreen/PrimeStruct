@@ -494,7 +494,7 @@ bool inferDefinitionReturnType(const HirDefinitionView &def,
   std::function<bool(const HirExprView &, const LocalMap &)> recordInferredReturn;
   recordInferredReturn = [&](const HirExprView &valueExpr, const LocalMap &activeLocals) -> bool {
     if (isMatchCall(valueExpr)) {
-      Expr expanded;
+      HirBuiltExpr expanded;
       if (!expandMatchToIf(valueExpr, expanded, error)) {
         return false;
       }
@@ -600,7 +600,7 @@ bool inferDefinitionReturnType(const HirDefinitionView &def,
     }
 
     if (isMatchCall(stmt)) {
-      Expr expanded;
+      HirBuiltExpr expanded;
       if (!expandMatchToIf(stmt, expanded, error)) {
         return false;
       }

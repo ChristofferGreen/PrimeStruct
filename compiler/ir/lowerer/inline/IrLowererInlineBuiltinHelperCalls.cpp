@@ -111,7 +111,7 @@ std::optional<bool> tryEmitCollectionVectorConstructorCall(const InlineCallConte
   if (isCollectionVectorConstructor(callee.fullPath)) {
     const std::string constructorCollectionName("vector");
 
-    Expr collectionLiteralExpr = callExpr.toExpr();
+    HirBuiltExpr collectionLiteralExpr = callExpr.toExpr();
     collectionLiteralExpr.setName(constructorCollectionName);
     collectionLiteralExpr.mutableNamespacePrefix().clear();
     collectionLiteralExpr.isMethodCall = false;
@@ -183,7 +183,7 @@ std::optional<bool> tryEmitCollectionVectorConstructorCall(const InlineCallConte
                              packedBytes);
 
       for (size_t argIndex = 0; argIndex < collectionLiteralExpr.args().size(); ++argIndex) {
-        const Expr &argExpr = collectionLiteralExpr.args()[argIndex];
+        const HirBuiltExpr &argExpr = collectionLiteralExpr.args()[argIndex];
         function.instructions.push_back(
             {IrOpcode::LoadLocal, static_cast<uint64_t>(baseLocal + vectorSlots.data)});
         const uint64_t offsetBytes =
@@ -235,7 +235,7 @@ std::optional<bool> tryEmitVectorFieldAccessorCall(const InlineCallContext &cont
   const bool requireValue = context.requireValue;
   auto &function = context.function;
   auto &resolveStructSlotLayout = context.resolveStructSlotLayout;
-  if (callExpr.args().size() == 1 && callExpr.args().front().kind() == Expr::Kind::Name) {
+  if (callExpr.args().size() == 1 && callExpr.args().front().kind() == HirExprKind::Name) {
     // `field_count` and `field_capacity` of a `Vector` read one field of the receiver record, which a local
     // of this frame holds by address: load that field instead of expanding the accessor body.
     const std::string_view accessorField = vectorFieldAccessorField(callee);
@@ -287,7 +287,7 @@ std::optional<bool> tryEmitSoaMetadataReadCall(const InlineCallContext &context)
        (isInternalSoaMetadataOwner(callee.fullPath) &&
         (callLeafName(callExpr) == "field_count" || callLeafName(callExpr) == "field_capacity")))) {
     const HirExprView receiver = callExpr.args().front();
-    if (receiver.kind() == Expr::Kind::Name) {
+    if (receiver.kind() == HirExprKind::Name) {
       auto localIt = callerLocals.find(receiver.name());
       if (localIt != callerLocals.end()) {
         function.instructions.push_back(
@@ -337,7 +337,7 @@ std::optional<bool> tryEmitSoaMetadataWriteCall(const InlineCallContext &context
       function.instructions[okJump].imm = function.instructions.size();
     };
     auto emitReceiverAddress = [&](uint64_t slotOffset) {
-      if (receiver.kind() == Expr::Kind::Name) {
+      if (receiver.kind() == HirExprKind::Name) {
         auto localIt = callerLocals.find(receiver.name());
         if (localIt != callerLocals.end()) {
           function.instructions.push_back(

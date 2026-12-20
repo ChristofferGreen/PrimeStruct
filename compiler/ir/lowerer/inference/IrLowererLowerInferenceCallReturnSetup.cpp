@@ -35,7 +35,7 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
   const auto isArrayCountCall = input.isArrayCountCall;
   const auto isStringCountCall = input.isStringCountCall;
   auto isNamespacedCollectionReceiverProbeCall = [](const HirExprView &candidate) {
-    if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
+    if (candidate.kind() != HirExprKind::Call || candidate.isMethodCall ||
         candidate.name().empty()) {
       return false;
     }

@@ -37,7 +37,7 @@ struct ReturnedArrayHoistInput {
 };
 
 struct ReturnedArrayHoistResult {
-  Expr rewritten;
+  HirBuiltExpr rewritten;
   LocalMap locals;
   std::vector<HoistedReturnedArray> hoisted;
   // The call returns an array: its result may be one of the hoisted buffers.

@@ -148,7 +148,7 @@ std::optional<bool> tryEmitScalarAbiRealCall(const InlineCallContext &context,
           return false;
         }
         receiverSlots = layout.totalSlots;
-        if (argExpr->kind() == Expr::Kind::Name) {
+        if (argExpr->kind() == HirExprKind::Name) {
           const auto localIt = callerLocals.find(argExpr->name());
           if (localIt != callerLocals.end() &&
               (localIt->second.kind == LocalInfo::Kind::Reference ||

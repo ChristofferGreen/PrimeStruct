@@ -70,8 +70,8 @@ bool isWrapperReturnedKeyValueAccessCall(const CallHeadServices &s,
                                          const HirExprView &candidate,
                                          const LocalMap &localsIn) {
   const auto &adapters = s.callResolutionAdapters;
-  if (candidate.kind() != Expr::Kind::Call || candidate.args().size() < 2 ||
-      candidate.args().front().kind() != Expr::Kind::Call) {
+  if (candidate.kind() != HirExprKind::Call || candidate.args().size() < 2 ||
+      candidate.args().front().kind() != HirExprKind::Call) {
     return false;
   }
   // `holder.items[i]`: a field of a builtin vector is a place, not a wrapper call that returns one.
@@ -123,7 +123,7 @@ RuleResult tryReorderNamedAtAccess(const CallHeadServices &s,
   if (!isNamedAtAccess) {
     return std::nullopt;
   }
-  Expr reorderedExpr = expr.toExpr();
+  HirBuiltExpr reorderedExpr = expr.toExpr();
   std::swap(reorderedExpr.mutableArgs()[0], reorderedExpr.mutableArgs()[1]);
   std::swap(reorderedExpr.mutableArgNames()[0], reorderedExpr.mutableArgNames()[1]);
   return s.emitExpr(reorderedExpr, localsIn);
@@ -238,7 +238,7 @@ std::optional<bool> tryEmitKeyValueHelperAlias(const CallHeadServices &s,
          !expr.templateArgs().empty()))) {
     return std::nullopt;
   }
-  Expr rewrittenExpr = expr.toExpr();
+  HirBuiltExpr rewrittenExpr = expr.toExpr();
   rewrittenExpr.setName(canonicalKeyValueHelperName);
   rewrittenExpr.mutableNamespacePrefix().clear();
   rewrittenExpr.mutableTemplateArgs().clear();

@@ -126,7 +126,7 @@ bool InlineExpansion::bindParameters() {
                                     std::string &infoError) -> bool {
             HirExprPtr targetExpr = HirExprPtr(argExpr);
             for (size_t peelSteps = 0; peelSteps < 8; ++peelSteps) {
-              if (targetExpr->kind() != Expr::Kind::Call || targetExpr->args().size() != 1 ||
+              if (targetExpr->kind() != HirExprKind::Call || targetExpr->args().size() != 1 ||
                   (!isSimpleCallName(*targetExpr, "location") &&
                    !isSimpleCallName(*targetExpr, "dereference"))) {
                 break;
@@ -134,7 +134,7 @@ bool InlineExpansion::bindParameters() {
               targetExpr = HirExprPtr(targetExpr->args().front());
             }
 
-            if (targetExpr->kind() == Expr::Kind::Name) {
+            if (targetExpr->kind() == HirExprKind::Name) {
               auto existingIt = localsForInference.find(targetExpr->name());
               if (existingIt != localsForInference.end()) {
                 infoOut = existingIt->second;

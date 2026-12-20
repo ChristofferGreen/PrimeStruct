@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include <optional>
 #include <string>
@@ -10,7 +11,6 @@
 #include "flow/IrLowererFlowHelpers.h"
 #include "flow/IrLowererOnErrorHelpers.h"
 #include "core/IrLowererSharedTypes.h"
-#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 

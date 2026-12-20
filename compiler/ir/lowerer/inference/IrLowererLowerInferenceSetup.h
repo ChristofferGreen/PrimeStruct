@@ -8,7 +8,6 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "primec/ast/Ast.h"
 
 #include "calls/IrLowererCallHelpers.h"
 #include "access/IrLowererCountAccessHelpers.h"

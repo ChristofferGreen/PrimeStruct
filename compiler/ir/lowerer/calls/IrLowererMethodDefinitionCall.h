@@ -7,7 +7,6 @@
 
 #include "calls/IrLowererDirectDefinitionCall.h"
 #include "core/IrLowererSharedTypes.h"
-#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 

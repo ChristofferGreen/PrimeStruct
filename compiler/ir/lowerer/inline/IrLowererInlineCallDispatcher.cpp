@@ -17,7 +17,6 @@
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
-#include "primec/ast/AstCallPathHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -81,13 +80,13 @@ InlineCallDispatchResult InlineCallDispatcher::dispatch() {
 // for string receivers so the builtin string-access path handles them,
 // exactly as it already does when no such specialization exists.
 bool InlineCallDispatcher::isStringReceiverBareAccessCall(const HirExprView &callExpr) {
-  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall || callExpr.args().size() != 2 ||
-      !callExpr.namespacePrefix().empty() ||
+  if (callExpr.kind() != HirExprKind::Call || callExpr.isMethodCall ||
+      callExpr.args().size() != 2 || !callExpr.namespacePrefix().empty() ||
       !(isSimpleCallName(callExpr, "at") || isSimpleCallName(callExpr, "at_unsafe"))) {
     return false;
   }
   const HirExprView receiver = callExpr.args().front();
-  if (receiver.kind() == Expr::Kind::StringLiteral) {
+  if (receiver.kind() == HirExprKind::StringLiteral) {
     return true;
   }
   const SemanticStringAccessTargetKind semanticKind =
@@ -95,7 +94,7 @@ bool InlineCallDispatcher::isStringReceiverBareAccessCall(const HirExprView &cal
   if (semanticKind != SemanticStringAccessTargetKind::Unknown) {
     return semanticKind == SemanticStringAccessTargetKind::String;
   }
-  if (receiver.kind() != Expr::Kind::Name) {
+  if (receiver.kind() != HirExprKind::Name) {
     return false;
   }
   const auto localIt = localsIn.find(receiver.name());
@@ -120,7 +119,7 @@ bool InlineCallDispatcher::emitCanonicalInlineDefinitionCall(const HirExprView &
                                                              const HirDefinitionView &callee) {
   bool emitted = false;
   if (isTypeNamespaceMethodCallForInlineEmit(callExpr, callee, localsIn)) {
-    const Expr directCallExpr = makeInlineEmitDirectTypeNamespaceCall(callExpr, callee);
+    const HirBuiltExpr directCallExpr = makeInlineEmitDirectTypeNamespaceCall(callExpr, callee);
     emitted = emitInlineDefinitionCallFn(directCallExpr, callee, localsIn);
   } else {
     emitted = emitInlineDefinitionCallFn(callExpr, callee, localsIn);
@@ -132,10 +131,10 @@ bool InlineCallDispatcher::emitCanonicalInlineDefinitionCall(const HirExprView &
 }
 
 bool InlineCallDispatcher::isCollectionAccessReceiverExpr(const HirExprView &receiverExpr) {
-  if (receiverExpr.kind() == Expr::Kind::StringLiteral) {
+  if (receiverExpr.kind() == HirExprKind::StringLiteral) {
     return true;
   }
-  if (receiverExpr.kind() == Expr::Kind::Name) {
+  if (receiverExpr.kind() == HirExprKind::Name) {
     if (resolveKeyValueTargetInfo(receiverExpr).isKeyValueTarget) {
       return true;
     }
@@ -179,7 +178,7 @@ bool InlineCallDispatcher::isCollectionAccessReceiverExpr(const HirExprView &rec
     }
     return info.valueKind == LocalInfo::ValueKind::String;
   }
-  if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isBinding) {
+  if (receiverExpr.kind() != HirExprKind::Call || receiverExpr.isBinding) {
     return false;
   }
   std::string keyValueHelperName;
@@ -230,7 +229,7 @@ HirDefinitionPtr InlineCallDispatcher::resolveInlineMethodCallee(const HirExprVi
   if (callee == nullptr && callExpr.isMethodCall && hasHirPublishedFacts()) {
     const std::string semanticTarget = findHirMethodCallTarget(callExpr);
     if (semanticTarget == collection_helpers::kRootedStringCount) {
-      Expr directCall = callExpr.toExpr();
+      HirBuiltExpr directCall = callExpr.toExpr();
       directCall.isMethodCall = false;
       directCall.isFieldAccess = false;
       directCall.mutableNamespacePrefix().clear();
@@ -250,7 +249,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleStringCountMet
       (isStringCountCallFn(expr, localsIn) || isSemanticStringCountMethod)) {
     HirDefinitionPtr stringCountCallee = resolveMethodCallDefinitionFn(expr, localsIn);
     if (stringCountCallee == nullptr) {
-      Expr directStringCountExpr = expr.toExpr();
+      HirBuiltExpr directStringCountExpr = expr.toExpr();
       directStringCountExpr.isMethodCall = false;
       directStringCountExpr.isFieldAccess = false;
       directStringCountExpr.mutableNamespacePrefix().clear();
@@ -260,7 +259,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleStringCountMet
     }
     if (stringCountCallee != nullptr &&
         stringCountCallee->fullPath == collection_helpers::kRootedStringCount) {
-      Expr directStringCountExpr = expr.toExpr();
+      HirBuiltExpr directStringCountExpr = expr.toExpr();
       directStringCountExpr.isMethodCall = false;
       directStringCountExpr.isFieldAccess = false;
       directStringCountExpr.mutableNamespacePrefix().clear();

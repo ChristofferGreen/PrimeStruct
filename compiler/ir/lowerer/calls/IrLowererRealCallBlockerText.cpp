@@ -37,8 +37,8 @@ void collectVectorReturnForms(const HirExprView &expr,
       ownedVectors.insert(expr.name());
     }
   }
-  if (expr.kind() == Expr::Kind::Call && expr.name() == "return") {
-    if (expr.args().size() != 1 || expr.args().front().kind() != Expr::Kind::Name ||
+  if (expr.kind() == HirExprKind::Call && expr.name() == "return") {
+    if (expr.args().size() != 1 || expr.args().front().kind() != HirExprKind::Name ||
         ownedVectors.count(expr.args().front().name()) == 0) {
       allReturnsOwned = false;
     }

@@ -1,7 +1,6 @@
 #include "inline/IrLowererInlineStructArgHelpers.h"
 #include "core/IrLowererHirExprView.h"
 
-#include "primec/ast/AstFieldModifiers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "collections/IrLowererOwnedArrayField.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
@@ -102,7 +101,7 @@ std::string pathLeaf(std::string_view path) {
 }
 
 bool isCanonicalBraceBlock(const HirExprView &expr) {
-  return expr.kind() == Expr::Kind::Call && expr.name() == "block" && expr.args().empty() &&
+  return expr.kind() == HirExprKind::Call && expr.name() == "block" && expr.args().empty() &&
          expr.bodyArguments().size() == 1;
 }
 
@@ -111,7 +110,7 @@ bool isExpectedStructBraceConstructor(const HirExprView &arg,
   if (isCanonicalBraceBlock(arg)) {
     return isExpectedStructBraceConstructor(arg.bodyArguments().front(), expectedStructPath);
   }
-  if (arg.kind() != Expr::Kind::Call || arg.isMethodCall || arg.isFieldAccess ||
+  if (arg.kind() != HirExprKind::Call || arg.isMethodCall || arg.isFieldAccess ||
       arg.name().empty()) {
     return false;
   }
@@ -185,11 +184,11 @@ struct UnstoredFieldEmitter {
   static std::optional<std::string> vectorPlaceElementPath(const HirExprView &arg,
                                                            const LocalMap &argLocals) {
     HirExprPtr place = HirExprPtr(arg);
-    if (place->kind() == Expr::Kind::Call && place->name() == "block" && place->args().empty() &&
+    if (place->kind() == HirExprKind::Call && place->name() == "block" && place->args().empty() &&
         place->bodyArguments().size() == 1) {
       place = HirExprPtr(place->bodyArguments().front());
     }
-    if (place->kind() != Expr::Kind::Name) {
+    if (place->kind() != HirExprKind::Name) {
       return std::nullopt;
     }
     const auto argIt = argLocals.find(place->name());
@@ -442,7 +441,7 @@ bool emitInlineStructDefinitionArguments(
           emitInstruction(IrOpcode::PushI32, 0);
           emittedFieldValue = true;
         } else if (field.valueKind == LocalInfo::ValueKind::Int32 &&
-                   arg->kind() == Expr::Kind::Literal && !arg->isUnsigned &&
+                   arg->kind() == HirExprKind::Literal && !arg->isUnsigned &&
                    arg->literalValue() <=
                        static_cast<uint64_t>(std::numeric_limits<int32_t>::max())) {
           emitInstruction(IrOpcode::PushI32, arg->literalValue());
@@ -453,7 +452,7 @@ bool emitInlineStructDefinitionArguments(
           // parameters as i64 facts; the slot representation is still
           // compatible for field materialization.
         } else if (field.valueKind == LocalInfo::ValueKind::Int64 &&
-                   arg->kind() == Expr::Kind::Name && argLocals.count(arg->name()) != 0 &&
+                   arg->kind() == HirExprKind::Name && argLocals.count(arg->name()) != 0 &&
                    argLocals.at(arg->name()).kind == LocalInfo::Kind::Pointer) {
           // A pointer local passed for a pointer field: its kind is the pointee's, the slot is the address.
         } else {
@@ -481,7 +480,7 @@ bool emitInlineStructDefinitionArguments(
     if (argStruct.empty() && isExpectedStructBraceConstructor(*arg, field.structPath)) {
       argStruct = field.structPath;
     }
-    const bool isParameterlessConstructor = argStruct.empty() && arg->kind() == Expr::Kind::Call &&
+    const bool isParameterlessConstructor = argStruct.empty() && arg->kind() == HirExprKind::Call &&
                                             !arg->isMethodCall && !arg->isFieldAccess &&
                                             arg->args().empty() && arg->bodyArguments().empty() &&
                                             !arg->name().empty();
@@ -489,7 +488,7 @@ bool emitInlineStructDefinitionArguments(
       argStruct = field.structPath;
     }
     const bool isUninitializedStructStorage =
-        arg->kind() == Expr::Kind::Call && !arg->isMethodCall && !arg->isFieldAccess &&
+        arg->kind() == HirExprKind::Call && !arg->isMethodCall && !arg->isFieldAccess &&
         arg->name() == "uninitialized" && arg->args().empty() && arg->templateArgs().size() == 1;
     const bool isDefaultUninitializedStructStorage =
         usesDefaultInitializer &&
@@ -592,7 +591,7 @@ bool emitInlineStructDefinitionArguments(
     const Int32ProviderFn &allocTempLocal,
     const EmitInstructionFn &emitInstruction,
     std::string &error) {
-  std::vector<Expr> synthesizedParams(orderedArgs.size());
+  std::vector<HirBuiltExpr> synthesizedParams(orderedArgs.size());
   return emitInlineStructDefinitionArguments(
       calleePath,
       synthesizedParams,

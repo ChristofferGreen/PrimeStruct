@@ -16,7 +16,6 @@
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
-#include "primec/ast/AstCallPathHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -271,7 +270,7 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
           !callee->returnExpr.has_value()) {
         return InlineCallDispatchResult::NotHandled;
       }
-      if (expr.args().size() == 1 && expr.args().front().kind() == Expr::Kind::Call &&
+      if (expr.args().size() == 1 && expr.args().front().kind() == HirExprKind::Call &&
           callee->fullPath == canonicalKeyValueHelperPath("count")) {
         return InlineCallDispatchResult::NotHandled;
       }

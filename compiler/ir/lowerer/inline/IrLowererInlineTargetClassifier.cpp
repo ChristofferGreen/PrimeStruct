@@ -18,7 +18,6 @@
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
-#include "primec/ast/AstCallPathHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -32,7 +31,7 @@ bool isPublicOrCompatibilitySoaToAosCall(const HirExprView &expr) {
 }
 
 bool isVectorTarget(const HirExprView &expr, const LocalMap &localsIn) {
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.name());
     return it != localsIn.end() && !it->second.isSoaVector &&
            (it->second.kind == LocalInfo::Kind::Vector ||
@@ -41,7 +40,7 @@ bool isVectorTarget(const HirExprView &expr, const LocalMap &localsIn) {
               it->second.kind == LocalInfo::Kind::Pointer) &&
              isCollectionVectorRecordPath(it->second.structTypeName)));
   }
-  if (expr.kind() == Expr::Kind::Call) {
+  if (expr.kind() == HirExprKind::Call) {
     std::string collection;
     if (getBuiltinCollectionName(expr, collection) && collection == "vector") {
       return !hasNamedArguments(expr.argNames());
@@ -54,7 +53,7 @@ bool isVectorTarget(const HirExprView &expr, const LocalMap &localsIn) {
 }
 
 bool isInternalSoaMetadataTarget(const HirExprView &expr, const LocalMap &localsIn) {
-  if (expr.kind() != Expr::Kind::Name) {
+  if (expr.kind() != HirExprKind::Name) {
     return false;
   }
   auto it = localsIn.find(expr.name());
@@ -114,7 +113,7 @@ bool isInternalSoaMetadataHelperPath(std::string_view path) {
 }
 
 bool isCollectionVectorTarget(const HirExprView &expr, const LocalMap &localsIn) {
-  if (expr.kind() != Expr::Kind::Name) {
+  if (expr.kind() != HirExprKind::Name) {
     return false;
   }
   auto it = localsIn.find(expr.name());
@@ -127,7 +126,7 @@ bool isCollectionVectorTarget(const HirExprView &expr, const LocalMap &localsIn)
 
 bool isSoaVectorTarget(const HirExprView &expr, const LocalMap &localsIn) {
   auto isWrappedSoaVectorLocal = [&](const HirExprView &candidate, bool fromArgsPack) {
-    if (candidate.kind() != Expr::Kind::Name) {
+    if (candidate.kind() != HirExprKind::Name) {
       return false;
     }
     auto it = localsIn.find(candidate.name());
@@ -138,11 +137,11 @@ bool isSoaVectorTarget(const HirExprView &expr, const LocalMap &localsIn) {
     return (kind == LocalInfo::Kind::Reference && it->second.referenceToVector) ||
            (kind == LocalInfo::Kind::Pointer && it->second.pointerToVector);
   };
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.name());
     return it != localsIn.end() && it->second.isSoaVector;
   }
-  if (expr.kind() == Expr::Kind::Call) {
+  if (expr.kind() == HirExprKind::Call) {
     std::string collection;
     if (getBuiltinCollectionName(expr, collection) && collection == "soa") {
       return true;
@@ -340,12 +339,12 @@ bool InlineTargetClassifier::isRawBuiltinSoaVectorTarget(const HirExprView &targ
       return true;
     }
   }
-  if (targetExpr.kind() == Expr::Kind::Name) {
+  if (targetExpr.kind() == HirExprKind::Name) {
     const auto localIt = localsIn.find(targetExpr.name());
     return localIt != localsIn.end() && localIt->second.isSoaVector &&
            localIt->second.usesBuiltinCollectionLayout;
   }
-  if (targetExpr.kind() == Expr::Kind::Call) {
+  if (targetExpr.kind() == HirExprKind::Call) {
     std::string collection;
     if (getBuiltinCollectionName(targetExpr, collection) && collection == "soa") {
       return true;

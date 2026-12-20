@@ -100,7 +100,7 @@ bool emitInlinePackedCallParameter(
       return false;
     }
     const HirExprView targetExpr = argExpr.args().front();
-    if (targetExpr.kind() == Expr::Kind::Name) {
+    if (targetExpr.kind() == HirExprKind::Name) {
       auto it = callerLocals.find(targetExpr.name());
       if (it == callerLocals.end()) {
         return false;
@@ -244,12 +244,12 @@ bool emitInlinePackedCallParameter(
   };
 
   auto emitPackedValueToLocal = [&](const HirExprView &argExpr, int32_t destLocal) -> bool {
-    Expr rewrittenKeyValueArgExpr;
+    HirBuiltExpr rewrittenKeyValueArgExpr;
     HirExprPtr emittedArgExpr = HirExprPtr(argExpr);
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Value &&
         paramInfo.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
         paramInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown &&
-        paramInfo.structTypeName.empty() && argExpr.kind() == Expr::Kind::Call &&
+        paramInfo.structTypeName.empty() && argExpr.kind() == HirExprKind::Call &&
         rewritePublishedKeyValueConstructorExpr(argExpr,
                                                 paramInfo.keyValueKeyKind,
                                                 paramInfo.keyValueValueKind,
@@ -276,7 +276,7 @@ bool emitInlinePackedCallParameter(
     }
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Reference &&
         !paramInfo.referenceToArray && !paramInfo.referenceToVector) {
-      if (argExpr.kind() == Expr::Kind::Name) {
+      if (argExpr.kind() == HirExprKind::Name) {
         auto it = callerLocals.find(argExpr.name());
         if (it == callerLocals.end() || it->second.kind != LocalInfo::Kind::Reference ||
             it->second.referenceToArray || it->second.referenceToVector ||
@@ -315,7 +315,7 @@ bool emitInlinePackedCallParameter(
       return false;
     }
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Pointer) {
-      if (argExpr.kind() == Expr::Kind::Name) {
+      if (argExpr.kind() == HirExprKind::Name) {
         auto it = callerLocals.find(argExpr.name());
         if (it == callerLocals.end() || it->second.kind != LocalInfo::Kind::Pointer ||
             it->second.pointerToArray != paramInfo.pointerToArray ||
@@ -397,7 +397,7 @@ bool emitInlinePackedCallParameter(
     }
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Reference &&
         !paramInfo.referenceToArray && !paramInfo.referenceToVector) {
-      if (argExpr.kind() == Expr::Kind::Name) {
+      if (argExpr.kind() == HirExprKind::Name) {
         auto it = callerLocals.find(argExpr.name());
         if (it == callerLocals.end() || it->second.kind != LocalInfo::Kind::Reference ||
             it->second.referenceToArray || it->second.referenceToVector ||
@@ -426,7 +426,7 @@ bool emitInlinePackedCallParameter(
       return false;
     }
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Pointer) {
-      if (argExpr.kind() == Expr::Kind::Name) {
+      if (argExpr.kind() == HirExprKind::Name) {
         auto it = callerLocals.find(argExpr.name());
         if (it == callerLocals.end() || it->second.kind != LocalInfo::Kind::Pointer ||
             it->second.pointerToArray != paramInfo.pointerToArray ||
@@ -512,7 +512,7 @@ bool emitInlinePackedCallParameter(
   auto emitArgsPackAlias = [&](const HirExprView &argExpr,
                                bool emitAliasInstructions,
                                LocalInfo *sourceInfoOut = nullptr) -> bool {
-    if (argExpr.kind() != Expr::Kind::Name) {
+    if (argExpr.kind() != HirExprKind::Name) {
       return false;
     }
     auto callerIt = callerLocals.find(argExpr.name());
@@ -642,7 +642,7 @@ bool emitInlinePackedCallParameter(
         continue;
       }
       if (packedArg->isSpread) {
-        if (packedArg->kind() != Expr::Kind::Name) {
+        if (packedArg->kind() != HirExprKind::Name) {
           continue;
         }
         auto callerIt = callerLocals.find(packedArg->name());
@@ -721,7 +721,7 @@ bool emitInlinePackedCallParameter(
       } else if (!validatePackedValueExpr(*packedArg)) {
         return false;
       }
-      if (packedArg->kind() == Expr::Kind::Name) {
+      if (packedArg->kind() == HirExprKind::Name) {
         auto callerIt = callerLocals.find(packedArg->name());
         if (callerIt != callerLocals.end()) {
           preserveBuiltinCollectionLayout(callerIt->second);

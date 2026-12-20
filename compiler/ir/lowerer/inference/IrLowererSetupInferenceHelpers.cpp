@@ -14,16 +14,16 @@ namespace {
 bool isPointerExpression(const HirExprView &expr,
                          const LocalMap &localsIn,
                          const GetSetupInferenceBuiltinOperatorNameFn &getBuiltinOperatorName) {
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.name());
     return it != localsIn.end() &&
            (it->second.kind == LocalInfo::Kind::Pointer ||
             it->second.kind == LocalInfo::Kind::Reference);
   }
-  if (expr.kind() == Expr::Kind::Call && isSimpleCallName(expr, "location")) {
+  if (expr.kind() == HirExprKind::Call && isSimpleCallName(expr, "location")) {
     return true;
   }
-  if (expr.kind() == Expr::Kind::Call) {
+  if (expr.kind() == HirExprKind::Call) {
     std::string memoryBuiltinName;
     if (getBuiltinMemoryName(expr, memoryBuiltinName)) {
       if (memoryBuiltinName == "alloc" && expr.templateArgs().size() == 1) {
@@ -55,7 +55,7 @@ LocalInfo::ValueKind
 inferPointerTargetValueKind(const HirExprView &expr,
                             const LocalMap &localsIn,
                             const GetSetupInferenceBuiltinOperatorNameFn &getBuiltinOperatorName) {
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
       return LocalInfo::ValueKind::Unknown;
@@ -72,7 +72,7 @@ inferPointerTargetValueKind(const HirExprView &expr,
     }
     return LocalInfo::ValueKind::Unknown;
   }
-  if (expr.kind() == Expr::Kind::Call) {
+  if (expr.kind() == HirExprKind::Call) {
     // Note: a bare `at`/`at_unsafe` builtin-array-access call on an
     // args-pack-of-pointers/references local deliberately does NOT resolve
     // a pointer target kind here - that access is a collection lookup into
@@ -84,7 +84,7 @@ inferPointerTargetValueKind(const HirExprView &expr,
     // call).
     if (isSimpleCallName(expr, "location") && expr.args().size() == 1) {
       const HirExprView target = expr.args().front();
-      if (target.kind() == Expr::Kind::Name) {
+      if (target.kind() == HirExprKind::Name) {
         auto it = localsIn.find(target.name());
         if (it != localsIn.end()) {
           if (hasKeyValueKinds(it->second)) {
@@ -129,14 +129,14 @@ LocalInfo::ValueKind
 inferBufferElementValueKind(const HirExprView &expr,
                             const LocalMap &localsIn,
                             const ExprLocalsValueKindFn &inferArrayElementKind) {
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.name());
     if (it != localsIn.end() && it->second.kind == LocalInfo::Kind::Buffer) {
       return it->second.valueKind;
     }
     return LocalInfo::ValueKind::Unknown;
   }
-  if (expr.kind() == Expr::Kind::Call) {
+  if (expr.kind() == HirExprKind::Call) {
     // Note: a bare `at`/`at_unsafe` builtin-array-access call on an
     // args-pack-of-buffers/buffer-references/buffer-pointers local
     // deliberately does NOT resolve a buffer element kind here (directly,
@@ -149,7 +149,7 @@ inferBufferElementValueKind(const HirExprView &expr,
     // buffer-pointer dereference).
     if (isSimpleCallName(expr, "dereference") && expr.args().size() == 1) {
       const HirExprView targetExpr = expr.args().front();
-      if (targetExpr.kind() == Expr::Kind::Name) {
+      if (targetExpr.kind() == HirExprKind::Name) {
         auto it = localsIn.find(targetExpr.name());
         if (it != localsIn.end() &&
             ((it->second.kind == LocalInfo::Kind::Reference && it->second.referenceToBuffer) ||
@@ -177,7 +177,7 @@ LocalInfo::ValueKind inferArrayElementValueKind(
     const ResolveSetupInferenceArrayReturnKindFn &resolveDirectCallArrayReturnKind,
     const ResolveSetupInferenceArrayReturnKindFn &resolveCountMethodArrayReturnKind,
     const ResolveSetupInferenceArrayReturnKindFn &resolveMethodCallArrayReturnKind) {
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.name());
     if (it != localsIn.end()) {
       if (it->second.kind == LocalInfo::Kind::Array || it->second.kind == LocalInfo::Kind::Vector ||
@@ -189,7 +189,7 @@ LocalInfo::ValueKind inferArrayElementValueKind(
     }
     return LocalInfo::ValueKind::Unknown;
   }
-  if (expr.kind() == Expr::Kind::Call) {
+  if (expr.kind() == HirExprKind::Call) {
     if (!expr.isMethodCall && isSimpleCallName(expr, "readback") && expr.args().size() == 1) {
       LocalInfo::ValueKind bufferKind = inferBufferElementKind(expr.args().front(), localsIn);
       if (bufferKind != LocalInfo::ValueKind::Unknown && bufferKind != LocalInfo::ValueKind::String) {
@@ -362,7 +362,7 @@ resolveArrayKeyValueAccessElementKind(const HirExprView &expr,
     return false;
   };
   auto isKnownCollectionAccessReceiverExpr = [&](const HirExprView &candidate) -> bool {
-    if (candidate.kind() != Expr::Kind::Name) {
+    if (candidate.kind() != HirExprKind::Name) {
       return false;
     }
     if (isGraphOrFallbackStringReceiver(candidate, nullptr)) {
@@ -415,11 +415,11 @@ resolveArrayKeyValueAccessElementKind(const HirExprView &expr,
   }
   const bool probePositionalReorderedReceiver =
       !hasNamedArgsValue && expr.args().size() > 1 &&
-      (expr.args().front().kind() == Expr::Kind::Literal ||
-       expr.args().front().kind() == Expr::Kind::BoolLiteral ||
-       expr.args().front().kind() == Expr::Kind::FloatLiteral ||
-       expr.args().front().kind() == Expr::Kind::StringLiteral ||
-       (expr.args().front().kind() == Expr::Kind::Name &&
+      (expr.args().front().kind() == HirExprKind::Literal ||
+       expr.args().front().kind() == HirExprKind::BoolLiteral ||
+       expr.args().front().kind() == HirExprKind::FloatLiteral ||
+       expr.args().front().kind() == HirExprKind::StringLiteral ||
+       (expr.args().front().kind() == HirExprKind::Name &&
         !isKnownCollectionAccessReceiverExpr(expr.args().front())));
   if (probePositionalReorderedReceiver) {
     for (size_t i = 1; i < expr.args().size(); ++i) {
@@ -441,7 +441,7 @@ resolveArrayKeyValueAccessElementKind(const HirExprView &expr,
       continue;
     }
     const HirExprView target = expr.args()[receiverIndex];
-    if (target.kind() == Expr::Kind::StringLiteral) {
+    if (target.kind() == HirExprKind::StringLiteral) {
       kindOut = LocalInfo::ValueKind::Int32;
       return ArrayKeyValueAccessElementKindResolution::Resolved;
     }
@@ -451,7 +451,7 @@ resolveArrayKeyValueAccessElementKind(const HirExprView &expr,
       return ArrayKeyValueAccessElementKindResolution::Resolved;
     }
 
-    if (target.kind() == Expr::Kind::Name) {
+    if (target.kind() == HirExprKind::Name) {
       auto it = localsIn.find(target.name());
       if (it != localsIn.end() &&
           ((it->second.kind == LocalInfo::Kind::Value) ||
@@ -462,7 +462,7 @@ resolveArrayKeyValueAccessElementKind(const HirExprView &expr,
         kindOut = it->second.keyValueValueKind;
         return ArrayKeyValueAccessElementKindResolution::Resolved;
       }
-    } else if (target.kind() == Expr::Kind::Call) {
+    } else if (target.kind() == HirExprKind::Call) {
       LocalInfo::ValueKind callValueKind = LocalInfo::ValueKind::Unknown;
       if (resolveCallCollectionAccessValueKind &&
           resolveCallCollectionAccessValueKind(target, localsIn, callValueKind)) {
@@ -481,7 +481,7 @@ resolveArrayKeyValueAccessElementKind(const HirExprView &expr,
     }
 
     LocalInfo::ValueKind elementKind = LocalInfo::ValueKind::Unknown;
-    if (target.kind() == Expr::Kind::Name) {
+    if (target.kind() == HirExprKind::Name) {
       auto it = localsIn.find(target.name());
       if (it != localsIn.end()) {
         if (it->second.kind == LocalInfo::Kind::Array ||
@@ -496,7 +496,7 @@ resolveArrayKeyValueAccessElementKind(const HirExprView &expr,
           elementKind = it->second.valueKind;
         }
       }
-    } else if (target.kind() == Expr::Kind::Call) {
+    } else if (target.kind() == HirExprKind::Call) {
       std::string collection;
       if (getBuiltinCollectionName(target, collection) &&
           (collection == "array" || collection == "vector") && target.templateArgs().size() == 1) {

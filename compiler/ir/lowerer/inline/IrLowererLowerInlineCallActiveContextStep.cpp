@@ -41,7 +41,7 @@ bool runLowerInlineCallActiveContextStep(const LowerInlineCallActiveContextStepI
     // `returnExpr` alone (no return statement) is a generated tail value and is lowered here.
     bool hasTopLevelReturn = false;
     for (const auto &stmt : input.callee->statements) {
-      if (stmt.kind() == Expr::Kind::Call && !stmt.isBinding && stmt.name() == "return") {
+      if (stmt.kind() == HirExprKind::Call && !stmt.isBinding && stmt.name() == "return") {
         hasTopLevelReturn = true;
         break;
       }
@@ -59,8 +59,8 @@ bool runLowerInlineCallActiveContextStep(const LowerInlineCallActiveContextStepI
       }
     }
     if (success && implicitReturnExpr != nullptr) {
-      Expr returnStmt;
-      returnStmt.setKind(Expr::Kind::Call);
+      HirBuiltExpr returnStmt;
+      returnStmt.setKind(HirExprKind::Call);
       returnStmt.setName("return");
       returnStmt.setNamespacePrefix(input.callee->namespacePrefix);
       returnStmt.sourceLine = implicitReturnExpr->sourceLine;

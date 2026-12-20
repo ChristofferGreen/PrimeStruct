@@ -1,6 +1,5 @@
 #pragma once
 
-#include "primec/ast/Ast.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 

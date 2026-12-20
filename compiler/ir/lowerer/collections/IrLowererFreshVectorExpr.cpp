@@ -53,7 +53,7 @@ bool isFreshBuiltinVectorExpr(
     const HirExprView &expr,
     const std::function<HirDefinitionPtr(const HirExprView &)> &resolveCallee,
     const InferredVectorResults *inferredVectorResults) {
-  if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess) {
+  if (expr.kind() != HirExprKind::Call || expr.isFieldAccess) {
     return false;
   }
   if (!expr.isMethodCall) {
@@ -100,7 +100,7 @@ bool isFreshBuiltinVectorExpr(
 bool isFreshSoaVectorExpr(const HirExprView &expr,
                           const std::function<HirDefinitionPtr(const HirExprView &)> &resolveCallee,
                           const std::unordered_set<std::string> *inferredSoaResults) {
-  if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess) {
+  if (expr.kind() != HirExprKind::Call || expr.isFieldAccess) {
     return false;
   }
   // `take(storage)` moves the soa out of uninitialized storage.

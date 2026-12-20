@@ -17,7 +17,6 @@
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
-#include "primec/ast/AstCallPathHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -46,7 +45,7 @@ bool InlineCallDispatcher::inferCallKeyValueTargetInfo(const HirExprView &target
 }
 
 bool InlineCallDispatcher::isPublishedKeyValueLocalName(const HirExprView &receiverExpr) {
-  if (!hasHirPublishedFacts() || receiverExpr.kind() != Expr::Kind::Name) {
+  if (!hasHirPublishedFacts() || receiverExpr.kind() != HirExprKind::Name) {
     return false;
   }
   const auto *metadata = inlineKeyValueHelperMetadata();
@@ -164,7 +163,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleCanonicalKeyVa
       if (directHelperName == "at" || directHelperName == "at_unsafe") {
         return InlineCallDispatchResult::NotHandled;
       }
-      if (directHelperName == "count" && expr.args().front().kind() == Expr::Kind::Call) {
+      if (directHelperName == "count" && expr.args().front().kind() == HirExprKind::Call) {
         return InlineCallDispatchResult::NotHandled;
       }
       if (HirDefinitionPtr callee = resolveDefinitionCallFn(expr); callee != nullptr) {
@@ -213,7 +212,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleKeyValueAccess
         (expr.sourceIsMethodCall || isRewrittenSlashMethodKeyValueAccess() ||
          expr.name().find('/') == std::string::npos) &&
         (keyValueHelperName == "at" || keyValueHelperName == "at_unsafe")) {
-      Expr canonicalKeyValueHelperExpr = expr.toExpr();
+      HirBuiltExpr canonicalKeyValueHelperExpr = expr.toExpr();
       canonicalKeyValueHelperExpr.isMethodCall = false;
       canonicalKeyValueHelperExpr.isFieldAccess = false;
       canonicalKeyValueHelperExpr.mutableNamespacePrefix().clear();

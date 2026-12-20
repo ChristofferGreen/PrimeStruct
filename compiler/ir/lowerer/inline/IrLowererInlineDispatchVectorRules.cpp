@@ -18,7 +18,6 @@
 #include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
-#include "primec/ast/AstCallPathHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -27,7 +26,7 @@ namespace primec::ir_lowerer {
 using namespace inline_native_call_dispatch_file_local;
 
 bool InlineCallDispatcher::isVectorReturningCallTarget(const HirExprView &receiverExpr) {
-  if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isBinding) {
+  if (receiverExpr.kind() != HirExprKind::Call || receiverExpr.isBinding) {
     return false;
   }
   const InlineVectorTargetFact semanticFact =
@@ -117,11 +116,11 @@ InlineCallDispatchResult InlineCallDispatcher::tryEmitVectorMutatorCallFormExpr(
 
   const bool probePositionalReorderedReceiver =
       !hasNamedArgs && expr.args().size() > 1 &&
-      (expr.args().front().kind() == Expr::Kind::Literal ||
-       expr.args().front().kind() == Expr::Kind::BoolLiteral ||
-       expr.args().front().kind() == Expr::Kind::FloatLiteral ||
-       expr.args().front().kind() == Expr::Kind::StringLiteral ||
-       expr.args().front().kind() == Expr::Kind::Name);
+      (expr.args().front().kind() == HirExprKind::Literal ||
+       expr.args().front().kind() == HirExprKind::BoolLiteral ||
+       expr.args().front().kind() == HirExprKind::FloatLiteral ||
+       expr.args().front().kind() == HirExprKind::StringLiteral ||
+       expr.args().front().kind() == HirExprKind::Name);
   if (probePositionalReorderedReceiver) {
     for (size_t i = 1; i < expr.args().size(); ++i) {
       appendReceiverIndex(i);
@@ -129,7 +128,7 @@ InlineCallDispatchResult InlineCallDispatcher::tryEmitVectorMutatorCallFormExpr(
   }
 
   for (size_t receiverIndex : receiverIndices) {
-    Expr methodExpr = expr.toExpr();
+    HirBuiltExpr methodExpr = expr.toExpr();
     methodExpr.isMethodCall = true;
     methodExpr.markRewritten();
     std::string normalizedHelperName;
@@ -156,7 +155,7 @@ InlineCallDispatchResult InlineCallDispatcher::tryEmitVectorMutatorCallFormExpr(
         if (!semanticTarget.empty()) {
           if (semanticTarget == collection_helpers::kRootedStringCount &&
               methodExpr.args().size() == 1 && isSimpleCallName(methodExpr, "count")) {
-            Expr directCall = methodExpr;
+            HirBuiltExpr directCall = methodExpr;
             directCall.isMethodCall = false;
             directCall.isFieldAccess = false;
             directCall.mutableNamespacePrefix().clear();
@@ -291,7 +290,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleExperimentalVe
   }
   std::string experimentalVectorElementType;
   if (getExperimentalVectorConstructorElementTypeAlias(expr, experimentalVectorElementType)) {
-    Expr rewrittenVectorCtor = expr.toExpr();
+    HirBuiltExpr rewrittenVectorCtor = expr.toExpr();
     rewrittenVectorCtor.setName(experimentalCollectionMemberPath("vector", "vector"));
     rewrittenVectorCtor.mutableNamespacePrefix().clear();
     rewrittenVectorCtor.mutableTemplateArgs() = {experimentalVectorElementType};
@@ -378,7 +377,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleVectorMethodAc
       // this combination only occurs through this function's own unit
       // tests. Surface it as the real "unknown method" diagnostic in that
       // case instead of silently deferring.
-      if (!hasHirPublishedFacts() && expr.args().front().kind() == Expr::Kind::Name) {
+      if (!hasHirPublishedFacts() && expr.args().front().kind() == HirExprKind::Name) {
         const auto receiverIt = localsIn.find(expr.args().front().name());
         if (receiverIt != localsIn.end() && (receiverIt->second.kind == LocalInfo::Kind::Array ||
                                              receiverIt->second.kind == LocalInfo::Kind::Vector)) {

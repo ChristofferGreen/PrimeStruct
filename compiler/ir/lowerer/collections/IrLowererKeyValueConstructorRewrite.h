@@ -3,7 +3,6 @@
 #include <string>
 #include "core/IrLowererHirExprView.h"
 
-#include "primec/ast/Ast.h"
 #include "results/IrLowererResultHelpers.h"
 #include "core/IrLowererSharedTypes.h"
 
@@ -32,7 +31,7 @@ bool rewritePublishedKeyValueConstructorExpr(const HirExprView &callExpr,
                                              LocalInfo::ValueKind fallbackKeyKind,
                                              LocalInfo::ValueKind fallbackValueKind,
                                              const ResolveCallDefinitionFn &resolveDefinitionCall,
-                                             Expr &rewrittenExpr,
+                                             HirBuiltExpr &rewrittenExpr,
                                              const KeyValueConstructorRewriteOptions &options);
 
 } // namespace primec::ir_lowerer

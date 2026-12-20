@@ -28,7 +28,7 @@ using namespace ir_lowerer_lower_inference_dispatch_setup_file_local;
 static bool hirCallKind(const HirExprView &expr, LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   const HirIndex *hirIndex = currentHirIndex();
-  if (hirIndex == nullptr || expr.kind() != Expr::Kind::Call || expr.hirNodeId() == 0) {
+  if (hirIndex == nullptr || expr.kind() != HirExprKind::Call || expr.hirNodeId() == 0) {
     return false;
   }
   const auto answer = valueKindOfHirExpr(*hirIndex, expr.hirNodeId());
@@ -118,7 +118,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
   stateInOut.inferExprKind = [defMap, resolveExprPath, inferenceError, &stateInOut](
                                  const HirExprView &expr,
                                  const LocalMap &localsIn) -> LocalInfo::ValueKind {
-    if (!expr.isMethodCall && expr.kind() == Expr::Kind::Call && !expr.args().empty()) {
+    if (!expr.isMethodCall && expr.kind() == HirExprKind::Call && !expr.args().empty()) {
       std::string canonicalKeyValueHelperName;
       std::string borrowedKeyValueHelperName;
       const bool hasBorrowedKeyValueHelperAlias =
@@ -136,7 +136,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
              canonicalKeyValueHelperName == "tryAt")) &&
           ((expr.name().find('/') != std::string::npos) || !expr.namespacePrefix().empty() ||
            !expr.templateArgs().empty())) {
-        Expr rewrittenExpr = expr.toExpr();
+        HirBuiltExpr rewrittenExpr = expr.toExpr();
         rewrittenExpr.setName(canonicalKeyValueHelperName);
         rewrittenExpr.mutableNamespacePrefix().clear();
         rewrittenExpr.markRewritten();
@@ -225,7 +225,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
           return false;
         }
       }
-      if (tryExpr.kind() != Expr::Kind::Call || tryExpr.args().size() != 1) {
+      if (tryExpr.kind() != HirExprKind::Call || tryExpr.args().size() != 1) {
         if (!semanticTryFactError.empty()) {
           *inferenceError = semanticTryFactError;
         }
@@ -261,7 +261,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       auto resolveCallReceiverCollectionValueKind =
           [&](const HirExprView &receiverExpr, LocalInfo::ValueKind &receiverKindOut) -> bool {
         receiverKindOut = LocalInfo::ValueKind::Unknown;
-        if (receiverExpr.kind() != Expr::Kind::Call) {
+        if (receiverExpr.kind() != HirExprKind::Call) {
           return false;
         }
         std::string collectionName;
@@ -309,7 +309,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         }
         return false;
       };
-      if (resultExpr.kind() == Expr::Kind::Name) {
+      if (resultExpr.kind() == HirExprKind::Name) {
         auto it = localsIn.find(resultExpr.name());
         if (it != localsIn.end() && it->second.isResult) {
           kindOut = it->second.resultHasValue ? it->second.resultValueKind : LocalInfo::ValueKind::Int32;
@@ -320,7 +320,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         }
         return false;
       }
-      if (resultExpr.kind() == Expr::Kind::Call) {
+      if (resultExpr.kind() == HirExprKind::Call) {
         if (inferSemanticResultMethodKind(resultExpr, kindOut)) {
           return true;
         }
@@ -335,7 +335,8 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         // instead of silently resolving a stale local's claim.
         std::string accessName;
         if (hasHirPublishedFacts() && getBuiltinArrayAccessName(resultExpr, accessName) &&
-            resultExpr.args().size() == 2 && resultExpr.args().front().kind() == Expr::Kind::Name) {
+            resultExpr.args().size() == 2 &&
+            resultExpr.args().front().kind() == HirExprKind::Name) {
           auto it = localsIn.find(resultExpr.args().front().name());
           if (it != localsIn.end() && it->second.isArgsPack && it->second.isResult) {
             kindOut = it->second.resultHasValue ? it->second.resultValueKind : LocalInfo::ValueKind::Int32;
@@ -345,9 +346,9 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         if (hasHirPublishedFacts() && isSimpleCallName(resultExpr, "dereference") &&
             resultExpr.args().size() == 1) {
           const HirExprView targetExpr = resultExpr.args().front();
-          if (targetExpr.kind() == Expr::Kind::Call &&
+          if (targetExpr.kind() == HirExprKind::Call &&
               getBuiltinArrayAccessName(targetExpr, accessName) && targetExpr.args().size() == 2 &&
-              targetExpr.args().front().kind() == Expr::Kind::Name) {
+              targetExpr.args().front().kind() == HirExprKind::Name) {
             auto it = localsIn.find(targetExpr.args().front().name());
             if (it != localsIn.end() && it->second.isArgsPack && it->second.isResult &&
                 (it->second.argsPackElementKind == LocalInfo::Kind::Reference ||
@@ -398,7 +399,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
           }
         }
       }
-      if (resultExpr.kind() != Expr::Kind::Call) {
+      if (resultExpr.kind() != HirExprKind::Call) {
         if (!semanticTryFactError.empty()) {
           *inferenceError = semanticTryFactError;
         }
@@ -482,7 +483,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         }
       }
       if (resultExpr.isMethodCall && !resultExpr.args().empty() &&
-          resultExpr.args().front().kind() == Expr::Kind::Name) {
+          resultExpr.args().front().kind() == HirExprKind::Name) {
         const HirExprView receiverExpr = resultExpr.args().front();
         auto it = localsIn.find(receiverExpr.name());
         if (it != localsIn.end() && it->second.isFileHandle) {
@@ -592,7 +593,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       return literalOrNameKind;
     }
     switch (expr.kind()) {
-    case Expr::Kind::Call: {
+    case HirExprKind::Call: {
       std::string accessNameForCanonicalKeyValueOverride;
       if (getBuiltinArrayAccessName(expr, accessNameForCanonicalKeyValueOverride) &&
           expr.args().size() == 2 &&
@@ -615,7 +616,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
                 receiverKeyValueValueKindOut = semanticKeyValueValueKind;
                 return receiverKeyValueValueKindOut != LocalInfo::ValueKind::Unknown;
               }
-              if (receiverExpr.kind() == Expr::Kind::Name) {
+              if (receiverExpr.kind() == HirExprKind::Name) {
                 auto localIt = localsIn.find(receiverExpr.name());
                 if (localIt != localsIn.end() &&
                     localIt->second.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
@@ -624,7 +625,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
                   return receiverKeyValueValueKindOut != LocalInfo::ValueKind::Unknown;
                 }
               }
-              if (receiverExpr.kind() == Expr::Kind::Call && stateInOut.getReturnInfo &&
+              if (receiverExpr.kind() == HirExprKind::Call && stateInOut.getReturnInfo &&
                   resolveExprPath) {
                 ReturnInfo receiverReturnInfo;
                 if (stateInOut.getReturnInfo(resolveExprPath(receiverExpr), receiverReturnInfo) &&
@@ -723,7 +724,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       }
 
       if (expr.isMethodCall && !expr.args().empty() &&
-          expr.args().front().kind() == Expr::Kind::Name) {
+          expr.args().front().kind() == HirExprKind::Name) {
         const HirExprView receiverExpr = expr.args().front();
         std::string receiverPath = receiverExpr.name();
         if (!receiverExpr.namespacePrefix().empty()) {
@@ -809,7 +810,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
                                  const HirExprView &expr,
                                  const LocalMap &localsIn) -> LocalInfo::ValueKind {
     const LocalInfo::ValueKind stagedKind = stagedInferExprKind(expr, localsIn);
-    if (expr.kind() != Expr::Kind::Call || expr.semanticNodeId == 0) {
+    if (expr.kind() != HirExprKind::Call || expr.semanticNodeId == 0) {
       return stagedKind;
     }
     const HirIndex *hirIndex = currentHirIndex();

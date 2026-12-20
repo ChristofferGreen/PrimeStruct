@@ -70,8 +70,8 @@ int32_t emitReturnedArrayFieldHandoff(
     const LocalMap &locals,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
     int32_t resultFlagLocal) {
-  if (resultFlagLocal < 0 || returned.kind() != Expr::Kind::Call || !returned.isFieldAccess ||
-      returned.args().size() != 1 || returned.args().front().kind() != Expr::Kind::Name) {
+  if (resultFlagLocal < 0 || returned.kind() != HirExprKind::Call || !returned.isFieldAccess ||
+      returned.args().size() != 1 || returned.args().front().kind() != HirExprKind::Name) {
     return -1;
   }
   const auto ownerIt = locals.find(returned.args().front().name());
@@ -140,7 +140,7 @@ int32_t returnedArrayOwnedFlagOfCall(
     const ReturnedArrayResult &published,
     const HirExprView &arg,
     const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall) {
-  if (published.ownedFlagLocal < 0 || arg.kind() != Expr::Kind::Call || arg.isBinding ||
+  if (published.ownedFlagLocal < 0 || arg.kind() != HirExprKind::Call || arg.isBinding ||
       arg.isMethodCall || arg.isFieldAccess || arg.isBraceConstructor || !resolveDefinitionCall) {
     return -1;
   }
@@ -354,7 +354,7 @@ bool callReadsReturnedArrays(
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
     const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath) {
   if (isSimpleCallName(expr, "assign") && expr.args().size() == 2 &&
-      expr.args().front().kind() == Expr::Kind::Name) {
+      expr.args().front().kind() == HirExprKind::Name) {
     const auto targetIt = locals.find(expr.args().front().name());
     return targetIt != locals.end() && ownedArrayElementSlots(targetIt->second) > 0 &&
            targetIt->second.dropFlagLocal >= 0;
@@ -510,14 +510,14 @@ bool decideResultIsArray(
     return false;
   }
   for (HirExprPtr value : returned) {
-    if (value->kind() == Expr::Kind::Name && arrayNames.count(value->name()) > 0) {
+    if (value->kind() == HirExprKind::Name && arrayNames.count(value->name()) > 0) {
       continue;
     }
-    if (value->kind() == Expr::Kind::Call && !value->isBinding && !value->isMethodCall &&
+    if (value->kind() == HirExprKind::Call && !value->isBinding && !value->isMethodCall &&
         value->name() == "array" && !value->templateArgs().empty()) {
       continue;
     }
-    HirDefinitionPtr inner = value->kind() == Expr::Kind::Call && !value->isBinding &&
+    HirDefinitionPtr inner = value->kind() == HirExprKind::Call && !value->isBinding &&
                                      !value->isMethodCall && resolveDefinitionCall
                                  ? resolveDefinitionCall(*value)
                                  : nullptr;

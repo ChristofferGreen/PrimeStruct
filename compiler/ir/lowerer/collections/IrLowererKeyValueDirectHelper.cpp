@@ -102,12 +102,12 @@ KeyValueCallResult tryInlineKeyValueFamilyHelper(const HirExprView &expr,
   }
   const bool deferKeyValueCountToBuiltinEmitter =
       helperName == "count" && expr.args().size() == 1 &&
-      expr.args().front().kind() == Expr::Kind::Call &&
+      expr.args().front().kind() == HirExprKind::Call &&
       helpers.hasSemanticKeyValueHelperDefinition(helperName) &&
       helpers.resolveKeyValueAccessReceiverInfo(expr, expr.args().front(), locals).isKeyValueTarget;
   const bool wrapperReturnedAccess = (helperName == "at" || helperName == "at_unsafe") &&
                                      expr.args().size() == 2 &&
-                                     expr.args().front().kind() == Expr::Kind::Call;
+                                     expr.args().front().kind() == HirExprKind::Call;
   if (wrapperReturnedAccess) {
     error = "struct parameter type mismatch";
     return KeyValueCallResult::Failed;
@@ -161,7 +161,7 @@ KeyValueCallResult tryLowerExplicitCanonicalKeyValueAccess(const HirExprView &ex
     } else if (builtinAccessName == collection_helpers::kAtUnsafeRef) {
       builtinAccessName = "at_unsafe";
     }
-    Expr rewrittenExpr = expr.toExpr();
+    HirBuiltExpr rewrittenExpr = expr.toExpr();
     rewrittenExpr.setName(builtinAccessName);
     rewrittenExpr.mutableNamespacePrefix().clear();
     rewrittenExpr.markRewritten();
@@ -182,8 +182,8 @@ KeyValueCallResult tryLowerExplicitCanonicalKeyValueAccess(const HirExprView &ex
 
 bool isWrapperReturnedKeyValueAccessCall(const HirExprView &candidate,
                                          const KeyValueCallServices &services) {
-  if (candidate.kind() != Expr::Kind::Call || candidate.args().size() < 2 ||
-      candidate.args().front().kind() != Expr::Kind::Call) {
+  if (candidate.kind() != HirExprKind::Call || candidate.args().size() < 2 ||
+      candidate.args().front().kind() != HirExprKind::Call) {
     return false;
   }
   StatementsExprContext &helpers = services.helpers;

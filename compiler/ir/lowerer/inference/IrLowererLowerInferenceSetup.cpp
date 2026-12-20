@@ -36,7 +36,7 @@ LocalInfo::ValueKind semanticPointerTargetKindFromTypeText(const std::string &ty
 
 bool inferSemanticPointerTargetKindForName(const HirExprView &expr, LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind() != Expr::Kind::Name || !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
+  if (expr.kind() != HirExprKind::Name || !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
   }
   if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||

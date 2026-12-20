@@ -7,7 +7,6 @@
 #include <string>
 #include <unordered_map>
 
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "core/IrLowererSharedTypes.h"

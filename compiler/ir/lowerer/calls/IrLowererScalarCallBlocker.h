@@ -1,8 +1,8 @@
 #pragma once
 
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererRecursionAnalysis.h"
 #include "core/IrLowererHirDefinitionView.h"
-#include "primec/ast/Ast.h"
 
 #include <string>
 

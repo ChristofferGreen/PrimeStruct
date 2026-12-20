@@ -23,7 +23,7 @@ std::string scalarOnlyParameterBlocker(const HirDefinitionView &def) {
       }
       continue;
     }
-    const std::optional<Transform> type = taskParameterTypeTransform(param);
+    const std::optional<HirBuiltTransform> type = taskParameterTypeTransform(param);
     std::string typeText = typeName;
     if (type) {
       typeText = type->name;

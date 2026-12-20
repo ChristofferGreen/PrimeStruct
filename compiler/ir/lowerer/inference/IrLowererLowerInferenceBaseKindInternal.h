@@ -29,11 +29,11 @@ inline std::string resolveScopedExprPath(const HirExprView &expr) {
 }
 
 inline bool isBaseSetupResultTypeCall(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call ||
+  if (expr.kind() != HirExprKind::Call ||
       (expr.name() != "ok" && expr.name() != "error" && expr.name() != "why")) {
     return false;
   }
-  if (!expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
+  if (!expr.args().empty() && expr.args().front().kind() == HirExprKind::Name &&
       expr.args().front().name() == "Result") {
     return true;
   }
@@ -45,7 +45,7 @@ inline bool isBaseSetupResultTypeCall(const HirExprView &expr) {
 }
 
 inline bool isBaseSetupResultOrTryCall(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call) {
+  if (expr.kind() != HirExprKind::Call) {
     return false;
   }
   if (isSimpleCallName(expr, "try")) {
@@ -100,7 +100,7 @@ inline bool inferBaseSetupResultTypeCallKind(const HirExprView &expr,
     return true;
   }
   const bool hasExplicitResultReceiverArg = !expr.args().empty() &&
-                                            expr.args().front().kind() == Expr::Kind::Name &&
+                                            expr.args().front().kind() == HirExprKind::Name &&
                                             expr.args().front().name() == "Result";
   const size_t payloadArgCount =
       hasExplicitResultReceiverArg ? expr.args().size() - 1 : expr.args().size();
@@ -355,7 +355,7 @@ inline bool inferBaseSetupSemanticTryFactValueKind(const HirExprView &expr,
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticTrySiteOut = false;
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || expr.semanticNodeId == 0 ||
-      expr.kind() != Expr::Kind::Call || !isSimpleCallName(expr, "try")) {
+      expr.kind() != HirExprKind::Call || !isSimpleCallName(expr, "try")) {
     return false;
   }
   hasSemanticTrySiteOut = true;
@@ -416,15 +416,15 @@ inferBaseSetupSimpleExprKind(const HirExprView &expr,
                              const LookupReturnInfoFn *lookupReturnInfo,
                              const ExprLocalsValueKindFn *fallbackInferExprKind) {
   switch (expr.kind()) {
-  case Expr::Kind::Literal:
+  case HirExprKind::Literal:
     return integerLiteralValueKind(expr);
-  case Expr::Kind::FloatLiteral:
+  case HirExprKind::FloatLiteral:
     return (expr.floatWidth == 64) ? LocalInfo::ValueKind::Float64 : LocalInfo::ValueKind::Float32;
-  case Expr::Kind::BoolLiteral:
+  case HirExprKind::BoolLiteral:
     return LocalInfo::ValueKind::Bool;
-  case Expr::Kind::StringLiteral:
+  case HirExprKind::StringLiteral:
     return LocalInfo::ValueKind::String;
-  case Expr::Kind::Name: {
+  case HirExprKind::Name: {
     auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
       return LocalInfo::ValueKind::Unknown;
@@ -438,68 +438,64 @@ inferBaseSetupSimpleExprKind(const HirExprView &expr,
     }
     return LocalInfo::ValueKind::Unknown;
   }
-    case Expr::Kind::Call: {
-      if (!expr.isMethodCall && expr.args().empty() && expr.templateArgs().empty() &&
-          !expr.hasBodyArguments && expr.bodyArguments().empty()) {
-        const std::string resolvedPrimitivePath = resolveScopedExprPath(expr);
-        const size_t slash = resolvedPrimitivePath.find_last_of('/');
-        const std::string leaf = slash == std::string::npos
-                                     ? resolvedPrimitivePath
-                                     : resolvedPrimitivePath.substr(slash + 1);
-        if (leaf == "int" || leaf == "i32" || leaf == "i64" ||
-            leaf == "u64" || leaf == "u8" || leaf == "float" || leaf == "f32" ||
-            leaf == "f64" || leaf == "bool") {
-          return valueKindFromTypeName(leaf);
-        }
+  case HirExprKind::Call: {
+    if (!expr.isMethodCall && expr.args().empty() && expr.templateArgs().empty() &&
+        !expr.hasBodyArguments && expr.bodyArguments().empty()) {
+      const std::string resolvedPrimitivePath = resolveScopedExprPath(expr);
+      const size_t slash = resolvedPrimitivePath.find_last_of('/');
+      const std::string leaf = slash == std::string::npos ? resolvedPrimitivePath
+                                                          : resolvedPrimitivePath.substr(slash + 1);
+      if (leaf == "int" || leaf == "i32" || leaf == "i64" || leaf == "u64" || leaf == "u8" ||
+          leaf == "float" || leaf == "f32" || leaf == "f64" || leaf == "bool") {
+        return valueKindFromTypeName(leaf);
       }
-      LocalInfo::ValueKind kindOut = LocalInfo::ValueKind::Unknown;
-      if (inferBaseSetupSemanticQueryFactValueKind(expr, kindOut)) {
-        return kindOut;
-      }
-      if (inferBaseSetupResultTypeCallKind(expr,
-                                           localsIn,
-                                           resolveMethodCall,
-                                           resolveDefinitionCall,
-                                           lookupReturnInfo,
-                                           fallbackInferExprKind,
-                                           kindOut)) {
-        return kindOut;
-      }
-      bool hasSemanticTrySite = false;
-      if (inferBaseSetupSemanticTryFactValueKind(expr, kindOut, hasSemanticTrySite)) {
-        return kindOut;
-      }
-      if (hasSemanticTrySite) {
-        return LocalInfo::ValueKind::Unknown;
-      }
-      ResultExprInfo resultInfo;
-      if (resolveBaseSetupResultExprInfo(
-              expr,
-              localsIn,
-              resolveMethodCall,
-              resolveDefinitionCall,
-              lookupReturnInfo,
-              fallbackInferExprKind,
-              resultInfo) &&
-          resultInfo.isResult &&
-          resultInfo.hasValue) {
-        return resultInfo.valueKind;
-      }
-      const bool hasSemanticProductQuerySite =
-          hasHirPublishedFacts() && hasHirPublishedFacts() && expr.semanticNodeId != 0;
-      if (!hasSemanticProductQuerySite && fallbackInferExprKind != nullptr && *fallbackInferExprKind &&
-          !isBaseSetupResultOrTryCall(expr)) {
-        kindOut = (*fallbackInferExprKind)(expr, localsIn);
-        if (kindOut != LocalInfo::ValueKind::Unknown) {
-          return kindOut;
-        }
-      }
-      std::string builtinComparison;
-      if (getBuiltinComparisonName(expr, builtinComparison)) {
-        return LocalInfo::ValueKind::Bool;
-      }
+    }
+    LocalInfo::ValueKind kindOut = LocalInfo::ValueKind::Unknown;
+    if (inferBaseSetupSemanticQueryFactValueKind(expr, kindOut)) {
+      return kindOut;
+    }
+    if (inferBaseSetupResultTypeCallKind(expr,
+                                         localsIn,
+                                         resolveMethodCall,
+                                         resolveDefinitionCall,
+                                         lookupReturnInfo,
+                                         fallbackInferExprKind,
+                                         kindOut)) {
+      return kindOut;
+    }
+    bool hasSemanticTrySite = false;
+    if (inferBaseSetupSemanticTryFactValueKind(expr, kindOut, hasSemanticTrySite)) {
+      return kindOut;
+    }
+    if (hasSemanticTrySite) {
       return LocalInfo::ValueKind::Unknown;
     }
+    ResultExprInfo resultInfo;
+    if (resolveBaseSetupResultExprInfo(expr,
+                                       localsIn,
+                                       resolveMethodCall,
+                                       resolveDefinitionCall,
+                                       lookupReturnInfo,
+                                       fallbackInferExprKind,
+                                       resultInfo) &&
+        resultInfo.isResult && resultInfo.hasValue) {
+      return resultInfo.valueKind;
+    }
+    const bool hasSemanticProductQuerySite =
+        hasHirPublishedFacts() && hasHirPublishedFacts() && expr.semanticNodeId != 0;
+    if (!hasSemanticProductQuerySite && fallbackInferExprKind != nullptr &&
+        *fallbackInferExprKind && !isBaseSetupResultOrTryCall(expr)) {
+      kindOut = (*fallbackInferExprKind)(expr, localsIn);
+      if (kindOut != LocalInfo::ValueKind::Unknown) {
+        return kindOut;
+      }
+    }
+    std::string builtinComparison;
+    if (getBuiltinComparisonName(expr, builtinComparison)) {
+      return LocalInfo::ValueKind::Bool;
+    }
+    return LocalInfo::ValueKind::Unknown;
+  }
     default:
       return LocalInfo::ValueKind::Unknown;
     }

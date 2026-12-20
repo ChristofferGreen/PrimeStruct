@@ -167,7 +167,7 @@ HirDefinitionPtr preferExplicitExperimentalVectorHelperDefinition(
     const HirExprView &expr,
     const std::string &resolvedPath,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall ||
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall ||
       resolvedPath.rfind(experimentalCollectionSpecializedTypePrefix("vector", "Vector"), 0) != 0) {
     return nullptr;
   }
@@ -212,7 +212,7 @@ HirDefinitionPtr
 resolveDefinitionCall(const HirExprView &callExpr,
                       const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                       const ExprStringFn &resolveExprPath) {
-  if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding || callExpr.isMethodCall ||
+  if (callExpr.kind() != HirExprKind::Call || callExpr.isBinding || callExpr.isMethodCall ||
       !resolveExprPath) {
     return nullptr;
   }
@@ -301,7 +301,7 @@ makeResolveCallPathFromScope(const std::unordered_map<std::string, HirDefinition
         return bridgeTarget.resolvedPath;
       }
     }
-    if (hasHirPublishedFacts() && expr.kind() == Expr::Kind::Call) {
+    if (hasHirPublishedFacts() && expr.kind() == HirExprKind::Call) {
       if (expr.isMethodCall) {
         HirCallTarget methodTarget;
         if (lookupHirCallTarget(expr, HirCallTargetKind::MethodCall, methodTarget)) {
@@ -379,7 +379,7 @@ resolveCallPathFromScope(const HirExprView &expr,
 bool isTailCallCandidate(const HirExprView &expr,
                          const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                          const ExprStringFn &resolveExprPath) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || !resolveExprPath) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall || !resolveExprPath) {
     return false;
   }
   const std::string targetPath = resolveExprPath(expr);

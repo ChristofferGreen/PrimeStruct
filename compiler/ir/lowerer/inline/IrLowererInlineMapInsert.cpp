@@ -247,14 +247,14 @@ public:
     HirExprPtr originalValuesArg = nullptr;
     if (!orderedArgs.empty() && orderedArgs.front() != nullptr) {
       originalValuesArg = orderedArgs.front();
-      if (originalValuesArg->kind() == Expr::Kind::Call &&
+      if (originalValuesArg->kind() == HirExprKind::Call &&
           isSimpleCallName(*originalValuesArg, "dereference") &&
           originalValuesArg->args().size() == 1 &&
-          originalValuesArg->args().front().kind() == Expr::Kind::Name) {
+          originalValuesArg->args().front().kind() == HirExprKind::Name) {
         originalValuesArg = HirExprPtr(originalValuesArg->args().front());
       }
       tryPopulateMapKindsFromSemanticReceiver(*originalValuesArg, valuesIt->second);
-      if (originalValuesArg->kind() == Expr::Kind::Name) {
+      if (originalValuesArg->kind() == HirExprKind::Name) {
         auto callerValuesIt = callerLocals.find(originalValuesArg->name());
         if (callerValuesIt != callerLocals.end() &&
             valuesIt->second.keyValueKeyKind == LocalInfo::ValueKind::Unknown &&
@@ -269,7 +269,7 @@ public:
     bool receiverUsesExperimentalMapStruct =
         isExperimentalMapStructPath(valuesIt->second.structTypeName);
     if (!receiverUsesExperimentalMapStruct && originalValuesArg != nullptr &&
-        originalValuesArg->kind() == Expr::Kind::Name) {
+        originalValuesArg->kind() == HirExprKind::Name) {
       auto callerValuesIt = callerLocals.find(originalValuesArg->name());
       if (callerValuesIt != callerLocals.end()) {
         receiverUsesExperimentalMapStruct =
@@ -303,7 +303,7 @@ public:
       int32_t valuesWrapperLocal = -1;
       int32_t ptrLocal = valuesIt->second.index;
       if (originalValuesArg != nullptr) {
-        if (originalValuesArg->kind() == Expr::Kind::Name) {
+        if (originalValuesArg->kind() == HirExprKind::Name) {
           auto callerValuesIt = callerLocals.find(originalValuesArg->name());
           if (callerValuesIt != callerLocals.end()) {
             if (isDirectMapStorageLocal(callerValuesIt->second)) {

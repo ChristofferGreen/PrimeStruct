@@ -56,8 +56,9 @@ inline LocalInfo::ValueKind inferDispatchSetupNameValueKindFromTypeText(
 }
 
 inline bool isDispatchSetupResultTypeMethodCall(const HirExprView &expr) {
-  return expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.args().empty() &&
-         expr.args().front().kind() == Expr::Kind::Name && expr.args().front().name() == "Result" &&
+  return expr.kind() == HirExprKind::Call && expr.isMethodCall && !expr.args().empty() &&
+         expr.args().front().kind() == HirExprKind::Name &&
+         expr.args().front().name() == "Result" &&
          (expr.name() == "ok" || expr.name() == "error" || expr.name() == "why");
 }
 
@@ -167,7 +168,7 @@ inline bool inferDispatchSetupSemanticBindingFactKind(const HirExprView &expr,
 inline bool inferDispatchSetupSemanticNameKind(const HirExprView &expr,
                                                LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind() != Expr::Kind::Name) {
+  if (expr.kind() != HirExprKind::Name) {
     return false;
   }
   std::string typeText;

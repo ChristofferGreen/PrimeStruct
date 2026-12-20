@@ -18,7 +18,6 @@
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
-#include "primec/ast/AstCallPathHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -117,7 +116,7 @@ inline std::string resolveInlineCallPathWithoutFallbackProbes(const HirExprView 
 
 inline bool isSemanticBarePublishedKeyValueHelperCall(const HirExprView &expr,
                                                       std::string_view helperName) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.semanticNodeId == 0 ||
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall || expr.semanticNodeId == 0 ||
       !expr.namespacePrefix().empty() || expr.name().empty() || expr.name().front() == '/') {
     return false;
   }
@@ -132,7 +131,7 @@ inline bool resolveExplicitSamePathKeyValueCountLikeDefinitionCall(const HirExpr
                                                                    const HirDefinitionView &callee,
                                                                    std::string &helperNameOut) {
   helperNameOut.clear();
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall) {
     return false;
   }
   const std::string rawPath = resolveInlineCallPathWithoutFallbackProbes(expr);
@@ -163,7 +162,7 @@ inline bool resolveExplicitSamePathKeyValueCountLikeDefinitionCall(const HirExpr
 }
 
 inline bool isDirectKeyValueAccessHelperCall(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall) {
     return false;
   }
   std::string helperName;
@@ -180,7 +179,7 @@ inline bool isExplicitDirectKeyValueAccessHelperCall(const HirExprView &expr) {
 }
 
 inline bool isExplicitRemovedKeyValueAccessHelperCall(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall) {
     return false;
   }
   const std::string originalPath = resolveInlineCallPathWithoutFallbackProbes(expr);
@@ -210,11 +209,11 @@ inline bool isSemanticBarePreferredKeyValueHelperDefinitionCall(const HirExprVie
 
 inline bool isBareDirectWrapperKeyValueAccessDefinitionCall(const HirExprView &expr) {
   const bool isBareAccessHelper =
-      expr.kind() == Expr::Kind::Call && !expr.isMethodCall && expr.namespacePrefix().empty() &&
+      expr.kind() == HirExprKind::Call && !expr.isMethodCall && expr.namespacePrefix().empty() &&
       (isSimpleCallName(expr, "at") || isSimpleCallName(expr, "at_unsafe"));
-  return expr.kind() == Expr::Kind::Call && !expr.isMethodCall && isBareAccessHelper &&
+  return expr.kind() == HirExprKind::Call && !expr.isMethodCall && isBareAccessHelper &&
          !isExplicitDirectKeyValueAccessHelperCall(expr) && !expr.args().empty() &&
-         expr.args().front().kind() == Expr::Kind::Call;
+         expr.args().front().kind() == HirExprKind::Call;
 }
 
 inline bool prefersBuiltinCountFallbackOverRemovedShadow(
@@ -222,7 +221,7 @@ inline bool prefersBuiltinCountFallbackOverRemovedShadow(
     const HirDefinitionView &callee,
     const std::function<bool(const HirExprView &)> &isArrayCountCall,
     const std::function<bool(const HirExprView &)> &isStringCountCall) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.name() != "count" ||
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall || expr.name() != "count" ||
       !expr.namespacePrefix().empty() || expr.args().size() != 1) {
     return false;
   }
@@ -271,7 +270,7 @@ inline bool isTypeNamespaceMethodCallForInlineEmit(const HirExprView &callExpr,
     return false;
   }
   const HirExprView receiver = callExpr.args().front();
-  if (receiver.kind() != Expr::Kind::Name || callerLocals.count(receiver.name()) > 0) {
+  if (receiver.kind() != HirExprKind::Name || callerLocals.count(receiver.name()) > 0) {
     return false;
   }
   const size_t methodSlash = callee.fullPath.find_last_of('/');
@@ -285,9 +284,9 @@ inline bool isTypeNamespaceMethodCallForInlineEmit(const HirExprView &callExpr,
   return receiverTypeName == receiver.name();
 }
 
-inline Expr makeInlineEmitDirectTypeNamespaceCall(const HirExprView &callExpr,
-                                                  const HirDefinitionView &callee) {
-  Expr directCallExpr = callExpr.toExpr();
+inline HirBuiltExpr makeInlineEmitDirectTypeNamespaceCall(const HirExprView &callExpr,
+                                                          const HirDefinitionView &callee) {
+  HirBuiltExpr directCallExpr = callExpr.toExpr();
   directCallExpr.setName(callee.fullPath);
   directCallExpr.mutableNamespacePrefix().clear();
   directCallExpr.isMethodCall = false;

@@ -10,7 +10,6 @@
 
 #include "calls/IrLowererCallHelpers.h"
 #include "inline/IrLowererInlineParamHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/ir/Ir.h"
 #include "primec/support/CallbackTypes.h"

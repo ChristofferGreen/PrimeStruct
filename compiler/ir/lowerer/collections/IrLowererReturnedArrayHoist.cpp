@@ -15,7 +15,7 @@ namespace {
 
 // The definition `arg` calls when it returns an array that can own a heap buffer, else null.
 HirDefinitionPtr returnedArrayCallee(const ReturnedArrayHoistInput &input, const HirExprView &arg) {
-  if (arg.kind() != Expr::Kind::Call || arg.isBinding || arg.isMethodCall || arg.isFieldAccess ||
+  if (arg.kind() != HirExprKind::Call || arg.isBinding || arg.isMethodCall || arg.isFieldAccess ||
       arg.isBraceConstructor) {
     return nullptr;
   }
@@ -34,7 +34,7 @@ HirDefinitionPtr returnedArrayCallee(const ReturnedArrayHoistInput &input, const
 
 // The `array<T>` type `callee` declares for its result when `T` is a struct, which the hidden binding takes so its
 // elements are sized like a declared local's; nothing for a scalar element or an inferred result.
-std::optional<Transform> declaredStructArrayType(const HirDefinitionView &callee) {
+std::optional<HirBuiltTransform> declaredStructArrayType(const HirDefinitionView &callee) {
   for (const HirExprTransformView transform : callee.transforms) {
     std::string elementType;
     if (transform.name == "return" && transform.templateArgs.size() == 1) {
@@ -53,7 +53,7 @@ std::optional<Transform> declaredStructArrayType(const HirDefinitionView &callee
     if (valueKindFromTypeName(elementType) != LocalInfo::ValueKind::Unknown) {
       return std::nullopt;
     }
-    Transform arrayType;
+    HirBuiltTransform arrayType;
     arrayType.name = "array";
     arrayType.templateArgs = {elementType};
     return arrayType;
@@ -61,9 +61,10 @@ std::optional<Transform> declaredStructArrayType(const HirDefinitionView &callee
   return std::nullopt;
 }
 
-Expr makeHiddenBinding(const HirExprView &arg, int32_t id, const HirDefinitionView &callee) {
-  Expr hiddenBinding;
-  hiddenBinding.setKind(Expr::Kind::Call);
+HirBuiltExpr
+makeHiddenBinding(const HirExprView &arg, int32_t id, const HirDefinitionView &callee) {
+  HirBuiltExpr hiddenBinding;
+  hiddenBinding.setKind(HirExprKind::Call);
   hiddenBinding.isBinding = true;
   hiddenBinding.setName("__returned_array_" + std::to_string(id));
   hiddenBinding.setNamespacePrefix(arg.namespacePrefix());
@@ -72,7 +73,8 @@ Expr makeHiddenBinding(const HirExprView &arg, int32_t id, const HirDefinitionVi
   hiddenBinding.mutableArgs().push_back(arg.toExpr());
   // The binding holds the value of `arg`: its type is the HIR type of that call.
   hiddenBinding.rewrittenFromNodeId = arg.hirNodeId();
-  if (std::optional<Transform> arrayType = declaredStructArrayType(callee); arrayType.has_value()) {
+  if (std::optional<HirBuiltTransform> arrayType = declaredStructArrayType(callee);
+      arrayType.has_value()) {
     hiddenBinding.mutableTransforms().push_back(std::move(*arrayType));
   }
   return hiddenBinding;
@@ -87,7 +89,7 @@ bool bindHiddenReturnedArray(const ReturnedArrayHoistInput &input,
                              std::string &hiddenNameOut) {
   LowerSetupStageState &setupStage = input.setupStage;
   auto &fileScopeStack = setupStage.fileScopeStack;
-  const Expr hiddenBinding = makeHiddenBinding(arg, input.allocTempLocal(), callee);
+  const HirBuiltExpr hiddenBinding = makeHiddenBinding(arg, input.allocTempLocal(), callee);
   const size_t scopeDepth = fileScopeStack.size() - 1;
   const size_t entriesBefore = fileScopeStack[scopeDepth].size();
   if (!input.emitStatement(hiddenBinding, locals)) {
@@ -123,11 +125,11 @@ bool bindDiscardedReturnedArray(const ReturnedArrayHoistInput &input,
 
 bool mayHoistReturnedArrayArguments(const LowerSetupStageState &setupStage,
                                     const HirExprView &expr) {
-  return expr.kind() == Expr::Kind::Call && !expr.isBinding && !expr.isFieldAccess &&
+  return expr.kind() == HirExprKind::Call && !expr.isBinding && !expr.isFieldAccess &&
          !expr.args().empty() && !setupStage.fileScopeStack.empty() &&
          setupStage.statementNesting > 0 &&
          std::any_of(expr.args().begin(), expr.args().end(), [](const HirExprView &arg) {
-           return arg.kind() == Expr::Kind::Call && !arg.isBinding && !arg.isMethodCall &&
+           return arg.kind() == HirExprKind::Call && !arg.isBinding && !arg.isMethodCall &&
                   !arg.isFieldAccess && !arg.isBraceConstructor;
          });
 }
@@ -138,7 +140,7 @@ bool hoistReturnedArrayArguments(const ReturnedArrayHoistInput &input,
                                  ReturnedArrayHoistResult &result) {
   LowerSetupStageState &setupStage = input.setupStage;
   auto &fileScopeStack = setupStage.fileScopeStack;
-  if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess ||
+  if (expr.kind() != HirExprKind::Call || expr.isBinding || expr.isFieldAccess ||
       expr.args().empty() || fileScopeStack.empty() || setupStage.statementNesting <= 0) {
     return false;
   }
@@ -173,8 +175,8 @@ bool hoistReturnedArrayArguments(const ReturnedArrayHoistInput &input,
         hiddenIt->second.dropFlagLocal >= 0) {
       result.hoisted.push_back({hiddenIt->second.index, hiddenIt->second.dropFlagLocal});
     }
-    Expr nameExpr;
-    nameExpr.setKind(Expr::Kind::Name);
+    HirBuiltExpr nameExpr;
+    nameExpr.setKind(HirExprKind::Name);
     nameExpr.setName(hiddenName);
     nameExpr.setNamespacePrefix(arg.namespacePrefix());
     result.rewritten.mutableArgs()[i] = std::move(nameExpr);

@@ -64,9 +64,13 @@ std::optional<bool> tryLowerExpressionStatement(const StatementServices &s,
 } // namespace
 
 bool lowerStatement(const StatementServices &s, const HirExprView &stmtInput, LocalMap &localsIn) {
-  Expr normalizedStmt = stmtInput.toExpr();
-  canonicalizeExplicitBuiltinKeyValueHelpers(s, normalizedStmt);
-  const Expr &stmt = normalizedStmt;
+  // A statement with no spelling to rewrite is read from the HIR as it is.
+  std::optional<Expr> normalizedStmt;
+  if (needsKeyValueHelperCanonicalization(s, stmtInput)) {
+    normalizedStmt = stmtInput.toExpr();
+    canonicalizeExplicitBuiltinKeyValueHelpers(s, *normalizedStmt);
+  }
+  const HirExprView stmt = normalizedStmt.has_value() ? HirExprView(*normalizedStmt) : stmtInput;
   static constexpr StatementRule Rules[] = {&tryRejectStringLiteralStatement,
                                             &tryLowerBindingStatement,
                                             &tryLowerUninitializedInitDropStatement,

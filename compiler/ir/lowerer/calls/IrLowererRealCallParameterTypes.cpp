@@ -1,3 +1,4 @@
+#include "core/IrLowererHirExprView.h"
 #include "calls/IrLowererRealCallParameterTypes.h"
 
 #include "collections/IrLowererCollectionRecordShapes.h"
@@ -14,7 +15,7 @@ namespace primec::ir_lowerer {
 
 // A builtin `vector<T>` type (not the stdlib struct of the capitalized spelling) whose element the lowerer knows how to copy and
 // destroy.
-bool isBuiltinVectorType(const Transform &transform,
+bool isBuiltinVectorType(const HirBuiltTransform &transform,
                          const std::string &namespacePrefix,
                          const std::unordered_set<std::string> &structNames) {
   if (transform.name != "vector" || transform.templateArgs.size() != 1 ||
@@ -38,7 +39,7 @@ bool isBuiltinVectorType(const Transform &transform,
 
 // `Reference<vector<T>>` of a builtin vector the lowerer can copy and destroy elements of: the argument is the
 // vector's record address, as for a `mut` vector parameter.
-bool isReferenceToBuiltinVector(const Transform &transform,
+bool isReferenceToBuiltinVector(const HirBuiltTransform &transform,
                                 const std::string &namespacePrefix,
                                 const std::unordered_set<std::string> &structNames) {
   if (transform.name != "Reference" || transform.templateArgs.size() != 1 ||
@@ -50,13 +51,13 @@ bool isReferenceToBuiltinVector(const Transform &transform,
   if (!splitTemplateTypeName(trimTemplateTypeText(transform.templateArgs.front()), base, argText)) {
     return false;
   }
-  Transform inner;
+  HirBuiltTransform inner;
   inner.name = trimTemplateTypeText(base);
   inner.templateArgs.push_back(trimTemplateTypeText(argText));
   return isBuiltinVectorType(inner, namespacePrefix, structNames);
 }
 
-bool isBorrowedSliceType(const Transform &transform,
+bool isBorrowedSliceType(const HirBuiltTransform &transform,
                          const std::unordered_set<std::string> &structNames) {
   if (!transform.arguments.empty() || !transform.templateArgs.empty() ||
       structNames.count(transform.name) == 0) {
