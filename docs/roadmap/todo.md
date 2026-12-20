@@ -153,7 +153,6 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` | blocked | gemini-audit |
-| TODO-7973 | Lower `lowerer/pipeline`, `structs` and `bindings` from HIR statements and expressions | ready | gemini-audit |
 | TODO-7974 | Lower `lowerer/inference`, `inline`, `calls` and `collections` from HIR statements and expressions | ready | gemini-audit |
 | TODO-7975 | Lower `lowerer/statements`, `flow`, `access`, `results`, `operators`, `strings` and `emit` from HIR statements and expressions | ready | gemini-audit |
 | TODO-7978 | Port the real-call shape analysis and the entry lookup off `Program` and `Definition` | blocked | gemini-audit |
@@ -789,7 +788,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-7969: Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const Program &`)
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7973, TODO-7974, TODO-7975, TODO-7976, TODO-7978
+  - blocked_on: TODO-7974, TODO-7975, TODO-7976, TODO-7978
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
   - parallel_track: gemini-audit
@@ -802,24 +801,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's input; one leaf per directory if one attempt fails.
 
-- [~] TODO-7973: Lower `lowerer/pipeline`, `structs` and `bindings` from HIR statements and expressions
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-19
-  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
-  - parallel_track: gemini-audit
-  - scope: After TODO-7980 moved the shared `Expr` signatures onto the view, remove what these directories still read of the AST. `pipeline/` (13 files use `program`: the definition map, struct names, imports, lambda and function-value setup), `structs/` (7) and `bindings/` (3): the emitters walk `Expr` trees of definition bodies obtained through `Definition` pointers. Make each read `HirStmt`/`HirExpr` through the TODO-7971 readers, one directory per commit if a single commit is too large, until nothing in these directories names `Expr`, `Definition` or `Program`.
-  - acceptance:
-    - no file of these directories includes `primec/ast/` types
-    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: these directories only.
-
 - [ ] TODO-7974: Lower `lowerer/inference`, `inline`, `calls` and `collections` from HIR statements and expressions
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7973
+  - status: ready
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
   - parallel_track: gemini-audit
