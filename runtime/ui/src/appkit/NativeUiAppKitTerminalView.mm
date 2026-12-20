@@ -91,6 +91,9 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
     _fontAscent = std::ceil(_regularFont.ascender);
     _cellHeight =
         std::max<CGFloat>(15.0, std::ceil(_regularFont.ascender - _regularFont.descender + _regularFont.leading) + 2.0);
+    if (@available(macOS 14.0, *)) {
+      self.clipsToBounds = YES;
+    }
   }
   return self;
 }
@@ -178,12 +181,20 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
 }
 
 - (void)drawRect:(NSRect)dirtyRect {
+  dirtyRect = NSIntersectionRect(dirtyRect, self.bounds);
+  if (NSIsEmptyRect(dirtyRect)) {
+    return;
+  }
+  [NSGraphicsContext saveGraphicsState];
+  NSRectClip(dirtyRect);
+
   NSColor *defaultBg = srgbByte(0x14, 0x16, 0x1B);
   NSColor *defaultFg = srgbByte(0xE5, 0xE9, 0xF0);
   [defaultBg setFill];
   NSRectFill(dirtyRect);
 
   if (_screen == nullptr) {
+    [NSGraphicsContext restoreGraphicsState];
     return;
   }
 
@@ -355,6 +366,7 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
     [srgbByte(0x94, 0xA3, 0xB8, 0.42) setFill];
     [[NSBezierPath bezierPathWithRoundedRect:thumbRect xRadius:2.0 yRadius:2.0] fill];
   }
+  [NSGraphicsContext restoreGraphicsState];
 }
 
 - (void)pointToVisualRow:(int *)outRow col:(int *)outCol forEvent:(NSEvent *)event {
