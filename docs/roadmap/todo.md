@@ -195,7 +195,7 @@ of sync with them.
 
 ### Ready Now
 
-Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-6318 needs an x86_64 machine, so neither is listed here. TODO-6859 is `ready` but closes with its children TODO-7891 and TODO-7357, which the typed-HIR worker takes in order.
+Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-6318 needs an x86_64 machine, so it is not listed here. TODO-6859 is `ready` but closes with its children TODO-7891 and TODO-7357, which the typed-HIR worker takes in order.
 
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
