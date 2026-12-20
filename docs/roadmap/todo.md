@@ -855,9 +855,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - notes: split 2026-12-12 into TODO-7440 (the structure unit), TODO-7441 (`SsaToPsir` keeps the operand stack empty between blocks and reports block starts) and TODO-7442 (the emitter takes its nesting from the structure). The emitter works on PSIR instruction ranges with values on the operand stack across jumps, and a wasm `block` hides that stack, so the nesting cannot come from the SSA CFG until the blocks hand values over in locals (TODO-7441). This leaf finishes when they do.
   - notes_2026_12_12: TODO-7442 landed the structured emission as the path for the shapes the patterns refuse and behind PRIMEC_WASM_STRUCTURED; the nesting of every function comes from the structure only after TODO-7460.
 
-- [ ] TODO-7460: Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse
+- [~] TODO-7460: Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse
   - owner: ai
   - status: ready
+  - claimed_by: lang-b, 2026-12-20
   - decision: 2026-12-20, the user allowed re-stating the eight Wasm tests to check the same behavior on the structured bytes, provided the modules of the benchmark corpus are not larger in sum.
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
