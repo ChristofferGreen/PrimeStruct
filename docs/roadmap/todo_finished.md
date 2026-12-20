@@ -3542,6 +3542,7 @@ are left unarchived.
 | TODO-7971 | Publish what the lowerer reads from an AST `Expr` and `Definition` on the HIR (transforms, template-argumen... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7972 | Move the whole-program analyses (effects, recursion, reachability, error locator, entry lookup) of `lowerer... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7973 | Lower `lowerer/pipeline`, `structs` and `bindings` from HIR statements and expressions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
+| TODO-7974 | Lower `lowerer/inference`, `inline`, `calls` and `collections` from HIR statements and expressions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7977 | The HIR answers that a call result like `make_vec()` is no vector target in the native tail `count` dispatc... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7979 | Give the lowerer an AST-free expression view (`HirExprView`) with the read API of `Expr` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7980 | Move the shared `const Expr &` signatures of the lowerer onto `HirExprView` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
