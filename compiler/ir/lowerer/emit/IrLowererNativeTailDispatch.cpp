@@ -795,15 +795,11 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
     if (isMethodCallTempReceiver && !isKeyValueMethodTempReceiver) {
       return NativeCallTailDispatchResult::NotHandled;
     }
-    // TODO-7970: the HIR answer drops a copy of the element that the AST answer makes (hsk1_tutor `peekAt`); until the
-    // output change is accepted this call keeps the AST path.
-    const auto arrayVectorTargetInfo = !expr.args().empty() ? withoutHirProduct([&]() {
-      return resolveArrayVectorAccessTargetInfo(
-          expr.args().front(),
-          localsIn,
-          restoringHirProduct(resolveCallArrayVectorAccessTargetInfo));
-    })
-                                                            : ArrayVectorAccessTargetInfo{};
+    const auto arrayVectorTargetInfo =
+        !expr.args().empty()
+            ? resolveArrayVectorAccessTargetInfo(
+                  expr.args().front(), localsIn, resolveCallArrayVectorAccessTargetInfo)
+            : ArrayVectorAccessTargetInfo{};
     std::string explicitHelperName;
     const bool isExplicitVectorAccessCall =
         !expr.isMethodCall &&

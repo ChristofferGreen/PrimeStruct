@@ -18,79 +18,9 @@ namespace primec::ir_lowerer {
 // Facts the semantic product published, read from the copies the HIR in scope holds (`HirModule::publishedFacts`). Every
 // lookup answers null (or empty) when no HIR is in scope or the product published no such fact. The facts keep the
 // product's spelling and string-table ids.
-// How many `withoutHirProduct` scopes are open on this thread (see below).
-inline int &hirProductSuppressionDepth() {
-  thread_local int depth = 0;
-  return depth;
-}
-
 inline const HirPublishedFacts *currentHirPublishedFacts() {
-  if (hirProductSuppressionDepth() > 0) {
-    return nullptr;
-  }
   const HirIndex *index = currentHirIndex();
   return index == nullptr ? nullptr : &index->module().publishedFacts;
-}
-
-// Runs `body` as the lowerer ran a helper it called without the semantic product: the published facts answer as if
-// absent, whatever HIR is in scope. The call paths that never took the product (the native tail dispatch, the count
-// classifiers of the setup, a few binding helpers) keep exactly that behavior through it.
-// RAII form of withoutHirProduct: the published facts answer as absent while the object lives.
-class HirProductSuppression {
-public:
-  HirProductSuppression() {
-    ++hirProductSuppressionDepth();
-  }
-  ~HirProductSuppression() {
-    --hirProductSuppressionDepth();
-  }
-  HirProductSuppression(const HirProductSuppression &) = delete;
-  HirProductSuppression &operator=(const HirProductSuppression &) = delete;
-};
-
-// The published facts answer again while the object lives, inside a withoutHirProduct region: a callback a helper calls
-// was built by code that has the product, and keeps it.
-class HirProductRestore {
-public:
-  HirProductRestore() : saved_(hirProductSuppressionDepth()) {
-    hirProductSuppressionDepth() = 0;
-  }
-  ~HirProductRestore() {
-    hirProductSuppressionDepth() = saved_;
-  }
-  HirProductRestore(const HirProductRestore &) = delete;
-  HirProductRestore &operator=(const HirProductRestore &) = delete;
-
-private:
-  int saved_;
-};
-
-// `fn` as a callback that runs with the product, whatever region calls it. An empty function stays empty.
-template <typename R, typename... Args>
-std::function<R(Args...)> restoringHirProduct(const std::function<R(Args...)> &fn) {
-  if (!fn) {
-    return fn;
-  }
-  return [fn](Args... args) -> R {
-    const HirProductRestore restore;
-    return fn(std::forward<Args>(args)...);
-  };
-}
-
-// The same for a plain callable (a lambda; never empty).
-template <typename Fn,
-          typename = std::enable_if_t<!std::is_base_of_v<std::function<void()>, Fn> &&
-                                      std::is_class_v<Fn>>>
-auto restoringHirProduct(Fn fn) {
-  return [fn](auto &&...args) -> decltype(auto) {
-    const HirProductRestore restore;
-    return fn(std::forward<decltype(args)>(args)...);
-  };
-}
-
-template <typename Body> auto withoutHirProduct(Body &&body) -> decltype(body()) {
-  const HirProductSuppression guard;
-  return body();
 }
 
 template <typename Fact>

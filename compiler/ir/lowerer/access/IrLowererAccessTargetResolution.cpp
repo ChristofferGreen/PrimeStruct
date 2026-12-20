@@ -540,8 +540,9 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
   if (resolveSemanticArrayVectorAccessTargetInfo(target, info, hasSemanticTargetFact) &&
       (info.elemKind != LocalInfo::ValueKind::Unknown || !info.structTypeName.empty())) {
     // The element type of a named stdlib vector is the one its struct instance's data field spells.
-    if (target.kind() == HirExprKind::Name && info.isVectorTarget && !info.isSoaVector &&
-        info.elemKind == LocalInfo::ValueKind::Unknown) {
+    if (info.isVectorTarget && !info.isSoaVector &&
+        info.elemKind == LocalInfo::ValueKind::Unknown &&
+        (target.kind() == HirExprKind::Name || target.isFieldAccess)) {
       info.elemKind = valueKindFromTypeName(hirStdlibVectorElementTypeText(info.structTypeName));
     }
     if (target.kind() == HirExprKind::Name && info.isVectorTarget &&
@@ -556,6 +557,14 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
         info.elemSlotCount <= 0 && !info.elementTypeText.empty()) {
       info.elemSlotCount =
           vectorElementSlotCountFromTypeText(info.elementTypeText, target.namespacePrefix());
+    }
+    // A stdlib vector whose element has no size here (a `String`, which owns a heap block) is not read in place: its
+    // `at` is the real helper, which returns a copy that the argument ownership takes over and destroys
+    // (`isBuiltinVectorElementHelperCall` answers the same). Elements of a known size are read in place.
+    if (info.isVectorTarget && !info.isSoaVector &&
+        info.elemKind == LocalInfo::ValueKind::Unknown && info.elemSlotCount <= 0 &&
+        isCollectionVectorRecordPath(info.structTypeName)) {
+      info.isStructBoxedRecordTarget = true;
     }
     return info;
   }

@@ -14,8 +14,7 @@
 namespace primec::ir_lowerer {
 
 // What the AST says about a node that the typed HIR nodes do not keep (`HirAstNode`, `HirAstCallable`): read from the
-// HIR in scope, by the `semanticNodeId` of the node. Null when no HIR is in scope or the node has no id. Unlike the
-// published product facts these never stop answering inside a `withoutHirProduct` region: they are the AST.
+// HIR in scope, by the `semanticNodeId` of the node. Null when no HIR is in scope or the node has no id.
 inline const HirAstNode *hirAstNode(uint64_t semanticNodeId) {
   const HirIndex *index = currentHirIndex();
   return index == nullptr || semanticNodeId == 0 ? nullptr

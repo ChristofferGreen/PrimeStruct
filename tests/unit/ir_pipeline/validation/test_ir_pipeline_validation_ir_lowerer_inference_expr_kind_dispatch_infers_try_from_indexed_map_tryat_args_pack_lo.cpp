@@ -502,7 +502,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic map receiver fa
                             staleLocals) == Kind::Unknown);
   CHECK(inferenceError.empty());
 
-  const primec::ir_lowerer::HirProductSuppression noHirProduct;
+  const primec::ir_lowerer::HirLoweringScope noHirProduct(nullptr, true);
   std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> syntaxDefMap;
   std::string syntaxInferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState syntaxState;
@@ -776,7 +776,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic try operand Res
             staleLocals) == Kind::Unknown);
   CHECK(inferenceError.empty());
 
-  const primec::ir_lowerer::HirProductSuppression noHirProduct;
+  const primec::ir_lowerer::HirLoweringScope noHirProduct(nullptr, true);
   std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> syntaxDefMap;
   std::string syntaxInferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState syntaxState;
@@ -976,7 +976,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic name facts befo
         Kind::Unknown);
   CHECK(inferenceError.empty());
 
-  const primec::ir_lowerer::HirProductSuppression noHirProduct;
+  const primec::ir_lowerer::HirLoweringScope noHirProduct(nullptr, true);
   std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> syntaxDefMap;
   std::string syntaxInferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState syntaxState;
@@ -1250,7 +1250,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic method receiver
             staleLocals) == Kind::Unknown);
   CHECK(inferenceError.empty());
 
-  const primec::ir_lowerer::HirProductSuppression noHirProduct;
+  const primec::ir_lowerer::HirLoweringScope noHirProduct(nullptr, true);
   std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> syntaxDefMap;
   std::string syntaxInferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState syntaxState;

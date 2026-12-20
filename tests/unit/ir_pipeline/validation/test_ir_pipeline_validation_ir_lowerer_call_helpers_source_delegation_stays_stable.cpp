@@ -4,6 +4,12 @@
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
+// Runs `fn` with no HIR in scope: the lowerer then answers from the AST alone.
+template <typename Fn> static auto withoutHir(Fn fn) {
+  const primec::ir_lowerer::HirLoweringScope noHir(nullptr, true);
+  return fn();
+}
+
 TEST_CASE("ir lowerer call-helper contracts replace source delegation locks") {
   using InlineResult = primec::ir_lowerer::InlineCallDispatchResult;
   using ResolvedInlineResult = primec::ir_lowerer::ResolvedInlineCallResult;
@@ -687,15 +693,13 @@ TEST_CASE("ir lowerer call helpers keep alias fallback only on raw path") {
   primec::Expr namespacedAlias;
   namespacedAlias.setName("bar");
   namespacedAlias.setNamespacePrefix("/pkg");
-  CHECK(primec::ir_lowerer::withoutHirProduct(
-            [&]() { return rawResolveExprPath(namespacedAlias); }) == "/import/bar");
+  CHECK(withoutHir([&]() { return rawResolveExprPath(namespacedAlias); }) == "/import/bar");
   CHECK(semanticResolveExprPath(namespacedAlias) == "/pkg/bar");
 
   primec::Expr slashlessCanonicalMapAlias;
   slashlessCanonicalMapAlias.setName("map_count");
-  CHECK(primec::ir_lowerer::withoutHirProduct([&]() {
-          return rawResolveExprPath(slashlessCanonicalMapAlias);
-        }) == "std/collections/map/count");
+  CHECK(withoutHir([&]() { return rawResolveExprPath(slashlessCanonicalMapAlias); }) ==
+        "std/collections/map/count");
   CHECK(semanticResolveExprPath(slashlessCanonicalMapAlias) == "/map_count");
 }
 

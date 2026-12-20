@@ -102,7 +102,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic File rec
       makeFileMethodExpr("flush", 922), staleLocals, kindOut));
   CHECK(kindOut == ValueKind::Unknown);
 
-  const primec::ir_lowerer::HirProductSuppression noHirProduct;
+  const primec::ir_lowerer::HirLoweringScope noHirProduct(nullptr, true);
   auto syntaxState = makeState(nullptr, nullptr);
   kindOut = ValueKind::Unknown;
   CHECK(syntaxState.inferCallExprBaseKind(
@@ -372,7 +372,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic query an
       makeMethodExpr("flush", makeNameExpr("file", 944)), staleLocals, kindOut));
   CHECK(kindOut == ValueKind::Unknown);
 
-  const primec::ir_lowerer::HirProductSuppression noHirProduct;
+  const primec::ir_lowerer::HirLoweringScope noHirProduct(nullptr, true);
   auto syntaxState = makeState(nullptr, nullptr);
   kindOut = ValueKind::Unknown;
   CHECK_FALSE(syntaxState.inferCallExprBaseKind(
@@ -696,7 +696,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic map rece
       kindOut));
   CHECK(kindOut == ValueKind::Unknown);
 
-  const primec::ir_lowerer::HirProductSuppression noHirProduct;
+  const primec::ir_lowerer::HirLoweringScope noHirProduct(nullptr, true);
   primec::ir_lowerer::LowerInferenceSetupBootstrapState syntaxState;
   installBaseSetup(syntaxState);
   kindOut = ValueKind::Unknown;

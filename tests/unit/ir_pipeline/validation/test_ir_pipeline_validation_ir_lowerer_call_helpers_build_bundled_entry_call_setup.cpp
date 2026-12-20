@@ -4,6 +4,12 @@
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
+// Runs `fn` with no HIR in scope: the lowerer then answers from the AST alone.
+template <typename Fn> static auto withoutHir(Fn fn) {
+  const primec::ir_lowerer::HirLoweringScope noHir(nullptr, true);
+  return fn();
+}
+
 TEST_CASE("ir lowerer call helpers build bundled entry call setup") {
   primec::Definition callee;
   callee.fullPath = "/callee";
@@ -331,7 +337,7 @@ TEST_CASE("ir lowerer struct type helpers build definition map and struct names"
   CHECK(structNames.count("/pkg/StructB") == 1u);
   CHECK(structNames.count("/pkg/Func") == 0u);
 
-  primec::ir_lowerer::withoutHirProduct([&]() {
+  withoutHir([&]() {
     primec::ir_lowerer::buildDefinitionMapAndStructNames(
         std::vector<primec::Definition>{}, defMap, structNames);
     return 0;
