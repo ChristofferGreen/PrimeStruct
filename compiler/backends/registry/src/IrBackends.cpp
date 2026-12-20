@@ -4,6 +4,7 @@
 #include "primec/backend/IrBackendProfiles.h"
 #include "primec/ir/ForeignCppThunks.h"
 #include "primec/ir/IrSerializer.h"
+#include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/backend/IrToOptCppEmitter.h"
 #include "primec/backend/IrToGlslEmitter.h"
 #include "primec/backend/NativeEmitter.h"
@@ -458,10 +459,35 @@ public:
     return true;
   }
 
+  // The module is written from the typed SSA form the optimizer ran on, converted back to PSIR: a value with several
+  // readers has a local slot where the lowering had a Dup. A module no pass ran on in SSA is written as it is.
+  bool emitsFromSsa() const override {
+    return true;
+  }
+
   bool emit(const IrModule &module,
             const IrBackendEmitOptions &options,
             IrBackendEmitResult & /*result*/,
             std::string &error) const override {
+    return write(module, options, error);
+  }
+
+  bool emitSsa(const SsaModule &module,
+               const IrModule &psir,
+               const IrBackendEmitOptions &options,
+               IrBackendEmitResult & /*result*/,
+               std::string &error) const override {
+    IrModule converted;
+    if (!convertSsaToPsir(module, converted, error)) {
+      return false;
+    }
+    (void)psir;
+    return write(converted, options, error);
+  }
+
+private:
+  static bool
+  write(const IrModule &module, const IrBackendEmitOptions &options, std::string &error) {
     std::vector<uint8_t> data;
     if (!serializeIr(module, data, error)) {
       return false;

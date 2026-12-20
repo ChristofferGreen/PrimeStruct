@@ -1,4 +1,5 @@
 #include "primec/pipeline/CliDriver.h"
+#include "primec/ir/ssa/SsaToPsir.h"
 
 #include "primec/ir/IrModulePrinter.h"
 #include "primec/pipeline/DefinitionDump.h"
@@ -344,6 +345,9 @@ int runIrModuleDump(std::ostream &out,
   }
   IrModule ir;
   IrPreparationFailure failure;
+  // The optimized listing is the typed SSA form the optimizer ran on, converted back to PSIR (as the serialized module
+  // is), when the optimizer ran on one.
+  std::optional<SsaModule> ssa;
   if (!prepareIrModule(program,
                        semanticProgram,
                        prepareOptions,
@@ -353,7 +357,8 @@ int runIrModuleDump(std::ostream &out,
                        expandedSource,
                        nullptr,
                        &linkProgramLibraries,
-                       hirModule)) {
+                       hirModule,
+                       optimized ? &ssa : nullptr)) {
     // The listing is backend-neutral, so describe failures with generic IR
     // prefixes rather than a backend's own.
     IrBackendDiagnostics diagnostics;
@@ -362,6 +367,13 @@ int runIrModuleDump(std::ostream &out,
     diagnostics.inliningErrorPrefix = "IR inlining error: ";
     diagnostics.backendTag = "ir";
     return emitCliFailure(err, options, describeIrPreparationFailure(failure, diagnostics));
+  }
+  if (ssa.has_value()) {
+    IrModule converted;
+    std::string convertError;
+    if (convertSsaToPsir(*ssa, converted, convertError)) {
+      ir = std::move(converted);
+    }
   }
   const bool inlineReport =
       options.dumpStage == "inline-report" || options.dumpStage == "inline_report";

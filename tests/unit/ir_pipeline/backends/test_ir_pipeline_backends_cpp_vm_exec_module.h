@@ -57,6 +57,60 @@ TEST_CASE("ir serializer backend writes psir magic header") {
   CHECK(magic == 0x50534952u);
 }
 
+TEST_CASE("ir serializer backend writes the SSA module converted back to stack form") {
+  const primec::IrBackend *backend = primec::findIrBackend("ir");
+  REQUIRE(backend != nullptr);
+  CHECK(backend->emitsFromSsa());
+
+  // 5 + 5 with the value read twice: the lowering's Dup, which the converted form replaces by a local slot.
+  primec::IrModule module;
+  module.entryIndex = 0;
+  primec::IrFunction function;
+  function.name = "/main";
+  function.instructions.push_back({primec::IrOpcode::PushI32, 5});
+  function.instructions.push_back({primec::IrOpcode::Dup, 0});
+  function.instructions.push_back({primec::IrOpcode::AddI32, 0});
+  function.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
+  module.functions.push_back(function);
+
+  primec::SsaModule ssa;
+  std::string error;
+  REQUIRE(primec::convertPsirToSsa(module, ssa, error));
+  primec::IrModule converted;
+  REQUIRE(primec::convertSsaToPsir(ssa, converted, error));
+
+  const std::filesystem::path dir = irBackendScratchDir();
+  std::error_code ec;
+  std::filesystem::create_directories(dir, ec);
+  const std::filesystem::path outputPath = dir / "ir_backend_ssa_test.psir";
+  std::filesystem::remove(outputPath, ec);
+  primec::IrBackendEmitOptions options;
+  options.outputPath = outputPath.string();
+  primec::IrBackendEmitResult result;
+  REQUIRE(backend->emitSsa(ssa, module, options, result, error));
+
+  std::vector<uint8_t> expected;
+  REQUIRE(primec::serializeIr(converted, expected, error));
+  CHECK(readBinaryFile(outputPath) == expected);
+
+  // The written module is the converted one, and it runs to the same result.
+  primec::IrModule loaded;
+  REQUIRE(primec::deserializeIr(readBinaryFile(outputPath), loaded, error));
+  REQUIRE(loaded.functions.size() == 1);
+  bool hasDup = false;
+  for (const primec::IrInstruction &instruction : loaded.functions[0].instructions) {
+    hasDup = hasDup || instruction.op == primec::IrOpcode::Dup;
+  }
+  CHECK_FALSE(hasDup);
+  const primec::IrBackend *vm = primec::findIrBackend("vm");
+  REQUIRE(vm != nullptr);
+  primec::IrBackendEmitOptions vmOptions;
+  vmOptions.inputPath = "ir_backend_ssa_test.prime";
+  primec::IrBackendEmitResult vmResult;
+  REQUIRE(vm->emit(loaded, vmOptions, vmResult, error));
+  CHECK(vmResult.exitCode == 10);
+}
+
 TEST_CASE("cpp-ir backend writes C++ source") {
   const primec::IrBackend *backend = primec::findIrBackend("cpp-ir");
   REQUIRE(backend != nullptr);

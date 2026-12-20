@@ -159,7 +159,6 @@ of sync with them.
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
-| TODO-7406 | The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule` | ready | ssa-backends |
 | TODO-7408 | Wasm derives its structured control flow from the `SsaFunction` CFG | blocked | ssa-backends |
 | TODO-7460 | Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse | ready | ssa-backends |
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
@@ -202,7 +201,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
 - Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): ready  (IrLowerer consumes HirModule; the root of the lane) (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain);  last (after 's other children)
-- SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule), TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after )
+- SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after )
 - Native runtime and numeric parity (gemini-audit): ready  (shared C-ABI runtime), TODO-6866 (numeric semantics) (ARM64 allocator ABI); blocked:  then  then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
 - Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs) (snapshot picture memory) (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
@@ -852,20 +851,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `rg 'SextI32|ZextU8' compiler runtime` prints nothing
     - backend parity and program matrix suites pass
   - stop_rule: the two opcodes.
-
-- [~] TODO-7406: The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b, 2026-12-20
-  - created_at: 2026-12-12
-  - decision: 2026-12-20, the user chose the converted stack form: serialization and the `ir-optimized` dump print `convertSsaToPsir` of the `SsaModule`, and the tests that pin their text are re-stated.
-  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
-  - parallel_track: ssa-backends
-  - depends_on: TODO-7387
-  - scope: The `ir` emit kind (serialization) and the `ir-optimized` dump print the PSIR the optimizer wrote back, which keeps the lowerer's own code for the functions no pass changed. Making them print `convertSsaToPsir` of the whole `SsaModule` changes the text of those functions (a multi-use value gets a local slot instead of a Dup), and tests pin that text. Decide whether the dump should show the SSA form itself (`formatSsaModule`) or the converted stack form, and move both paths to the one `SsaModule` handed over by `prepareIrModule`; the pinned text moves with the decision (a test change the user has to allow).
-  - acceptance:
-    - the serialization and `ir-optimized` paths take the `SsaModule` when the optimizer produced one; the tests that pin their text are re-stated or kept by the decision
-  - stop_rule: serialization and the `ir-optimized` dump only.
 
 - [ ] TODO-7492: x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix
   - owner: ai
