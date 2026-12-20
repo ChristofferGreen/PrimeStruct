@@ -781,6 +781,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `IrLowerer::lower` takes `const HirModule &` and no `Program`
     - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
     - `./scripts/compile.sh --release` green
+  - progress: 2026-12-20, definition source landed (commit "Read program definitions from the HIR"): `HirProgramView(program, hirModule)` holds a `HirDefinitionTable` of definitions built from `HirModule::astCallables` (new callable facts: sum variants, contract clauses, pack bindings, flags, body end), `ast_definition` views of hsk1_tutor 2,134,279 to 4,249, six apps identical. TODO-7978 only renamed the core and effects types: the entry and real-call analyses read definitions from the AST until this commit. Left in 7976: definitions with contracts stay AST (read as written), `toVector()` still hands the program's definitions to the syntax helpers, and `IrLowerer::lower` still takes `Program`.
   - stop_rule: the signature and its callers.
 
 - [ ] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
