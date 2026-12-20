@@ -163,7 +163,7 @@ inline bool resolveArrayVectorAssignmentAccessName(const HirExprView &expr,
 
 inline bool resolveSemanticBareArrayVectorAssignmentAccessName(const HirExprView &expr,
                                                                std::string &accessNameOut) {
-  if (expr.kind() != Expr::Kind::Call || !expr.namespacePrefix().empty() ||
+  if (expr.kind() != HirExprKind::Call || !expr.namespacePrefix().empty() ||
       expr.name().find('/') != std::string::npos) {
     return false;
   }
@@ -245,7 +245,7 @@ inline bool inferSemanticMutationTargetValueKind(
     const ConversionsAndCallsValueKindFromTypeNameFn &valueKindFromTypeName,
     LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind() != Expr::Kind::Name || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
+  if (expr.kind() != HirExprKind::Name || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
       !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
   }
@@ -273,7 +273,7 @@ inline bool resolveSoaRefWriteTarget(ConversionsAndCallsOperatorContext &context
                                      HirExprPtr &indexExprOut) {
   valuesExprOut = nullptr;
   indexExprOut = nullptr;
-  if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 2 ||
+  if (candidate.kind() != HirExprKind::Call || candidate.args().size() != 2 ||
       !candidate.templateArgs().empty() || candidate.hasBodyArguments ||
       !candidate.bodyArguments().empty()) {
     return false;

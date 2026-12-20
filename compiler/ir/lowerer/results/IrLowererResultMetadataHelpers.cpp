@@ -73,7 +73,7 @@ bool populateMetadataBindingInfo(const HirExprView &bindingExpr,
     bindingInfo.isFileHandle = true;
     bindingInfo.valueKind = LocalInfo::ValueKind::Int64;
   }
-  if (!bindingInfo.isFileHandle && bindingExpr.args().front().kind() == Expr::Kind::Name) {
+  if (!bindingInfo.isFileHandle && bindingExpr.args().front().kind() == HirExprKind::Name) {
     auto existing = localsIn.find(bindingExpr.args().front().name());
     if (existing != localsIn.end() && existing->second.isFileHandle) {
       bindingInfo.isFileHandle = true;
@@ -85,7 +85,7 @@ bool populateMetadataBindingInfo(const HirExprView &bindingExpr,
     bindingInfo.isFileHandle = true;
     bindingInfo.valueKind = LocalInfo::ValueKind::Int64;
   }
-  if (!bindingInfo.isFileHandle && bindingExpr.args().front().kind() == Expr::Kind::Call &&
+  if (!bindingInfo.isFileHandle && bindingExpr.args().front().kind() == HirExprKind::Call &&
       !bindingExpr.args().front().isMethodCall &&
       isSimpleCallName(bindingExpr.args().front(), "try") &&
       bindingExpr.args().front().args().size() == 1) {
@@ -137,7 +137,7 @@ bool populateMetadataBindingInfo(const HirExprView &bindingExpr,
 
 bool isInlineBodyBlockEnvelope(const HirExprView &candidate,
                                const ResolveCallDefinitionFn &resolveDefinitionCall) {
-  if (!isBlockCall(candidate) || candidate.kind() != Expr::Kind::Call || candidate.isBinding ||
+  if (!isBlockCall(candidate) || candidate.kind() != HirExprKind::Call || candidate.isBinding ||
       candidate.isMethodCall) {
     return false;
   }
@@ -153,7 +153,7 @@ bool isInlineBodyBlockEnvelope(const HirExprView &candidate,
 
 bool isInlineBodyValueEnvelope(const HirExprView &candidate,
                                const ResolveCallDefinitionFn &resolveDefinitionCall) {
-  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+  if (candidate.kind() != HirExprKind::Call || candidate.isBinding || candidate.isMethodCall) {
     return false;
   }
   if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
@@ -256,7 +256,7 @@ bool inferPackedErrorStructPathText(const std::string &callNameText, std::string
 
 bool inferPackedErrorStructPath(const HirExprView &expr, std::string &pathOut) {
   pathOut.clear();
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall) {
     return false;
   }
 
@@ -374,7 +374,7 @@ bool inferDirectResultValueStructType(const HirExprView &expr,
                                       std::string &structTypeOut,
                                       bool suppressCallDefinitionFallback) {
   structTypeOut.clear();
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto localIt = localsIn.find(expr.name());
     if (localIt != localsIn.end()) {
       if (localIt->second.isFileHandle) {
@@ -388,7 +388,7 @@ bool inferDirectResultValueStructType(const HirExprView &expr,
     return false;
   }
 
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall) {
     return false;
   }
 
@@ -418,7 +418,7 @@ bool inferDirectResultValueCollectionInfo(const HirExprView &expr,
   collectionKindOut = LocalInfo::Kind::Value;
   valueKindOut = LocalInfo::ValueKind::Unknown;
   keyValueKeyKindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto localIt = localsIn.find(expr.name());
     if (localIt == localsIn.end()) {
       return false;
@@ -438,7 +438,7 @@ bool inferDirectResultValueCollectionInfo(const HirExprView &expr,
     return valueKindOut != LocalInfo::ValueKind::Unknown;
   }
 
-  if (expr.kind() != Expr::Kind::Call) {
+  if (expr.kind() != HirExprKind::Call) {
     return false;
   }
 
@@ -498,19 +498,19 @@ bool inferDirectResultValueCollectionInfo(const HirExprView &expr,
     if (matchesDirectKeyValueConstructor(expr) && expr.args().size() % 2 == 0) {
       auto inferLiteralType = [&](const HirExprView &value, std::string &typeOut) {
         typeOut.clear();
-        if (value.kind() == Expr::Kind::Literal) {
+        if (value.kind() == HirExprKind::Literal) {
           typeOut = value.integerTypeName();
           return true;
         }
-        if (value.kind() == Expr::Kind::BoolLiteral) {
+        if (value.kind() == HirExprKind::BoolLiteral) {
           typeOut = "bool";
           return true;
         }
-        if (value.kind() == Expr::Kind::FloatLiteral) {
+        if (value.kind() == HirExprKind::FloatLiteral) {
           typeOut = value.floatWidth == 64 ? "f64" : "f32";
           return true;
         }
-        if (value.kind() == Expr::Kind::StringLiteral) {
+        if (value.kind() == HirExprKind::StringLiteral) {
           typeOut = "string";
           return true;
         }
@@ -708,7 +708,7 @@ void applyDirectResultValueMetadata(const HirExprView &valueExpr,
       hasHirPublishedFacts() && hasHirPublishedFacts() && valueExpr.semanticNodeId != 0;
   if (hasSemanticProductValueFactContext) {
     if (applySemanticDirectValueMetadataFact(valueExpr, out)) {
-      if (valueExpr.kind() == Expr::Kind::Call && out.valueStructType.empty()) {
+      if (valueExpr.kind() == HirExprKind::Call && out.valueStructType.empty()) {
         std::string semanticCallStructType;
         if (inferDirectResultValueStructType(
                 valueExpr,
@@ -724,7 +724,7 @@ void applyDirectResultValueMetadata(const HirExprView &valueExpr,
       return;
     }
   }
-  if (hasSemanticProductValueFactContext && valueExpr.kind() == Expr::Kind::Name) {
+  if (hasSemanticProductValueFactContext && valueExpr.kind() == HirExprKind::Name) {
     if (auto localIt = localsIn.find(valueExpr.name());
         localIt != localsIn.end() && localIt->second.isFileHandle) {
       out.valueKind = LocalInfo::ValueKind::Int64;
@@ -769,7 +769,7 @@ void applyDirectResultValueMetadata(const HirExprView &valueExpr,
     }
     return;
   }
-  if (valueExpr.kind() == Expr::Kind::Name) {
+  if (valueExpr.kind() == HirExprKind::Name) {
     auto localIt = localsIn.find(valueExpr.name());
     if (localIt != localsIn.end() && localIt->second.isFileHandle) {
       out.valueKind = LocalInfo::ValueKind::Int64;
@@ -788,7 +788,7 @@ void applyDirectResultValueMetadata(const HirExprView &valueExpr,
   LocalInfo::ValueKind collectionValueKind = LocalInfo::ValueKind::Unknown;
   LocalInfo::ValueKind collectionKeyValueKeyKind = LocalInfo::ValueKind::Unknown;
   const bool suppressSemanticCallDefinitionFallback =
-      hasSemanticProductValueFactContext && valueExpr.kind() == Expr::Kind::Call;
+      hasSemanticProductValueFactContext && valueExpr.kind() == HirExprKind::Call;
   if (inferDirectResultValueCollectionInfo(
           valueExpr,
           localsIn,
@@ -816,7 +816,7 @@ void applyDirectResultValueMetadata(const HirExprView &valueExpr,
     return;
   }
   if (valueExpr.semanticNodeId != 0) {
-    if (hasHirPublishedFacts() && hasHirPublishedFacts() && valueExpr.kind() == Expr::Kind::Call) {
+    if (hasHirPublishedFacts() && hasHirPublishedFacts() && valueExpr.kind() == HirExprKind::Call) {
       std::string builtinOperator;
       std::string builtinComparison;
       if (!getBuiltinOperatorName(valueExpr, builtinOperator) &&

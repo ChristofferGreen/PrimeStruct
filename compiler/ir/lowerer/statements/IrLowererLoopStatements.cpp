@@ -20,7 +20,7 @@ namespace {
 
 // A loop body is a call with body arguments and nothing else: `loop(n) { ... }`, `while(c) { ... }`.
 bool isLoopBlockEnvelope(const HirExprView &candidate) {
-  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+  if (candidate.kind() != HirExprKind::Call || candidate.isBinding || candidate.isMethodCall) {
     return false;
   }
   if (!candidate.args().empty() || !candidate.templateArgs().empty()) {
@@ -56,7 +56,7 @@ bool declareForConditionBinding(const HirExprView &cond,
     }
     return trimTemplateTypeText(explicitTypeName) == "auto";
   };
-  Expr semanticForConditionBindingExpr;
+  HirBuiltExpr semanticForConditionBindingExpr;
   HirExprPtr conditionBindingForDeclaration = HirExprPtr(cond);
   if (hasHirPublishedFacts() && cond.semanticNodeId != 0 &&
       isSemanticForConditionBindingCandidate(cond)) {
@@ -72,7 +72,8 @@ bool declareForConditionBinding(const HirExprView &cond,
     semanticForConditionBindingExpr = cond.toExpr();
     semanticForConditionBindingExpr.markRewritten();
     semanticForConditionBindingExpr.mutableTransforms().clear();
-    Transform bindingTypeTransform = makeSemanticTypeTransform(InvalidTypeId, bindingTypeText);
+    HirBuiltTransform bindingTypeTransform =
+        makeSemanticTypeTransform(InvalidTypeId, bindingTypeText);
     semanticForConditionBindingExpr.mutableTransforms().push_back(std::move(bindingTypeTransform));
     conditionBindingForDeclaration = &semanticForConditionBindingExpr;
   }
@@ -294,8 +295,8 @@ std::optional<bool> tryEmitForStatement(const HirExprView &stmt,
             error)) {
       return false;
     }
-    Expr condName;
-    condName.setKind(Expr::Kind::Name);
+    HirBuiltExpr condName;
+    condName.setKind(HirExprKind::Name);
     condName.setName(cond.name());
     condName.setNamespacePrefix(cond.namespacePrefix());
     if (!emitExpr(condName, loopLocals)) {

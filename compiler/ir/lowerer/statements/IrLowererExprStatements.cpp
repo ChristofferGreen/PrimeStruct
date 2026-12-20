@@ -44,7 +44,7 @@ bool emitScopedBody(const ExprStatementServices &s,
 // A block statement `name() { ... }` that is not a definition: it inherits the `on_error` handler in force, and its
 // own `on_error` overrides it for the block and what is nested in it.
 RuleResult tryBlock(const ExprStatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
-  if (stmt.kind() != Expr::Kind::Call || !isBlockCall(stmt) || !stmt.hasBodyArguments ||
+  if (stmt.kind() != HirExprKind::Call || !isBlockCall(stmt) || !stmt.hasBodyArguments ||
       s.resolveDefinitionCall(stmt) != nullptr) {
     return std::nullopt;
   }
@@ -75,11 +75,11 @@ RuleResult tryBlock(const ExprStatementServices &s, const HirExprView &stmt, Loc
 // dropped, and the body's statements run in a scope of their own.
 RuleResult
 tryCallWithBody(const ExprStatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
-  if (stmt.kind() != Expr::Kind::Call ||
+  if (stmt.kind() != HirExprKind::Call ||
       !((stmt.hasBodyArguments || !stmt.bodyArguments().empty()) && !isBlockCall(stmt))) {
     return std::nullopt;
   }
-  Expr callExpr = stmt.toExpr();
+  HirBuiltExpr callExpr = stmt.toExpr();
   callExpr.mutableBodyArguments().clear();
   callExpr.hasBodyArguments = false;
   HirDefinitionPtr callee = nullptr;
@@ -110,7 +110,7 @@ tryCallWithBody(const ExprStatementServices &s, const HirExprView &stmt, LocalMa
 // A call to a member of the vector backing record is emitted inline and its result dropped.
 RuleResult
 tryVectorBackingCall(const ExprStatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
-  if (stmt.kind() != Expr::Kind::Call || stmt.isMethodCall ||
+  if (stmt.kind() != HirExprKind::Call || stmt.isMethodCall ||
       stmt.name().rfind(vectorBackingMemberRoot(), 0) != 0) {
     return std::nullopt;
   }
@@ -134,7 +134,7 @@ RuleResult tryDiscardedReturnedArray(const ExprStatementServices &s,
                                      const HirExprView &stmt,
                                      LocalMap &localsIn) {
   bool lowered = false;
-  if (stmt.kind() == Expr::Kind::Call && !stmt.isMethodCall && !stmt.isFieldAccess &&
+  if (stmt.kind() == HirExprKind::Call && !stmt.isMethodCall && !stmt.isFieldAccess &&
       bindDiscardedReturnedArray(s.returnedArrayHoistInput, localsIn, stmt, lowered)) {
     return lowered;
   }
@@ -144,7 +144,7 @@ RuleResult tryDiscardedReturnedArray(const ExprStatementServices &s,
 // A discarded owning struct result (a call whose value nobody binds) is destroyed at the end of its statement.
 RuleResult
 tryDiscardedStruct(const ExprStatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
-  if (stmt.kind() != Expr::Kind::Call) {
+  if (stmt.kind() != HirExprKind::Call) {
     return std::nullopt;
   }
   const std::string discardedStruct = s.discardedTemporaryStructPath(stmt, localsIn);
@@ -173,7 +173,7 @@ tryDiscardedStruct(const ExprStatementServices &s, const HirExprView &stmt, Loca
 // A discarded sum result destroys its active payload at the end of its statement.
 RuleResult
 tryDiscardedSum(const ExprStatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
-  if (stmt.kind() != Expr::Kind::Call) {
+  if (stmt.kind() != HirExprKind::Call) {
     return std::nullopt;
   }
   const std::string discardedSum = s.discardedTemporarySumPath(stmt, localsIn);
@@ -266,7 +266,7 @@ void discardedVectorElementStruct(const ExprStatementServices &s,
 // A discarded fresh builtin vector frees its buffer and destroys its elements at the end of its statement.
 RuleResult
 tryDiscardedVector(const ExprStatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
-  if (stmt.kind() != Expr::Kind::Call) {
+  if (stmt.kind() != HirExprKind::Call) {
     return std::nullopt;
   }
   const auto resolveDiscardedCallee =

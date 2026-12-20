@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "bindings/IrLowererBindingAdapters.h"
-#include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 
 namespace primec::ir_lowerer {

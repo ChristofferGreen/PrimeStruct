@@ -112,7 +112,7 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
     const EmitUninitializedStorageDropFromPtrForStatementFn &emitDropFromPtr,
     const EmitBuiltinVectorSlotInitForStatementFn &emitBuiltinVectorSlotInit) {
   (void)resolveDefinitionCall;
-  if (stmt.kind() != Expr::Kind::Call || stmt.isMethodCall ||
+  if (stmt.kind() != HirExprKind::Call || stmt.isMethodCall ||
       (!isSimpleCallName(stmt, "init") && !isSimpleCallName(stmt, "drop"))) {
     return UninitializedStorageInitDropEmitResult::NotMatched;
   }
@@ -158,7 +158,7 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
     return true;
   };
   auto emitIndirectPointer = [&](const HirExprView &pointerExpr, int32_t ptrLocal) -> bool {
-    if (pointerExpr.kind() == Expr::Kind::Name) {
+    if (pointerExpr.kind() == HirExprKind::Name) {
       auto it = localsIn.find(pointerExpr.name());
       if (it != localsIn.end() &&
           (it->second.kind == LocalInfo::Kind::Pointer || it->second.kind == LocalInfo::Kind::Reference)) {
@@ -353,7 +353,7 @@ UninitializedStorageTakeEmitResult tryEmitUninitializedStorageTakeStatement(
     std::vector<IrInstruction> &instructions,
     const ResolveUninitializedStorageForStatementFn &resolveUninitializedStorage,
     const ExprLocalsPredicateFn &emitExpr) {
-  if (stmt.kind() != Expr::Kind::Call || stmt.isMethodCall || !isSimpleCallName(stmt, "take") ||
+  if (stmt.kind() != HirExprKind::Call || stmt.isMethodCall || !isSimpleCallName(stmt, "take") ||
       stmt.args().size() != 1) {
     return UninitializedStorageTakeEmitResult::NotMatched;
   }
@@ -382,7 +382,7 @@ StatementPrintPathSpaceEmitResult tryEmitPrintPathSpaceStatementBuiltin(
     std::vector<IrInstruction> &instructions,
     std::string &error) {
   PrintBuiltin printBuiltin;
-  if (stmt.kind() == Expr::Kind::Call && getPrintBuiltin(stmt, printBuiltin)) {
+  if (stmt.kind() == HirExprKind::Call && getPrintBuiltin(stmt, printBuiltin)) {
     if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
       error = printBuiltin.name + " does not support body arguments";
       return StatementPrintPathSpaceEmitResult::Error;
@@ -398,7 +398,7 @@ StatementPrintPathSpaceEmitResult tryEmitPrintPathSpaceStatementBuiltin(
   }
 
   PathSpaceBuiltin pathSpaceBuiltin;
-  if (stmt.kind() == Expr::Kind::Call && getPathSpaceBuiltin(stmt, pathSpaceBuiltin) &&
+  if (stmt.kind() == HirExprKind::Call && getPathSpaceBuiltin(stmt, pathSpaceBuiltin) &&
       !resolveDefinitionCall(stmt)) {
     if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
       error = pathSpaceBuiltin.name + " does not support body arguments";
@@ -414,7 +414,7 @@ StatementPrintPathSpaceEmitResult tryEmitPrintPathSpaceStatementBuiltin(
       return StatementPrintPathSpaceEmitResult::Error;
     }
     for (const auto &arg : stmt.args()) {
-      if (arg.kind() == Expr::Kind::StringLiteral) {
+      if (arg.kind() == HirExprKind::StringLiteral) {
         continue;
       }
       if (!emitExpr(arg, localsIn)) {
@@ -464,7 +464,7 @@ ReturnStatementEmitResult tryEmitReturnStatement(
     if (isExplicitPackedResultReturnExpr(valueExpr)) {
       return false;
     }
-    if (valueExpr.kind() == Expr::Kind::Call) {
+    if (valueExpr.kind() == HirExprKind::Call) {
       std::string normalizedReturnName = valueExpr.name();
       if (const size_t specializationMarker = normalizedReturnName.rfind("__t");
           specializationMarker != std::string::npos) {
@@ -494,7 +494,7 @@ ReturnStatementEmitResult tryEmitReturnStatement(
         return false;
       }
     }
-    if (valueExpr.kind() == Expr::Kind::Call && valueExpr.args().size() == 1 &&
+    if (valueExpr.kind() == HirExprKind::Call && valueExpr.args().size() == 1 &&
         inferExprKind(valueExpr, localsIn) == LocalInfo::ValueKind::Int64) {
       return false;
     }
@@ -539,7 +539,7 @@ ReturnStatementEmitResult tryEmitReturnStatement(
 
     const HirExprView valueExpr = stmt.args().front();
     auto emitOpaqueReturnHandle = [&](const HirExprView &exprIn) -> bool {
-      if (context.returnsArray || exprIn.kind() != Expr::Kind::Name) {
+      if (context.returnsArray || exprIn.kind() != HirExprKind::Name) {
         return false;
       }
       auto it = localsIn.find(exprIn.name());
@@ -644,7 +644,7 @@ ReturnStatementEmitResult tryEmitReturnStatement(
 
   const HirExprView valueExpr = stmt.args().front();
   auto emitOpaqueReturnHandle = [&](const HirExprView &exprIn) -> bool {
-    if (exprIn.kind() != Expr::Kind::Name) {
+    if (exprIn.kind() != HirExprKind::Name) {
       return false;
     }
     auto it = localsIn.find(exprIn.name());
@@ -751,7 +751,7 @@ StatementMatchIfEmitResult tryEmitMatchIfStatement(const HirExprView &stmt,
                                                    std::vector<IrInstruction> &instructions,
                                                    std::string &error) {
   if (isMatchCall(stmt)) {
-    Expr expanded;
+    HirBuiltExpr expanded;
     if (!lowerMatchToIf(stmt, expanded, error)) {
       return StatementMatchIfEmitResult::Error;
     }
@@ -794,7 +794,7 @@ StatementMatchIfEmitResult tryEmitMatchIfStatement(const HirExprView &stmt,
   const HirExprView thenArg = stmt.args()[1];
   const HirExprView elseArg = stmt.args()[2];
   auto isIfBlockEnvelope = [&](const HirExprView &candidate) -> bool {
-    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+    if (candidate.kind() != HirExprKind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
     if (!candidate.args().empty() || !candidate.templateArgs().empty() ||

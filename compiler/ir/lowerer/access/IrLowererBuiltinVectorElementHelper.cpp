@@ -28,7 +28,7 @@ bool isBuiltinVectorElementHelperCall(const BuiltinVectorElementServices &s,
     return false;
   }
   // A local of the stdlib vector struct calls the helper, which returns a copy of the element.
-  if (callExpr.args().front().kind() == Expr::Kind::Name) {
+  if (callExpr.args().front().kind() == HirExprKind::Name) {
     const auto receiverLocal = locals.find(callExpr.args().front().name());
     // A `mut` parameter of the struct is a Reference to the caller's record.
     if (receiverLocal != locals.end() &&
@@ -43,7 +43,7 @@ bool isBuiltinVectorElementHelperCall(const BuiltinVectorElementServices &s,
   // So does a field that holds the stdlib vector struct, spelled with the capital; a `vector<Item>` field
   // is the builtin vector.
   const HirExprView receiver = callExpr.args().front();
-  if (receiver.kind() == Expr::Kind::Call && receiver.isFieldAccess &&
+  if (receiver.kind() == HirExprKind::Call && receiver.isFieldAccess &&
       receiver.args().size() == 1) {
     const std::string ownerPath = s.inferStructExprPath(receiver.args().front(), locals);
     StructSlotFieldInfo fieldInfo;
@@ -53,14 +53,14 @@ bool isBuiltinVectorElementHelperCall(const BuiltinVectorElementServices &s,
     }
   }
   // So does the stdlib vector record a reference holds (`dereference(r)`).
-  if (receiver.kind() == Expr::Kind::Call && !receiver.isMethodCall &&
+  if (receiver.kind() == HirExprKind::Call && !receiver.isMethodCall &&
       receiver.args().size() == 1 && isSimpleCallName(receiver, "dereference") &&
       isCollectionVectorRecordPath(s.inferStructExprPath(receiver, locals))) {
     return false;
   }
   // So does the stdlib vector record a call returns by value: the call result is a temporary the
   // statement destroys, and the element read is a copy.
-  if (receiver.kind() == Expr::Kind::Call && !receiver.isFieldAccess && !receiver.isBinding &&
+  if (receiver.kind() == HirExprKind::Call && !receiver.isFieldAccess && !receiver.isBinding &&
       isCollectionVectorRecordPath(s.inferStructExprPath(receiver, locals))) {
     HirDefinitionPtr receiverCallee = receiver.isMethodCall
                                           ? s.resolveMethodCallDefinition(receiver, locals)

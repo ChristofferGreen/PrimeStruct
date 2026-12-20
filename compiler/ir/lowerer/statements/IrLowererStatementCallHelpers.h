@@ -13,7 +13,6 @@
 
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererSharedTypes.h"
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "primec/frontend/SemanticProduct.h"
 
@@ -109,7 +108,7 @@ bool buildCallableDefinitionCallContext(
     const std::unordered_set<std::string> &structNames,
     int32_t &nextLocal,
     LocalMap &definitionLocals,
-    Expr &callExpr,
+    HirBuiltExpr &callExpr,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<bool(const HirExprView &, const LocalMap &, LocalInfo &, std::string &)>
         &inferParameterLocalInfo,

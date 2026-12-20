@@ -136,7 +136,7 @@ bool emitIndirectPointer(const StorageAccessServices &s,
                          int32_t ptrLocal,
                          const LocalMap &localsIn) {
   auto &instructions = instructionsOf(s);
-  if (pointerExpr.kind() == Expr::Kind::Name) {
+  if (pointerExpr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(pointerExpr.name());
     if (it != localsIn.end() && (it->second.kind == LocalInfo::Kind::Pointer ||
                                  it->second.kind == LocalInfo::Kind::Reference)) {
@@ -221,7 +221,7 @@ std::optional<bool> tryEmitCallWithBody(const StorageAccessServices &s,
     return std::nullopt;
   }
   auto &instructions = instructionsOf(s);
-  Expr callExpr = expr.toExpr();
+  HirBuiltExpr callExpr = expr.toExpr();
   callExpr.mutableBodyArguments().clear();
   callExpr.hasBodyArguments = false;
   if (!s.emitExpr(callExpr, localsIn)) {

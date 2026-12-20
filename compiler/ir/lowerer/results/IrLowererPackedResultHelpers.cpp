@@ -143,8 +143,8 @@ bool rewritePackedResultKeyValueConstructorExpr(
     LocalInfo::ValueKind fallbackKeyKind,
     LocalInfo::ValueKind fallbackValueKind,
     const ResolveCallDefinitionFn &resolveDefinitionCall,
-    Expr &rewrittenExpr) {
-  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
+    HirBuiltExpr &rewrittenExpr) {
+  if (callExpr.kind() != HirExprKind::Call || callExpr.isMethodCall) {
     return false;
   }
   HirDefinitionPtr callee = resolveDefinitionCall ? resolveDefinitionCall(callExpr) : nullptr;
@@ -197,16 +197,16 @@ bool rewritePackedResultKeyValueConstructorExpr(
 
   if (callExpr.args().size() % 2 == 0) {
     auto inferLiteralKind = [&](const HirExprView &value) {
-      if (value.kind() == Expr::Kind::Literal) {
+      if (value.kind() == HirExprKind::Literal) {
         return valueKindFromTypeName(value.integerTypeName());
       }
-      if (value.kind() == Expr::Kind::BoolLiteral) {
+      if (value.kind() == HirExprKind::BoolLiteral) {
         return LocalInfo::ValueKind::Bool;
       }
-      if (value.kind() == Expr::Kind::FloatLiteral) {
+      if (value.kind() == HirExprKind::FloatLiteral) {
         return value.floatWidth == 64 ? LocalInfo::ValueKind::Float64 : LocalInfo::ValueKind::Float32;
       }
-      if (value.kind() == Expr::Kind::StringLiteral) {
+      if (value.kind() == HirExprKind::StringLiteral) {
         return LocalInfo::ValueKind::String;
       }
       return LocalInfo::ValueKind::Unknown;
@@ -466,13 +466,13 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
     std::string &error) {
   const bool semanticResultOkTarget = hasHirPublishedFacts() && hasHirPublishedFacts() &&
                                       findHirMethodCallTarget(expr) == "/result/ok";
-  if (expr.kind() != Expr::Kind::Call ||
+  if (expr.kind() != HirExprKind::Call ||
       (expr.name() != "ok" && expr.name() != "/result/ok" && expr.name() != "/std/result/ok" &&
        !isSimpleCallName(expr, "Result.ok") && !semanticResultOkTarget)) {
     return ResultOkMethodCallEmitResult::NotHandled;
   }
   const bool hasResultReceiver = !expr.args().empty() &&
-                                 expr.args().front().kind() == Expr::Kind::Name &&
+                                 expr.args().front().kind() == HirExprKind::Name &&
                                  expr.args().front().name() == "Result";
   // `probe.ok()` on a value that is not `Result` calls the receiver's own method named `ok`.
   if (expr.isMethodCall && !hasResultReceiver && !semanticResultOkTarget) {
@@ -497,7 +497,7 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
       getBuiltinComparisonName(payloadExpr, builtinComparison);
   const bool requiresSemanticPayloadInfo =
       hasHirPublishedFacts() && hasHirPublishedFacts() && payloadExpr.semanticNodeId != 0 &&
-      payloadExpr.kind() == Expr::Kind::Call && !payloadExpr.isMethodCall &&
+      payloadExpr.kind() == HirExprKind::Call && !payloadExpr.isMethodCall &&
       !payloadExpr.isFieldAccess && !isSyntaxOwnedOperatorPayload &&
       !isSyntaxOwnedComparisonPayload;
   const bool hasSemanticPayloadInfo =
@@ -506,7 +506,7 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
     error = "missing semantic-product Result.ok payload metadata: " + payloadExpr.name();
     return ResultOkMethodCallEmitResult::Error;
   }
-  Expr rewrittenDirectKeyValueExpr;
+  HirBuiltExpr rewrittenDirectKeyValueExpr;
   if (!hasSemanticPayloadInfo &&
       rewritePackedResultKeyValueConstructorExpr(payloadExpr,
                                            LocalInfo::ValueKind::Unknown,
@@ -563,7 +563,7 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
       (isSupportedPackedResultCollectionKind(collectionKind) ||
        collectionMapKeyKind != LocalInfo::ValueKind::Unknown)) {
     HirExprPtr collectionPayloadExpr = HirExprPtr(payloadExpr);
-    Expr rewrittenKeyValueExpr;
+    HirBuiltExpr rewrittenKeyValueExpr;
     if (collectionMapKeyKind != LocalInfo::ValueKind::Unknown &&
         rewritePackedResultKeyValueConstructorExpr(
             *collectionPayloadExpr,
@@ -597,7 +597,7 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
     }
     return ResultOkMethodCallEmitResult::Emitted;
   }
-  if (payloadInfo.isPackedSingleSlot && payloadExpr.kind() == Expr::Kind::Call &&
+  if (payloadInfo.isPackedSingleSlot && payloadExpr.kind() == HirExprKind::Call &&
       !payloadExpr.isMethodCall && payloadExpr.args().size() == 1) {
     if (!emitExpr(payloadExpr.args().front(), localsIn)) {
       return ResultOkMethodCallEmitResult::Error;
@@ -678,10 +678,10 @@ bool resolveResultErrorCallInfo(const HirExprView &expr,
 
 HirExprPtr resultErrorValueArgument(const HirExprView &expr, std::string &error) {
   const bool methodCall = expr.isMethodCall && !expr.args().empty() &&
-                          expr.args().front().kind() == Expr::Kind::Name &&
+                          expr.args().front().kind() == HirExprKind::Name &&
                           expr.args().front().name() == "Result" && expr.name() == "error";
   const bool receiverArgCall = !expr.isMethodCall && !expr.args().empty() &&
-                               expr.args().front().kind() == Expr::Kind::Name &&
+                               expr.args().front().kind() == HirExprKind::Name &&
                                expr.args().front().name() == "Result" && expr.name() == "error";
   const bool qualifiedCall =
       !expr.isMethodCall &&
@@ -746,7 +746,7 @@ tryEmitResultErrorCall(const HirExprView &expr,
     // A definition returning the stdlib Result sum returns its sum storage, whatever the
     // payload types (the semantic query fact decides when present); the legacy `Result.ok`
     // method form stays packed.
-    if (valueExpr.kind() != Expr::Kind::Call || valueExpr.isMethodCall || !resolveDefinitionCall ||
+    if (valueExpr.kind() != HirExprKind::Call || valueExpr.isMethodCall || !resolveDefinitionCall ||
         !hasImportedStdlibResultSum()) {
       return true;
     }
@@ -789,7 +789,7 @@ tryEmitResultErrorCall(const HirExprView &expr,
   auto tryEmitStdlibResultSumValue = [&](bool &emittedOut) -> bool {
     emittedOut = false;
     const HirExprView valueExpr = *valueArg;
-    if (valueExpr.kind() == Expr::Kind::Name) {
+    if (valueExpr.kind() == HirExprKind::Name) {
       auto localIt = localsIn.find(valueExpr.name());
       if (localIt != localsIn.end()) {
         const std::string &structType = localIt->second.structTypeName;
@@ -800,8 +800,8 @@ tryEmitResultErrorCall(const HirExprView &expr,
         }
       }
     }
-    if (valueExpr.kind() == Expr::Kind::Call && isSimpleCallName(valueExpr, "dereference") &&
-        valueExpr.args().size() == 1 && valueExpr.args().front().kind() == Expr::Kind::Name &&
+    if (valueExpr.kind() == HirExprKind::Call && isSimpleCallName(valueExpr, "dereference") &&
+        valueExpr.args().size() == 1 && valueExpr.args().front().kind() == HirExprKind::Name &&
         hasImportedStdlibResultSum()) {
       auto localIt = localsIn.find(valueExpr.args().front().name());
       if (localIt != localsIn.end() &&

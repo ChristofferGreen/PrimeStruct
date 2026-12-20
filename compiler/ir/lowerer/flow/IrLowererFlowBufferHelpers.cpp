@@ -76,7 +76,7 @@ bool resolveBufferInitInfo(
     error = "buffer requires exactly one argument";
     return false;
   }
-  if (expr.args().front().kind() != Expr::Kind::Literal || expr.args().front().isUnsigned ||
+  if (expr.args().front().kind() != HirExprKind::Literal || expr.args().front().isUnsigned ||
       expr.args().front().intWidth == 64) {
     error = "buffer requires constant i32 size";
     return false;
@@ -122,7 +122,7 @@ bool resolveBufferLoadInfo(
   const std::optional<LocalInfo::ValueKind> localKind = resolveBufferElemKind(expr.args()[0]);
   if (localKind.has_value()) {
     elemKind = *localKind;
-  } else if (expr.args()[0].kind() == Expr::Kind::Call) {
+  } else if (expr.args()[0].kind() == HirExprKind::Call) {
     if (isSimpleCallName(expr.args()[0], "buffer") && expr.args()[0].templateArgs().size() == 1) {
       elemKind = resolveValueKind(expr.args()[0].templateArgs().front());
     }
@@ -207,17 +207,17 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
               if (const auto semanticKind = inferSemanticBufferElementKind(bufferExpr)) {
                 return *semanticKind;
               }
-              if (bufferExpr.kind() == Expr::Kind::Name) {
+              if (bufferExpr.kind() == HirExprKind::Name) {
                 auto it = localsIn.find(bufferExpr.name());
                 if (it == localsIn.end() || it->second.kind != LocalInfo::Kind::Buffer) {
                   return std::nullopt;
                 }
                 return it->second.valueKind;
               }
-              if (bufferExpr.kind() == Expr::Kind::Call &&
+              if (bufferExpr.kind() == HirExprKind::Call &&
                   isSimpleCallName(bufferExpr, "dereference") && bufferExpr.args().size() == 1) {
                 const HirExprView targetExpr = bufferExpr.args().front();
-                if (targetExpr.kind() == Expr::Kind::Name) {
+                if (targetExpr.kind() == HirExprKind::Name) {
                   if (const auto semanticKind = inferSemanticBufferElementKind(targetExpr)) {
                     return *semanticKind;
                   }
@@ -229,10 +229,10 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
                   }
                 }
                 std::string derefAccessName;
-                if (targetExpr.kind() == Expr::Kind::Call &&
+                if (targetExpr.kind() == HirExprKind::Call &&
                     getBuiltinArrayAccessName(targetExpr, derefAccessName) &&
                     targetExpr.args().size() == 2 &&
-                    targetExpr.args().front().kind() == Expr::Kind::Name) {
+                    targetExpr.args().front().kind() == HirExprKind::Name) {
                   auto it = localsIn.find(targetExpr.args().front().name());
                   if (it != localsIn.end() && it->second.isArgsPack &&
                       ((it->second.argsPackElementKind == LocalInfo::Kind::Reference &&
@@ -244,10 +244,10 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
                 }
               }
               std::string accessName;
-              if (bufferExpr.kind() == Expr::Kind::Call &&
+              if (bufferExpr.kind() == HirExprKind::Call &&
                   getBuiltinArrayAccessName(bufferExpr, accessName) &&
                   bufferExpr.args().size() == 2 &&
-                  bufferExpr.args().front().kind() == Expr::Kind::Name) {
+                  bufferExpr.args().front().kind() == HirExprKind::Name) {
                 auto it = localsIn.find(bufferExpr.args().front().name());
                 if (it != localsIn.end() && it->second.isArgsPack &&
                     it->second.argsPackElementKind == LocalInfo::Kind::Buffer) {

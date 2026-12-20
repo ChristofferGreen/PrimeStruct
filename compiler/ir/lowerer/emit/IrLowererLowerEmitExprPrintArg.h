@@ -6,7 +6,6 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
-#include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 
 namespace primec::ir_lowerer {

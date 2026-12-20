@@ -34,7 +34,7 @@ using StatementRule = std::optional<bool> (*)(const StatementServices &,
 // A string literal statement has no value to lower.
 std::optional<bool>
 tryRejectStringLiteralStatement(const StatementServices &s, const HirExprView &stmt, LocalMap &) {
-  if (!stmt.isBinding && stmt.kind() == Expr::Kind::StringLiteral) {
+  if (!stmt.isBinding && stmt.kind() == HirExprKind::StringLiteral) {
     s.error = "native backend does not support string literal statements";
     return false;
   }
@@ -65,7 +65,7 @@ std::optional<bool> tryLowerExpressionStatement(const StatementServices &s,
 
 bool lowerStatement(const StatementServices &s, const HirExprView &stmtInput, LocalMap &localsIn) {
   // A statement with no spelling to rewrite is read from the HIR as it is.
-  std::optional<Expr> normalizedStmt;
+  std::optional<HirBuiltExpr> normalizedStmt;
   if (needsKeyValueHelperCanonicalization(s, stmtInput)) {
     normalizedStmt = stmtInput.toExpr();
     canonicalizeExplicitBuiltinKeyValueHelpers(s, *normalizedStmt);
@@ -102,12 +102,12 @@ bool emitStatementWithTemporaries(const StatementServices &s,
                                  s.activeInlineContext != nullptr &&
                                  s.activeInlineContext->ownedResultFlagLocal >= 0;
   // `return(value.field)` of an array field the expansion owns returns the field's buffer from a hidden local.
-  std::optional<Expr> fieldReturn;
+  std::optional<HirBuiltExpr> fieldReturn;
   LocalMap fieldReturnLocals;
   if (returnsOwnedArray) {
     const HirExprView returned = stmt.args().front();
     const auto returnedIt =
-        returned.kind() == Expr::Kind::Name ? localsIn.find(returned.name()) : localsIn.end();
+        returned.kind() == HirExprKind::Name ? localsIn.find(returned.name()) : localsIn.end();
     int32_t fieldArrayLocal = -1;
     if (returnedIt != localsIn.end()) {
       ir_lowerer::emitReturnedArrayHandoff(
@@ -131,8 +131,8 @@ bool emitStatementWithTemporaries(const StatementServices &s,
       const std::string hiddenName = "__returned_field_array_" + std::to_string(fieldArrayLocal);
       fieldReturnLocals = localsIn;
       fieldReturnLocals.emplace(hiddenName, fieldArrayInfo);
-      Expr nameExpr;
-      nameExpr.setKind(Expr::Kind::Name);
+      HirBuiltExpr nameExpr;
+      nameExpr.setKind(HirExprKind::Name);
       nameExpr.setName(hiddenName);
       markLowererMadeLocalName(nameExpr, fieldReturnLocals);
       fieldReturn = stmt.toExpr();
@@ -145,7 +145,7 @@ bool emitStatementWithTemporaries(const StatementServices &s,
       s.function.instructions.push_back(
           {IrOpcode::StoreLocal,
            static_cast<uint64_t>(s.activeInlineContext->ownedResultFlagLocal)});
-    } else if (returned.kind() == Expr::Kind::Call && !returned.isBinding &&
+    } else if (returned.kind() == HirExprKind::Call && !returned.isBinding &&
                !returned.isMethodCall) {
       HirDefinitionPtr returnedCallee = s.resolveDefinitionCall(returned);
       s.activeInlineContext->forwardDefPath =

@@ -20,8 +20,9 @@ EmitInstructionFn instructionEmitter(const ResultCombinatorServices &s) {
 }
 
 bool isResultCall(const HirExprView &callExpr, const char *name, size_t argCount) {
-  return callExpr.kind() == Expr::Kind::Call && callExpr.name() == name &&
-         callExpr.args().size() == argCount && callExpr.args().front().kind() == Expr::Kind::Name &&
+  return callExpr.kind() == HirExprKind::Call && callExpr.name() == name &&
+         callExpr.args().size() == argCount &&
+         callExpr.args().front().kind() == HirExprKind::Name &&
          callExpr.args().front().name() == "Result";
 }
 
@@ -47,7 +48,7 @@ bool emitPackedResultValueExpr(const ResultCombinatorServices &s,
     return false;
   }
   if (!structType.empty() && packedValueKind != LocalInfo::ValueKind::Unknown &&
-      valueExpr.kind() == Expr::Kind::Call && !valueExpr.isMethodCall &&
+      valueExpr.kind() == HirExprKind::Call && !valueExpr.isMethodCall &&
       valueExpr.args().size() == 1) {
     return s.emitExpr(valueExpr.args().front(), valueLocals);
   }

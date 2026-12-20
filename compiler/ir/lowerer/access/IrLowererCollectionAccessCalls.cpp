@@ -108,7 +108,7 @@ private:
     if (!expr.isMethodCall && isSimpleCallName(expr, "capacity") && expr.args().size() == 1) {
       std::string receiverCollectionName;
       const bool isDirectVectorConstructor =
-          expr.args().front().kind() == Expr::Kind::Call &&
+          expr.args().front().kind() == HirExprKind::Call &&
           getBuiltinCollectionName(expr.args().front(), receiverCollectionName) &&
           receiverCollectionName == "vector";
       const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
@@ -124,7 +124,7 @@ private:
           (targetInfo.isArrayOrVectorTarget && targetInfo.isVectorTarget) ||
           statementsExprHelpers.isCollectionVectorRecordTypePath(structPath);
       if (!isDirectVectorConstructor &&
-          (expr.args().front().kind() == Expr::Kind::Call || isSemanticVectorTarget)) {
+          (expr.args().front().kind() == HirExprKind::Call || isSemanticVectorTarget)) {
         if (HirDefinitionPtr directVectorMetadataCallee =
                 statementsExprHelpers.resolveDirectHelperDefinition(expr);
             directVectorMetadataCallee != nullptr &&
@@ -192,7 +192,7 @@ private:
         }
         const auto arrayVectorTargetInfo =
             ir_lowerer::resolveArrayVectorAccessTargetInfo(expr.args().front(), localsIn, {});
-        const bool localVectorTarget = expr.args().front().kind() == Expr::Kind::Name && [&]() {
+        const bool localVectorTarget = expr.args().front().kind() == HirExprKind::Name && [&]() {
           auto localIt = localsIn.find(expr.args().front().name());
           return localIt != localsIn.end() &&
                  (localIt->second.kind == LocalInfo::Kind::Vector ||
@@ -243,7 +243,7 @@ private:
             statementsExprHelpers.resolveKeyValueAccessReceiverInfo(
                 expr, expr.args().front(), localsIn);
         if (methodCallKeyValueTargetInfo.isKeyValueTarget) {
-          if (expr.args().front().kind() == Expr::Kind::Call &&
+          if (expr.args().front().kind() == HirExprKind::Call &&
               !inferStructExprPath(expr, localsIn).empty()) {
             error = "struct parameter type mismatch";
             return false;
@@ -408,12 +408,12 @@ private:
         }
       }
       if (targetInfo.isKeyValueTarget) {
-        Expr accessExpr = expr.toExpr();
+        HirBuiltExpr accessExpr = expr.toExpr();
         if (receiverArgIndex != 0 && accessExpr.args().size() > receiverArgIndex) {
           std::swap(accessExpr.mutableArgs()[0], accessExpr.mutableArgs()[receiverArgIndex]);
         }
         if (bareKeyValueAccessName == "at" || bareKeyValueAccessName == "at_unsafe") {
-          if (accessExpr.args().front().kind() == Expr::Kind::Call &&
+          if (accessExpr.args().front().kind() == HirExprKind::Call &&
               !inferStructExprPath(expr, localsIn).empty()) {
             error = "struct parameter type mismatch";
             return false;
@@ -455,7 +455,7 @@ private:
         if (receiverStructPath.empty()) {
           receiverStructPath = inferStructExprPath(accessExpr.args().front(), localsIn);
         }
-        Expr methodExpr = accessExpr;
+        HirBuiltExpr methodExpr = accessExpr;
         methodExpr.setName(statementsExprHelpers.keyValueImplementationMethodSpelling(
             receiverStructPath, bareKeyValueAccessName));
         methodExpr.mutableNamespacePrefix().clear();
@@ -464,7 +464,7 @@ private:
         auto emitAccessMethodCall = [&](const HirDefinitionView &methodCallee) -> bool {
           if (!receiverStructPath.empty() &&
               methodCallee.parameters.size() + 1 == methodExpr.args().size()) {
-            Definition calleeWithThis = methodCallee.toDefinition();
+            HirBuiltDefinition calleeWithThis = methodCallee.toDefinition();
             calleeWithThis.isNested = false;
             calleeWithThis.parameters.insert(
                 calleeWithThis.parameters.begin(),
@@ -482,8 +482,8 @@ private:
           return emitAccessMethodCall(*methodCallee);
         }
         if (!receiverStructPath.empty()) {
-          Expr methodLookup;
-          methodLookup.setKind(Expr::Kind::Call);
+          HirBuiltExpr methodLookup;
+          methodLookup.setKind(HirExprKind::Call);
           methodLookup.setName(receiverStructPath + "/" + methodExpr.name());
           if (HirDefinitionPtr methodCallee = resolveDefinitionCall(methodLookup);
               methodCallee != nullptr) {
@@ -556,7 +556,7 @@ private:
           if (HirDefinitionPtr stringCountCallee = statementsExprHelpers.findDirectHelperDefinition(
                   primec::collection_helpers::kRootedStringCount);
               stringCountCallee != nullptr) {
-            Expr stringCountExpr = expr.toExpr();
+            HirBuiltExpr stringCountExpr = expr.toExpr();
             stringCountExpr.setName(primec::collection_helpers::kRootedStringCount);
             stringCountExpr.mutableNamespacePrefix().clear();
             stringCountExpr.markRewritten();

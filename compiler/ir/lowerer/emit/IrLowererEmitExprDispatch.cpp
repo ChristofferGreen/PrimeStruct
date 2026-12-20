@@ -26,7 +26,7 @@ tryMovePassthrough(const EmitExprServices &s, const HirExprView &expr, const Loc
     return std::nullopt;
   }
   if (moveResult == UnaryPassthroughCallResult::Emitted && expr.args().size() == 1 &&
-      expr.args().front().kind() == Expr::Kind::Name) {
+      expr.args().front().kind() == HirExprKind::Name) {
     emitReleaseDropFlag(localsIn, expr.args().front().name(), [&](IrOpcode op, uint64_t imm) {
       s.setupStage.function.instructions.push_back({op, imm});
     });
@@ -146,17 +146,17 @@ bool emitExprDispatch(const EmitExprServices &s,
     return *moveResult;
   }
   switch (expr.kind()) {
-  case Expr::Kind::Literal:
+  case HirExprKind::Literal:
     return emitIntegerLiteral(s.nameLiteral, expr);
-  case Expr::Kind::FloatLiteral:
+  case HirExprKind::FloatLiteral:
     return s.emitFloatLiteral(expr);
-  case Expr::Kind::StringLiteral:
+  case HirExprKind::StringLiteral:
     return emitStringLiteral(s.nameLiteral, expr);
-  case Expr::Kind::BoolLiteral:
+  case HirExprKind::BoolLiteral:
     return emitBoolLiteral(s.nameLiteral, expr);
-  case Expr::Kind::Name:
+  case HirExprKind::Name:
     return emitNameExpr(s.nameLiteral, expr, localsIn);
-  case Expr::Kind::Call:
+  case HirExprKind::Call:
     return emitCall(s, expr, localsIn);
   default:
     s.error = "native backend only supports literals, names, and calls";

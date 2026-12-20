@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "core/IrLowererSharedTypes.h"
-#include "primec/ast/Ast.h"
 
 namespace primec {
 }

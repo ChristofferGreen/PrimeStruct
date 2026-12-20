@@ -63,7 +63,7 @@ std::optional<bool> tryEmitSoaCountRule(const HirExprView &inlineDispatchExpr,
     return true;
   }
   if (inlineDispatchExpr.isMethodCall && inlineDispatchExpr.args().size() == 1 &&
-      inlineDispatchExpr.args().front().kind() == Expr::Kind::Name &&
+      inlineDispatchExpr.args().front().kind() == HirExprKind::Name &&
       [&]() {
         auto localIt = localsIn.find(inlineDispatchExpr.args().front().name());
         return localIt != localsIn.end() && localIt->second.isSoaVector;
@@ -150,7 +150,7 @@ std::optional<bool> tryEmitSoaElementRule(const HirExprView &inlineDispatchExpr,
     int32_t elementSlotCount = targetInfo.elemSlotCount > 0 ? targetInfo.elemSlotCount : 1;
     std::string soaContainerStructTypeName = targetInfo.structTypeName;
     if (soaContainerStructTypeName.empty() &&
-        inlineDispatchExpr.args().front().kind() == Expr::Kind::Name) {
+        inlineDispatchExpr.args().front().kind() == HirExprKind::Name) {
       auto receiverLocalIt = localsIn.find(inlineDispatchExpr.args().front().name());
       if (receiverLocalIt != localsIn.end()) {
         soaContainerStructTypeName = receiverLocalIt->second.structTypeName;
@@ -323,7 +323,7 @@ std::optional<bool> tryEmitInternalSoaMetadataRule(const HirExprView &inlineDisp
           classifyInternalReceiverFromSemanticFacts();
       semanticInternalReceiver.has_value()) {
     hasInternalReceiver = *semanticInternalReceiver;
-  } else if (receiverExpr.kind() == Expr::Kind::Name) {
+  } else if (receiverExpr.kind() == HirExprKind::Name) {
     auto localIt = localsIn.find(receiverExpr.name());
     hasInternalReceiver =
         localIt != localsIn.end() && isInternalSoaType(localIt->second.structTypeName);
@@ -355,7 +355,7 @@ std::optional<bool> tryEmitVectorIndexedAccessRule(const HirExprView &inlineDisp
   [[maybe_unused]] const auto &resolveExprPath = ctx.resolveExprPath;
   [[maybe_unused]] const auto &resolveStructTypeName = ctx.resolveStructTypeName;
   [[maybe_unused]] const auto &resolveStructSlotLayout = ctx.resolveStructSlotLayout;
-  if (inlineDispatchExpr.kind() != Expr::Kind::Call || inlineDispatchExpr.args().size() != 2) {
+  if (inlineDispatchExpr.kind() != HirExprKind::Call || inlineDispatchExpr.args().size() != 2) {
     return std::nullopt;
   }
   std::string accessName;

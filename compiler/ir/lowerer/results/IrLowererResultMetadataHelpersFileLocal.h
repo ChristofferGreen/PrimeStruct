@@ -34,7 +34,7 @@ inline bool isFileHandleTypeText(const std::string &typeText) {
 }
 
 inline bool isBufferHandleCall(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isBinding) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall || expr.isBinding) {
     return false;
   }
   const std::string scopedName = resolveScopedCallPath(expr);
@@ -82,8 +82,8 @@ inline bool resolveSpecializedExperimentalVectorElementKind(const std::string &t
   if (!isSpecializedExperimentalVectorTypeText(typeText) || !resolveDefinitionCall) {
     return false;
   }
-  Expr syntheticExpr;
-  syntheticExpr.setKind(Expr::Kind::Call);
+  HirBuiltExpr syntheticExpr;
+  syntheticExpr.setKind(HirExprKind::Call);
   syntheticExpr.setName(trimTemplateTypeText(typeText));
   if (!syntheticExpr.name().empty() && syntheticExpr.name().front() != '/') {
     syntheticExpr.mutableName().insert(syntheticExpr.name().begin(), '/');
@@ -157,8 +157,8 @@ inline bool resolveSpecializedExperimentalKeyValueTypeKinds(const std::string &t
   if (!isSpecializedExperimentalKeyValueTypeText(typeText) || !resolveDefinitionCall) {
     return false;
   }
-  Expr syntheticExpr;
-  syntheticExpr.setKind(Expr::Kind::Call);
+  HirBuiltExpr syntheticExpr;
+  syntheticExpr.setKind(HirExprKind::Call);
   syntheticExpr.setName(trimTemplateTypeText(typeText));
   if (!syntheticExpr.name().empty() && syntheticExpr.name().front() != '/') {
     syntheticExpr.mutableName().insert(syntheticExpr.name().begin(), '/');

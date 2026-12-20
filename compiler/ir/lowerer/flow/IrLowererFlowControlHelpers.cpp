@@ -84,13 +84,13 @@ bool emitDestroyHelperFromPtr(
   receiverInfo.structTypeName = structPath;
   destroyLocals.emplace(receiverName, receiverInfo);
 
-  Expr receiverExpr;
-  receiverExpr.setKind(Expr::Kind::Name);
+  HirBuiltExpr receiverExpr;
+  receiverExpr.setKind(HirExprKind::Name);
   receiverExpr.setName(receiverName);
   markLowererMadeStructName(receiverExpr, structPath);
 
-  Expr destroyCallExpr;
-  destroyCallExpr.setKind(Expr::Kind::Call);
+  HirBuiltExpr destroyCallExpr;
+  destroyCallExpr.setKind(HirExprKind::Call);
   destroyCallExpr.isMethodCall = true;
   const size_t slash = destroyHelper->fullPath.find_last_of('/');
   destroyCallExpr.setName(slash == std::string::npos ? destroyHelper->fullPath
@@ -144,18 +144,18 @@ bool emitMoveHelperFromPtrs(
   sourceInfo.structTypeName = structPath;
   moveLocals.emplace(sourceName, sourceInfo);
 
-  Expr receiverExpr;
-  receiverExpr.setKind(Expr::Kind::Name);
+  HirBuiltExpr receiverExpr;
+  receiverExpr.setKind(HirExprKind::Name);
   receiverExpr.setName(receiverName);
   markLowererMadeStructName(receiverExpr, structPath);
 
-  Expr sourceExpr;
-  sourceExpr.setKind(Expr::Kind::Name);
+  HirBuiltExpr sourceExpr;
+  sourceExpr.setKind(HirExprKind::Name);
   sourceExpr.setName(sourceName);
   markLowererMadeStructName(sourceExpr, structPath);
 
-  Expr moveCallExpr;
-  moveCallExpr.setKind(Expr::Kind::Call);
+  HirBuiltExpr moveCallExpr;
+  moveCallExpr.setKind(HirExprKind::Call);
   moveCallExpr.isMethodCall = true;
   const size_t slash = moveHelper->fullPath.find_last_of('/');
   moveCallExpr.setName(slash == std::string::npos ? moveHelper->fullPath

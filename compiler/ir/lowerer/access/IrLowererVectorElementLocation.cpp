@@ -15,7 +15,7 @@ bool emitVectorElementLocation(const HirExprView &target,
                                bool &handled) {
   handled = false;
   std::string accessName;
-  if (target.kind() != Expr::Kind::Call || target.isMethodCall || target.args().size() != 2 ||
+  if (target.kind() != HirExprKind::Call || target.isMethodCall || target.args().size() != 2 ||
       !getBuiltinArrayAccessName(target, accessName) ||
       (accessName != "at" && accessName != "at_unsafe")) {
     return true;

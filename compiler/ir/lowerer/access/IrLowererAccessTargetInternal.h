@@ -336,7 +336,7 @@ inline bool resolveSemanticArrayVectorAccessTargetInfo(const HirExprView &target
         tryClassifyType(queryFact->receiverBindingTypeText, queryFact->receiverBindingTypeTextId);
     // The value a function call returns (not a place such as `dereference(x)`, a field or a method result) and that
     // is the stdlib vector struct is a record of its own, not the builtin vector the count dispatch reads in place.
-    if (classified && targetExpr.kind() == Expr::Kind::Call && !targetExpr.isFieldAccess &&
+    if (classified && targetExpr.kind() == HirExprKind::Call && !targetExpr.isFieldAccess &&
         !targetExpr.isMethodCall && !isPointerBuiltinCall(targetExpr) &&
         !findHirDirectCallTarget(targetExpr).empty() && targetInfoOut.isVectorTarget &&
         isCollectionVectorTypeText(targetInfoOut.structTypeName)) {
@@ -464,7 +464,7 @@ inline bool resolveForwardedReturnParameterName(const HirDefinitionView &definit
   if (isReturnCall(*valueExpr) && valueExpr->args().size() == 1) {
     valueExpr = HirExprPtr(valueExpr->args().front());
   }
-  if (valueExpr->kind() != Expr::Kind::Name) {
+  if (valueExpr->kind() != HirExprKind::Name) {
     return false;
   }
   for (const auto &parameter : definition.parameters) {
@@ -503,7 +503,7 @@ inline bool isForwardedKeyValueNewConstructor(const HirExprView &expr) {
 inline bool inferDirectKeyValueConstructorTargetInfo(const HirExprView &target,
                                                      CollectionPairTypeInfo &info) {
   info = {};
-  if (target.kind() != Expr::Kind::Call || target.isBinding || target.isMethodCall) {
+  if (target.kind() != HirExprKind::Call || target.isBinding || target.isMethodCall) {
     return false;
   }
 
@@ -518,19 +518,19 @@ inline bool inferDirectKeyValueConstructorTargetInfo(const HirExprView &target,
   };
   auto inferLiteralKind = [&](const HirExprView &valueExpr, LocalInfo::ValueKind &kindOut) {
     kindOut = LocalInfo::ValueKind::Unknown;
-    if (valueExpr.kind() == Expr::Kind::Literal) {
+    if (valueExpr.kind() == HirExprKind::Literal) {
       kindOut = integerLiteralValueKind(valueExpr);
       return true;
     }
-    if (valueExpr.kind() == Expr::Kind::BoolLiteral) {
+    if (valueExpr.kind() == HirExprKind::BoolLiteral) {
       kindOut = LocalInfo::ValueKind::Bool;
       return true;
     }
-    if (valueExpr.kind() == Expr::Kind::FloatLiteral) {
+    if (valueExpr.kind() == HirExprKind::FloatLiteral) {
       kindOut = valueExpr.floatWidth == 64 ? LocalInfo::ValueKind::Float64 : LocalInfo::ValueKind::Float32;
       return true;
     }
-    if (valueExpr.kind() == Expr::Kind::StringLiteral) {
+    if (valueExpr.kind() == HirExprKind::StringLiteral) {
       kindOut = LocalInfo::ValueKind::String;
       return true;
     }

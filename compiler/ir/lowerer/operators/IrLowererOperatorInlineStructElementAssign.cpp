@@ -21,7 +21,7 @@ CLayoutSlotLayout cLayoutSlotLayoutOfContext(ConversionsAndCallsOperatorContext 
 static std::string elementStructOf(ConversionsAndCallsOperatorContext &context,
                                    const HirExprView &collectionTarget,
                                    const HirExprView &rhsExpr) {
-  if (collectionTarget.kind() == Expr::Kind::Name) {
+  if (collectionTarget.kind() == HirExprKind::Name) {
     if (const auto localIt = context.localsIn.find(collectionTarget.name());
         localIt != context.localsIn.end()) {
       if (localIt->second.vectorElementLifecyclePath.has_value()) {

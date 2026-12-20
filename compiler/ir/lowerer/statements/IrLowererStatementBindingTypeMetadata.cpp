@@ -22,13 +22,13 @@ namespace primec::ir_lowerer {
 namespace {
 
 bool isExplicitPackedResultLiteral(const HirExprView &expr) {
-  return expr.kind() == Expr::Kind::Literal && !expr.isUnsigned && expr.intWidth == 64 &&
+  return expr.kind() == HirExprKind::Literal && !expr.isUnsigned && expr.intWidth == 64 &&
          expr.literalValue() == 4294967296ull;
 }
 
 bool isPointerMemoryIntrinsicCallImpl(const HirExprView &expr) {
   std::string builtinName;
-  if (expr.kind() != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
+  if (expr.kind() != HirExprKind::Call || !getBuiltinMemoryName(expr, builtinName)) {
     return false;
   }
   return builtinName == "alloc" || builtinName == "realloc" || builtinName == "at" ||
@@ -38,7 +38,7 @@ bool isPointerMemoryIntrinsicCallImpl(const HirExprView &expr) {
 bool inferPointerMemoryIntrinsicTargetsUninitializedStorageImpl(const HirExprView &expr,
                                                                 const LocalMap &localsIn) {
   std::string builtinName;
-  if (expr.kind() != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
+  if (expr.kind() != HirExprKind::Call || !getBuiltinMemoryName(expr, builtinName)) {
     return false;
   }
   if (builtinName == "alloc" && expr.templateArgs().size() == 1) {
@@ -52,7 +52,7 @@ bool inferPointerMemoryIntrinsicTargetsUninitializedStorageImpl(const HirExprVie
   if ((builtinName == "realloc" && expr.args().size() == 2) ||
       (builtinName == "at" && expr.args().size() == 3) ||
       (builtinName == "at_unsafe" && expr.args().size() == 2)) {
-    if (expr.args().front().kind() != Expr::Kind::Name) {
+    if (expr.args().front().kind() != HirExprKind::Name) {
       return false;
     }
     auto it = localsIn.find(expr.args().front().name());
@@ -244,7 +244,7 @@ bool extractArgsPackElementTypeTextFromTypeText(const std::string &typeText,
 }
 
 bool isExplicitPackedResultReturnExpr(const HirExprView &expr) {
-  if (!(expr.kind() == Expr::Kind::Call && isSimpleCallName(expr, "multiply") &&
+  if (!(expr.kind() == HirExprKind::Call && isSimpleCallName(expr, "multiply") &&
         expr.args().size() == 2)) {
     return false;
   }
@@ -610,10 +610,10 @@ void applyArgsPackElementStructMetadata(const HirExprView &param,
   if (elementTypeText.empty() || !infoOut.structTypeName.empty()) {
     return;
   }
-  Expr syntheticBinding;
+  HirBuiltExpr syntheticBinding;
   syntheticBinding.setNamespacePrefix(param.namespacePrefix());
 
-  Transform syntheticTransform;
+  HirBuiltTransform syntheticTransform;
   std::string base;
   std::string arg;
   bool unwrappedPointerLikeElementType = false;
@@ -680,7 +680,7 @@ void applyArgsPackElementStructMetadata(const HirExprView &param,
 LocalInfo::ValueKind inferPointerMemoryIntrinsicValueKind(
     const HirExprView &expr, const LocalMap &localsIn, const ExprLocalsValueKindFn &inferExprKind) {
   std::string builtinName;
-  if (expr.kind() != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
+  if (expr.kind() != HirExprKind::Call || !getBuiltinMemoryName(expr, builtinName)) {
     return LocalInfo::ValueKind::Unknown;
   }
   if (builtinName == "alloc" && expr.templateArgs().size() == 1) {
@@ -689,7 +689,7 @@ LocalInfo::ValueKind inferPointerMemoryIntrinsicValueKind(
   if ((builtinName == "realloc" && expr.args().size() == 2) ||
       (builtinName == "at" && expr.args().size() == 3) ||
       (builtinName == "at_unsafe" && expr.args().size() == 2)) {
-    if (expr.args().front().kind() == Expr::Kind::Name) {
+    if (expr.args().front().kind() == HirExprKind::Name) {
       auto it = localsIn.find(expr.args().front().name());
       if (it != localsIn.end() &&
           (it->second.kind == LocalInfo::Kind::Pointer || it->second.kind == LocalInfo::Kind::Reference)) {
@@ -704,7 +704,7 @@ LocalInfo::ValueKind inferPointerMemoryIntrinsicValueKind(
 std::string inferPointerMemoryIntrinsicStructType(const HirExprView &expr,
                                                   const LocalMap &localsIn) {
   std::string builtinName;
-  if (expr.kind() != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
+  if (expr.kind() != HirExprKind::Call || !getBuiltinMemoryName(expr, builtinName)) {
     return "";
   }
   const auto structTypeFromTargetLocal = [&](const LocalInfo &localInfo) -> std::string {
@@ -718,16 +718,16 @@ std::string inferPointerMemoryIntrinsicStructType(const HirExprView &expr,
     return localInfo.structTypeName;
   };
   if (builtinName == "realloc" && expr.args().size() == 2 &&
-      expr.args().front().kind() == Expr::Kind::Name) {
+      expr.args().front().kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.args().front().name());
     if (it != localsIn.end()) {
       return structTypeFromTargetLocal(it->second);
     }
   }
   if ((builtinName == "at" && expr.args().size() == 3 &&
-       expr.args().front().kind() == Expr::Kind::Name) ||
+       expr.args().front().kind() == HirExprKind::Name) ||
       (builtinName == "at_unsafe" && expr.args().size() == 2 &&
-       expr.args().front().kind() == Expr::Kind::Name)) {
+       expr.args().front().kind() == HirExprKind::Name)) {
     auto it = localsIn.find(expr.args().front().name());
     if (it != localsIn.end()) {
       return structTypeFromTargetLocal(it->second);
@@ -737,8 +737,9 @@ std::string inferPointerMemoryIntrinsicStructType(const HirExprView &expr,
 }
 
 LocalInfo::ValueKind inferSpecialCallValueKind(const HirExprView &expr) {
-  if (!(expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.args().empty() &&
-        expr.args().front().kind() == Expr::Kind::Name && expr.args().front().name() == "Result")) {
+  if (!(expr.kind() == HirExprKind::Call && expr.isMethodCall && !expr.args().empty() &&
+        expr.args().front().kind() == HirExprKind::Name &&
+        expr.args().front().name() == "Result")) {
     return LocalInfo::ValueKind::Unknown;
   }
   if (expr.name() == "ok") {

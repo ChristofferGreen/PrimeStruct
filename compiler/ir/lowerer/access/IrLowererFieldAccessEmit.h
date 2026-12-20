@@ -11,7 +11,6 @@
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "core/IrLowererSharedTypes.h"
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 
 namespace primec::ir_lowerer {

@@ -72,7 +72,7 @@ bool isSemanticPointerOperandTypeText(const std::string &typeText) {
 
 bool classifySemanticPointerOperand(const HirExprView &expr, bool &isPointerOut) {
   isPointerOut = false;
-  if (expr.kind() != Expr::Kind::Name || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
+  if (expr.kind() != HirExprKind::Name || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
       !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
   }
@@ -94,7 +94,7 @@ bool classifySemanticPointerOperand(const HirExprView &expr, bool &isPointerOut)
 
 void rewriteHelperCall(const HirExprView &expr,
                        const std::string &helperPath,
-                       Expr &rewrittenExpr) {
+                       HirBuiltExpr &rewrittenExpr) {
   rewrittenExpr = expr.toExpr();
   rewrittenExpr.setName(helperPath);
   rewrittenExpr.mutableNamespacePrefix().clear();
@@ -107,13 +107,13 @@ void rewriteScalarHelperCall(const HirExprView &expr,
                              const std::string &helperPath,
                              size_t scalarIndex,
                              LocalInfo::ValueKind scalarKind,
-                             Expr &rewrittenExpr) {
+                             HirBuiltExpr &rewrittenExpr) {
   rewriteHelperCall(expr, helperPath, rewrittenExpr);
   if (scalarKind == LocalInfo::ValueKind::Float32) {
     return;
   }
-  Expr convertExpr;
-  convertExpr.setKind(Expr::Kind::Call);
+  HirBuiltExpr convertExpr;
+  convertExpr.setKind(HirExprKind::Call);
   convertExpr.setName("convert");
   convertExpr.mutableTemplateArgs() = {"f32"};
   convertExpr.mutableArgs().push_back(expr.args()[scalarIndex].toExpr());
@@ -128,7 +128,7 @@ bool rewriteMathArithmeticCall(const HirExprView &expr,
                                const LocalMap &localsIn,
                                const ExprLocalsValueKindFn &inferExprKind,
                                const InferStructExprPathWithLocalsFn &inferStructExprPath,
-                               Expr &rewrittenExpr) {
+                               HirBuiltExpr &rewrittenExpr) {
   std::string builtin;
   if (!getBuiltinOperatorName(expr, builtin) || expr.args().size() != 2) {
     return false;
@@ -407,14 +407,14 @@ emitArithmeticOperatorExpr(const HirExprView &expr,
     error = builtin + " requires exactly two arguments";
     return OperatorArithmeticEmitResult::Error;
   }
-  Expr rewrittenExpr;
+  HirBuiltExpr rewrittenExpr;
   if (rewriteMathArithmeticCall(expr, localsIn, inferExprKind, inferStructExprPath, rewrittenExpr)) {
     return emitExpr(rewrittenExpr, localsIn) ? OperatorArithmeticEmitResult::Handled
                                              : OperatorArithmeticEmitResult::Error;
   }
   auto isScalarReferenceValueOperand = [&](const HirExprView &candidate,
                                            const LocalMap &localsRef) -> bool {
-    if (candidate.kind() != Expr::Kind::Name) {
+    if (candidate.kind() != HirExprKind::Name) {
       return false;
     }
     bool semanticPointer = false;
@@ -443,7 +443,7 @@ emitArithmeticOperatorExpr(const HirExprView &expr,
   };
   std::function<bool(const HirExprView &, const LocalMap &)> isPointerOperand;
   isPointerOperand = [&](const HirExprView &candidate, const LocalMap &localsRef) -> bool {
-    if (candidate.kind() == Expr::Kind::Name) {
+    if (candidate.kind() == HirExprKind::Name) {
       bool semanticPointer = false;
       if (classifySemanticPointerOperand(candidate, semanticPointer)) {
         return semanticPointer;
@@ -465,10 +465,10 @@ emitArithmeticOperatorExpr(const HirExprView &expr,
       }
       return false;
     }
-    if (candidate.kind() == Expr::Kind::Call && isSimpleCallName(candidate, "location")) {
+    if (candidate.kind() == HirExprKind::Call && isSimpleCallName(candidate, "location")) {
       return true;
     }
-    if (candidate.kind() == Expr::Kind::Call) {
+    if (candidate.kind() == HirExprKind::Call) {
       std::string memoryBuiltinName;
       if (getBuiltinMemoryName(candidate, memoryBuiltinName)) {
         if (memoryBuiltinName == "alloc" && candidate.templateArgs().size() == 1) {
@@ -494,7 +494,7 @@ emitArithmeticOperatorExpr(const HirExprView &expr,
     return false;
   };
   auto emitPointerOperand = [&](const HirExprView &candidate, const LocalMap &localsRef) -> bool {
-    if (candidate.kind() == Expr::Kind::Name) {
+    if (candidate.kind() == HirExprKind::Name) {
       auto it = localsRef.find(candidate.name());
       if (it != localsRef.end() &&
           (it->second.kind == LocalInfo::Kind::Pointer ||

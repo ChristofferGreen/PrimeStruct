@@ -11,7 +11,6 @@
 
 #include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererRuntimeErrorHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "primec/support/CallbackTypes.h"
 
@@ -68,7 +67,7 @@ using HasConversionsAndCallsNamedArgumentsFn = std::function<bool(const HirExprL
 using ResolveConversionsAndCallsDefinitionCallFn =
     std::function<HirDefinitionPtr(const HirExprView &)>;
 using LowerConversionsAndCallsMatchToIfFn =
-    std::function<bool(const HirExprView &, Expr &, std::string &)>;
+    std::function<bool(const HirExprView &, HirBuiltExpr &, std::string &)>;
 using ConversionsAndCallsBindingKindFn = std::function<LocalInfo::Kind(const HirExprView &)>;
 using ConversionsAndCallsBindingValueKindFn =
     std::function<LocalInfo::ValueKind(const HirExprView &, LocalInfo::Kind)>;

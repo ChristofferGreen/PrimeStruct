@@ -13,7 +13,6 @@
 #include "access/IrLowererCountAccessHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHirFacts.h"
-#include "primec/ast/Ast.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {
@@ -31,7 +30,7 @@ struct EntryCountCallOnErrorSetup {
 
 bool parseTransformArgumentExpr(const std::string &text,
                                 const std::string &namespacePrefix,
-                                Expr &out,
+                                HirBuiltExpr &out,
                                 std::string &error);
 
 bool parseOnErrorTransform(const HirExprTransforms &transforms,

@@ -7,7 +7,7 @@
 namespace primec::ir_lowerer {
 
 bool isFileOpenWithPath(const HirExprView &call) {
-  if (call.kind() != Expr::Kind::Call || call.isMethodCall || call.args().size() != 1) {
+  if (call.kind() != HirExprKind::Call || call.isMethodCall || call.args().size() != 1) {
     return false;
   }
   if (call.templateArgs().size() == 1 &&
@@ -35,8 +35,8 @@ namespace {
 bool stringParameterUseIsIndexRead(const HirExprView &expr,
                                    const std::string &name,
                                    HirExprPtr parent) {
-  if (expr.kind() == Expr::Kind::Name && expr.name() == name) {
-    if (parent == nullptr || parent->kind() != Expr::Kind::Call || parent->args().empty() ||
+  if (expr.kind() == HirExprKind::Name && expr.name() == name) {
+    if (parent == nullptr || parent->kind() != HirExprKind::Call || parent->args().empty() ||
         HirExprPtr(parent->args().front()) != HirExprPtr(expr)) {
       return false;
     }

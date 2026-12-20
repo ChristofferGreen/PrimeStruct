@@ -190,7 +190,7 @@ std::string inferPointerStructTypePath(
     return "";
   }
 
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
       return "";
@@ -200,7 +200,7 @@ std::string inferPointerStructTypePath(
     }
     return "";
   }
-  if (expr.kind() != Expr::Kind::Call) {
+  if (expr.kind() != HirExprKind::Call) {
     return "";
   }
 
@@ -212,7 +212,7 @@ std::string inferPointerStructTypePath(
           (accessName == "at" || accessName == "at_unsafe")) {
         receiver = HirExprPtr(candidate.args().front());
       }
-      if (receiver == nullptr || receiver->kind() != Expr::Kind::Name) {
+      if (receiver == nullptr || receiver->kind() != HirExprKind::Name) {
         return std::string{};
       }
       auto it = localsIn.find(receiver->name());
@@ -323,7 +323,7 @@ bool isAggregatePointerLikeLocal(const LocalInfo &info, bool fromArgsPack) {
 
 bool resolveArgsPackAccessReceiver(const HirExprView &expr, HirExprPtr &receiverOut) {
   receiverOut = nullptr;
-  if (expr.kind() != Expr::Kind::Call || expr.args().size() != 2) {
+  if (expr.kind() != HirExprKind::Call || expr.args().size() != 2) {
     return false;
   }
   std::string accessName;
@@ -335,15 +335,15 @@ bool resolveArgsPackAccessReceiver(const HirExprView &expr, HirExprPtr &receiver
     return false;
   }
   receiverOut = HirExprPtr(expr.args().front());
-  return receiverOut->kind() == Expr::Kind::Name;
+  return receiverOut->kind() == HirExprKind::Name;
 }
 
 bool isAggregatePointerLikeExpr(const HirExprView &expr, const LocalMap &localsIn) {
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.name());
     return it != localsIn.end() && isAggregatePointerLikeLocal(it->second, false);
   }
-  if (expr.kind() != Expr::Kind::Call) {
+  if (expr.kind() != HirExprKind::Call) {
     return false;
   }
 
@@ -357,7 +357,7 @@ bool isAggregatePointerLikeExpr(const HirExprView &expr, const LocalMap &localsI
   if (getBuiltinPointerName(expr, builtinPointer) && builtinPointer == "location" &&
       expr.args().size() == 1) {
     const HirExprView target = expr.args().front();
-    if (target.kind() != Expr::Kind::Name) {
+    if (target.kind() != HirExprKind::Name) {
       return false;
     }
     auto it = localsIn.find(target.name());
@@ -432,7 +432,7 @@ bool resolveAggregatePointerLikeCallExpr(
     bool &aggregatePointerLikeOut,
     std::string &error) {
   aggregatePointerLikeOut = false;
-  if (expr.kind() != Expr::Kind::Call || !resolveDefinitionCall) {
+  if (expr.kind() != HirExprKind::Call || !resolveDefinitionCall) {
     return true;
   }
 
@@ -478,7 +478,7 @@ bool resolveReferenceReturnCallExpr(
     bool &referenceReturnOut,
     std::string &error) {
   referenceReturnOut = false;
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || !resolveDefinitionCall) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall || !resolveDefinitionCall) {
     return true;
   }
 
@@ -548,13 +548,13 @@ bool pointerTargetsBytes(const HirExprView &expr, ConversionsAndCallsOperatorCon
       return pointerTypeTextTargetsBytes(typeText);
     }
   }
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.name());
     return it != localsIn.end() &&
            (it->second.kind == LocalInfo::Kind::Pointer || it->second.kind == LocalInfo::Kind::Reference) &&
            it->second.valueKind == LocalInfo::ValueKind::UInt8 && it->second.structTypeName.empty();
   }
-  if (expr.kind() != Expr::Kind::Call) {
+  if (expr.kind() != HirExprKind::Call) {
     return false;
   }
   if (expr.isFieldAccess && expr.args().size() == 1) {
@@ -587,7 +587,7 @@ bool pointerTargetsBytes(const HirExprView &expr, ConversionsAndCallsOperatorCon
   }
   if (isSimpleCallName(expr, "location") && expr.args().size() == 1) {
     const HirExprView target = expr.args().front();
-    if (target.kind() == Expr::Kind::Name) {
+    if (target.kind() == HirExprKind::Name) {
       auto it = localsIn.find(target.name());
       return it != localsIn.end() && it->second.kind == LocalInfo::Kind::Value &&
              it->second.valueKind == LocalInfo::ValueKind::UInt8 && it->second.structTypeName.empty();
@@ -920,7 +920,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
       auto isBorrowedArgsPackAccessTarget = [&](const HirExprView &candidate) {
         HirExprPtr receiver = nullptr;
         resolveArgsPackAccessReceiver(candidate, receiver);
-        if (receiver == nullptr || receiver->kind() != Expr::Kind::Name) {
+        if (receiver == nullptr || receiver->kind() != HirExprKind::Name) {
           return false;
         }
         auto it = localsIn.find(receiver->name());
@@ -928,7 +928,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
                it->second.isArgsPack &&
                it->second.argsPackElementKind == LocalInfo::Kind::Reference;
       };
-      if (target.kind() == Expr::Kind::Name) {
+      if (target.kind() == HirExprKind::Name) {
         auto it = localsIn.find(target.name());
         if (it == localsIn.end()) {
           error = "location requires a local binding";
@@ -944,10 +944,10 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
         }
         return true;
       }
-      if (target.kind() == Expr::Kind::Call && isBorrowedArgsPackAccessTarget(target)) {
+      if (target.kind() == HirExprKind::Call && isBorrowedArgsPackAccessTarget(target)) {
         return emitExpr(target, localsIn);
       }
-      if (target.kind() == Expr::Kind::Call && target.isFieldAccess && target.args().size() == 1) {
+      if (target.kind() == HirExprKind::Call && target.isFieldAccess && target.args().size() == 1) {
         const HirExprView receiver = target.args().front();
         if (auto placed = emitCLayoutPlace(target, localsIn, instructions, error)) {
           return *placed;
@@ -959,7 +959,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
               (accessName == "at" || accessName == "at_unsafe")) {
             accessReceiver = HirExprPtr(candidate.args().front());
           }
-          if (accessReceiver == nullptr || accessReceiver->kind() != Expr::Kind::Name) {
+          if (accessReceiver == nullptr || accessReceiver->kind() != HirExprKind::Name) {
             return std::string{};
           }
           auto it = localsIn.find(accessReceiver->name());
@@ -1025,7 +1025,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
         }
         return true;
       }
-      if (target.kind() == Expr::Kind::Call && !target.isMethodCall &&
+      if (target.kind() == HirExprKind::Call && !target.isMethodCall &&
           resolveDefinitionCall != nullptr) {
         bool referenceReturn = false;
         if (!resolveReferenceReturnCallExpr(
@@ -1039,10 +1039,10 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
       }
       // `location(at(values, index))` on a local array (or a reference to one): the address of that element slot.
       std::string elementBuiltin;
-      if (target.kind() == Expr::Kind::Call && target.args().size() == 2 && !target.isMethodCall &&
+      if (target.kind() == HirExprKind::Call && target.args().size() == 2 && !target.isMethodCall &&
           getBuiltinArrayAccessName(target, elementBuiltin) &&
           (elementBuiltin == "at" || elementBuiltin == "at_unsafe") &&
-          target.args().front().kind() == Expr::Kind::Name) {
+          target.args().front().kind() == HirExprKind::Name) {
         const auto arrayIt = localsIn.find(target.args().front().name());
         if (arrayIt != localsIn.end() &&
             (arrayIt->second.kind == LocalInfo::Kind::Array || arrayIt->second.kind == LocalInfo::Kind::Reference)) {
@@ -1118,7 +1118,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
         return false;
       }
     }
-    if (pointerExpr.kind() == Expr::Kind::Name) {
+    if (pointerExpr.kind() == HirExprKind::Name) {
       auto it = localsIn.find(pointerExpr.name());
       if (it == localsIn.end()) {
         error = "native backend does not know identifier: " + pointerExpr.name();
@@ -1133,7 +1133,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
       // `dereference(call)` of a call that returns `Reference<T>` loads through the address the call yields.
       bool referenceReturn = false;
       if (builtin == "dereference" && !aggregatePointerLike &&
-          pointerExpr.kind() == Expr::Kind::Call && !pointerExpr.isMethodCall &&
+          pointerExpr.kind() == HirExprKind::Call && !pointerExpr.isMethodCall &&
           resolveDefinitionCall != nullptr) {
         HirDefinitionPtr pointerCallee = resolveDefinitionCall(pointerExpr);
         std::string referentType;

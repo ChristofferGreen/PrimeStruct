@@ -42,7 +42,7 @@ bool isCanonicalVectorStructLocal(const LocalInfo &info, const std::string &cano
 
 // A dereferenced pointer to a stdlib vector lowers to the address of the record, whose type tag sits at slot 0.
 bool isDereferencedVectorRecordTarget(const HirExprView &target) {
-  return target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
+  return target.kind() == HirExprKind::Call && isSimpleCallName(target, "dereference") &&
          target.args().size() == 1;
 }
 
@@ -61,7 +61,7 @@ const LocalInfo *soaRecordAddressLocal(const HirExprView &target, const LocalMap
   if (isDereferencedVectorRecordTarget(target)) {
     name = HirExprPtr(target.args().front());
   }
-  if (name->kind() != Expr::Kind::Name) {
+  if (name->kind() != HirExprKind::Name) {
     return nullptr;
   }
   const auto it = locals.find(name->name());
@@ -119,7 +119,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
           collection_helpers::kCanonicalSoaStorageSoaColumnCount;
   const bool canonicalSoaMethodCount =
       expr.isMethodCall && expr.args().size() == 1 && resolveCallLeafName(expr) == "count" &&
-      expr.args().front().kind() == Expr::Kind::Name && [&]() {
+      expr.args().front().kind() == HirExprKind::Name && [&]() {
         auto localIt = localsIn.find(expr.args().front().name());
         return localIt != localsIn.end() && localIt->second.isSoaVector;
       }();
@@ -135,7 +135,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       return CountAccessCallEmitResult::Error;
     }
     const HirExprView target = expr.args().front();
-    if (target.kind() == Expr::Kind::Name) {
+    if (target.kind() == HirExprKind::Name) {
       auto localIt = localsIn.find(target.name());
       if (localIt != localsIn.end()) {
         if (localIt->second.isArgsPack) {
@@ -168,7 +168,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       expr.args().size() == 1) {
     const HirExprView guardedCountTarget = expr.args().front();
     std::string guardedAccessName;
-    if (guardedCountTarget.kind() == Expr::Kind::Call && guardedCountTarget.args().size() == 2 &&
+    if (guardedCountTarget.kind() == HirExprKind::Call && guardedCountTarget.args().size() == 2 &&
         getBuiltinArrayAccessName(guardedCountTarget, guardedAccessName) &&
         (guardedAccessName == "at" || guardedAccessName == "at_unsafe")) {
       // An element of a builtin `vector<vector<T>>` is an inline vector record:
@@ -229,7 +229,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
            expr.args().size() == 1;
   };
   const auto isBareSimpleCountLikeCall = [&](std::string_view helperName) {
-    return expr.kind() == Expr::Kind::Call && !expr.isMethodCall &&
+    return expr.kind() == HirExprKind::Call && !expr.isMethodCall &&
            expr.namespacePrefix().empty() && expr.name() == std::string(helperName) &&
            expr.args().size() == 1;
   };
@@ -267,7 +267,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         return false;
       }
       std::string accessName;
-      if (target.kind() == Expr::Kind::Call && target.args().size() == 2 &&
+      if (target.kind() == HirExprKind::Call && target.args().size() == 2 &&
           getBuiltinArrayAccessName(target, accessName) &&
           (accessName == "at" || accessName == "at_unsafe")) {
         return false;
@@ -335,7 +335,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     return CountAccessCallEmitResult::NotHandled;
   }
   const auto emitDynamicVectorHeaderBase = [&](const HirExprView &target) {
-    if (target.kind() == Expr::Kind::Name) {
+    if (target.kind() == HirExprKind::Name) {
       auto it = localsIn.find(target.name());
       if (it != localsIn.end() && isCollectionVectorStructValueLocal(it->second)) {
         emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
@@ -352,7 +352,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       emitInstruction(IrOpcode::LoadIndirect, 0);
       return true;
     }
-    if (target.kind() == Expr::Kind::Name) {
+    if (target.kind() == HirExprKind::Name) {
       auto it = localsIn.find(target.name());
       if (it != localsIn.end() && !it->second.isArgsPack) {
         if (isExperimentalSoaVectorStructLocal(it->second) ||
@@ -387,7 +387,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     }
     // A Vector field lowers to the address of its inline record, whose count is at slot 1; a soa field's record
     // keeps the column's count at slot 2 (after the record header and the column header).
-    if ((target.kind() == Expr::Kind::Call && target.isFieldAccess) ||
+    if ((target.kind() == HirExprKind::Call && target.isFieldAccess) ||
         isDereferencedVectorRecordTarget(target)) {
       const bool soaField = target.isFieldAccess && isSoaFieldAccess(target);
       emitInstruction(IrOpcode::PushI64, (soaField ? 2ull : 1ull) * IrSlotBytes);
@@ -397,7 +397,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     return true;
   };
   const auto emitDynamicVectorCapacity = [&](const HirExprView &target) {
-    if (target.kind() == Expr::Kind::Name) {
+    if (target.kind() == HirExprKind::Name) {
       auto it = localsIn.find(target.name());
       if (it != localsIn.end() && !it->second.isArgsPack) {
         // Canonical vector: capacity (fieldCapacity) is at slot 2 after type tag (0) and count (1).
@@ -418,7 +418,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       return false;
     }
     // A Vector field's inline record keeps its capacity at slot 2.
-    const bool fieldRecord = (target.kind() == Expr::Kind::Call && target.isFieldAccess) ||
+    const bool fieldRecord = (target.kind() == HirExprKind::Call && target.isFieldAccess) ||
                              isDereferencedVectorRecordTarget(target);
     emitInstruction(IrOpcode::PushI64, (fieldRecord ? 2ull : 1ull) * IrSlotBytes);
     emitInstruction(IrOpcode::AddI64, 0);
@@ -466,18 +466,18 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     error = "count requires array, vector, map, or string target";
     return CountAccessCallEmitResult::Error;
   }
-  const bool isFieldAccessTarget = expr.kind() == Expr::Kind::Call && expr.args().size() == 1 &&
-                                   expr.args().front().kind() == Expr::Kind::Call &&
+  const bool isFieldAccessTarget = expr.kind() == HirExprKind::Call && expr.args().size() == 1 &&
+                                   expr.args().front().kind() == HirExprKind::Call &&
                                    expr.args().front().isFieldAccess;
   const auto isStaticallyKnownStringCountTarget = [&]() {
     if (!isCountLikeCall()) {
       return false;
     }
     const HirExprView target = expr.args().front();
-    if (target.kind() == Expr::Kind::StringLiteral) {
+    if (target.kind() == HirExprKind::StringLiteral) {
       return true;
     }
-    if (target.kind() != Expr::Kind::Name) {
+    if (target.kind() != HirExprKind::Name) {
       return false;
     }
     auto it = localsIn.find(target.name());
@@ -530,7 +530,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         return false;
       }
     }
-    if (target.kind() == Expr::Kind::Name) {
+    if (target.kind() == HirExprKind::Name) {
       auto it = localsIn.find(target.name());
       if (it != localsIn.end() && it->second.valueKind == LocalInfo::ValueKind::String) {
         return true;
@@ -539,7 +539,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     return false;
   };
   const auto emitRuntimeStringCountTarget = [&]() {
-    Expr rewrittenStringTarget = expr.args().front().toExpr();
+    HirBuiltExpr rewrittenStringTarget = expr.args().front().toExpr();
     std::string explicitKeyValueAccessName;
     if (hasExplicitStdKeyValueSourceSpelling(rewrittenStringTarget) &&
         getBuiltinArrayAccessName(rewrittenStringTarget, explicitKeyValueAccessName) &&
@@ -570,7 +570,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     emitInstruction(IrOpcode::LoadStringLength, 0);
     return CountAccessCallEmitResult::Emitted;
   };
-  if (isCountLikeCall() && expr.args().front().kind() == Expr::Kind::Call) {
+  if (isCountLikeCall() && expr.args().front().kind() == HirExprKind::Call) {
     const HirExprView target = expr.args().front();
     std::string accessName;
     if (target.name().find('/') == std::string::npos &&
@@ -597,7 +597,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     }
   }
   if (isRuntimeStringCountTarget()) {
-    if (expr.isMethodCall && expr.args().front().kind() == Expr::Kind::Call) {
+    if (expr.isMethodCall && expr.args().front().kind() == HirExprKind::Call) {
       const auto semanticStringKeyValueAccess =
           classifySemanticStringKeyValueAccess(expr.args().front());
       if (semanticStringKeyValueAccess ==
@@ -609,7 +609,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   }
   if (isArrayCountCallFn(expr, localsIn)) {
     if (count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") &&
-        expr.args().size() == 1 && expr.args().front().kind() == Expr::Kind::Name) {
+        expr.args().size() == 1 && expr.args().front().kind() == HirExprKind::Name) {
       auto it = localsIn.find(expr.args().front().name());
       if (it != localsIn.end() &&
           !it->second.isArgsPack &&
@@ -658,12 +658,12 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     // without it this reads the always-zero tag slot instead of the count.
     std::string targetCollectionName;
     const bool isVectorLiteralCountTarget =
-        expr.args().front().kind() == Expr::Kind::Call &&
+        expr.args().front().kind() == HirExprKind::Call &&
         getBuiltinCollectionName(expr.args().front(), targetCollectionName) &&
         targetCollectionName == "vector";
     // A vector field of a struct lowers to the address of its inline record: the count is at slot 1 there too.
     const bool isVectorFieldCountTarget =
-        expr.args().front().kind() == Expr::Kind::Call && expr.args().front().isFieldAccess &&
+        expr.args().front().kind() == HirExprKind::Call && expr.args().front().isFieldAccess &&
         isDynamicVectorCountTargetFn != nullptr &&
         isDynamicVectorCountTargetFn(expr.args().front(), localsIn);
     const bool isDereferencedVectorCountTarget =
@@ -682,7 +682,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   }
 
   const bool blocksBareVectorCountCall =
-      isBareSimpleCountLikeCall("count") && expr.args().front().kind() != Expr::Kind::Call &&
+      isBareSimpleCountLikeCall("count") && expr.args().front().kind() != HirExprKind::Call &&
       (isDynamicVectorCountTargetFn &&
        isDynamicVectorCountTargetFn(expr.args().front(), localsIn) &&
        !isVectorCountTarget(expr.args().front(), localsIn) && !isFieldAccessTarget);
@@ -691,7 +691,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       !(isDynamicCollectionCountTargetFn &&
         isDynamicCollectionCountTargetFn(expr.args().front(), localsIn));
   const bool blocksBareVectorCapacityCall =
-      isBareSimpleCountLikeCall("capacity") && expr.args().front().kind() != Expr::Kind::Call &&
+      isBareSimpleCountLikeCall("capacity") && expr.args().front().kind() != HirExprKind::Call &&
       (isDynamicVectorCapacityTargetFn &&
        isDynamicVectorCapacityTargetFn(expr.args().front(), localsIn) &&
        !(isVectorCapacityCallFn && isVectorCapacityCallFn(expr, localsIn)) && !isFieldAccessTarget);
@@ -714,7 +714,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   if (isCountLikeCall()) {
     const HirExprView target = expr.args().front();
     std::string vectorAccessName;
-    if (target.kind() == Expr::Kind::Call && target.args().size() == 2 &&
+    if (target.kind() == HirExprKind::Call && target.args().size() == 2 &&
         getBuiltinArrayAccessName(target, vectorAccessName) &&
         (vectorAccessName == "at" || vectorAccessName == "at_unsafe")) {
       const SemanticStringCountTargetResolution semanticStringTarget =
@@ -790,7 +790,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
 
   if ((count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
        explicitPublishedKeyValueCountCall) &&
-      expr.args().size() == 1 && expr.args().front().kind() == Expr::Kind::Call) {
+      expr.args().size() == 1 && expr.args().front().kind() == HirExprKind::Call) {
     std::string accessName;
     const HirExprView target = expr.args().front();
     if (getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2) {
@@ -822,7 +822,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       }
       const HirExprView accessTarget = target.args().front();
       bool stringKeyValueAccess = false;
-      if (accessTarget.kind() == Expr::Kind::Name) {
+      if (accessTarget.kind() == HirExprKind::Name) {
         auto it = localsIn.find(accessTarget.name());
         if (it != localsIn.end()) {
           const LocalInfo &info = it->second;
@@ -830,7 +830,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
               info.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
               info.keyValueValueKind == LocalInfo::ValueKind::String;
         }
-      } else if (accessTarget.kind() == Expr::Kind::Call) {
+      } else if (accessTarget.kind() == HirExprKind::Call) {
         std::string collection;
         if (getBuiltinCollectionName(accessTarget, collection) && collection == "map" &&
             accessTarget.templateArgs().size() == 2) {
@@ -862,7 +862,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         inferExprKind(expr.args().front(), localsIn) != LocalInfo::ValueKind::String) {
       return CountAccessCallEmitResult::NotHandled;
     }
-    Expr rewrittenStringTarget = expr.args().front().toExpr();
+    HirBuiltExpr rewrittenStringTarget = expr.args().front().toExpr();
     std::string accessName;
     if (isSourceMethodStringKeyValueAccessTarget(rewrittenStringTarget, &accessName)) {
       rewrittenStringTarget.isMethodCall = false;
@@ -870,7 +870,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       rewrittenStringTarget.mutableNamespacePrefix().clear();
       rewrittenStringTarget.setName(canonicalKeyValueHelperPath(accessName));
     } else if (semanticStringTarget == SemanticStringCountTargetResolution::String &&
-               rewrittenStringTarget.kind() == Expr::Kind::Call &&
+               rewrittenStringTarget.kind() == HirExprKind::Call &&
                rewrittenStringTarget.args().size() == 2 &&
                getBuiltinArrayAccessName(rewrittenStringTarget, accessName) &&
                (accessName == "at" || accessName == "at_unsafe")) {

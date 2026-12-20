@@ -67,7 +67,7 @@ bool emitConversionsAndCallsOperatorExpr(
     };
     const bool narrowTargetKind = narrowTarget != NarrowInteger::None;
     auto tryEmitMathConstantConvert = [&](const HirExprView &arg) -> bool {
-      if (arg.kind() != Expr::Kind::Name) {
+      if (arg.kind() != HirExprKind::Name) {
         return false;
       }
       std::string mathConst;
@@ -128,7 +128,7 @@ bool emitConversionsAndCallsOperatorExpr(
       argKind = LocalInfo::ValueKind::Int32;
     }
     if (argKind == LocalInfo::ValueKind::Unknown && targetKind == LocalInfo::ValueKind::UInt64 &&
-        expr.args().front().kind() == Expr::Kind::Name) {
+        expr.args().front().kind() == HirExprKind::Name) {
       // A pointer to a struct is an address: `convert<u64>` gives it as a number, as it does for a scalar pointee.
       const auto found = localsIn.find(expr.args().front().name());
       if (found != localsIn.end() && found->second.kind == LocalInfo::Kind::Pointer) {

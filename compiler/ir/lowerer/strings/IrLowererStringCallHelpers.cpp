@@ -18,7 +18,7 @@ StringCallEmitResult emitLiteralOrBindingStringCallValue(const HirExprView &arg,
   stringIndexOut = -1;
   argvCheckedOut = true;
 
-  if (arg.kind() == Expr::Kind::StringLiteral) {
+  if (arg.kind() == HirExprKind::StringLiteral) {
     ParsedStringLiteral parsed;
     std::string parseError;
     if (!parseStringLiteralToken(arg.stringValue(), parsed, parseError)) {
@@ -36,7 +36,7 @@ StringCallEmitResult emitLiteralOrBindingStringCallValue(const HirExprView &arg,
     return StringCallEmitResult::Handled;
   }
 
-  if (arg.kind() == Expr::Kind::Name) {
+  if (arg.kind() == HirExprKind::Name) {
     const StringBindingInfo binding = lookupBinding(arg.name());
     if (!binding.found) {
       error = "native backend does not know identifier: " + arg.name();
@@ -78,7 +78,7 @@ StringCallEmitResult emitCallStringCallValue(const HirExprView &arg,
                                              bool &argvCheckedOut,
                                              std::string &error) {
   (void)inferCallReturnsString;
-  if (arg.kind() != Expr::Kind::Call) {
+  if (arg.kind() != HirExprKind::Call) {
     return StringCallEmitResult::NotHandled;
   }
 
@@ -204,8 +204,8 @@ bool emitStringValueForCallFromLocals(const HirExprView &arg,
           return binding;
         }
         binding.found = true;
-        Expr nameExpr;
-        nameExpr.setKind(Expr::Kind::Name);
+        HirBuiltExpr nameExpr;
+        nameExpr.setKind(HirExprKind::Name);
         nameExpr.setName(name);
         if (inferCallValueKind) {
           binding.inferredKind = inferCallValueKind(nameExpr);

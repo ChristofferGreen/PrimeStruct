@@ -133,7 +133,7 @@ private:
     std::string accessName;
     if (statementsExprHelpers.resolveBuiltinAccessName(expr, accessName)) {
       const bool isMethodCallTempReceiver = expr.isMethodCall && !expr.args().empty() &&
-                                            expr.args().front().kind() == Expr::Kind::Call &&
+                                            expr.args().front().kind() == HirExprKind::Call &&
                                             (accessName == "at" || accessName == "at_unsafe");
       bool tempReceiverSupportsBuiltinAccess = false;
       if (isMethodCallTempReceiver) {
@@ -172,7 +172,7 @@ private:
       // args-pack-element resolution helpers - it is only applied here,
       // ad hoc, for the Name-receiver case.
       const bool isKeyValueAccessReceiverArgsPackOfMap =
-          expr.args().front().kind() == Expr::Kind::Name && [&]() {
+          expr.args().front().kind() == HirExprKind::Name && [&]() {
             auto receiverLocalIt = localsIn.find(expr.args().front().name());
             return receiverLocalIt != localsIn.end() && receiverLocalIt->second.isArgsPack &&
                    isMapArgsPackElement(receiverLocalIt->second);
@@ -266,7 +266,7 @@ private:
       if (HirDefinitionPtr stringCountCallee = statementsExprHelpers.findDirectHelperDefinition(
               primec::collection_helpers::kRootedStringCount);
           stringCountCallee != nullptr) {
-        Expr directStringCountExpr = expr.toExpr();
+        HirBuiltExpr directStringCountExpr = expr.toExpr();
         directStringCountExpr.isMethodCall = false;
         directStringCountExpr.isFieldAccess = false;
         directStringCountExpr.mutableNamespacePrefix().clear();
@@ -294,14 +294,14 @@ private:
       // string-character index of the map. Only treat the inner access as a
       // string index when its receiver is not a key/value map.
       const bool stringCountTargetIsKeyValueAccess =
-          stringCountTarget.kind() == Expr::Kind::Call && stringCountTarget.args().size() == 2 &&
+          stringCountTarget.kind() == HirExprKind::Call && stringCountTarget.args().size() == 2 &&
           ir_lowerer::resolveCollectionPairTypeInfo(stringCountTarget.args().front(), localsIn, {})
               .isKeyValueTarget;
-      if (!stringCountTargetIsKeyValueAccess && stringCountTarget.kind() == Expr::Kind::Call &&
+      if (!stringCountTargetIsKeyValueAccess && stringCountTarget.kind() == HirExprKind::Call &&
           stringCountTarget.args().size() == 2 &&
           getBuiltinArrayAccessName(stringCountTarget, stringAccessName) &&
           (stringAccessName == "at" || stringAccessName == "at_unsafe")) {
-        Expr rewrittenStringTarget = stringCountTarget.toExpr();
+        HirBuiltExpr rewrittenStringTarget = stringCountTarget.toExpr();
         rewrittenStringTarget.isMethodCall = false;
         rewrittenStringTarget.isFieldAccess = false;
         rewrittenStringTarget.mutableNamespacePrefix().clear();
@@ -337,9 +337,9 @@ private:
                bindingType == "string" || bindingType == primec::collection_helpers::kRootedString;
       };
       const bool hasDirectStringCountTarget =
-          ((stringCountTarget.kind() == Expr::Kind::Name ||
-            stringCountTarget.kind() == Expr::Kind::StringLiteral ||
-            stringCountTarget.kind() == Expr::Kind::Call) &&
+          ((stringCountTarget.kind() == HirExprKind::Name ||
+            stringCountTarget.kind() == HirExprKind::StringLiteral ||
+            stringCountTarget.kind() == HirExprKind::Call) &&
            inferExprKind(stringCountTarget, localsIn) == LocalInfo::ValueKind::String) ||
           semanticQueryReturnsString();
       if (hasDirectStringCountTarget) {
@@ -349,7 +349,7 @@ private:
               primec::collection_helpers::kRootedStringCount);
         }
         if (stringCountCallee != nullptr) {
-          Expr directStringCountExpr = expr.toExpr();
+          HirBuiltExpr directStringCountExpr = expr.toExpr();
           directStringCountExpr.isMethodCall = false;
           directStringCountExpr.isFieldAccess = false;
           directStringCountExpr.mutableNamespacePrefix().clear();
@@ -374,7 +374,7 @@ private:
 
   // `count` and `capacity` of the builtin collections, with the key-value and vector metadata fast paths first.
   RuleResult countAccessRule() {
-    Expr countAccessExpr = expr.toExpr();
+    HirBuiltExpr countAccessExpr = expr.toExpr();
     if (!expr.isMethodCall && expr.args().size() == 1) {
       auto resolveSourceQueryPath = [&](const HirExprView &callExpr) {
         if (!hasHirPublishedFacts()) {
@@ -423,7 +423,7 @@ private:
           if (HirDefinitionPtr semanticCountDef =
                   statementsExprHelpers.findDirectHelperDefinition(semanticResolvedPath);
               semanticCountDef != nullptr) {
-            Expr directCountExpr = expr.toExpr();
+            HirBuiltExpr directCountExpr = expr.toExpr();
             directCountExpr.setName(semanticResolvedPath);
             directCountExpr.mutableNamespacePrefix().clear();
             directCountExpr.markRewritten();

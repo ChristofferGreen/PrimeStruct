@@ -25,9 +25,9 @@ namespace primec::ir_lowerer {
 namespace result_helpers_file_local {
 
 inline bool isResultBuiltinCall(const HirExprView &expr, const std::string &name, size_t argCount) {
-  return expr.kind() == Expr::Kind::Call && expr.name() == name && expr.args().size() == argCount &&
-         !expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
-         expr.args().front().name() == "Result";
+  return expr.kind() == HirExprKind::Call && expr.name() == name &&
+         expr.args().size() == argCount && !expr.args().empty() &&
+         expr.args().front().kind() == HirExprKind::Name && expr.args().front().name() == "Result";
 }
 
 inline void assignSemanticResultError(std::string *errorOut, const std::string &message) {

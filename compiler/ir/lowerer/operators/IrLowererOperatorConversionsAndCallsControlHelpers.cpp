@@ -56,7 +56,7 @@ bool emitConversionsAndCallsControlExprTail(
       if (!emitExpr(valueExpr, blockLocals)) {
         return false;
       }
-      if (valueExpr.kind() == Expr::Kind::Name &&
+      if (valueExpr.kind() == HirExprKind::Name &&
           localsIn.find(valueExpr.name()) == localsIn.end()) {
         emitReleaseDropFlag(blockLocals, valueExpr.name(), [&](IrOpcode op, uint64_t imm) {
           instructions.push_back({op, imm});
@@ -96,7 +96,7 @@ bool emitConversionsAndCallsControlExprTail(
   }
 
   if (isMatchCall(expr)) {
-    Expr expanded;
+    HirBuiltExpr expanded;
     if (!lowerMatchToIf(expr, expanded, error)) {
       return false;
     }
@@ -117,7 +117,7 @@ bool emitConversionsAndCallsControlExprTail(
     const HirExprView thenArg = expr.args()[1];
     const HirExprView elseArg = expr.args()[2];
     auto isIfBlockEnvelope = [&](const HirExprView &candidate) -> bool {
-      if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+      if (candidate.kind() != HirExprKind::Call || candidate.isBinding || candidate.isMethodCall) {
         return false;
       }
       if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
@@ -224,7 +224,7 @@ bool emitConversionsAndCallsControlExprTail(
       if (valueExpr == nullptr) {
         return info;
       }
-      Expr syntheticBinding;
+      HirBuiltExpr syntheticBinding;
       syntheticBinding.isBinding = true;
       // The binding stands for the value: its type is the HIR type of that expression.
       syntheticBinding.rewrittenFromNodeId = valueExpr->hirNodeId();

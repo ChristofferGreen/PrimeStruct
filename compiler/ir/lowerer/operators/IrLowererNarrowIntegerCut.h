@@ -4,7 +4,6 @@
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "primec/support/CallNames.h"
 

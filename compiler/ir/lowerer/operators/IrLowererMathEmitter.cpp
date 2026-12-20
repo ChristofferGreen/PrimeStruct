@@ -61,7 +61,7 @@ bool argsMixSignedAndUnsigned(const HirExprViewRange &args,
   bool sawSigned = false;
   for (const auto &arg : args) {
     LocalInfo::ValueKind kind = inferExprKind(arg, locals);
-    if (arg.kind() == Expr::Kind::Literal && arg.isUnsigned) {
+    if (arg.kind() == HirExprKind::Literal && arg.isUnsigned) {
       sawUnsigned = true;
     }
     if (kind == LocalInfo::ValueKind::UInt64 || kind == LocalInfo::ValueKind::UInt8) {

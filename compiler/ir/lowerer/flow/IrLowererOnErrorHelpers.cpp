@@ -115,7 +115,7 @@ bool buildOnErrorHandlerFromSemanticFact(const HirDefinitionView &def,
   }
 
   for (const auto &argText : boundArgTexts) {
-    Expr argExpr;
+    HirBuiltExpr argExpr;
     if (!parseTransformArgumentExpr(argText, def.namespacePrefix, argExpr, error)) {
       return false;
     }
@@ -128,7 +128,7 @@ bool buildOnErrorHandlerFromSemanticFact(const HirDefinitionView &def,
 
 bool parseTransformArgumentExpr(const std::string &text,
                                 const std::string &namespacePrefix,
-                                Expr &out,
+                                HirBuiltExpr &out,
                                 std::string &error) {
   Lexer lexer(text);
   Parser parser(lexer.tokenize());
@@ -164,8 +164,8 @@ bool parseOnErrorTransform(const HirExprTransforms &transforms,
       error = "on_error requires exactly two template arguments on " + context;
       return false;
     }
-    Expr handlerExpr;
-    handlerExpr.setKind(Expr::Kind::Name);
+    HirBuiltExpr handlerExpr;
+    handlerExpr.setKind(HirExprKind::Name);
     handlerExpr.setName(transform.templateArgs[1]);
     handlerExpr.setNamespacePrefix(namespacePrefix);
     std::string handlerPath = resolveExprPath(handlerExpr);
@@ -178,7 +178,7 @@ bool parseOnErrorTransform(const HirExprTransforms &transforms,
     handler.handlerPath = handlerPath;
     handler.boundArgs.reserve(transform.arguments.size());
     for (const auto &argText : transform.arguments) {
-      Expr argExpr;
+      HirBuiltExpr argExpr;
       if (!parseTransformArgumentExpr(argText, namespacePrefix, argExpr, error)) {
         return false;
       }

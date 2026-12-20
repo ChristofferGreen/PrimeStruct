@@ -56,18 +56,18 @@ bool emitStringEqualityComparison(const HirExprView &expr,
   otherInfo.index = otherLocal;
   locals[otherName] = otherInfo;
 
-  Expr selfNameExpr;
-  selfNameExpr.setKind(Expr::Kind::Name);
+  HirBuiltExpr selfNameExpr;
+  selfNameExpr.setKind(HirExprKind::Name);
   selfNameExpr.setName(selfName);
-  Expr otherNameExpr;
-  otherNameExpr.setKind(Expr::Kind::Name);
+  HirBuiltExpr otherNameExpr;
+  otherNameExpr.setKind(HirExprKind::Name);
   otherNameExpr.setName(otherName);
   markLowererMadeLocalName(selfNameExpr, locals);
   markLowererMadeLocalName(otherNameExpr, locals);
 
   auto makeCountExpr = [](const HirExprView &receiver) {
-    Expr countExpr;
-    countExpr.setKind(Expr::Kind::Call);
+    HirBuiltExpr countExpr;
+    countExpr.setKind(HirExprKind::Call);
     countExpr.setName("count");
     countExpr.mutableArgs().push_back(receiver.toExpr());
     countExpr.mutableArgNames().resize(1);
@@ -96,8 +96,8 @@ bool emitStringEqualityComparison(const HirExprView &expr,
   instructions.push_back({IrOpcode::PushI32, 0});
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
 
-  Expr indexNameExpr;
-  indexNameExpr.setKind(Expr::Kind::Name);
+  HirBuiltExpr indexNameExpr;
+  indexNameExpr.setKind(HirExprKind::Name);
   indexNameExpr.setName("__ir_string_eq_index");
   LocalInfo indexInfo;
   indexInfo.index = indexLocal;
@@ -112,8 +112,8 @@ bool emitStringEqualityComparison(const HirExprView &expr,
   instructions.push_back({IrOpcode::JumpIfZero, 0});
 
   auto makeAtExpr = [](const HirExprView &receiver, const HirExprView &index) {
-    Expr atExpr;
-    atExpr.setKind(Expr::Kind::Call);
+    HirBuiltExpr atExpr;
+    atExpr.setKind(HirExprKind::Call);
     atExpr.setName("at");
     atExpr.mutableArgs().push_back(receiver.toExpr());
     atExpr.mutableArgs().push_back(index.toExpr());

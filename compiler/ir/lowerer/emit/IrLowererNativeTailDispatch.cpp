@@ -180,7 +180,7 @@ bool semanticDirectCallMatchesVectorHelperSurface(const HirExprView &expr) {
 }
 
 bool isExplicitDirectKeyValueCountContainsTryAtCall(const HirExprView &expr) {
-  if (expr.isMethodCall || expr.kind() != Expr::Kind::Call) {
+  if (expr.isMethodCall || expr.kind() != HirExprKind::Call) {
     return false;
   }
   std::string helperName;
@@ -211,7 +211,7 @@ bool importPathCoversNativeTailTarget(const std::string &importPath,
 }
 
 bool isExplicitDirectVectorCountCall(const HirExprView &expr) {
-  if (expr.isMethodCall || expr.kind() != Expr::Kind::Call) {
+  if (expr.isMethodCall || expr.kind() != HirExprKind::Call) {
     return false;
   }
   std::string helperName;
@@ -222,7 +222,7 @@ bool isExplicitDirectVectorCountCall(const HirExprView &expr) {
 }
 
 bool isNamedArgumentVectorTemporary(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || !hasNamedArguments(expr.argNames())) {
+  if (expr.kind() != HirExprKind::Call || !hasNamedArguments(expr.argNames())) {
     return false;
   }
   std::string collectionName;
@@ -231,7 +231,7 @@ bool isNamedArgumentVectorTemporary(const HirExprView &expr) {
 }
 
 bool isExplicitDirectSoaAccessCall(const HirExprView &expr) {
-  if (expr.isMethodCall || expr.kind() != Expr::Kind::Call) {
+  if (expr.isMethodCall || expr.kind() != HirExprKind::Call) {
     return false;
   }
   const std::string rawPath = resolveNativeTailCallPathWithoutFallbackProbes(expr);
@@ -426,7 +426,7 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnosticImpl(
     const std::function<bool(const HirExprView &, std::string &)> &tryGetPrintBuiltinName,
     std::string &error) {
   const auto isBareSimpleCountLikeCall = [&](std::string_view helperName) {
-    return expr.kind() == Expr::Kind::Call && !expr.isMethodCall &&
+    return expr.kind() == HirExprKind::Call && !expr.isMethodCall &&
            expr.namespacePrefix().empty() &&
            isSimpleCallName(expr, std::string(helperName).c_str()) && expr.args().size() == 1;
   };
@@ -457,7 +457,7 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnosticImpl(
   const std::string directHelperPath =
       resolveNativeTailCallPathWithoutFallbackProbes(expr);
   const auto isRemovedCollectionMetadataAlias = [&](std::string_view helperName) {
-    if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
+    if (expr.kind() != HirExprKind::Call || expr.isMethodCall) {
       return false;
     }
     auto matchesCollectionRoot = [&](std::string_view collectionName) {
@@ -470,7 +470,7 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnosticImpl(
            matchesCollectionRoot("soa");
   };
   const bool hasPublishedVectorMetadataPath =
-      expr.kind() == Expr::Kind::Call && !expr.isMethodCall && expr.args().size() == 1 &&
+      expr.kind() == HirExprKind::Call && !expr.isMethodCall && expr.args().size() == 1 &&
       resolvePublishedNativeTailVectorHelperName(expr, publishedVectorHelperName) &&
       (isCanonicalPublishedNativeTailVectorHelperPath(directHelperPath) ||
        semanticDirectCallMatchesVectorHelperSurface(expr));
@@ -516,7 +516,7 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnosticImpl(
   if (!expr.isMethodCall &&
       count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count")) {
     if (expr.name() == "/count" && expr.namespacePrefix().empty() && expr.args().size() == 1 &&
-        expr.args().front().kind() != Expr::Kind::Call &&
+        expr.args().front().kind() != HirExprKind::Call &&
         !isDiagnosticVectorTarget(expr.args().front())) {
       return UnsupportedNativeCallResult::NotHandled;
     }
@@ -531,7 +531,7 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnosticImpl(
   }
   if (!expr.isMethodCall &&
       count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "capacity") &&
-      expr.args().size() == 1 && expr.args().front().kind() == Expr::Kind::Call) {
+      expr.args().size() == 1 && expr.args().front().kind() == HirExprKind::Call) {
     return UnsupportedNativeCallResult::NotHandled;
   }
   if (!expr.isMethodCall &&
@@ -625,7 +625,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
         directHelperPath == collection_helpers::kRootedVectorCapacity ||
         directHelperPath == "vector/capacity";
     if (isExplicitVectorMetadataCall &&
-        (expr.args().front().kind() == Expr::Kind::Call ||
+        (expr.args().front().kind() == HirExprKind::Call ||
          ([&]() {
            return resolveCollectionPairTypeInfo(
                expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
@@ -685,7 +685,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
       (isSimpleCallName(expr, "count") || resolveNativeTailCallPathWithoutFallbackProbes(expr) ==
                                               collection_helpers::kRootedStringCount)) {
     const HirExprView target = expr.args().front();
-    if ((target.kind() == Expr::Kind::Name || target.kind() == Expr::Kind::StringLiteral) &&
+    if ((target.kind() == HirExprKind::Name || target.kind() == HirExprKind::StringLiteral) &&
         inferExprKind(target, localsIn) == LocalInfo::ValueKind::String) {
       if (!emitExpr(target, localsIn)) {
         return NativeCallTailDispatchResult::Error;
@@ -702,7 +702,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
            collection_helpers::kRootedStringCount)) {
     const HirExprView target = expr.args().front();
     std::string accessName;
-    if (target.kind() == Expr::Kind::Call && target.sourceIsMethodCall &&
+    if (target.kind() == HirExprKind::Call && target.sourceIsMethodCall &&
         target.args().size() == 2 && getBuiltinArrayAccessName(target, accessName) &&
         accessName == "at_unsafe") {
       return NativeCallTailDispatchResult::NotHandled;
@@ -749,7 +749,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
   // helper path - untouched.
   if (hasBuiltinArrayAccessName && !hasHirPublishedFacts() &&
       !resolveCallArrayVectorAccessTargetInfo && !expr.args().empty() &&
-      expr.args().front().kind() == Expr::Kind::Name) {
+      expr.args().front().kind() == HirExprKind::Name) {
     const auto receiverIt = localsIn.find(expr.args().front().name());
     if (receiverIt != localsIn.end() &&
         (receiverIt->second.kind == LocalInfo::Kind::Array ||
@@ -783,7 +783,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
       return NativeCallTailDispatchResult::NotHandled;
     }
     const bool isMethodCallTempReceiver = expr.isMethodCall && !expr.args().empty() &&
-                                          expr.args().front().kind() == Expr::Kind::Call &&
+                                          expr.args().front().kind() == HirExprKind::Call &&
                                           (accessName == "at" || accessName == "at_unsafe");
     const bool isKeyValueMethodTempReceiver =
         isMethodCallTempReceiver &&
@@ -853,7 +853,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
     const auto isKeyValueArgsPackAccessReceiver = [&](const HirExprView &receiver) {
       const auto isKeyValueArgsPackAccessReceiverImpl = [&](const HirExprView &candidate,
                                                             const auto &self) -> bool {
-        if (candidate.kind() == Expr::Kind::Call && isSimpleCallName(candidate, "dereference") &&
+        if (candidate.kind() == HirExprKind::Call && isSimpleCallName(candidate, "dereference") &&
             candidate.args().size() == 1) {
           return self(candidate.args().front(), self);
         }
@@ -869,7 +869,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
                                                   isKeyValueArgsPackAccessReceiverImpl);
     };
     if (isExplicitKeyValueAccessCall && !expr.args().empty() &&
-        expr.args().front().kind() == Expr::Kind::Call) {
+        expr.args().front().kind() == HirExprKind::Call) {
       const auto keyValueTargetInfo = ([&]() {
         return resolveCollectionPairTypeInfo(
             expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
@@ -885,7 +885,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
             expr.args().front(), localsIn, resolveCallCollectionPairTypeInfo);
       })();
       if (keyValueTargetInfo.isKeyValueTarget &&
-          (expr.args().front().kind() != Expr::Kind::Call ||
+          (expr.args().front().kind() != HirExprKind::Call ||
            !isKeyValueArgsPackAccessReceiver(expr.args().front()))) {
         return NativeCallTailDispatchResult::NotHandled;
       }

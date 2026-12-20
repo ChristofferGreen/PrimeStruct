@@ -148,7 +148,7 @@ public:
   }
   auto applyBuiltinCombinatorStructFallback(const HirExprView &operandExpr,
                                             ResultExprInfo &resultInfoOut) {
-    if (operandExpr.kind() != Expr::Kind::Call) {
+    if (operandExpr.kind() != HirExprKind::Call) {
       return false;
     }
     HirExprPtr candidateValueExpr = nullptr;
@@ -168,15 +168,15 @@ public:
       return false;
     }
     const auto isResultOkCall = [&](const HirExprView &candidateExpr) {
-      return candidateExpr.kind() == Expr::Kind::Call && candidateExpr.name() == "ok" &&
+      return candidateExpr.kind() == HirExprKind::Call && candidateExpr.name() == "ok" &&
              candidateExpr.args().size() == 2 &&
-             candidateExpr.args().front().kind() == Expr::Kind::Name &&
+             candidateExpr.args().front().kind() == HirExprKind::Name &&
              candidateExpr.args().front().name() == "Result";
     };
     if (operandExpr.name() == "and_then" && isResultOkCall(*candidateValueExpr)) {
       candidateValueExpr = HirExprPtr(candidateValueExpr->args()[1]);
     }
-    if (candidateValueExpr->kind() != Expr::Kind::Call) {
+    if (candidateValueExpr->kind() != HirExprKind::Call) {
       return false;
     }
     auto resolveScopedCallPath = [](const HirExprView &candidateExpr) {
@@ -229,7 +229,7 @@ public:
   }
   auto applyBuiltinCombinatorValueKindFallback(const HirExprView &operandExpr,
                                                ResultExprInfo &resultInfoOut) {
-    if (operandExpr.kind() != Expr::Kind::Call ||
+    if (operandExpr.kind() != HirExprKind::Call ||
         resultInfoOut.valueCollectionKind != LocalInfo::Kind::Value ||
         resultInfoOut.valueKind != LocalInfo::ValueKind::Unknown ||
         resultInfoOut.valueMapKeyKind != LocalInfo::ValueKind::Unknown ||
@@ -250,9 +250,9 @@ public:
       return false;
     }
     const auto isResultOkCall = [&](const HirExprView &candidateExpr) {
-      return candidateExpr.kind() == Expr::Kind::Call && candidateExpr.name() == "ok" &&
+      return candidateExpr.kind() == HirExprKind::Call && candidateExpr.name() == "ok" &&
              candidateExpr.args().size() == 2 &&
-             candidateExpr.args().front().kind() == Expr::Kind::Name &&
+             candidateExpr.args().front().kind() == HirExprKind::Name &&
              candidateExpr.args().front().name() == "Result";
     };
     if (operandExpr.name() == "and_then" && candidateValueExpr != nullptr &&
@@ -278,7 +278,7 @@ public:
 
   auto resolveResultFieldInfo(const HirExprView &valueExpr, ResultExprInfo &fieldResultOut) {
     fieldResultOut = ResultExprInfo{};
-    if (!(valueExpr.kind() == Expr::Kind::Call && valueExpr.isFieldAccess &&
+    if (!(valueExpr.kind() == HirExprKind::Call && valueExpr.isFieldAccess &&
           valueExpr.args().size() == 1)) {
       return false;
     }
@@ -345,8 +345,8 @@ public:
       if (!matchesGeneratedSpecializedCollectionType(normalized, "vector", "Vector")) {
         return false;
       }
-      Expr syntheticExpr;
-      syntheticExpr.setKind(Expr::Kind::Call);
+      HirBuiltExpr syntheticExpr;
+      syntheticExpr.setKind(HirExprKind::Call);
       syntheticExpr.setName(normalized);
       HirDefinitionPtr structDef = resolveDefinitionCall(syntheticExpr);
       if (structDef == nullptr || !isStructDefinition(*structDef)) {
@@ -387,8 +387,8 @@ public:
       if (normalized.rfind(keyValueStorageStructRootPath() + "__", 0) != 0) {
         return false;
       }
-      Expr syntheticExpr;
-      syntheticExpr.setKind(Expr::Kind::Call);
+      HirBuiltExpr syntheticExpr;
+      syntheticExpr.setKind(HirExprKind::Call);
       syntheticExpr.setName(normalized);
       HirDefinitionPtr structDef = resolveDefinitionCall(syntheticExpr);
       if (structDef == nullptr || !isStructDefinition(*structDef)) {

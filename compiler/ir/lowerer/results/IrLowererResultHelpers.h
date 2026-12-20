@@ -11,7 +11,6 @@
 #include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHirFacts.h"
 #include "structs/IrLowererStructTypeHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/ir/Ir.h"
 
@@ -56,8 +55,8 @@ using ResolveResultExprInfoWithLocalsFn =
 struct ResultWhyCallOps;
 struct ResultWhyExprOps {
   std::function<bool()> emitEmptyString;
-  std::function<Expr(LocalMap &, LocalInfo::ValueKind)> makeErrorValueExpr;
-  std::function<Expr(LocalMap &)> makeBoolErrorExpr;
+  std::function<HirBuiltExpr(LocalMap &, LocalInfo::ValueKind)> makeErrorValueExpr;
+  std::function<HirBuiltExpr(LocalMap &)> makeBoolErrorExpr;
 };
 
 bool resolveResultExprInfo(const HirExprView &expr,
@@ -210,8 +209,8 @@ ResultWhyCallOps makeResultWhyCallOps(
     const std::function<LocalInfo::Kind(const HirExprView &)> &bindingKind,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
-    const std::function<Expr(LocalMap &, LocalInfo::ValueKind)> &makeErrorValueExpr,
-    const std::function<Expr(LocalMap &)> &makeBoolErrorExpr,
+    const std::function<HirBuiltExpr(LocalMap &, LocalInfo::ValueKind)> &makeErrorValueExpr,
+    const std::function<HirBuiltExpr(LocalMap &)> &makeBoolErrorExpr,
     const std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &)>
         &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
@@ -281,18 +280,17 @@ bool emitResultWhyEmptyString(
     const std::function<int32_t(const std::string &)> &internString,
     const EmitInstructionFn &emitInstruction);
 std::string unsupportedPackedResultValueKindError(const std::string &builtinName);
-Expr makeResultWhyErrorValueExpr(int32_t errorLocal,
-                                 LocalInfo::ValueKind valueKind,
-                                 const std::string &namespacePrefix,
-                                 int32_t tempOrdinal,
-                                 LocalMap &callLocals);
-Expr makeResultWhyBoolErrorExpr(
-    int32_t errorLocal,
-    const std::string &namespacePrefix,
-    int32_t tempOrdinal,
-    LocalMap &callLocals,
-    const Int32ProviderFn &allocTempLocal,
-    const EmitInstructionFn &emitInstruction);
+HirBuiltExpr makeResultWhyErrorValueExpr(int32_t errorLocal,
+                                         LocalInfo::ValueKind valueKind,
+                                         const std::string &namespacePrefix,
+                                         int32_t tempOrdinal,
+                                         LocalMap &callLocals);
+HirBuiltExpr makeResultWhyBoolErrorExpr(int32_t errorLocal,
+                                        const std::string &namespacePrefix,
+                                        int32_t tempOrdinal,
+                                        LocalMap &callLocals,
+                                        const Int32ProviderFn &allocTempLocal,
+                                        const EmitInstructionFn &emitInstruction);
 enum class ResultWhyCallEmitResult {
   Emitted,
   Error,
@@ -305,8 +303,8 @@ struct ResultWhyCallOps {
       extractFirstBindingTypeTransform;
   std::function<bool(const std::string &, StructSlotLayoutInfo &)> resolveStructSlotLayout;
   std::function<LocalInfo::ValueKind(const std::string &)> valueKindFromTypeName;
-  std::function<Expr(LocalMap &, LocalInfo::ValueKind)> makeErrorValueExpr;
-  std::function<Expr(LocalMap &)> makeBoolErrorExpr;
+  std::function<HirBuiltExpr(LocalMap &, LocalInfo::ValueKind)> makeErrorValueExpr;
+  std::function<HirBuiltExpr(LocalMap &)> makeBoolErrorExpr;
   std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &)>
       emitInlineDefinitionCall;
   std::function<bool(int32_t)> emitFileErrorWhy;

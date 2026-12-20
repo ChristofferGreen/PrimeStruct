@@ -65,7 +65,7 @@ GetSetupMathConstantNameFn makeGetSetupMathConstantName(bool hasMathImport) {
 }
 
 bool getSetupMathBuiltinName(const HirExprView &expr, bool hasMathImport, std::string &out) {
-  if (expr.kind() != Expr::Kind::Call) {
+  if (expr.kind() != HirExprKind::Call) {
     return false;
   }
   if (!primec::parseMathName(resolveMathExprName(expr), out, {hasMathImport})) {

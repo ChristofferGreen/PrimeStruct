@@ -343,7 +343,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
       }
       return false;
     };
-    if (target.kind() == Expr::Kind::Name) {
+    if (target.kind() == HirExprKind::Name) {
       auto it = localsIn.find(target.name());
       if (it == localsIn.end()) {
         error = std::string(mutateName) + " target must be a known binding: " + target.name();
@@ -392,7 +392,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(it->second.index)});
       return true;
     }
-    if (target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference")) {
+    if (target.kind() == HirExprKind::Call && isSimpleCallName(target, "dereference")) {
       if (target.args().size() != 1) {
         error = "dereference requires exactly one argument";
         return false;
@@ -410,7 +410,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         return false;
       }
       const int32_t ptrLocal = allocTempLocal();
-      if (pointerExpr.kind() == Expr::Kind::Name) {
+      if (pointerExpr.kind() == HirExprKind::Name) {
         auto it = localsIn.find(pointerExpr.name());
         if (it == localsIn.end() || !it->second.isMutable) {
           error = std::string(mutateName) + " target must be a mutable binding";
@@ -450,7 +450,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
       return false;
     }
     const HirExprView target = expr.args().front();
-    if (target.kind() == Expr::Kind::Name) {
+    if (target.kind() == HirExprKind::Name) {
       auto it = localsIn.find(target.name());
       if (it == localsIn.end()) {
         error = "assign target must be a known binding: " + target.name();
@@ -577,14 +577,14 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(it->second.index)});
       return true;
     }
-    if (target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference")) {
+    if (target.kind() == HirExprKind::Call && isSimpleCallName(target, "dereference")) {
       if (target.args().size() != 1) {
         error = "dereference requires exactly one argument";
         return false;
       }
       const HirExprView pointerExpr = target.args().front();
       const int32_t ptrLocal = allocTempLocal();
-      if (pointerExpr.kind() == Expr::Kind::Name) {
+      if (pointerExpr.kind() == HirExprKind::Name) {
         auto it = localsIn.find(pointerExpr.name());
         if (it == localsIn.end() || !it->second.isMutable) {
           error = "assign target must be a mutable binding";
@@ -635,7 +635,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         // `*element(values, i) = value` where the call returns `Reference<T>` (the place of an element of a stdlib
         // `Vector`): the call yields the address of the element, which the value replaces.
         std::string referentType;
-        HirDefinitionPtr referenceCallee = pointerExpr.kind() == Expr::Kind::Call &&
+        HirDefinitionPtr referenceCallee = pointerExpr.kind() == HirExprKind::Call &&
                                                    !pointerExpr.isMethodCall &&
                                                    context.resolveDefinitionCall
                                                ? context.resolveDefinitionCall(pointerExpr)
@@ -719,7 +719,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         }
       }
       if (!targetInfo.isArrayOrVectorTarget && !hasSemanticArrayVectorFact &&
-          collectionTarget.kind() == Expr::Kind::Call && collectionTarget.isFieldAccess &&
+          collectionTarget.kind() == HirExprKind::Call && collectionTarget.isFieldAccess &&
           collectionTarget.args().size() == 1) {
         const std::string receiverStruct =
             inferStructExprPath(collectionTarget.args().front(), localsIn);
@@ -746,7 +746,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
       // A vector field (`this.names[i]`) has no local: the field binding names the element type.
       if (targetInfo.isVectorTarget && !targetInfo.isSoaVector &&
           targetInfo.elemKind == LocalInfo::ValueKind::Unknown &&
-          targetInfo.elementTypeText.empty() && collectionTarget.kind() == Expr::Kind::Call &&
+          targetInfo.elementTypeText.empty() && collectionTarget.kind() == HirExprKind::Call &&
           collectionTarget.isFieldAccess && collectionTarget.args().size() == 1) {
         const std::string receiverStruct =
             inferStructExprPath(collectionTarget.args().front(), localsIn);
@@ -872,7 +872,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
       instructions.push_back({packedBytes ? IrOpcode::StoreU8 : IrOpcode::StoreIndirect, 0});
       return true;
     }
-    if (target.kind() == Expr::Kind::Call && target.isFieldAccess) {
+    if (target.kind() == HirExprKind::Call && target.isFieldAccess) {
       if (target.args().size() != 1) {
         error = "assign target must be a mutable binding";
         return false;
@@ -1068,17 +1068,17 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         if (emitSoaRefFieldPointer(receiverExpr)) {
           return true;
         }
-        if (receiverExpr.kind() == Expr::Kind::Name) {
+        if (receiverExpr.kind() == HirExprKind::Name) {
           auto it = localsIn.find(receiverExpr.name());
           if (it != localsIn.end() && it->second.kind == LocalInfo::Kind::Reference) {
             instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
             return true;
           }
         }
-        if (receiverExpr.kind() == Expr::Kind::Call && !receiverExpr.isMethodCall &&
+        if (receiverExpr.kind() == HirExprKind::Call && !receiverExpr.isMethodCall &&
             isSimpleCallName(receiverExpr, "dereference") && receiverExpr.args().size() == 1) {
           const HirExprView pointerExpr = receiverExpr.args().front();
-          if (pointerExpr.kind() == Expr::Kind::Name) {
+          if (pointerExpr.kind() == HirExprKind::Name) {
             auto it = localsIn.find(pointerExpr.name());
             if (it != localsIn.end() &&
                 (it->second.kind == LocalInfo::Kind::Reference || it->second.kind == LocalInfo::Kind::Pointer)) {

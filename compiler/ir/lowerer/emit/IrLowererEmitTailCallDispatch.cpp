@@ -27,19 +27,20 @@ namespace {
 void rewriteKeyValueHelperSpellings(HirRewriteChain &call,
                                     const LocalMap &localsIn,
                                     TailDispatchContext &tailDispatchHelpers) {
-  if (Expr rewritten;
+  if (HirBuiltExpr rewritten;
       tailDispatchHelpers.rewriteSameFamilyKeyValueCountExpr(call.view(), rewritten, localsIn)) {
     call.replace(std::move(rewritten));
   }
-  if (Expr rewritten; tailDispatchHelpers.rewriteCanonicalKeyValueHelperForExperimentalReceiverExpr(
+  if (HirBuiltExpr rewritten;
+      tailDispatchHelpers.rewriteCanonicalKeyValueHelperForExperimentalReceiverExpr(
           call.view(), rewritten, localsIn)) {
     call.replace(std::move(rewritten));
   }
-  if (Expr rewritten; tailDispatchHelpers.rewriteExplicitKeyValueHelperBuiltinExpr(
+  if (HirBuiltExpr rewritten; tailDispatchHelpers.rewriteExplicitKeyValueHelperBuiltinExpr(
           call.view(), rewritten, localsIn)) {
     call.replace(std::move(rewritten));
   }
-  if (Expr rewritten; tailDispatchHelpers.rewriteCanonicalKeyValueHelperDefinitionExpr(
+  if (HirBuiltExpr rewritten; tailDispatchHelpers.rewriteCanonicalKeyValueHelperDefinitionExpr(
           call.view(), rewritten, localsIn)) {
     call.replace(std::move(rewritten));
   }
@@ -72,7 +73,7 @@ std::optional<bool> tryEmitVectorMetadataHelperRule(const HirExprView &inlineDis
         }
       }
       if (directVectorMetadataCallee != nullptr &&
-          inlineDispatchExpr.args().front().kind() == Expr::Kind::Call) {
+          inlineDispatchExpr.args().front().kind() == HirExprKind::Call) {
         if (!emitInlineDefinitionCall(
                 inlineDispatchExpr, *directVectorMetadataCallee, localsIn, true)) {
           return false;
@@ -334,7 +335,7 @@ std::optional<bool> emitCallTailDispatch(const HirExprView &expr,
   const EmitTailRuleContext &rules = services.rules;
   TailDispatchContext &tailDispatchHelpers = rules.helpers;
   HirRewriteChain dispatchCall(expr);
-  Expr rewrittenBuiltinKeyValueInsertBuiltinExpr;
+  HirBuiltExpr rewrittenBuiltinKeyValueInsertBuiltinExpr;
   if (tailDispatchHelpers.rewriteBuiltinKeyValueInsertBuiltinExpr(
           expr, rewrittenBuiltinKeyValueInsertBuiltinExpr, localsIn)) {
     dispatchCall.replace(std::move(rewrittenBuiltinKeyValueInsertBuiltinExpr));
@@ -377,12 +378,12 @@ std::optional<bool> emitCallTailDispatch(const HirExprView &expr,
       inlineResult.has_value()) {
     return inlineResult;
   }
-  Expr rewrittenExplicitKeyValueHelperExpr;
+  HirBuiltExpr rewrittenExplicitKeyValueHelperExpr;
   if (tailDispatchHelpers.rewriteExplicitKeyValueHelperBuiltinExpr(
           dispatchCall.view(), rewrittenExplicitKeyValueHelperExpr, localsIn)) {
     dispatchCall.replace(std::move(rewrittenExplicitKeyValueHelperExpr));
   }
-  Expr rewrittenBorrowedKeyValueReceiverExpr;
+  HirBuiltExpr rewrittenBorrowedKeyValueReceiverExpr;
   if (tailDispatchHelpers.rewriteImplicitBorrowedKeyValueReceiverExpr(
           dispatchCall.view(), rewrittenBorrowedKeyValueReceiverExpr, localsIn)) {
     dispatchCall.replace(std::move(rewrittenBorrowedKeyValueReceiverExpr));

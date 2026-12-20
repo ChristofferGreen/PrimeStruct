@@ -14,13 +14,13 @@ void releaseReturnedLocals(const HirExprView &returnedExpr,
                            LocalMap &locals,
                            std::vector<IrInstruction> &instructions,
                            SumHelpersContext &sumHelpers) {
-  if (returnedExpr.kind() == Expr::Kind::Name) {
+  if (returnedExpr.kind() == HirExprKind::Name) {
     emitReleaseDropFlag(locals, returnedExpr.name(), [&](IrOpcode op, uint64_t imm) {
       instructions.push_back({op, imm});
     });
     return;
   }
-  if (returnedExpr.kind() != Expr::Kind::Call) {
+  if (returnedExpr.kind() != HirExprKind::Call) {
     return;
   }
   if (sumHelpers.isLegacyResultOkCall(returnedExpr) ||
@@ -102,8 +102,8 @@ bool rewriteReturnedVectorPlace(const HirExprView &stmt,
   const std::string copiedVectorName = "__native_return_vector_" + std::to_string(recordPtrLocal);
   rewrite.locals.emplace(copiedVectorName, copiedVectorInfo);
   rewrite.stmt = stmt.toExpr();
-  Expr copiedVectorExpr;
-  copiedVectorExpr.setKind(Expr::Kind::Name);
+  HirBuiltExpr copiedVectorExpr;
+  copiedVectorExpr.setKind(HirExprKind::Name);
   copiedVectorExpr.setName(copiedVectorName);
   markLowererMadeLocalName(copiedVectorExpr, rewrite.locals);
   rewrite.stmt.mutableArgs().front() = std::move(copiedVectorExpr);
@@ -195,7 +195,7 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
   int32_t &nextLocal = setupStage.nextLocal;
   const HirExprView stableReturnValueExpr = emittedStmt->args().front();
   const bool stableReturnValueIsPackedResult =
-      stableReturnValueExpr.kind() == Expr::Kind::Name && [&]() {
+      stableReturnValueExpr.kind() == HirExprKind::Name && [&]() {
         auto localIt = emittedLocals->find(stableReturnValueExpr.name());
         return localIt != emittedLocals->end() && localIt->second.isResult &&
                localIt->second.structTypeName.empty();
@@ -216,8 +216,8 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
   }
   const bool shouldStabilizeAggregateReturn = !aggregateStructPath.empty() &&
                                               !inputs.declaredReturnIsPointerLikeHandle &&
-                                              (stableReturnValueExpr.kind() == Expr::Kind::Call ||
-                                               stableReturnValueExpr.kind() == Expr::Kind::Name);
+                                              (stableReturnValueExpr.kind() == HirExprKind::Call ||
+                                               stableReturnValueExpr.kind() == HirExprKind::Name);
   const bool inRealCall = inputs.realCallStructReturnLocal >= 0 && !inputs.inInlinedCall;
   if (inRealCall && definitionReturnsBuiltinVector(services.defMap, inputs.functionName)) {
     if (!emitRealCallVectorReturn(*emittedStmt,
@@ -265,7 +265,7 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
                       : !services.emitStructCopySlots(baseLocal, srcPtrLocal, layout.totalSlots)) {
     return false;
   }
-  if (stableReturnValueExpr.kind() == Expr::Kind::Name ||
+  if (stableReturnValueExpr.kind() == HirExprKind::Name ||
       services.isTemporaryStructCopySource(stableReturnValueExpr, *emittedLocals)) {
     emitDisarmTemporaryStructAfterCopy(
         [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
@@ -306,8 +306,8 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
   const std::string tempReturnName = "__native_return_struct_" + std::to_string(ptrLocal);
   rewrite.locals.emplace(tempReturnName, returnInfo);
   rewrite.stmt = emittedStmt->toExpr();
-  Expr stableNameExpr;
-  stableNameExpr.setKind(Expr::Kind::Name);
+  HirBuiltExpr stableNameExpr;
+  stableNameExpr.setKind(HirExprKind::Name);
   stableNameExpr.setName(tempReturnName);
   rewrite.stmt.mutableArgs().front() = std::move(stableNameExpr);
   emittedStmt = &rewrite.stmt;

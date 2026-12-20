@@ -22,14 +22,14 @@ bool buildCallableDefinitionCallContext(
     const std::unordered_set<std::string> &structNames,
     int32_t &nextLocal,
     LocalMap &definitionLocals,
-    Expr &callExpr,
+    HirBuiltExpr &callExpr,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<bool(const HirExprView &, const LocalMap &, LocalInfo &, std::string &)>
         &inferParameterLocalInfo,
     std::string &error) {
   definitionLocals.clear();
-  callExpr = Expr{};
-  callExpr.setKind(Expr::Kind::Call);
+  callExpr = HirBuiltExpr{};
+  callExpr.setKind(HirExprKind::Call);
   callExpr.setName(def.fullPath);
   callExpr.setNamespacePrefix(def.namespacePrefix);
 
@@ -123,9 +123,8 @@ bool buildCallableDefinitionCallContext(
   std::string helperParent;
   if (isStructHelperDefinition(def, structNames, helperParent) &&
       !definitionHasTransform(def, "static")) {
-    Expr thisParam = makeStructHelperThisParam(
-        helperParent,
-        definitionHasTransform(def, "mut"));
+    HirBuiltExpr thisParam =
+        makeStructHelperThisParam(helperParent, definitionHasTransform(def, "mut"));
     LocalInfo thisInfo;
     thisInfo.index = nextLocal++;
     if (!inferParameterLocalInfo(thisParam, definitionLocals, thisInfo, error)) {
@@ -136,8 +135,8 @@ bool buildCallableDefinitionCallContext(
     }
     definitionLocals.emplace(thisParam.mutableName(), thisInfo);
 
-    Expr argExpr;
-    argExpr.setKind(Expr::Kind::Name);
+    HirBuiltExpr argExpr;
+    argExpr.setKind(HirExprKind::Name);
     argExpr.setName(thisParam.name());
     callExpr.mutableArgs().push_back(std::move(argExpr));
     callExpr.mutableArgNames().push_back(std::nullopt);
@@ -163,8 +162,8 @@ bool buildCallableDefinitionCallContext(
     }
     definitionLocals.emplace(param.name(), info);
 
-    Expr argExpr;
-    argExpr.setKind(Expr::Kind::Name);
+    HirBuiltExpr argExpr;
+    argExpr.setKind(HirExprKind::Name);
     argExpr.setName(param.name());
     callExpr.mutableArgs().push_back(std::move(argExpr));
     callExpr.mutableArgNames().push_back(std::nullopt);
@@ -178,7 +177,7 @@ namespace {
 size_t countReturnStatements(const HirExprViewRange &statements) {
   size_t count = 0;
   for (const HirExprView stmt : statements) {
-    if (stmt.kind() != Expr::Kind::Call) {
+    if (stmt.kind() != HirExprKind::Call) {
       continue;
     }
     if (!stmt.isBinding && stmt.name() == "return") {
@@ -221,8 +220,8 @@ emitEntryCallableExecutionWithCleanup(const HirDefinitionView &entryDef,
     }
   }
   if (!sawReturn && entryDef.returnExpr.has_value()) {
-    Expr returnStmt;
-    returnStmt.setKind(Expr::Kind::Call);
+    HirBuiltExpr returnStmt;
+    returnStmt.setKind(HirExprKind::Call);
     returnStmt.setName("return");
     returnStmt.setNamespacePrefix(entryDef.namespacePrefix);
     returnStmt.sourceLine = entryDef.returnExpr->sourceLine;
@@ -241,7 +240,7 @@ emitEntryCallableExecutionWithCleanup(const HirDefinitionView &entryDef,
       return false;
     }
     const HirExprView last = entryDef.statements.back();
-    if (last.kind() != Expr::Kind::Call || last.isBinding || last.name() != "return" ||
+    if (last.kind() != HirExprKind::Call || last.isBinding || last.name() != "return" ||
         instructions.empty()) {
       return false;
     }

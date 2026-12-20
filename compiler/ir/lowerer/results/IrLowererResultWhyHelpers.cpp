@@ -40,10 +40,10 @@ namespace {
 
 HirExprPtr resultWhyValueArgument(const HirExprView &expr, std::string &error) {
   const bool methodCall = expr.isMethodCall && !expr.args().empty() &&
-                          expr.args().front().kind() == Expr::Kind::Name &&
+                          expr.args().front().kind() == HirExprKind::Name &&
                           expr.args().front().name() == "Result" && expr.name() == "why";
   const bool receiverArgCall = !expr.isMethodCall && !expr.args().empty() &&
-                               expr.args().front().kind() == Expr::Kind::Name &&
+                               expr.args().front().kind() == HirExprKind::Name &&
                                expr.args().front().name() == "Result" && expr.name() == "why";
   const bool qualifiedCall =
       !expr.isMethodCall &&
@@ -122,7 +122,7 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
     // A definition returning the stdlib Result sum returns its sum storage, whatever the
     // payload types (the semantic query fact decides when present); the legacy `Result.ok`
     // method form stays packed.
-    if (valueExpr.kind() != Expr::Kind::Call || valueExpr.isMethodCall || !resolveDefinitionCall ||
+    if (valueExpr.kind() != HirExprKind::Call || valueExpr.isMethodCall || !resolveDefinitionCall ||
         !hasImportedStdlibResultSum()) {
       return true;
     }
@@ -165,7 +165,7 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
   auto tryEmitStdlibResultSumValue = [&](bool &emittedOut) -> bool {
     emittedOut = false;
     const HirExprView valueExpr = *valueArg;
-    if (valueExpr.kind() == Expr::Kind::Name) {
+    if (valueExpr.kind() == HirExprKind::Name) {
       auto localIt = localsIn.find(valueExpr.name());
       if (localIt != localsIn.end()) {
         const std::string &structType = localIt->second.structTypeName;
@@ -176,8 +176,8 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
         }
       }
     }
-    if (valueExpr.kind() == Expr::Kind::Call && isSimpleCallName(valueExpr, "dereference") &&
-        valueExpr.args().size() == 1 && valueExpr.args().front().kind() == Expr::Kind::Name &&
+    if (valueExpr.kind() == HirExprKind::Call && isSimpleCallName(valueExpr, "dereference") &&
+        valueExpr.args().size() == 1 && valueExpr.args().front().kind() == HirExprKind::Name &&
         hasImportedStdlibResultSum()) {
       auto localIt = localsIn.find(valueExpr.args().front().name());
       if (localIt != localsIn.end() &&
@@ -242,13 +242,13 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
       payloadInfo.index = payloadPtrLocal;
       callLocals.emplace(payloadLocalName, payloadInfo);
 
-      Expr payloadExpr;
-      payloadExpr.setKind(Expr::Kind::Name);
+      HirBuiltExpr payloadExpr;
+      payloadExpr.setKind(HirExprKind::Name);
       payloadExpr.setName(payloadLocalName);
       payloadExpr.setNamespacePrefix(expr.namespacePrefix());
 
-      Expr callExpr;
-      callExpr.setKind(Expr::Kind::Call);
+      HirBuiltExpr callExpr;
+      callExpr.setKind(HirExprKind::Call);
       callExpr.setName(whyPath);
       callExpr.setNamespacePrefix(expr.namespacePrefix());
       callExpr.isMethodCall = false;
@@ -534,8 +534,8 @@ ResultWhyCallOps makeResultWhyCallOps(
     const std::function<LocalInfo::Kind(const HirExprView &)> &bindingKind,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
-    const std::function<Expr(LocalMap &, LocalInfo::ValueKind)> &makeErrorValueExpr,
-    const std::function<Expr(LocalMap &)> &makeBoolErrorExpr,
+    const std::function<HirBuiltExpr(LocalMap &, LocalInfo::ValueKind)> &makeErrorValueExpr,
+    const std::function<HirBuiltExpr(LocalMap &)> &makeBoolErrorExpr,
     const std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &)>
         &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
@@ -681,11 +681,11 @@ bool emitResultWhyEmptyString(
   return true;
 }
 
-Expr makeResultWhyErrorValueExpr(int32_t errorLocal,
-                                 LocalInfo::ValueKind valueKind,
-                                 const std::string &namespacePrefix,
-                                 int32_t tempOrdinal,
-                                 LocalMap &callLocals) {
+HirBuiltExpr makeResultWhyErrorValueExpr(int32_t errorLocal,
+                                         LocalInfo::ValueKind valueKind,
+                                         const std::string &namespacePrefix,
+                                         int32_t tempOrdinal,
+                                         LocalMap &callLocals) {
   std::string localName = "__result_why_err_" + std::to_string(tempOrdinal);
   LocalInfo info;
   info.index = errorLocal;
@@ -694,20 +694,20 @@ Expr makeResultWhyErrorValueExpr(int32_t errorLocal,
   info.valueKind = valueKind;
   callLocals.emplace(localName, info);
 
-  Expr errorExpr;
-  errorExpr.setKind(Expr::Kind::Name);
+  HirBuiltExpr errorExpr;
+  errorExpr.setKind(HirExprKind::Name);
   errorExpr.setName(std::move(localName));
   errorExpr.setNamespacePrefix(namespacePrefix);
   return errorExpr;
 }
 
-Expr makeResultWhyBoolErrorExpr(
-    int32_t errorLocal,
-    const std::string &namespacePrefix,
-    int32_t tempOrdinal,
-    LocalMap &callLocals,
-    const std::function<int32_t()> &allocTempLocal,
-    const std::function<void(IrOpcode, uint64_t)> &emitInstruction) {
+HirBuiltExpr
+makeResultWhyBoolErrorExpr(int32_t errorLocal,
+                           const std::string &namespacePrefix,
+                           int32_t tempOrdinal,
+                           LocalMap &callLocals,
+                           const std::function<int32_t()> &allocTempLocal,
+                           const std::function<void(IrOpcode, uint64_t)> &emitInstruction) {
   const int32_t boolLocal = allocTempLocal();
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal));
   emitInstruction(IrOpcode::PushI64, 0);
@@ -724,8 +724,8 @@ Expr makeResultWhyBoolErrorExpr(
   info.valueKind = LocalInfo::ValueKind::Bool;
   callLocals.emplace(localName, info);
 
-  Expr errorExpr;
-  errorExpr.setKind(Expr::Kind::Name);
+  HirBuiltExpr errorExpr;
+  errorExpr.setKind(HirExprKind::Name);
   errorExpr.setName(std::move(localName));
   errorExpr.setNamespacePrefix(namespacePrefix);
   return errorExpr;
@@ -773,19 +773,20 @@ emitResolvedResultWhyCall(const HirExprView &expr,
             return ops.emitEmptyString() ? ResultWhyCallEmitResult::Emitted
                                          : ResultWhyCallEmitResult::Error;
           }
-          Expr errorValueExpr = layout.fields.front().valueKind == LocalInfo::ValueKind::Bool
-                                    ? ops.makeBoolErrorExpr(callLocals)
-                                    : ops.makeErrorValueExpr(callLocals, layout.fields.front().valueKind);
-          Expr ctorExpr;
-          ctorExpr.setKind(Expr::Kind::Call);
+          HirBuiltExpr errorValueExpr =
+              layout.fields.front().valueKind == LocalInfo::ValueKind::Bool
+                  ? ops.makeBoolErrorExpr(callLocals)
+                  : ops.makeErrorValueExpr(callLocals, layout.fields.front().valueKind);
+          HirBuiltExpr ctorExpr;
+          ctorExpr.setKind(HirExprKind::Call);
           ctorExpr.setName(errorStructPath);
           ctorExpr.setNamespacePrefix(expr.namespacePrefix());
           ctorExpr.isMethodCall = false;
           ctorExpr.isBinding = false;
           ctorExpr.mutableArgs().push_back(errorValueExpr);
           ctorExpr.mutableArgNames().push_back(std::nullopt);
-          Expr callExpr;
-          callExpr.setKind(Expr::Kind::Call);
+          HirBuiltExpr callExpr;
+          callExpr.setKind(HirExprKind::Call);
           callExpr.setName(whyPath);
           callExpr.setNamespacePrefix(expr.namespacePrefix());
           callExpr.isMethodCall = false;
@@ -798,11 +799,11 @@ emitResolvedResultWhyCall(const HirExprView &expr,
         }
         LocalInfo::ValueKind paramKindValue = ops.valueKindFromTypeName(paramTypeName);
         if (isSupportedResultWhyErrorKind(paramKindValue)) {
-          Expr errorValueExpr = paramKindValue == LocalInfo::ValueKind::Bool
-                                    ? ops.makeBoolErrorExpr(callLocals)
-                                    : ops.makeErrorValueExpr(callLocals, paramKindValue);
-          Expr callExpr;
-          callExpr.setKind(Expr::Kind::Call);
+          HirBuiltExpr errorValueExpr = paramKindValue == LocalInfo::ValueKind::Bool
+                                            ? ops.makeBoolErrorExpr(callLocals)
+                                            : ops.makeErrorValueExpr(callLocals, paramKindValue);
+          HirBuiltExpr callExpr;
+          callExpr.setKind(HirExprKind::Call);
           callExpr.setName(whyPath);
           callExpr.setNamespacePrefix(expr.namespacePrefix());
           callExpr.isMethodCall = false;
@@ -833,11 +834,11 @@ emitResolvedResultWhyCall(const HirExprView &expr,
         return ResultWhyCallEmitResult::Error;
       }
       LocalMap callLocals = localsIn;
-      Expr errorValueExpr = errorKind == LocalInfo::ValueKind::Bool
-                                ? ops.makeBoolErrorExpr(callLocals)
-                                : ops.makeErrorValueExpr(callLocals, errorKind);
-      Expr callExpr;
-      callExpr.setKind(Expr::Kind::Call);
+      HirBuiltExpr errorValueExpr = errorKind == LocalInfo::ValueKind::Bool
+                                        ? ops.makeBoolErrorExpr(callLocals)
+                                        : ops.makeErrorValueExpr(callLocals, errorKind);
+      HirBuiltExpr callExpr;
+      callExpr.setKind(HirExprKind::Call);
       callExpr.setName(whyPath);
       callExpr.setNamespacePrefix(expr.namespacePrefix());
       callExpr.isMethodCall = false;

@@ -7,7 +7,6 @@
 #include <vector>
 
 #include "core/IrLowererSharedTypes.h"
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "primec/support/CallbackTypes.h"
 

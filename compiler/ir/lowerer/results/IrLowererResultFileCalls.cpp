@@ -231,7 +231,7 @@ RuleResult tryFileConstructor(const ResultFileCallServices &s,
 bool isFileHandleMethodCall(const ResultFileCallServices &s,
                             const HirExprView &callExpr,
                             const LocalMap &localMap) {
-  if (!callExpr.args().empty() && callExpr.args().front().kind() == Expr::Kind::Name &&
+  if (!callExpr.args().empty() && callExpr.args().front().kind() == HirExprKind::Name &&
       callExpr.args().front().name() == "self" && localMap.find("self") != localMap.end()) {
     return false;
   }

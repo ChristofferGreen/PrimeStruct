@@ -83,7 +83,7 @@ bool resolveResultExprInfo(const HirExprView &expr,
     }
     return false;
   };
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     const LocalResultInfo local = lookupLocalFn(expr.name());
     if (local.found && local.isResult) {
       out.isResult = true;
@@ -99,7 +99,7 @@ bool resolveResultExprInfo(const HirExprView &expr,
     return false;
   }
 
-  if (expr.kind() != Expr::Kind::Call) {
+  if (expr.kind() != HirExprKind::Call) {
     return false;
   }
 
@@ -116,7 +116,7 @@ bool resolveResultExprInfo(const HirExprView &expr,
   }
 
   if (!expr.args().empty()) {
-    if (expr.args().front().kind() == Expr::Kind::Name) {
+    if (expr.args().front().kind() == HirExprKind::Name) {
       if (expr.args().front().name() == "Result" && expr.name() == "ok") {
         out.isResult = true;
         out.hasValue = (expr.args().size() > 1);
@@ -133,7 +133,7 @@ bool resolveResultExprInfo(const HirExprView &expr,
   }
 
   if (expr.isMethodCall && !expr.args().empty()) {
-    if (expr.args().front().kind() == Expr::Kind::Name) {
+    if (expr.args().front().kind() == HirExprKind::Name) {
       const LocalResultInfo local = lookupLocalFn(expr.args().front().name());
       if (local.found && local.isFileHandle) {
         if (expr.name() == "write" || expr.name() == "write_line" || expr.name() == "write_byte" ||
@@ -285,8 +285,8 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
     if (getBuiltinArrayAccessName(candidate, accessNameOut)) {
       return true;
     }
-    if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 2 ||
-        candidate.args().front().kind() != Expr::Kind::Name ||
+    if (candidate.kind() != HirExprKind::Call || candidate.args().size() != 2 ||
+        candidate.args().front().kind() != HirExprKind::Name ||
         !candidate.namespacePrefix().empty()) {
       return false;
     }
@@ -309,7 +309,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
   };
   std::string accessName;
   if (getResultArgsPackAccessName(expr, accessName) && expr.args().size() == 2 &&
-      expr.args().front().kind() == Expr::Kind::Name) {
+      expr.args().front().kind() == HirExprKind::Name) {
     bool hasSemanticQuery = false;
     if (resolveSemanticQueryResultInfoWithPresence(expr, errorOut, out, hasSemanticQuery)) {
       return true;
@@ -333,7 +333,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
   }
   if (isSimpleCallName(expr, "dereference") && expr.args().size() == 1) {
     const HirExprView targetExpr = expr.args().front();
-    if (targetExpr.kind() == Expr::Kind::Name) {
+    if (targetExpr.kind() == HirExprKind::Name) {
       bool hasSemanticTargetBinding = false;
       if (resolveSemanticBindingResultInfoWithPresence(
               targetExpr,
@@ -359,9 +359,9 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
         return true;
       }
     }
-    if (targetExpr.kind() == Expr::Kind::Call &&
+    if (targetExpr.kind() == HirExprKind::Call &&
         getResultArgsPackAccessName(targetExpr, accessName) && targetExpr.args().size() == 2 &&
-        targetExpr.args().front().kind() == Expr::Kind::Name) {
+        targetExpr.args().front().kind() == HirExprKind::Name) {
       bool hasSemanticTargetQuery = false;
       if (resolveSemanticQueryResultInfoWithPresence(targetExpr,
                                                      errorOut,
@@ -431,8 +431,8 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
                                      out,
                                      errorOut);
   }
-  if (expr.kind() == Expr::Kind::Call && !expr.args().empty() &&
-      expr.args().front().kind() == Expr::Kind::Name && expr.args().front().name() == "Result" &&
+  if (expr.kind() == HirExprKind::Call && !expr.args().empty() &&
+      expr.args().front().kind() == HirExprKind::Name && expr.args().front().name() == "Result" &&
       expr.name() == "ok") {
     out.isResult = true;
     out.hasValue = (expr.args().size() > 1);
@@ -618,7 +618,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
       out = semanticInfo;
     }
   };
-  if (expr.kind() == Expr::Kind::Call && expr.isMethodCall && expr.name() == "tryAt") {
+  if (expr.kind() == HirExprKind::Call && expr.isMethodCall && expr.name() == "tryAt") {
     auto assignTryAtMapResultInfo = [&](LocalInfo::ValueKind valueKind) {
       if (valueKind == LocalInfo::ValueKind::Unknown) {
         return false;
@@ -635,7 +635,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
     if (methodTargetInfo.isKeyValueTarget && assignTryAtMapResultInfo(methodTargetInfo.keyValueValueKind)) {
       return true;
     }
-    if (expr.args().front().kind() == Expr::Kind::Call) {
+    if (expr.args().front().kind() == HirExprKind::Call) {
       const HirExprView receiverExpr = expr.args().front();
       HirDefinitionPtr receiverDef = receiverExpr.isMethodCall
                                          ? resolveMethod(receiverExpr)
@@ -657,7 +657,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
       return true;
     }
   }
-  if (expr.kind() == Expr::Kind::Call && !expr.args().empty() && isMapTryAtCallName(expr)) {
+  if (expr.kind() == HirExprKind::Call && !expr.args().empty() && isMapTryAtCallName(expr)) {
     const auto targetInfo =
         resolveCollectionPairTypeInfo(expr.args().front(), localsIn, inferCallKeyValueTargetInfo);
     if (targetInfo.isKeyValueTarget && targetInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown) {
@@ -669,7 +669,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
       return true;
     }
   }
-  if (expr.kind() == Expr::Kind::Call && hasHirPublishedFacts() && hasHirPublishedFacts() &&
+  if (expr.kind() == HirExprKind::Call && hasHirPublishedFacts() && hasHirPublishedFacts() &&
       expr.semanticNodeId != 0) {
     const auto *queryFact = findHirQueryFact(expr);
     if (queryFact == nullptr) {
@@ -695,7 +695,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
     }
     return true;
   }
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     bool hasSemanticBinding = false;
     if (resolveSemanticBindingResultInfoWithPresence(expr, out, hasSemanticBinding)) {
       return true;

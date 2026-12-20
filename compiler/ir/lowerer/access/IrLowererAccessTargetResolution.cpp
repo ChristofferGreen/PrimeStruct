@@ -85,7 +85,7 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
   CollectionPairTypeInfo info;
   const auto peelLocationWrappers = [&](const HirExprView &expr) {
     HirExprPtr current = HirExprPtr(expr);
-    while (current->kind() == Expr::Kind::Call && isSimpleCallName(*current, "location") &&
+    while (current->kind() == HirExprKind::Call && isSimpleCallName(*current, "location") &&
            current->args().size() == 1) {
       current = HirExprPtr(current->args().front());
     }
@@ -155,12 +155,12 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
   auto resolveArgsPackAccessTarget = [&](const HirExprView &candidate, bool dereferenced) {
     HirExprPtr accessReceiver = peelLocationWrappers(candidate);
     bool receiverDereferenced = dereferenced;
-    while (accessReceiver->kind() == Expr::Kind::Call &&
+    while (accessReceiver->kind() == HirExprKind::Call &&
            isSimpleCallName(*accessReceiver, "dereference") && accessReceiver->args().size() == 1) {
       receiverDereferenced = true;
       accessReceiver = peelLocationWrappers(accessReceiver->args().front());
     }
-    if (accessReceiver->kind() == Expr::Kind::Name) {
+    if (accessReceiver->kind() == HirExprKind::Name) {
       auto it = localsIn.find(accessReceiver->name());
       if (it != localsIn.end() && populateFromArgsPackElement(it->second, false)) {
         info.isWrappedKeyValueTarget = info.isWrappedKeyValueTarget && !receiverDereferenced;
@@ -170,13 +170,13 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
     return false;
   };
 
-  if (target.kind() == Expr::Kind::Name) {
+  if (target.kind() == HirExprKind::Name) {
     auto it = localsIn.find(target.name());
     if (it != localsIn.end() && populateFromArgsPackElement(it->second, false)) {
       return info;
     }
   }
-  if (target.kind() == Expr::Kind::Call) {
+  if (target.kind() == HirExprKind::Call) {
     std::string preSemanticAccessName;
     std::string preSemanticKeyValueHelperName;
     const std::string preSemanticScopedPath = resolveScopedCallPath(target);
@@ -202,7 +202,7 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
   if (hasSemanticTargetFact) {
     return {};
   }
-  if (target.kind() == Expr::Kind::Name) {
+  if (target.kind() == HirExprKind::Name) {
     if (target.semanticNodeId != 0 && resolveCallCollectionPairTypeInfo) {
       CollectionPairTypeInfo inferred;
       if (resolveCallCollectionPairTypeInfo(target, inferred)) {
@@ -221,10 +221,10 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
     }
     return info;
   }
-  if (target.kind() == Expr::Kind::Call) {
+  if (target.kind() == HirExprKind::Call) {
     if (isSimpleCallName(target, "dereference") && target.args().size() == 1) {
       const HirExprView derefTarget = target.args().front();
-      if (derefTarget.kind() == Expr::Kind::Name) {
+      if (derefTarget.kind() == HirExprKind::Name) {
         auto it = localsIn.find(derefTarget.name());
         if (it != localsIn.end() && populateFromDirectLocal(it->second, true)) {
           return info;
@@ -233,11 +233,11 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
       std::string derefAccessName;
       const std::string derefScopedPath = resolveScopedCallPath(derefTarget);
       const bool isDerefKeyValueAccess =
-          derefTarget.kind() == Expr::Kind::Call &&
+          derefTarget.kind() == HirExprKind::Call &&
           ((getBuiltinArrayAccessName(derefTarget, derefAccessName) &&
             derefTarget.args().size() == 2) ||
            (isExplicitKeyValueAccessHelperPath(derefScopedPath) && derefTarget.args().size() == 2));
-      if (isDerefKeyValueAccess && derefTarget.args().front().kind() == Expr::Kind::Name) {
+      if (isDerefKeyValueAccess && derefTarget.args().front().kind() == HirExprKind::Name) {
         auto it = localsIn.find(derefTarget.args().front().name());
         if (it != localsIn.end() && populateFromArgsPackElement(it->second, true)) {
           return info;
@@ -296,7 +296,7 @@ bool inferForwardedCollectionPairTypeInfo(
     const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo,
     CollectionPairTypeInfo &targetInfoOut) {
   targetInfoOut = {};
-  if (target.kind() != Expr::Kind::Call || target.isMethodCall || target.isBinding) {
+  if (target.kind() != HirExprKind::Call || target.isMethodCall || target.isBinding) {
     return false;
   }
 
@@ -341,7 +341,7 @@ NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
     const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<bool(const HirExprView &, const LocalMap &)> &isEntryArgsName,
     std::string &error) {
-  if (targetExpr.kind() == Expr::Kind::StringLiteral) {
+  if (targetExpr.kind() == HirExprKind::StringLiteral) {
     return NonLiteralStringAccessTargetResult::Stop;
   }
   const SemanticStringAccessTargetKind semanticTargetKind =
@@ -349,7 +349,7 @@ NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
   if (semanticTargetKind == SemanticStringAccessTargetKind::NonString) {
     return NonLiteralStringAccessTargetResult::Continue;
   }
-  if (targetExpr.kind() == Expr::Kind::Name) {
+  if (targetExpr.kind() == HirExprKind::Name) {
     const LocalInfo::ValueKind targetKind =
         semanticTargetKind == SemanticStringAccessTargetKind::String
             ? LocalInfo::ValueKind::String
@@ -396,7 +396,7 @@ bool resolveValidatedAccessIndexKind(
 
 bool isNestedBuiltinVectorElementAccess(const HirExprView &accessExpr, const LocalMap &localsIn) {
   std::string accessName;
-  if (accessExpr.kind() != Expr::Kind::Call || accessExpr.args().size() != 2 ||
+  if (accessExpr.kind() != HirExprKind::Call || accessExpr.args().size() != 2 ||
       !getBuiltinArrayAccessName(accessExpr, accessName) ||
       (accessName != "at" && accessName != "at_unsafe")) {
     return false;
@@ -529,7 +529,7 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
     return false;
   };
 
-  if (target.kind() == Expr::Kind::Name) {
+  if (target.kind() == HirExprKind::Name) {
     auto it = localsIn.find(target.name());
     if (it != localsIn.end() && populateFromArgsPackLocal(it->second, false)) {
       return info;
@@ -540,11 +540,11 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
   if (resolveSemanticArrayVectorAccessTargetInfo(target, info, hasSemanticTargetFact) &&
       (info.elemKind != LocalInfo::ValueKind::Unknown || !info.structTypeName.empty())) {
     // The element type of a named stdlib vector is the one its struct instance's data field spells.
-    if (target.kind() == Expr::Kind::Name && info.isVectorTarget && !info.isSoaVector &&
+    if (target.kind() == HirExprKind::Name && info.isVectorTarget && !info.isSoaVector &&
         info.elemKind == LocalInfo::ValueKind::Unknown) {
       info.elemKind = valueKindFromTypeName(hirStdlibVectorElementTypeText(info.structTypeName));
     }
-    if (target.kind() == Expr::Kind::Name && info.isVectorTarget &&
+    if (target.kind() == HirExprKind::Name && info.isVectorTarget &&
         info.elemKind == LocalInfo::ValueKind::Unknown) {
       if (auto it = localsIn.find(target.name());
           it != localsIn.end() && it->second.vectorStructElementSlotCount > 0) {
@@ -564,7 +564,7 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
       !info.isSoaVector && !info.isKeyValueTarget &&
       info.elemKind == LocalInfo::ValueKind::Unknown && info.structTypeName.empty()) {
     int32_t slots = 0;
-    if (target.kind() == Expr::Kind::Name) {
+    if (target.kind() == HirExprKind::Name) {
       if (auto it = localsIn.find(target.name());
           it != localsIn.end() && it->second.kind == LocalInfo::Kind::Array) {
         slots = it->second.vectorStructElementSlotCount;
@@ -588,7 +588,7 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
     return {};
   }
 
-  if (target.kind() == Expr::Kind::Name) {
+  if (target.kind() == HirExprKind::Name) {
     if (target.semanticNodeId != 0 && resolveCallArrayVectorAccessTargetInfo) {
       ArrayVectorAccessTargetInfo inferred;
       if (resolveCallArrayVectorAccessTargetInfo(target, inferred)) {
@@ -682,9 +682,9 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
     }
     return info;
   }
-  if (target.kind() == Expr::Kind::Call) {
+  if (target.kind() == HirExprKind::Call) {
     if (isSimpleCallName(target, "dereference") && target.args().size() == 1 &&
-        target.args().front().kind() == Expr::Kind::Name) {
+        target.args().front().kind() == HirExprKind::Name) {
       auto localIt = localsIn.find(target.args().front().name());
       if (localIt != localsIn.end() &&
           localIt->second.isArgsPack &&
@@ -714,7 +714,7 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
       }
 
       const HirExprView accessReceiver = derefTarget.args().front();
-      if (accessReceiver.kind() != Expr::Kind::Name) {
+      if (accessReceiver.kind() != HirExprKind::Name) {
         return false;
       }
 
@@ -798,7 +798,7 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
     if ((resolveArrayOrVectorAccessName(target, accessName) && target.args().size() == 2) ||
         isExplicitKeyValueArgsPackAccess) {
       const HirExprView accessReceiver = target.args().front();
-      if (accessReceiver.kind() == Expr::Kind::Name) {
+      if (accessReceiver.kind() == HirExprKind::Name) {
         auto localIt = localsIn.find(accessReceiver.name());
         if (localIt != localsIn.end() && populateFromArgsPackLocal(localIt->second, false)) {
           return info;

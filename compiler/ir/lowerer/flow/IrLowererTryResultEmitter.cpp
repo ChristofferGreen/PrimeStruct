@@ -74,8 +74,8 @@ public:
     if (!sumHelpers.isStdlibResultSumDefinition(candidateDef)) {
       return false;
     }
-    const SumVariant *candidateOk = sumHelpers.findSumVariantByName(candidateDef, "ok");
-    const SumVariant *candidateError = sumHelpers.findSumVariantByName(candidateDef, "error");
+    const HirSumVariant *candidateOk = sumHelpers.findSumVariantByName(candidateDef, "ok");
+    const HirSumVariant *candidateError = sumHelpers.findSumVariantByName(candidateDef, "error");
     if (candidateOk == nullptr || candidateError == nullptr || !candidateError->hasPayload ||
         candidateOk->hasPayload != resultInfo.hasValue) {
       return false;
@@ -127,9 +127,9 @@ public:
   }
   bool tryEmitDereferencedStdlibResultPointerOperand() {
     const HirExprView operandExpr = expr.args().front();
-    if (!(operandExpr.kind() == Expr::Kind::Call && isSimpleCallName(operandExpr, "dereference") &&
+    if (!(operandExpr.kind() == HirExprKind::Call && isSimpleCallName(operandExpr, "dereference") &&
           operandExpr.args().size() == 1 &&
-          operandExpr.args().front().kind() == Expr::Kind::Name)) {
+          operandExpr.args().front().kind() == HirExprKind::Name)) {
       return false;
     }
     auto localIt = localsIn.find(operandExpr.args().front().name());
@@ -162,12 +162,12 @@ public:
     LocalMap handlerLocals = localsIn;
     handlerLocals.emplace(errorName, errorInfo);
 
-    Expr errorExpr;
-    errorExpr.setKind(Expr::Kind::Name);
+    HirBuiltExpr errorExpr;
+    errorExpr.setKind(HirExprKind::Name);
     errorExpr.setName(errorName);
     errorExpr.setNamespacePrefix(expr.namespacePrefix());
 
-    Expr handlerErrorExpr = errorExpr;
+    HirBuiltExpr handlerErrorExpr = errorExpr;
     std::string errorStructPath;
     if (resolveStructTypeName(handler.errorType, expr.namespacePrefix(), errorStructPath)) {
       StructSlotLayoutInfo layout;
@@ -180,8 +180,8 @@ public:
         error = "on_error requires int-backed error type";
         return false;
       }
-      Expr ctorExpr;
-      ctorExpr.setKind(Expr::Kind::Call);
+      HirBuiltExpr ctorExpr;
+      ctorExpr.setKind(HirExprKind::Call);
       ctorExpr.setName(errorStructPath);
       ctorExpr.setNamespacePrefix(expr.namespacePrefix());
       ctorExpr.isMethodCall = false;
@@ -192,8 +192,8 @@ public:
       handlerErrorExpr = std::move(ctorExpr);
     }
 
-    Expr callExpr;
-    callExpr.setKind(Expr::Kind::Call);
+    HirBuiltExpr callExpr;
+    callExpr.setKind(HirExprKind::Call);
     callExpr.setName(handler.handlerPath);
     callExpr.setNamespacePrefix(expr.namespacePrefix());
     callExpr.isMethodCall = false;
@@ -289,8 +289,8 @@ public:
     if (!sumHelpers.isStdlibResultSumDefinition(candidateDef)) {
       return false;
     }
-    const SumVariant *candidateOk = sumHelpers.findSumVariantByName(candidateDef, "ok");
-    const SumVariant *candidateError = sumHelpers.findSumVariantByName(candidateDef, "error");
+    const HirSumVariant *candidateOk = sumHelpers.findSumVariantByName(candidateDef, "ok");
+    const HirSumVariant *candidateError = sumHelpers.findSumVariantByName(candidateDef, "error");
     if (candidateOk == nullptr || candidateError == nullptr || !candidateError->hasPayload) {
       return false;
     }
@@ -333,7 +333,7 @@ public:
     if (ir_lowerer::isBuiltinFilePackedResultCall(operandExpr, localsIn)) {
       return nullptr;
     }
-    if (operandExpr.kind() == Expr::Kind::Name) {
+    if (operandExpr.kind() == HirExprKind::Name) {
       auto operandIt = localsIn.find(operandExpr.name());
       if (operandIt != localsIn.end()) {
         HirDefinitionPtr localSumDef =
@@ -348,7 +348,7 @@ public:
       return nullptr;
     }
 
-    if (operandExpr.kind() == Expr::Kind::Call) {
+    if (operandExpr.kind() == HirExprKind::Call) {
       if (HirDefinitionPtr calleeDef = resolveDefinitionCall(operandExpr); calleeDef != nullptr) {
         // A definition declared to return the stdlib Result sum returns its storage.
         if (HirDefinitionPtr returnSumDef = sumHelpers.declaredStdlibResultSumReturn(*calleeDef);
@@ -377,7 +377,7 @@ public:
         return nullptr;
       }
     }
-    if (operandExpr.kind() != Expr::Kind::Call) {
+    if (operandExpr.kind() != HirExprKind::Call) {
       return nullptr;
     }
 
@@ -505,9 +505,9 @@ public:
   }
 
   bool emitCopyTryResultErrorPayload(const HirDefinitionView &sourceSumDef,
-                                     const SumVariant &sourceErrorVariant,
+                                     const HirSumVariant &sourceErrorVariant,
                                      const HirDefinitionView &targetSumDef,
-                                     const SumVariant &targetErrorVariant,
+                                     const HirSumVariant &targetErrorVariant,
                                      int32_t sourceSumPtrLocal,
                                      int32_t targetBaseLocal) {
     LoweredSumPayloadStorageInfo sourcePayload;
@@ -554,9 +554,10 @@ public:
 
   bool emitReturnStdlibResultErrorPayload(int32_t sourceSumPtrLocal,
                                           const HirDefinitionView &sourceSumDef,
-                                          const SumVariant &sourceErrorVariant,
+                                          const HirSumVariant &sourceErrorVariant,
                                           const HirDefinitionView &targetSumDef) {
-    const SumVariant *targetErrorVariant = sumHelpers.findSumVariantByName(targetSumDef, "error");
+    const HirSumVariant *targetErrorVariant =
+        sumHelpers.findSumVariantByName(targetSumDef, "error");
     if (targetErrorVariant == nullptr || !targetErrorVariant->hasPayload) {
       error = "native backend requires stdlib Result error payload variant";
       return false;
@@ -701,8 +702,8 @@ public:
 private:
   const ResultExprInfo &resultInfo;
   HirDefinitionPtr sumDef = nullptr;
-  const SumVariant *okVariant = nullptr;
-  const SumVariant *errorVariant = nullptr;
+  const HirSumVariant *okVariant = nullptr;
+  const HirSumVariant *errorVariant = nullptr;
   LoweredSumPayloadStorageInfo okPayload;
   LoweredSumPayloadStorageInfo errorPayload;
 };

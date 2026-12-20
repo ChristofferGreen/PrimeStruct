@@ -57,7 +57,7 @@ inferStatementBindingTypeInfo(const HirExprView &stmt,
   info.usesBuiltinCollectionLayout = exprUsesRawBuiltinSoaVectorLayout(stmt);
   const bool hasExplicitType = bindingSpellsTypeInHir(stmt);
   auto isRawStructBufferInit = [&](const HirExprView &candidate) {
-    if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.isBinding) {
+    if (candidate.kind() != HirExprKind::Call || candidate.isMethodCall || candidate.isBinding) {
       return false;
     }
     const std::string &scopedName = candidate.name();
@@ -87,13 +87,13 @@ inferStatementBindingTypeInfo(const HirExprView &stmt,
   }
   LocalInfo::ValueKind inferredInitValueKind = LocalInfo::ValueKind::Unknown;
   if (!hasExplicitType && info.kind == LocalInfo::Kind::Value) {
-    if (init.kind() == Expr::Kind::Name) {
+    if (init.kind() == HirExprKind::Name) {
       if (hasSemanticInitBindingInfo) {
         info.kind = semanticInitInfo.kind;
       } else if (auto it = localsIn.find(init.name()); it != localsIn.end()) {
         info.kind = it->second.kind;
       }
-    } else if (init.kind() == Expr::Kind::Call) {
+    } else if (init.kind() == HirExprKind::Call) {
       if (hasSemanticTryInitInfo) {
         info.kind = semanticTryInitInfo.kind;
       }
@@ -168,7 +168,7 @@ inferStatementBindingTypeInfo(const HirExprView &stmt,
           break;
         }
       }
-    } else if (init.kind() == Expr::Kind::Name) {
+    } else if (init.kind() == HirExprKind::Name) {
       if (hasSemanticInitBindingInfo &&
           semanticInitInfo.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
           semanticInitInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown) {
@@ -185,7 +185,7 @@ inferStatementBindingTypeInfo(const HirExprView &stmt,
           info.structTypeName = it->second.structTypeName;
         }
       }
-    } else if (init.kind() == Expr::Kind::Call) {
+    } else if (init.kind() == HirExprKind::Call) {
       std::string collection;
       if (getBuiltinCollectionName(init, collection) && collection == "map" &&
           init.templateArgs().size() == 2) {
@@ -351,7 +351,7 @@ inferStatementBindingTypeInfo(const HirExprView &stmt,
     if (applySemanticInitializerInfo()) {
       return info;
     }
-    if (init.kind() == Expr::Kind::Name) {
+    if (init.kind() == HirExprKind::Name) {
       auto it = localsIn.find(init.name());
       if (it != localsIn.end() &&
           (it->second.kind == LocalInfo::Kind::Pointer || it->second.kind == LocalInfo::Kind::Reference)) {
@@ -360,7 +360,7 @@ inferStatementBindingTypeInfo(const HirExprView &stmt,
       if (info.structTypeName.empty()) {
         info.structTypeName = (it != localsIn.end()) ? it->second.structTypeName : "";
       }
-    } else if (info.kind == LocalInfo::Kind::Pointer && init.kind() == Expr::Kind::Call &&
+    } else if (info.kind == LocalInfo::Kind::Pointer && init.kind() == HirExprKind::Call &&
                isPointerMemoryIntrinsicCall(init)) {
       info.valueKind = inferPointerMemoryIntrinsicValueKind(init, localsIn, inferExprKind);
       info.structTypeName = inferPointerMemoryIntrinsicStructType(init, localsIn);
@@ -372,13 +372,13 @@ inferStatementBindingTypeInfo(const HirExprView &stmt,
     if (applySemanticInitializerInfo()) {
       return info;
     }
-    if (init.kind() == Expr::Kind::Name) {
+    if (init.kind() == HirExprKind::Name) {
       auto it = localsIn.find(init.name());
       if (it != localsIn.end() &&
           (it->second.kind == LocalInfo::Kind::Array || it->second.kind == LocalInfo::Kind::Vector)) {
         info.valueKind = it->second.valueKind;
       }
-    } else if (init.kind() == Expr::Kind::Call) {
+    } else if (init.kind() == HirExprKind::Call) {
       std::string collection;
       if (getBuiltinCollectionName(init, collection) &&
           (collection == "array" || collection == "vector") && init.templateArgs().size() == 1) {

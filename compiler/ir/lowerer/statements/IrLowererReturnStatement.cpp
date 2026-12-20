@@ -118,7 +118,7 @@ private:
       if (!s.emitStatement(stmt.args().front(), localsIn)) {
         return false;
       }
-      Expr bareReturn = stmt.toExpr();
+      HirBuiltExpr bareReturn = stmt.toExpr();
       bareReturn.mutableArgs().clear();
       bareReturn.mutableArgNames().clear();
       return s.emitStatement(bareReturn, localsIn);
@@ -131,7 +131,7 @@ private:
   // place keeps its vector. `return(local)` moves the local instead.
   std::optional<bool> rewriteVectorPlace() {
     if (isReturnCall(stmt) && stmt.args().size() == 1 && !s.fileScopeStack.empty() &&
-        stmt.args().front().kind() == Expr::Kind::Call && !stmt.args().front().isBinding &&
+        stmt.args().front().kind() == HirExprKind::Call && !stmt.args().front().isBinding &&
         (stmt.args().front().isFieldAccess ||
          ir_lowerer::isElementAccessCopySourceExpr(stmt.args().front())) &&
         !s.isTemporaryStructCopySource(stmt.args().front(), localsIn)) {
@@ -244,7 +244,7 @@ private:
           // `return(borrow_of(slot))` in a definition that returns a `Reference<T>` hands the reference on: the
           // address the callee yields stays an address (ReferenceCallAddressScope).
           std::optional<ir_lowerer::ReferenceCallAddressScope> addressScope;
-          if (declaredReturnIsReferenceHandle && valueExpr.kind() == Expr::Kind::Call &&
+          if (declaredReturnIsReferenceHandle && valueExpr.kind() == HirExprKind::Call &&
               !valueExpr.isMethodCall && !valueExpr.isBinding) {
             HirDefinitionPtr returnedCallee = s.resolveDefinitionCall(valueExpr);
             std::string referentType;

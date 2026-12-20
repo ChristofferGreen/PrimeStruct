@@ -23,7 +23,7 @@ std::optional<bool> tryLowerUninitializedInitDropStatement(const StatementServic
                                                            const HirExprView &stmt,
                                                            LocalMap &localsIn) {
   if (isSimpleCallName(stmt, "init") && stmt.args().size() == 2 &&
-      stmt.args()[1].kind() == Expr::Kind::Name) {
+      stmt.args()[1].kind() == HirExprKind::Name) {
     // The initialized storage (a container slot, for example) owns the value now.
     ir_lowerer::emitReleaseDropFlag(
         localsIn, stmt.args()[1].name(), [&](IrOpcode op, uint64_t imm) {

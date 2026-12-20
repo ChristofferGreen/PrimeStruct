@@ -26,7 +26,7 @@ bool initializerMakesFreshBuiltinVector(const StatementServices &s,
     return false;
   }
   // `take(storage)` moves the vector out of uninitialized storage: the binding owns it now.
-  const bool takesFromStorage = initExpr.kind() == Expr::Kind::Call && !initExpr.isMethodCall &&
+  const bool takesFromStorage = initExpr.kind() == HirExprKind::Call && !initExpr.isMethodCall &&
                                 isSimpleCallName(initExpr, "take") && initExpr.args().size() == 1;
   return takesFromStorage || ir_lowerer::isTaskVectorWait(initExpr, localsIn) ||
          ir_lowerer::isFreshBuiltinVectorExpr(

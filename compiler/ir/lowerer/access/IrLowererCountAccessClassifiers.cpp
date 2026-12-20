@@ -5,7 +5,6 @@
 
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ast/AstCallPathHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
 
@@ -37,7 +36,7 @@ bool getArrayVectorAccessClassifierName(const HirExprView &expr, std::string &ac
   if (getBuiltinArrayAccessName(expr, accessNameOut)) {
     return true;
   }
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || !expr.namespacePrefix().empty() ||
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall || !expr.namespacePrefix().empty() ||
       expr.name().find('/') != std::string::npos || expr.args().size() != 2) {
     return false;
   }
@@ -50,7 +49,7 @@ bool getArrayVectorAccessClassifierName(const HirExprView &expr, std::string &ac
 
 bool isSoaVectorTargetImpl(const HirExprView &target, const LocalMap &localsIn) {
   auto isWrappedSoaVectorLocal = [&](const HirExprView &candidate, bool fromArgsPack) {
-    if (candidate.kind() != Expr::Kind::Name) {
+    if (candidate.kind() != HirExprKind::Name) {
       return false;
     }
     auto it = localsIn.find(candidate.name());
@@ -61,11 +60,11 @@ bool isSoaVectorTargetImpl(const HirExprView &target, const LocalMap &localsIn) 
     return (kind == LocalInfo::Kind::Reference && it->second.referenceToVector) ||
            (kind == LocalInfo::Kind::Pointer && it->second.pointerToVector);
   };
-  if (target.kind() == Expr::Kind::Name) {
+  if (target.kind() == HirExprKind::Name) {
     auto it = localsIn.find(target.name());
     return it != localsIn.end() && it->second.isSoaVector;
   }
-  if (target.kind() == Expr::Kind::Call) {
+  if (target.kind() == HirExprKind::Call) {
     std::string collection;
     if (getBuiltinCollectionName(target, collection) &&
         collection == soa_paths::legacySoaFolder()) {
@@ -99,7 +98,7 @@ bool isPublicOrCompatibilitySoaToAosCall(const HirExprView &target) {
 }
 
 bool isVectorTargetImpl(const HirExprView &target, const LocalMap &localsIn) {
-  if (target.kind() == Expr::Kind::Name) {
+  if (target.kind() == HirExprKind::Name) {
     auto it = localsIn.find(target.name());
     return it != localsIn.end() && !it->second.isSoaVector &&
            (it->second.kind == LocalInfo::Kind::Vector ||
@@ -110,7 +109,7 @@ bool isVectorTargetImpl(const HirExprView &target, const LocalMap &localsIn) {
             (it->second.kind == LocalInfo::Kind::Pointer &&
              it->second.pointerToVector));
   }
-  if (target.kind() == Expr::Kind::Call) {
+  if (target.kind() == HirExprKind::Call) {
     std::string collection;
     if (getBuiltinCollectionName(target, collection) && collection == "vector") {
       return target.templateArgs().size() == 1;
@@ -125,7 +124,7 @@ bool isVectorTargetImpl(const HirExprView &target, const LocalMap &localsIn) {
 } // namespace
 
 bool isExplicitArrayCountName(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
   std::string normalized = expr.name();
@@ -142,7 +141,7 @@ bool isVectorCountTarget(const HirExprView &target, const LocalMap &localsIn) {
 bool isDereferencedCollectionCountTarget(const HirExprView &,
                                          const HirExprView &target,
                                          const LocalMap &localsIn) {
-  if (!(target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
+  if (!(target.kind() == HirExprKind::Call && isSimpleCallName(target, "dereference") &&
         target.args().size() == 1)) {
     return false;
   }
@@ -171,15 +170,15 @@ bool isDereferencedCollectionCountTarget(const HirExprView &,
   };
 
   const HirExprView derefTarget = target.args().front();
-  if (derefTarget.kind() == Expr::Kind::Name) {
+  if (derefTarget.kind() == HirExprKind::Name) {
     auto it = localsIn.find(derefTarget.name());
     return it != localsIn.end() && isSupportedDereferenceTarget(it->second, false);
   }
 
   std::string accessName;
-  if (derefTarget.kind() == Expr::Kind::Call &&
+  if (derefTarget.kind() == HirExprKind::Call &&
       getArrayVectorAccessClassifierName(derefTarget, accessName) &&
-      derefTarget.args().size() == 2 && derefTarget.args().front().kind() == Expr::Kind::Name) {
+      derefTarget.args().size() == 2 && derefTarget.args().front().kind() == HirExprKind::Name) {
     auto it = localsIn.find(derefTarget.args().front().name());
     return it != localsIn.end() && it->second.isArgsPack && isSupportedDereferenceTarget(it->second, true);
   }
@@ -198,7 +197,7 @@ bool resolveKeyValueHelperAliasName(const HirExprView &expr, std::string &helper
 }
 
 bool isUnqualifiedCollectionBuiltinName(const HirExprView &expr, const char *name) {
-  if (expr.kind() != Expr::Kind::Call || name == nullptr || expr.name() != name) {
+  if (expr.kind() != HirExprKind::Call || name == nullptr || expr.name() != name) {
     return false;
   }
   if (expr.name().find('/') != std::string::npos) {
@@ -230,7 +229,7 @@ bool isUnqualifiedCollectionBuiltinName(const HirExprView &expr, const char *nam
   // parameter, e.g. `count(values)`) - never for a field access, method
   // receiver, or any other expression shape, which must keep going through
   // their own dedicated classification paths unchanged.
-  return expr.args().size() == 1 && expr.args().front().kind() == Expr::Kind::Name;
+  return expr.args().size() == 1 && expr.args().front().kind() == HirExprKind::Name;
 }
 
 namespace {

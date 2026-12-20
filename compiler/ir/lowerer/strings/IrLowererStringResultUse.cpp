@@ -48,7 +48,7 @@ bool callTakesStringIndex(
 bool isIndexRead(const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath,
                  const HirExprView &call,
                  HirExprPtr parent) {
-  if (parent == nullptr || parent->kind() != Expr::Kind::Call) {
+  if (parent == nullptr || parent->kind() != HirExprKind::Call) {
     return false;
   }
   if (isPrintCall(*parent) || isFileOpenWithPath(*parent)) {
@@ -72,7 +72,7 @@ struct StringResultSites {
 };
 
 bool isCallSite(const StringResultSites &sites, const HirExprView &expr) {
-  return expr.kind() == Expr::Kind::Call &&
+  return expr.kind() == HirExprKind::Call &&
          (expr.resolvedCallPath() == sites.path || callLeaf(expr.name()) == sites.leaf);
 }
 

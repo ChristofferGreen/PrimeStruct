@@ -62,7 +62,8 @@ bool isStaticField(const HirExprView &stmt) {
 
 // `Struct.field` where `Struct` names a struct: the field must be a static one, and the read is its initializer.
 RuleResult FieldAccessEmitter::tryEmitStaticField() {
-  if (receiver_.kind() != Expr::Kind::Name || localsIn_.find(receiver_.name()) != localsIn_.end()) {
+  if (receiver_.kind() != HirExprKind::Name ||
+      localsIn_.find(receiver_.name()) != localsIn_.end()) {
     return std::nullopt;
   }
   std::string receiverStructPath;
@@ -115,10 +116,10 @@ FieldAccessEmitter::tryEmitScalarFieldOfTemporary(const std::string &temporaryRe
   receiverInfo.structTypeName = temporaryReceiverStruct;
   receiverInfo.index = receiverPtrLocal;
   LocalMap fieldLocals = localsIn_;
-  Expr fieldExpr = expr_.toExpr();
-  Expr &receiverName = fieldExpr.mutableArgs().front();
-  receiverName = Expr{};
-  receiverName.setKind(Expr::Kind::Name);
+  HirBuiltExpr fieldExpr = expr_.toExpr();
+  HirBuiltExpr &receiverName = fieldExpr.mutableArgs().front();
+  receiverName = HirBuiltExpr{};
+  receiverName.setKind(HirExprKind::Name);
   receiverName.setName("__temporary_receiver_" + std::to_string(receiverPtrLocal));
   receiverName.setNamespacePrefix(receiver_.namespacePrefix());
   markLowererMadeStructName(receiverName, temporaryReceiverStruct);
@@ -156,8 +157,8 @@ FieldAccessEmitter::tryEmitFieldOfStatementTemporary(const std::string &temporar
       temporaryReceiverStruct.empty()) {
     return std::nullopt;
   }
-  Expr hiddenBinding = makeTemporaryReceiverBinding(receiver_, s_.allocTempLocal());
-  Expr fieldExpr = expr_.toExpr();
+  HirBuiltExpr hiddenBinding = makeTemporaryReceiverBinding(receiver_, s_.allocTempLocal());
+  HirBuiltExpr fieldExpr = expr_.toExpr();
   replaceWithHiddenLocalName(
       fieldExpr.mutableArgs().front(), hiddenBinding.name(), receiver_.namespacePrefix());
   LocalMap readLocals = localsIn_;
@@ -264,7 +265,7 @@ FieldAccessEmitter::resolveReceiverStructPathBySemanticProduct(std::string &stru
     // its namespace; the collection it indexes still has it, so a bare element type in a namespaced struct
     // (`vector<Item>` inside /lib/Holder) resolves there.
     const std::string collectionNamespace =
-        receiver_.kind() == Expr::Kind::Call && !receiver_.args().empty()
+        receiver_.kind() == HirExprKind::Call && !receiver_.args().empty()
             ? receiver_.args().front().namespacePrefix()
             : std::string();
     if (s_.resolveStructTypeName(
@@ -360,7 +361,7 @@ bool FieldAccessEmitter::emit() {
     return *result;
   }
   const std::string temporaryReceiverStruct =
-      receiver_.kind() == Expr::Kind::Call && !receiver_.isFieldAccess && !receiver_.isBinding
+      receiver_.kind() == HirExprKind::Call && !receiver_.isFieldAccess && !receiver_.isBinding
           ? s_.discardedTemporaryStructPath(receiver_, localsIn_)
           : std::string{};
   if (const RuleResult result = tryEmitScalarFieldOfTemporary(temporaryReceiverStruct);
@@ -407,9 +408,9 @@ bool FieldAccessEmitter::emit() {
     return false;
   }
   const auto receiverLocalIt =
-      receiver_.kind() == Expr::Kind::Name ? localsIn_.find(receiver_.name()) : localsIn_.end();
+      receiver_.kind() == HirExprKind::Name ? localsIn_.find(receiver_.name()) : localsIn_.end();
   const bool isRawBuiltinSoaStorageFieldAccess =
-      receiver_.kind() == Expr::Kind::Name && receiverLocalIt != localsIn_.end() &&
+      receiver_.kind() == HirExprKind::Name && receiverLocalIt != localsIn_.end() &&
       receiverLocalIt->second.usesBuiltinCollectionLayout && receiverLocalIt->second.isSoaVector &&
       expr_.name() == "storage" &&
       receiverLocalIt->second.structTypeName.rfind(

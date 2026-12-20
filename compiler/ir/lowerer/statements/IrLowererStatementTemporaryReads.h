@@ -10,7 +10,6 @@
 #include "collections/IrLowererReturnedArrayHoist.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererSharedTypes.h"
-#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 
@@ -38,10 +37,10 @@ struct StatementTemporaryServices {
 };
 
 // The hidden binding `__temporary_receiver_<tempLocal> = receiver`, at the receiver's source position and namespace.
-Expr makeTemporaryReceiverBinding(const HirExprView &receiver, int32_t tempLocal);
+HirBuiltExpr makeTemporaryReceiverBinding(const HirExprView &receiver, int32_t tempLocal);
 
 // Makes `target` a reference to the hidden local `name` (a name expression in the namespace `namespacePrefix`).
-void replaceWithHiddenLocalName(Expr &target,
+void replaceWithHiddenLocalName(HirBuiltExpr &target,
                                 const std::string &name,
                                 const std::string &namespacePrefix);
 

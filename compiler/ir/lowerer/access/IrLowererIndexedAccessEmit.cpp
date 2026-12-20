@@ -112,7 +112,7 @@ DynamicStringAccessEmitResult tryEmitDynamicStringAccessLoad(
   if (semanticTargetKind == SemanticStringAccessTargetKind::NonString) {
     return DynamicStringAccessEmitResult::NotHandled;
   }
-  if (targetExpr.kind() == Expr::Kind::Name) {
+  if (targetExpr.kind() == HirExprKind::Name) {
     const LocalInfo::ValueKind targetKind =
         semanticTargetKind == SemanticStringAccessTargetKind::String
             ? LocalInfo::ValueKind::String
@@ -137,7 +137,7 @@ DynamicStringAccessEmitResult tryEmitDynamicStringAccessLoad(
       error = "native backend only supports entry argument indexing in print calls or string bindings";
       return DynamicStringAccessEmitResult::Error;
     }
-    if (targetExpr.kind() == Expr::Kind::Call) {
+    if (targetExpr.kind() == HirExprKind::Call) {
       std::string nestedAccessName;
       if (getBuiltinArrayAccessName(targetExpr, nestedAccessName) &&
           targetExpr.args().size() == 2 && isEntryArgsName(targetExpr.args().front(), localsIn)) {
@@ -292,7 +292,7 @@ bool emitArrayVectorIndexedAccess(
   const int32_t ptrLocal = allocTempLocal();
   HirExprPtr emittedTargetExpr = HirExprPtr(targetExpr);
   if (arrayVectorTargetInfo.isArgsPackTarget && isSimpleCallName(targetExpr, "dereference") &&
-      targetExpr.args().size() == 1 && targetExpr.args().front().kind() == Expr::Kind::Name) {
+      targetExpr.args().size() == 1 && targetExpr.args().front().kind() == HirExprKind::Name) {
     emittedTargetExpr = HirExprPtr(targetExpr.args().front());
   }
   if (!emitExpr(*emittedTargetExpr, localsIn)) {
@@ -466,7 +466,7 @@ bool emitBuiltinArrayAccess(
   // comment. See TODO-5292 for the concrete unification/fix this gap
   // motivates.
   const bool isMapArgsPackElementTarget =
-      arrayVectorTargetInfo.isArgsPackTarget && targetExpr.kind() == Expr::Kind::Call &&
+      arrayVectorTargetInfo.isArgsPackTarget && targetExpr.kind() == HirExprKind::Call &&
       getBuiltinArrayAccessName(targetExpr, nestedAccessName) && targetExpr.args().size() == 2 &&
       (arrayVectorTargetInfo.isKeyValueTarget || arrayVectorTargetInfo.isWrappedKeyValueTarget);
   if (arrayVectorTargetInfo.isArgsPackTarget && !isMapArgsPackElementTarget) {

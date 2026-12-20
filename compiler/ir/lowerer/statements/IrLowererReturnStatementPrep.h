@@ -10,7 +10,6 @@
 #include <vector>
 
 #include "structs/IrLowererLowerSumHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "core/IrLowererSharedTypes.h"
@@ -39,7 +38,7 @@ struct ReturnPrepServices {
 // The statement and locals a `return` is emitted with when its value was replaced by a hidden local: the copy
 // of a vector place, or the stabilized struct a real call returns.
 struct ReturnRewrite {
-  Expr stmt;
+  HirBuiltExpr stmt;
   LocalMap locals;
 };
 

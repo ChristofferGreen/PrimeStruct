@@ -8,7 +8,6 @@
 #include <unordered_map>
 
 #include "emit/IrLowererLowerEmitExprTailDispatchHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/ir/Ir.h"
 #include "core/IrLowererSharedTypes.h"

@@ -53,7 +53,7 @@ std::string resolveStatementCallPathWithoutFallbackProbes(const HirExprView &exp
 
 bool isFreeMemoryIntrinsicCall(const HirExprView &expr) {
   std::string builtinName;
-  return expr.kind() == Expr::Kind::Call && getBuiltinMemoryName(expr, builtinName) &&
+  return expr.kind() == HirExprKind::Call && getBuiltinMemoryName(expr, builtinName) &&
          builtinName == "free";
 }
 
@@ -127,7 +127,7 @@ static bool resolveStatementSoaVectorReceiverFromSemanticFacts(const HirExprView
     }
   }
 
-  if (receiverExpr.kind() == Expr::Kind::Call && receiverExpr.args().size() == 1 &&
+  if (receiverExpr.kind() == HirExprKind::Call && receiverExpr.args().size() == 1 &&
       (isSimpleCallName(receiverExpr, "location") ||
        isSimpleCallName(receiverExpr, "dereference"))) {
     return resolveStatementSoaVectorReceiverFromSemanticFacts(receiverExpr.args().front(),
@@ -146,11 +146,11 @@ static bool isSoaVectorTargetExpr(const HirExprView &expr, const LocalMap &local
   if (hasSemanticSoaVectorFact) {
     return false;
   }
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.name());
     return it != localsIn.end() && it->second.isSoaVector;
   }
-  if (expr.kind() == Expr::Kind::Call) {
+  if (expr.kind() == HirExprKind::Call) {
     std::string collection;
     return getBuiltinCollectionName(expr, collection) && collection == "soa";
   }
@@ -243,7 +243,7 @@ static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKindFromSem
     }
   }
 
-  if (bufferExpr.kind() == Expr::Kind::Call && bufferExpr.args().size() == 1 &&
+  if (bufferExpr.kind() == HirExprKind::Call && bufferExpr.args().size() == 1 &&
       isSimpleCallName(bufferExpr, "dereference")) {
     return resolveBufferTargetElementKindFromSemanticFacts(
         bufferExpr.args().front(), true, hasSemanticBufferFactOut);
@@ -261,22 +261,22 @@ resolveBufferTargetElementKind(const HirExprView &bufferExpr, const LocalMap &lo
     return semanticKind;
   }
 
-  if (bufferExpr.kind() == Expr::Kind::Name) {
+  if (bufferExpr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(bufferExpr.name());
     if (it != localsIn.end() && it->second.kind == LocalInfo::Kind::Buffer) {
       return it->second.valueKind;
     }
   }
 
-  if (bufferExpr.kind() == Expr::Kind::Call && isSimpleCallName(bufferExpr, "buffer") &&
+  if (bufferExpr.kind() == HirExprKind::Call && isSimpleCallName(bufferExpr, "buffer") &&
       bufferExpr.templateArgs().size() == 1) {
     return valueKindFromTypeName(bufferExpr.templateArgs().front());
   }
 
-  if (bufferExpr.kind() == Expr::Kind::Call && isSimpleCallName(bufferExpr, "dereference") &&
+  if (bufferExpr.kind() == HirExprKind::Call && isSimpleCallName(bufferExpr, "dereference") &&
       bufferExpr.args().size() == 1) {
     const HirExprView targetExpr = bufferExpr.args().front();
-    if (targetExpr.kind() == Expr::Kind::Name) {
+    if (targetExpr.kind() == HirExprKind::Name) {
       auto it = localsIn.find(targetExpr.name());
       if (it != localsIn.end() &&
           ((it->second.kind == LocalInfo::Kind::Reference && it->second.referenceToBuffer) ||
@@ -286,9 +286,9 @@ resolveBufferTargetElementKind(const HirExprView &bufferExpr, const LocalMap &lo
     }
 
     std::string derefAccessName;
-    if (targetExpr.kind() == Expr::Kind::Call &&
+    if (targetExpr.kind() == HirExprKind::Call &&
         getBuiltinArrayAccessName(targetExpr, derefAccessName) && targetExpr.args().size() == 2 &&
-        targetExpr.args().front().kind() == Expr::Kind::Name) {
+        targetExpr.args().front().kind() == HirExprKind::Name) {
       auto it = localsIn.find(targetExpr.args().front().name());
       if (it != localsIn.end() && it->second.isArgsPack &&
           ((it->second.argsPackElementKind == LocalInfo::Kind::Reference && it->second.referenceToBuffer) ||
@@ -299,8 +299,8 @@ resolveBufferTargetElementKind(const HirExprView &bufferExpr, const LocalMap &lo
   }
 
   std::string accessName;
-  if (bufferExpr.kind() == Expr::Kind::Call && getBuiltinArrayAccessName(bufferExpr, accessName) &&
-      bufferExpr.args().size() == 2 && bufferExpr.args().front().kind() == Expr::Kind::Name) {
+  if (bufferExpr.kind() == HirExprKind::Call && getBuiltinArrayAccessName(bufferExpr, accessName) &&
+      bufferExpr.args().size() == 2 && bufferExpr.args().front().kind() == HirExprKind::Name) {
     auto it = localsIn.find(bufferExpr.args().front().name());
     if (it != localsIn.end() && it->second.isArgsPack && it->second.argsPackElementKind == LocalInfo::Kind::Buffer) {
       return it->second.valueKind;
@@ -363,7 +363,7 @@ BufferStoreStatementEmitResult tryEmitBufferStoreStatement(
     const std::function<int32_t()> &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     std::string &error) {
-  if (stmt.kind() != Expr::Kind::Call || !isSimpleCallName(stmt, "buffer_store")) {
+  if (stmt.kind() != HirExprKind::Call || !isSimpleCallName(stmt, "buffer_store")) {
     return BufferStoreStatementEmitResult::NotMatched;
   }
   if (stmt.args().size() != 3) {
@@ -429,14 +429,14 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
         &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
     std::string &error) {
-  if (stmt.kind() != Expr::Kind::Call || !isSimpleCallName(stmt, "dispatch")) {
+  if (stmt.kind() != HirExprKind::Call || !isSimpleCallName(stmt, "dispatch")) {
     return DispatchStatementEmitResult::NotMatched;
   }
   if (stmt.args().size() < 4) {
     error = "dispatch requires kernel and three dimension arguments";
     return DispatchStatementEmitResult::Error;
   }
-  if (stmt.args().front().kind() != Expr::Kind::Name) {
+  if (stmt.args().front().kind() != HirExprKind::Name) {
     error = "dispatch requires kernel name as first argument";
     return DispatchStatementEmitResult::Error;
   }
@@ -555,8 +555,8 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(zLocal)});
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(gidZLocal)});
 
-  Expr kernelCall;
-  kernelCall.setKind(Expr::Kind::Call);
+  HirBuiltExpr kernelCall;
+  kernelCall.setKind(HirExprKind::Call);
   kernelCall.setName(kernelPath);
   kernelCall.setNamespacePrefix(kernelExpr.namespacePrefix());
   for (size_t i = 4; i < stmt.args().size(); ++i) {
@@ -611,7 +611,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const std::function<void()> &emitArrayIndexOutOfBounds,
     std::vector<IrInstruction> &instructions,
     std::string &error) {
-  if (stmt.kind() != Expr::Kind::Call) {
+  if (stmt.kind() != HirExprKind::Call) {
     return DirectCallStatementEmitResult::NotMatched;
   }
   // An inlined callee leaves its result on the stack even when no value is required (a real call
@@ -629,7 +629,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     if (path.empty()) {
       return nullptr;
     }
-    Expr resolvedCall = callExpr.toExpr();
+    HirBuiltExpr resolvedCall = callExpr.toExpr();
     resolvedCall.setName(path);
     resolvedCall.mutableNamespacePrefix().clear();
     resolvedCall.mutableTemplateArgs().clear();
@@ -722,7 +722,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   };
 
   auto emitVectorHeaderFieldAddress = [&](const HirExprView &receiver, int32_t slotOffset) {
-    if (receiver.kind() == Expr::Kind::Name) {
+    if (receiver.kind() == HirExprKind::Name) {
       auto localIt = localsIn.find(receiver.name());
       if (localIt != localsIn.end() &&
           (localIt->second.kind == LocalInfo::Kind::Reference ||
@@ -786,7 +786,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   };
   auto metadataCountSlotOffset = [&](const HirDefinitionView & /*callee*/) { return 1; };
   auto metadataCapacitySlotOffset = [&](const HirDefinitionView & /*callee*/) { return 2; };
-  Expr directStmt = stmt.toExpr();
+  const HirExprView &directStmt = stmt;
 
   std::optional<HirDefinitionPtr> bareTwoArgCalleeProbe;
   if (!directStmt.isMethodCall && directStmt.args().size() == 2) {
@@ -797,8 +797,8 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
          isSimpleCallName(directStmt, "set_field_capacity")) &&
         (isInternalSoaMetadataSetterCallee(*callee) ||
          isInternalVectorMetadataSetterCallee(*callee))) {
-      const Expr &receiver = directStmt.args().front();
-      const Expr &value = directStmt.args()[1];
+      const HirExprView receiver = directStmt.args().front();
+      const HirExprView value = directStmt.args()[1];
       const int32_t countSlotOffset = metadataCountSlotOffset(*callee);
       const int32_t capacitySlotOffset = metadataCapacitySlotOffset(*callee);
       if (!emitExpr(value, localsIn)) {
@@ -846,7 +846,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   if (!directStmt.isMethodCall && directStmt.namespacePrefix().empty() &&
       directStmt.name().find('/') == std::string::npos && directStmt.args().size() == 1 &&
       isSoaVectorTargetExpr(directStmt.args().front(), localsIn)) {
-    Expr methodStmt = directStmt;
+    HirBuiltExpr methodStmt = directStmt.toExpr();
     methodStmt.isMethodCall = true;
     const std::string priorError = error;
     if (HirDefinitionPtr callee = resolveMethodCallDefinition(methodStmt, localsIn)) {
@@ -896,8 +896,8 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
                                             (isInternalSoaMetadataSetterCallee(*callee) ||
                                              isInternalVectorMetadataSetterCallee(*callee));
       if (isInternalMetadataSetter) {
-        const Expr &receiver = directStmt.args().front();
-        const Expr &value = directStmt.args()[1];
+        const HirExprView receiver = directStmt.args().front();
+        const HirExprView value = directStmt.args()[1];
         const int32_t countSlotOffset = metadataCountSlotOffset(*callee);
         const int32_t capacitySlotOffset = metadataCapacitySlotOffset(*callee);
         if (!emitExpr(value, localsIn)) {
@@ -1028,7 +1028,7 @@ AssignOrExprStatementEmitResult emitAssignOrExprStatementWithPop(
     const LocalMap &localsIn,
     const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     std::vector<IrInstruction> &instructions) {
-  if (stmt.kind() == Expr::Kind::Call && isSimpleCallName(stmt, "assign")) {
+  if (stmt.kind() == HirExprKind::Call && isSimpleCallName(stmt, "assign")) {
     if (!emitExpr(stmt, localsIn)) {
       return AssignOrExprStatementEmitResult::Error;
     }

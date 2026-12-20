@@ -33,7 +33,7 @@ bool isEntryArgsName(const HirExprView &expr,
                      const LocalMap &localsIn,
                      bool hasEntryArgs,
                      const std::string &entryArgsName) {
-  if (!hasEntryArgs || expr.kind() != Expr::Kind::Name || expr.name() != entryArgsName) {
+  if (!hasEntryArgs || expr.kind() != HirExprKind::Name || expr.name() != entryArgsName) {
     return false;
   }
   return localsIn.count(entryArgsName) == 0;
@@ -69,7 +69,7 @@ bool isArrayCountCall(const HirExprView &expr,
                                      target.semanticNodeId != 0 &&
                                      classifySemanticCountTarget(target, semanticTargetInfo);
   const std::string scopedExprPath = resolveScopedCallPath(expr);
-  const bool isBareSimpleVectorCountCall = expr.kind() == Expr::Kind::Call && !expr.isMethodCall &&
+  const bool isBareSimpleVectorCountCall = expr.kind() == HirExprKind::Call && !expr.isMethodCall &&
                                            expr.namespacePrefix().empty() &&
                                            isSimpleCallName(expr, "count");
   if (!hasSemanticTargetInfo && isBareSimpleVectorCountCall &&
@@ -99,7 +99,7 @@ bool isArrayCountCall(const HirExprView &expr,
   if (isDereferencedCollectionCountTarget(expr, target, localsIn)) {
     return true;
   }
-  if (target.kind() == Expr::Kind::Name) {
+  if (target.kind() == HirExprKind::Name) {
     auto it = localsIn.find(target.name());
     if (it == localsIn.end()) {
       return false;
@@ -122,7 +122,7 @@ bool isArrayCountCall(const HirExprView &expr,
            (it->second.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
             it->second.keyValueValueKind != LocalInfo::ValueKind::Unknown);
   }
-  if (target.kind() == Expr::Kind::Call) {
+  if (target.kind() == HirExprKind::Call) {
     std::string keyValueHelperAlias;
     const bool isNamespacedKeyValueAccessCall =
         count_access_detail::resolveKeyValueHelperAliasName(target, keyValueHelperAlias) &&
@@ -133,7 +133,7 @@ bool isArrayCountCall(const HirExprView &expr,
     }
     std::string accessName;
     if (getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2 &&
-        target.args().front().kind() == Expr::Kind::Name) {
+        target.args().front().kind() == HirExprKind::Name) {
       const bool hasSemanticIndexAvailable = hasHirPublishedFacts() && hasHirPublishedFacts();
       auto localIt = localsIn.find(target.args().front().name());
       if (!hasSemanticIndexAvailable && localIt != localsIn.end() && localIt->second.isArgsPack) {
@@ -186,7 +186,7 @@ bool isVectorCapacityCall(const HirExprView &expr, const LocalMap &localsIn) {
   }
   const std::string scopedExprPath = resolveScopedCallPath(expr);
   const bool isBareVectorCapacityCall =
-      expr.kind() == Expr::Kind::Call && !expr.isMethodCall && scopedExprPath == "capacity";
+      expr.kind() == HirExprKind::Call && !expr.isMethodCall && scopedExprPath == "capacity";
   // A plain local-variable target (target.kind == Name) is handled below by
   // looking the local up directly and checking its LocalInfo::Kind - that is
   // the common, straightforward case (e.g. `capacity(values)`) and must not
@@ -194,7 +194,7 @@ bool isVectorCapacityCall(const HirExprView &expr, const LocalMap &localsIn) {
   // target shapes (e.g. a soa-to-aos-wrapped temporary), where
   // isVectorCountTarget's generic "is this vector-like" answer is too broad
   // for a capacity query specifically.
-  if (isBareVectorCapacityCall && target.kind() != Expr::Kind::Name &&
+  if (isBareVectorCapacityCall && target.kind() != HirExprKind::Name &&
       isVectorCountTarget(target, localsIn)) {
     return false;
   }
@@ -221,12 +221,12 @@ bool isVectorCapacityCall(const HirExprView &expr, const LocalMap &localsIn) {
                                        semanticInfo);
   };
 
-  if (target.kind() == Expr::Kind::Name) {
+  if (target.kind() == HirExprKind::Name) {
     auto it = localsIn.find(target.name());
     return it != localsIn.end() && !it->second.isArgsPack &&
            isSupportedVectorTarget(it->second, false);
   }
-  if (target.kind() == Expr::Kind::Call) {
+  if (target.kind() == HirExprKind::Call) {
     if (hasPublishedSemanticCountTargetFact(target) && hasSemanticCapacityTargetFact(target)) {
       return isSemanticVectorCapacityTarget(target);
     }
@@ -235,14 +235,15 @@ bool isVectorCapacityCall(const HirExprView &expr, const LocalMap &localsIn) {
       if (derefTarget.semanticNodeId != 0 && hasSemanticCapacityTargetFact(derefTarget)) {
         return isSemanticVectorCapacityTarget(derefTarget);
       }
-      if (derefTarget.kind() == Expr::Kind::Name) {
+      if (derefTarget.kind() == HirExprKind::Name) {
         auto it = localsIn.find(derefTarget.name());
         return it != localsIn.end() && isSupportedVectorTarget(it->second, false);
       }
 
       std::string accessName;
       if (getArrayVectorAccessClassifierName(derefTarget, accessName) &&
-          derefTarget.args().size() == 2 && derefTarget.args().front().kind() == Expr::Kind::Name) {
+          derefTarget.args().size() == 2 &&
+          derefTarget.args().front().kind() == HirExprKind::Name) {
         auto localIt = localsIn.find(derefTarget.args().front().name());
         return localIt != localsIn.end() && localIt->second.isArgsPack &&
                isSupportedVectorTarget(localIt->second, true);
@@ -252,7 +253,7 @@ bool isVectorCapacityCall(const HirExprView &expr, const LocalMap &localsIn) {
 
     std::string accessName;
     if (getArrayVectorAccessClassifierName(target, accessName) && target.args().size() == 2 &&
-        target.args().front().kind() == Expr::Kind::Name) {
+        target.args().front().kind() == HirExprKind::Name) {
       auto localIt = localsIn.find(target.args().front().name());
       return localIt != localsIn.end() && localIt->second.isArgsPack &&
              isSupportedVectorTarget(localIt->second, true);
@@ -279,10 +280,10 @@ bool isStringCountCall(const HirExprView &expr, const LocalMap &localsIn) {
     return false;
   }
   const HirExprView target = expr.args().front();
-  if (target.kind() == Expr::Kind::StringLiteral) {
+  if (target.kind() == HirExprKind::StringLiteral) {
     return true;
   }
-  if (target.kind() == Expr::Kind::Name) {
+  if (target.kind() == HirExprKind::Name) {
     if (hasHirPublishedFacts() && hasHirPublishedFacts() && target.semanticNodeId != 0) {
       SemanticCountTargetInfo semanticInfo;
       if (classifySemanticCountTarget(target, semanticInfo)) {

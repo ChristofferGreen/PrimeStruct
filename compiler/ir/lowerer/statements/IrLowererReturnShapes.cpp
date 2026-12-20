@@ -154,7 +154,7 @@ realCallPackedResultSlots(const HirDefinitionView &def,
 }
 
 bool isBuiltinFilePackedResultCall(const HirExprView &expr, const LocalMap &locals) {
-  if (expr.kind() != Expr::Kind::Call) {
+  if (expr.kind() != HirExprKind::Call) {
     return false;
   }
   if (!expr.isMethodCall) {
@@ -162,7 +162,7 @@ bool isBuiltinFilePackedResultCall(const HirExprView &expr, const LocalMap &loca
            isBuiltinFileHandleCall(expr.templateArgs().size(),
                                    expr.name() == "File" ? "/File" : expr.name());
   }
-  if (expr.args().empty() || expr.args().front().kind() != Expr::Kind::Name ||
+  if (expr.args().empty() || expr.args().front().kind() != HirExprKind::Name ||
       !isInferenceFileHandleMethodName(expr.name())) {
     return false;
   }
@@ -177,7 +177,7 @@ bool isPackedResultReturnValue(
     const std::function<bool(const HirDefinitionView &)> &returnsStdlibResultSum,
     const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructPath,
     const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferKind) {
-  if (valueExpr.kind() == Expr::Kind::Name) {
+  if (valueExpr.kind() == HirExprKind::Name) {
     const auto localIt = locals.find(valueExpr.name());
     if (localIt == locals.end() || !localIt->second.structTypeName.empty() ||
         localIt->second.kind != LocalInfo::Kind::Value) {
@@ -186,7 +186,7 @@ bool isPackedResultReturnValue(
     if (localIt->second.isResult) {
       return true;
     }
-  } else if (valueExpr.kind() == Expr::Kind::Call) {
+  } else if (valueExpr.kind() == HirExprKind::Call) {
     if (isBuiltinFilePackedResultCall(valueExpr, locals)) {
       return true;
     }
@@ -194,7 +194,7 @@ bool isPackedResultReturnValue(
         callee != nullptr && returnsStdlibResultSum(*callee)) {
       return false;
     }
-  } else if (valueExpr.kind() != Expr::Kind::Literal) {
+  } else if (valueExpr.kind() != HirExprKind::Literal) {
     return false;
   }
   if (!inferStructPath(valueExpr, locals).empty()) {
@@ -206,8 +206,8 @@ bool isPackedResultReturnValue(
 }
 
 bool isTaskVectorWait(const HirExprView &expr, const LocalMap &locals) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.name() != "wait" ||
-      expr.args().size() != 1 || expr.args().front().kind() != Expr::Kind::Name) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall || expr.name() != "wait" ||
+      expr.args().size() != 1 || expr.args().front().kind() != HirExprKind::Name) {
     return false;
   }
   const auto handleIt = locals.find(expr.args().front().name());
@@ -228,13 +228,13 @@ bool emitRealCallVectorReturn(
     const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
     std::vector<IrInstruction> &instructions,
-    Expr &rewrittenStmt,
+    HirBuiltExpr &rewrittenStmt,
     LocalMap &rewrittenLocals,
     std::string &error) {
   constexpr int32_t VectorRecordSlots = 5;
   const HirExprView valueExpr = returnStmt.args().front();
   const auto vectorIt =
-      valueExpr.kind() == Expr::Kind::Name ? locals.find(valueExpr.name()) : locals.end();
+      valueExpr.kind() == HirExprKind::Name ? locals.find(valueExpr.name()) : locals.end();
   if (vectorIt == locals.end() || vectorIt->second.kind != LocalInfo::Kind::Vector ||
       vectorIt->second.dropFlagLocal < 0) {
     error = "a real call that returns a vector returns a local vector that owns its buffer";
@@ -259,8 +259,8 @@ bool emitRealCallVectorReturn(
   const std::string tempName = "__native_return_vector_" + std::to_string(srcPtrLocal);
   rewrittenLocals.emplace(tempName, returnInfo);
   rewrittenStmt = returnStmt.toExpr();
-  Expr nameExpr;
-  nameExpr.setKind(Expr::Kind::Name);
+  HirBuiltExpr nameExpr;
+  nameExpr.setKind(HirExprKind::Name);
   nameExpr.setName(tempName);
   markLowererMadeLocalName(nameExpr, rewrittenLocals);
   rewrittenStmt.mutableArgs().front() = std::move(nameExpr);

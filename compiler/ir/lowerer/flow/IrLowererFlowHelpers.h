@@ -12,7 +12,6 @@
 #include <vector>
 
 #include "core/IrLowererSharedTypes.h"
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 
 namespace primec::ir_lowerer {
@@ -21,7 +20,7 @@ namespace primec::ir_lowerer {
 struct OnErrorHandler {
   std::string errorType;
   std::string handlerPath;
-  std::vector<Expr> boundArgs = {};
+  std::vector<HirBuiltExpr> boundArgs = {};
 };
 
 struct ResultReturnInfo {

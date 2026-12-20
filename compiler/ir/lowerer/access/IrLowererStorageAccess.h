@@ -9,7 +9,6 @@
 #include "core/IrLowererSharedTypes.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "bindings/IrLowererStorageResolution.h"
-#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 

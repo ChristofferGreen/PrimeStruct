@@ -15,7 +15,6 @@
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/CallbackTypes.h"
@@ -45,26 +44,26 @@ public:
                                    ir_lowerer::CollectionPairTypeInfo &out,
                                    const LocalMap &localsIn);
   bool rewriteBuiltinKeyValueInsertBuiltinExpr(const HirExprView &callExpr,
-                                               Expr &rewrittenExpr,
+                                               HirBuiltExpr &rewrittenExpr,
                                                const LocalMap &localsIn);
   bool rewriteCanonicalKeyValueHelperForExperimentalReceiverExpr(const HirExprView &callExpr,
-                                                                 Expr &rewrittenExpr,
+                                                                 HirBuiltExpr &rewrittenExpr,
                                                                  const LocalMap &localsIn);
   bool isVectorStructPath(const std::string &structPath);
   bool publishedKeyValueAccessHelperReturnsString(std::string_view helperName);
   bool hasExplicitStdKeyValueHelperSpelling(const HirExprView &callExpr);
   bool rewriteExplicitKeyValueHelperBuiltinExpr(const HirExprView &callExpr,
-                                                Expr &rewrittenExpr,
+                                                HirBuiltExpr &rewrittenExpr,
                                                 const LocalMap &localsIn);
   std::string resolveSemanticReceiverTypeText(const std::string &typeText, SymbolId typeTextId);
   bool rewriteSameFamilyKeyValueCountExpr(const HirExprView &callExpr,
-                                          Expr &rewrittenExpr,
+                                          HirBuiltExpr &rewrittenExpr,
                                           const LocalMap &localsIn);
   bool rewriteCanonicalKeyValueHelperDefinitionExpr(const HirExprView &callExpr,
-                                                    Expr &rewrittenExpr,
+                                                    HirBuiltExpr &rewrittenExpr,
                                                     const LocalMap &localsIn);
   bool rewriteImplicitBorrowedKeyValueReceiverExpr(const HirExprView &callExpr,
-                                                   Expr &rewrittenExpr,
+                                                   HirBuiltExpr &rewrittenExpr,
                                                    const LocalMap &localsIn);
   bool resolveCanonicalMathBuiltinName(const HirExprView &callExpr, std::string &mathBuiltinName);
   std::string resolveSemanticQueryFactTypeText(const SemanticProgramQueryFact &queryFact);

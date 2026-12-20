@@ -179,7 +179,7 @@ bool TailDispatchContext::resolveBuiltinKeyValueHelperName(const HirExprView &ca
                                                            bool allowMethodCall,
                                                            std::string &helperNameOut) {
   helperNameOut.clear();
-  if (callExpr.kind() != Expr::Kind::Call || callExpr.args().empty()) {
+  if (callExpr.kind() != HirExprKind::Call || callExpr.args().empty()) {
     return false;
   }
   if (allowMethodCall && callExpr.isMethodCall) {
@@ -225,9 +225,9 @@ bool TailDispatchContext::inferCallKeyValueTargetInfo(const HirExprView &targetE
 };
 
 bool TailDispatchContext::rewriteBuiltinKeyValueInsertBuiltinExpr(const HirExprView &callExpr,
-                                                                  Expr &rewrittenExpr,
+                                                                  HirBuiltExpr &rewrittenExpr,
                                                                   const LocalMap &localsIn) {
-  if (callExpr.kind() != Expr::Kind::Call || callExpr.args().size() != 3) {
+  if (callExpr.kind() != HirExprKind::Call || callExpr.args().size() != 3) {
     return false;
   }
   auto matchesPublishedKeyValueInsertPath = [&](const HirExprView &candidate) {
@@ -326,7 +326,7 @@ bool TailDispatchContext::rewriteBuiltinKeyValueInsertBuiltinExpr(const HirExprV
 };
 
 bool TailDispatchContext::rewriteCanonicalKeyValueHelperForExperimentalReceiverExpr(
-    const HirExprView &callExpr, Expr &rewrittenExpr, const LocalMap &localsIn) {
+    const HirExprView &callExpr, HirBuiltExpr &rewrittenExpr, const LocalMap &localsIn) {
   std::string helperName;
   if (!resolveBuiltinKeyValueHelperName(callExpr, true, helperName)) {
     return false;
@@ -387,7 +387,7 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperForExperimentalReceiverE
     if (hasCanonicalKeyValueHelperSemanticReceiverFact(receiverExpr)) {
       return std::string{};
     }
-    if (receiverExpr.kind() == Expr::Kind::Name) {
+    if (receiverExpr.kind() == HirExprKind::Name) {
       auto it = localsIn.find(receiverExpr.name());
       if (it != localsIn.end() && !it->second.isArgsPack &&
           it->second.kind != LocalInfo::Kind::Reference &&
@@ -415,7 +415,7 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperForExperimentalReceiverE
     return false;
   }
 
-  Expr methodExpr = callExpr.toExpr();
+  HirBuiltExpr methodExpr = callExpr.toExpr();
   methodExpr.isMethodCall = true;
   methodExpr.setName(helperName);
   methodExpr.mutableNamespacePrefix().clear();
@@ -489,7 +489,7 @@ bool TailDispatchContext::hasExplicitStdKeyValueHelperSpelling(const HirExprView
 };
 
 bool TailDispatchContext::rewriteExplicitKeyValueHelperBuiltinExpr(const HirExprView &callExpr,
-                                                                   Expr &rewrittenExpr,
+                                                                   HirBuiltExpr &rewrittenExpr,
                                                                    const LocalMap &localsIn) {
   std::string helperName;
   if (!resolveBuiltinKeyValueHelperName(callExpr, false, helperName) ||
@@ -549,7 +549,7 @@ bool TailDispatchContext::rewriteExplicitKeyValueHelperBuiltinExpr(const HirExpr
   }
   std::string receiverAccessName;
   const bool receiverIsIndexedArgsPackElement =
-      callExpr.args().front().kind() == Expr::Kind::Call &&
+      callExpr.args().front().kind() == HirExprKind::Call &&
       getBuiltinArrayAccessName(callExpr.args().front(), receiverAccessName) &&
       callExpr.args().front().args().size() == 2;
   if (helperName == "at" && receiverTargetInfo.isArgsPackTarget &&
@@ -589,9 +589,10 @@ std::string TailDispatchContext::resolveSemanticReceiverTypeText(const std::stri
 };
 
 bool TailDispatchContext::rewriteSameFamilyKeyValueCountExpr(const HirExprView &callExpr,
-                                                             Expr &rewrittenExpr,
+                                                             HirBuiltExpr &rewrittenExpr,
                                                              const LocalMap &localsIn) {
-  if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall || callExpr.args().size() != 1) {
+  if (callExpr.kind() != HirExprKind::Call || callExpr.isMethodCall ||
+      callExpr.args().size() != 1) {
     return false;
   }
   const auto *metadata = tailDispatchKeyValueHelperMetadata();
@@ -673,9 +674,9 @@ bool TailDispatchContext::rewriteSameFamilyKeyValueCountExpr(const HirExprView &
 };
 
 bool TailDispatchContext::rewriteCanonicalKeyValueHelperDefinitionExpr(const HirExprView &callExpr,
-                                                                       Expr &rewrittenExpr,
+                                                                       HirBuiltExpr &rewrittenExpr,
                                                                        const LocalMap &localsIn) {
-  if (callExpr.kind() != Expr::Kind::Call || callExpr.args().empty()) {
+  if (callExpr.kind() != HirExprKind::Call || callExpr.args().empty()) {
     return false;
   }
   std::string helperName;
@@ -702,7 +703,7 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperDefinitionExpr(const Hir
         (helperName == "count" && !callExpr.args().empty()))) {
     return false;
   }
-  if (helperName == "count" && callExpr.args().front().kind() == Expr::Kind::Call) {
+  if (helperName == "count" && callExpr.args().front().kind() == HirExprKind::Call) {
     return false;
   }
   const auto keyValueTargetInfo = ir_lowerer::resolveCollectionPairTypeInfo(
@@ -715,7 +716,7 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperDefinitionExpr(const Hir
   if (!keyValueTargetInfo.isKeyValueTarget) {
     return false;
   }
-  Expr candidate = callExpr.toExpr();
+  HirBuiltExpr candidate = callExpr.toExpr();
   candidate.isMethodCall = false;
   candidate.isFieldAccess = false;
   candidate.mutableNamespacePrefix().clear();
@@ -731,9 +732,9 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperDefinitionExpr(const Hir
 };
 
 bool TailDispatchContext::rewriteImplicitBorrowedKeyValueReceiverExpr(const HirExprView &callExpr,
-                                                                      Expr &rewrittenExpr,
+                                                                      HirBuiltExpr &rewrittenExpr,
                                                                       const LocalMap &localsIn) {
-  if (callExpr.kind() != Expr::Kind::Call || callExpr.args().empty()) {
+  if (callExpr.kind() != HirExprKind::Call || callExpr.args().empty()) {
     return false;
   }
 
@@ -747,7 +748,7 @@ bool TailDispatchContext::rewriteImplicitBorrowedKeyValueReceiverExpr(const HirE
         });
   };
   auto isBorrowedOrPointerKeyValueReceiver = [&](const HirExprView &receiverExpr) {
-    if (receiverExpr.kind() == Expr::Kind::Call && isSimpleCallName(receiverExpr, "dereference") &&
+    if (receiverExpr.kind() == HirExprKind::Call && isSimpleCallName(receiverExpr, "dereference") &&
         receiverExpr.args().size() == 1) {
       return false;
     }
@@ -784,14 +785,14 @@ bool TailDispatchContext::rewriteImplicitBorrowedKeyValueReceiverExpr(const HirE
     return false;
   }
 
-          Expr derefExpr;
-          derefExpr.setKind(Expr::Kind::Call);
-          derefExpr.setName("dereference");
-          derefExpr.mutableArgs().push_back(callExpr.args().front().toExpr());
+  HirBuiltExpr derefExpr;
+  derefExpr.setKind(HirExprKind::Call);
+  derefExpr.setName("dereference");
+  derefExpr.mutableArgs().push_back(callExpr.args().front().toExpr());
 
-          rewrittenExpr = callExpr.toExpr();
-          rewrittenExpr.mutableArgs().front() = derefExpr;
-          return true;
+  rewrittenExpr = callExpr.toExpr();
+  rewrittenExpr.mutableArgs().front() = derefExpr;
+  return true;
 };
 
 bool TailDispatchContext::resolveCanonicalMathBuiltinName(const HirExprView &callExpr,
@@ -800,7 +801,7 @@ bool TailDispatchContext::resolveCanonicalMathBuiltinName(const HirExprView &cal
     return true;
   }
 
-  Expr resolvedCallExpr = callExpr.toExpr();
+  HirBuiltExpr resolvedCallExpr = callExpr.toExpr();
   resolvedCallExpr.setName(resolveExprPath(callExpr));
   resolvedCallExpr.mutableNamespacePrefix().clear();
   return getMathBuiltinName(resolvedCallExpr, mathBuiltinName);
@@ -885,7 +886,7 @@ bool TailDispatchContext::isInternalSoaMetadataReceiver(const HirExprView &recei
       return isInternalSoaType(receiverType);
     }
   }
-  if (receiverExpr.kind() != Expr::Kind::Name) {
+  if (receiverExpr.kind() != HirExprKind::Name) {
     return false;
   }
   auto localIt = localsIn.find(receiverExpr.name());

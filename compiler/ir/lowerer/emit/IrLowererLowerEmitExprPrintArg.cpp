@@ -37,7 +37,7 @@ bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
     if (isEntryArgsName(target, localsIn)) {
       return true;
     }
-    if (!hasEntryArgs || !hasHirPublishedFacts() || target.kind() != Expr::Kind::Name ||
+    if (!hasEntryArgs || !hasHirPublishedFacts() || target.kind() != HirExprKind::Name ||
         target.name() != entryArgsName) {
       return false;
     }
@@ -50,7 +50,7 @@ bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
     return factName == entryArgsName && factTypeText == "array<string>" &&
            (factSiteKind == "parameter" || factSiteKind == "parameter-reference");
   };
-  if (arg.kind() == Expr::Kind::Call) {
+  if (arg.kind() == HirExprKind::Call) {
     std::string accessName;
     const bool isBuiltinAccess =
         getBuiltinArrayAccessName(arg, accessName) ||
@@ -113,7 +113,7 @@ bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
       }
     }
   }
-  if (arg.kind() == Expr::Kind::StringLiteral) {
+  if (arg.kind() == HirExprKind::StringLiteral) {
     std::string decoded;
     if (!ir_lowerer::parseLowererStringLiteral(arg.stringValue(), decoded, error)) {
       return false;
@@ -123,7 +123,7 @@ bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
         {IrOpcode::PrintString, encodePrintStringImm(static_cast<uint64_t>(index), flags)});
     return true;
   }
-  if (arg.kind() == Expr::Kind::Name) {
+  if (arg.kind() == HirExprKind::Name) {
     auto it = localsIn.find(arg.name());
     if (it == localsIn.end()) {
       error = "native backend does not know identifier: " + arg.name();
@@ -175,7 +175,7 @@ bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
     function.instructions.push_back({IrOpcode::PrintI32, flags});
     return true;
   }
-  if (arg.kind() == Expr::Kind::Call) {
+  if (arg.kind() == HirExprKind::Call) {
     const size_t slashPos = arg.name().find_last_of('/');
     const std::string whyLeaf =
         slashPos == std::string::npos ? arg.name() : arg.name().substr(slashPos + 1);

@@ -21,7 +21,6 @@
 #include "core/IrLowererSharedTypes.h"
 #include "statements/IrLowererStatementTemporaryReads.h"
 #include "access/IrLowererStorageAccess.h"
-#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 

@@ -97,8 +97,8 @@ inline bool resolveSpecializedExperimentalVectorElementKind(
   if (!isSpecializedExperimentalVectorTypeText(typeText) || !resolveDefinitionCall) {
     return false;
   }
-  Expr syntheticExpr;
-  syntheticExpr.setKind(Expr::Kind::Call);
+  HirBuiltExpr syntheticExpr;
+  syntheticExpr.setKind(HirExprKind::Call);
   syntheticExpr.setName(trimTemplateTypeText(typeText));
   if (!syntheticExpr.name().empty() && syntheticExpr.name().front() != '/') {
     syntheticExpr.mutableName().insert(syntheticExpr.name().begin(), '/');
@@ -137,8 +137,8 @@ inline bool resolveSpecializedExperimentalMapTypeKinds(
   if (!isSpecializedExperimentalMapTypeText(typeText) || !resolveDefinitionCall) {
     return false;
   }
-  Expr syntheticExpr;
-  syntheticExpr.setKind(Expr::Kind::Call);
+  HirBuiltExpr syntheticExpr;
+  syntheticExpr.setKind(HirExprKind::Call);
   syntheticExpr.setName(trimTemplateTypeText(typeText));
   if (!syntheticExpr.name().empty() && syntheticExpr.name().front() != '/') {
     syntheticExpr.mutableName().insert(syntheticExpr.name().begin(), '/');
@@ -261,7 +261,7 @@ resolveSpecializedExperimentalSoaVectorStructPath(const std::string &typeText,
 }
 
 inline bool isIfBlockEnvelopeForBindingTypeInfo(const HirExprView &candidate) {
-  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+  if (candidate.kind() != HirExprKind::Call || candidate.isBinding || candidate.isMethodCall) {
     return false;
   }
   if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
@@ -280,8 +280,8 @@ inline bool tryResolveCanonicalStructTypePath(
     return false;
   }
 
-  Expr syntheticExpr;
-  syntheticExpr.setKind(Expr::Kind::Call);
+  HirBuiltExpr syntheticExpr;
+  syntheticExpr.setKind(HirExprKind::Call);
   syntheticExpr.setName(trimTemplateTypeText(typeText));
   if (syntheticExpr.name().empty()) {
     return false;
@@ -659,7 +659,7 @@ inline bool populateBindingTypeInfoFromSemanticTryFact(
     StatementBindingTypeInfo &infoOut) {
   // A try fact describes a `try` call itself. A field access on a `try` shares its source position,
   // so the position fallback below would hand the field the struct type of the payload.
-  if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess || expr.isMethodCall ||
+  if (expr.kind() != HirExprKind::Call || expr.isFieldAccess || expr.isMethodCall ||
       !isSimpleCallName(expr, "try")) {
     return false;
   }
@@ -698,7 +698,7 @@ inferExprBindingTypeInfo(const HirExprView &expr,
   if (populateBindingTypeInfoFromSemanticBindingFact(expr, resolveDefinitionCall, infoOut)) {
     return true;
   }
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
       return false;
@@ -718,23 +718,23 @@ inferExprBindingTypeInfo(const HirExprView &expr,
     infoOut.usesBuiltinCollectionLayout = it->second.usesBuiltinCollectionLayout;
     return true;
   }
-  if (expr.kind() == Expr::Kind::Literal) {
+  if (expr.kind() == HirExprKind::Literal) {
     infoOut.kind = LocalInfo::Kind::Value;
     infoOut.valueKind = integerLiteralValueKind(expr);
     return true;
   }
-  if (expr.kind() == Expr::Kind::BoolLiteral) {
+  if (expr.kind() == HirExprKind::BoolLiteral) {
     infoOut.kind = LocalInfo::Kind::Value;
     infoOut.valueKind = LocalInfo::ValueKind::Bool;
     return true;
   }
-  if (expr.kind() == Expr::Kind::FloatLiteral) {
+  if (expr.kind() == HirExprKind::FloatLiteral) {
     infoOut.kind = LocalInfo::Kind::Value;
     infoOut.valueKind =
         expr.floatWidth == 64 ? LocalInfo::ValueKind::Float64 : LocalInfo::ValueKind::Float32;
     return true;
   }
-  if (expr.kind() == Expr::Kind::StringLiteral) {
+  if (expr.kind() == HirExprKind::StringLiteral) {
     infoOut.kind = LocalInfo::Kind::Value;
     infoOut.valueKind = LocalInfo::ValueKind::String;
     return true;
@@ -777,7 +777,7 @@ inferExprBindingTypeInfo(const HirExprView &expr,
     infoOut = thenInfo;
     return true;
   }
-  if (expr.kind() != Expr::Kind::Call) {
+  if (expr.kind() != HirExprKind::Call) {
     return false;
   }
 

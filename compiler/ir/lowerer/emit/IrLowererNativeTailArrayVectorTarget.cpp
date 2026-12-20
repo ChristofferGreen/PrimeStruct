@@ -45,8 +45,8 @@ bool resolveNativeTailArrayVectorTarget(const HirExprView &targetCallExpr,
     if (!matchesGeneratedSpecializedType(normalized, "vector", "Vector")) {
       return false;
     }
-    Expr syntheticExpr;
-    syntheticExpr.setKind(Expr::Kind::Call);
+    HirBuiltExpr syntheticExpr;
+    syntheticExpr.setKind(HirExprKind::Call);
     syntheticExpr.setName(normalized);
     HirDefinitionPtr structDef = resolveDefinitionCall(syntheticExpr);
     if (structDef == nullptr || !ir_lowerer::isStructDefinition(*structDef)) {

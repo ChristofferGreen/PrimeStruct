@@ -10,7 +10,6 @@
 #include <unordered_set>
 #include <vector>
 
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "core/IrLowererSharedTypes.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
@@ -96,7 +95,7 @@ bool emitRealCallVectorReturn(
     const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
     std::vector<IrInstruction> &instructions,
-    Expr &rewrittenStmt,
+    HirBuiltExpr &rewrittenStmt,
     LocalMap &rewrittenLocals,
     std::string &error);
 

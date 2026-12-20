@@ -60,7 +60,7 @@ inline bool getArrayVectorAccessClassifierName(const HirExprView &expr,
   if (getBuiltinArrayAccessName(expr, accessNameOut)) {
     return true;
   }
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || !expr.namespacePrefix().empty() ||
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall || !expr.namespacePrefix().empty() ||
       expr.name().find('/') != std::string::npos || expr.args().size() != 2) {
     return false;
   }
@@ -131,12 +131,12 @@ inline std::string resolveCallLeafName(const HirExprView &expr) {
 }
 
 inline bool isInternalSoaStorageMetadataCall(const HirExprView &expr, std::string_view fieldName) {
-  return expr.kind() == Expr::Kind::Call && expr.args().size() == 1 &&
+  return expr.kind() == HirExprKind::Call && expr.args().size() == 1 &&
          resolveCallLeafName(expr) == fieldName;
 }
 
 inline bool isExplicitVectorCountMethodCall(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall) {
+  if (expr.kind() != HirExprKind::Call || !expr.isMethodCall) {
     return false;
   }
   const auto *metadata =
@@ -153,7 +153,7 @@ inline bool isExplicitVectorCountMethodCall(const HirExprView &expr) {
 }
 
 inline bool isResolvedVectorCountMethodCall(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.args().size() != 1) {
+  if (expr.kind() != HirExprKind::Call || !expr.isMethodCall || expr.args().size() != 1) {
     return false;
   }
   if (isExplicitVectorCountMethodCall(expr)) {
@@ -168,7 +168,7 @@ inline bool isResolvedVectorCountMethodCall(const HirExprView &expr) {
 
 inline bool isExplicitPublishedVectorMetadataCall(const HirExprView &expr,
                                                   std::string_view helperName) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall) {
     return false;
   }
   std::string resolvedHelperName;
@@ -183,7 +183,7 @@ inline bool isExplicitPublishedVectorMetadataCall(const HirExprView &expr,
 
 inline bool isExplicitPublishedKeyValueMetadataCall(const HirExprView &expr,
                                                     std::string_view helperName) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall) {
     return false;
   }
   const auto *metadata =
@@ -201,7 +201,7 @@ inline bool isExplicitPublishedKeyValueMetadataCall(const HirExprView &expr,
 }
 
 inline bool isSemanticVectorCountBridgeCall(const HirExprView &expr) {
-  if (!hasHirPublishedFacts() || expr.kind() != Expr::Kind::Call || expr.isMethodCall ||
+  if (!hasHirPublishedFacts() || expr.kind() != HirExprKind::Call || expr.isMethodCall ||
       expr.semanticNodeId == 0) {
     return false;
   }
@@ -215,13 +215,13 @@ inline bool isSemanticVectorCountBridgeCall(const HirExprView &expr) {
 }
 
 inline bool isSemanticArrayCountMethodTarget(const HirExprView &expr) {
-  return hasHirPublishedFacts() && expr.kind() == Expr::Kind::Call && expr.isMethodCall &&
+  return hasHirPublishedFacts() && expr.kind() == HirExprKind::Call && expr.isMethodCall &&
          expr.semanticNodeId != 0 &&
          findHirMethodCallTarget(expr) == collection_helpers::kRootedArrayCount;
 }
 
 inline std::string semanticMethodReceiverTypeText(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.semanticNodeId == 0) {
+  if (expr.kind() != HirExprKind::Call || !expr.isMethodCall || expr.semanticNodeId == 0) {
     return {};
   }
   const HirIndex *index = currentHirIndex();
@@ -236,7 +236,7 @@ inline std::string semanticMethodReceiverTypeText(const HirExprView &expr) {
 }
 
 inline bool isInternalVectorMetadataCall(const HirExprView &expr, std::string_view helperName) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.args().size() != 1) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall || expr.args().size() != 1) {
     return false;
   }
   std::string scopedPath = resolveScopedCallPath(expr);
@@ -264,7 +264,7 @@ inline bool isInternalVectorMetadataCall(const HirExprView &expr, std::string_vi
 
 inline bool isExplicitRemovedCountLikeAliasCall(const HirExprView &expr,
                                                 std::string_view helperName) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall) {
     return false;
   }
   const std::string scopedPath = resolveScopedCallPath(expr);
@@ -292,7 +292,7 @@ inline bool isExplicitRemovedCountLikeAliasCall(const HirExprView &expr,
 
 inline bool isNamedArgumentCollectionTemporary(const HirExprView &expr,
                                                std::string_view collectionName) {
-  if (expr.kind() != Expr::Kind::Call || !hasNamedArguments(expr.argNames())) {
+  if (expr.kind() != HirExprKind::Call || !hasNamedArguments(expr.argNames())) {
     return false;
   }
   std::string collection;
@@ -357,7 +357,7 @@ inline std::string normalizedInternalSoaStorageMetadataLeaf(std::string structPa
 
 inline bool isInternalSoaStorageMetadataTarget(const HirExprView &target,
                                                const LocalMap &localsIn) {
-  if (target.kind() != Expr::Kind::Name) {
+  if (target.kind() != HirExprKind::Name) {
     return false;
   }
   auto it = localsIn.find(target.name());
@@ -370,7 +370,7 @@ inline bool emitInternalSoaStorageMetadataBase(
     const LocalMap &localsIn,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr) {
-  if (target.kind() == Expr::Kind::Name) {
+  if (target.kind() == HirExprKind::Name) {
     auto it = localsIn.find(target.name());
     if (it != localsIn.end() &&
         !normalizedInternalSoaStorageMetadataLeaf(it->second.structTypeName).empty()) {
@@ -634,7 +634,7 @@ inline bool hasPublishedSemanticCountTargetFact(const HirExprView &target) {
 
 inline SemanticDereferencedCountTargetResolution
 classifySemanticDereferencedCountTarget(const HirExprView &target) {
-  if (!(target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
+  if (!(target.kind() == HirExprKind::Call && isSimpleCallName(target, "dereference") &&
         target.args().size() == 1)) {
     return SemanticDereferencedCountTargetResolution::NoFact;
   }
@@ -703,7 +703,7 @@ inline const SemanticProgramQueryFact *findSourceMethodAccessQueryFact(const Hir
 inline bool isSourceMethodStringKeyValueAccessTarget(const HirExprView &target,
                                                      std::string *accessNameOut = nullptr) {
   std::string accessName;
-  if (target.kind() != Expr::Kind::Call || target.args().size() != 2 ||
+  if (target.kind() != HirExprKind::Call || target.args().size() != 2 ||
       !getBuiltinArrayAccessName(target, accessName) ||
       (accessName != "at" && accessName != "at_unsafe")) {
     return false;

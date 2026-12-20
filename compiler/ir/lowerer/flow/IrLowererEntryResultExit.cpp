@@ -1,3 +1,4 @@
+#include "core/IrLowererHirExprView.h"
 #include "flow/IrLowererEntryResultExit.h"
 #include "core/IrLowererHirDefinitionView.h"
 
@@ -26,13 +27,13 @@ enum class EntryResultForm {
 struct EntryResultShape {
   EntryResultForm form = EntryResultForm::PackedStatus;
   // For a stdlib sum: the `ok` and `error` variants.
-  const SumVariant *okVariant = nullptr;
-  const SumVariant *errorVariant = nullptr;
+  const HirSumVariant *okVariant = nullptr;
+  const HirSumVariant *errorVariant = nullptr;
   // True when the `ok` payload is an integer type, so `ok` can exit with it.
   bool okPayloadIsInteger = false;
 };
 
-const SumVariant *findVariant(const HirDefinitionView &sumDef, std::string_view name) {
+const HirSumVariant *findVariant(const HirDefinitionView &sumDef, std::string_view name) {
   for (const auto &variant : sumDef.sumVariants) {
     if (variant.name == name) {
       return &variant;
@@ -59,8 +60,8 @@ classifyEntryResult(const HirDefinitionView &entryDef,
       if (it == defMap.end() || it->second == nullptr) {
         return std::nullopt;
       }
-      const SumVariant *okVariant = findVariant(*it->second, "ok");
-      const SumVariant *errorVariant = findVariant(*it->second, "error");
+      const HirSumVariant *okVariant = findVariant(*it->second, "ok");
+      const HirSumVariant *errorVariant = findVariant(*it->second, "error");
       if (okVariant == nullptr || errorVariant == nullptr) {
         return std::nullopt;
       }
@@ -145,7 +146,7 @@ public:
 
   // Stack: the sum's address.
   void exitFromSum(const EntryResultShape &shape) {
-    const SumVariant &errorVariant = *shape.errorVariant;
+    const HirSumVariant &errorVariant = *shape.errorVariant;
     push(IrOpcode::Dup);
     push(IrOpcode::PushI64, IrSlotBytes);
     push(IrOpcode::AddI64);

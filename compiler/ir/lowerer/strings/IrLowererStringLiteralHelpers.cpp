@@ -74,7 +74,7 @@ bool resolveStringTableTarget(const HirExprView &expr,
                               std::string &error) {
   stringIndexOut = -1;
   lengthOut = 0;
-  if (expr.kind() == Expr::Kind::StringLiteral) {
+  if (expr.kind() == HirExprKind::StringLiteral) {
     std::string decoded;
     if (!parseLowererStringLiteral(expr.stringValue(), decoded, error)) {
       return false;
@@ -83,7 +83,7 @@ bool resolveStringTableTarget(const HirExprView &expr,
     lengthOut = decoded.size();
     return true;
   }
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     const SemanticStringAccessTargetKind semanticStringKind =
         classifyAccessTargetSemanticStringKind(expr);
     if (semanticStringKind == SemanticStringAccessTargetKind::NonString) {

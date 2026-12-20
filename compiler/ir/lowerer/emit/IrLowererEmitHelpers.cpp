@@ -137,7 +137,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
   popFileScope = [&]() { fileScopeStack.pop_back(); };
 
   emitBlock = [&](const HirExprView &blockExpr, LocalMap &blockLocals) -> bool {
-    if (blockExpr.kind() != Expr::Kind::Call) {
+    if (blockExpr.kind() != HirExprKind::Call) {
       error = "native backend expects if branch blocks to be calls";
       return false;
     }

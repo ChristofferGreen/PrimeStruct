@@ -68,7 +68,7 @@ private:
 };
 
 bool PackedPayloadResolver::isBufferHandleCall(const HirExprView &candidate) const {
-  if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.isBinding) {
+  if (candidate.kind() != HirExprKind::Call || candidate.isMethodCall || candidate.isBinding) {
     return false;
   }
   return isBufferPath(s_.resolveExprPath(candidate));
@@ -131,7 +131,7 @@ PackedPayloadResolver::collectionOfBufferCall(const std::string &normalized,
     return std::nullopt;
   }
   const HirExprView sourceExpr = valueExpr_.args().front();
-  if (sourceExpr.kind() == Expr::Kind::Name) {
+  if (sourceExpr.kind() == HirExprKind::Name) {
     auto localIt = valueLocals_.find(sourceExpr.name());
     if (localIt != valueLocals_.end() &&
         isSupportedPackedResultCollectionKind(localIt->second.kind)) {
@@ -140,7 +140,7 @@ PackedPayloadResolver::collectionOfBufferCall(const std::string &normalized,
       return valueKindOut != LocalInfo::ValueKind::Unknown;
     }
   }
-  if (sourceExpr.kind() == Expr::Kind::Call) {
+  if (sourceExpr.kind() == HirExprKind::Call) {
     std::string sourceCollectionName;
     if (!sourceExpr.isMethodCall && getBuiltinCollectionName(sourceExpr, sourceCollectionName) &&
         ((((sourceCollectionName == "array" || sourceCollectionName == "vector") &&
@@ -208,7 +208,7 @@ bool PackedPayloadResolver::resolveCollectionPayload(LocalInfo::Kind &kindOut,
                                                      LocalInfo::ValueKind &valueKindOut) const {
   kindOut = LocalInfo::Kind::Value;
   valueKindOut = LocalInfo::ValueKind::Unknown;
-  if (valueExpr_.kind() == Expr::Kind::Name) {
+  if (valueExpr_.kind() == HirExprKind::Name) {
     auto localIt = valueLocals_.find(valueExpr_.name());
     if (localIt == valueLocals_.end() ||
         (!isSupportedPackedResultCollectionKind(localIt->second.kind) &&
@@ -219,7 +219,7 @@ bool PackedPayloadResolver::resolveCollectionPayload(LocalInfo::Kind &kindOut,
     valueKindOut = localIt->second.valueKind;
     return valueKindOut != LocalInfo::ValueKind::Unknown;
   }
-  if (valueExpr_.kind() != Expr::Kind::Call) {
+  if (valueExpr_.kind() != HirExprKind::Call) {
     return false;
   }
   if (const std::optional<bool> constructorResult =
@@ -390,7 +390,7 @@ bool PackedPayloadResolver::resolve(LocalInfo::ValueKind &packedKindOut,
 } // namespace
 
 bool isFileHandleExpr(const HirExprView &valueExpr, const LocalMap &valueLocals) {
-  if (valueExpr.kind() != Expr::Kind::Name) {
+  if (valueExpr.kind() != HirExprKind::Name) {
     return false;
   }
   auto localIt = valueLocals.find(valueExpr.name());
