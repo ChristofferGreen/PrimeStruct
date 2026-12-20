@@ -64,13 +64,22 @@ void TerminalScreen::reset() {
   savedDec1049_ = SavedCursor{};
   altScreen_ = false;
   cursorVisible_ = true;
+  cursorShape_ = TerminalCursorShape::Block;
+  synchronizedOutput_ = false;
   bracketedPaste_ = false;
   appCursorKeys_ = false;
   autoWrap_ = true;
   decGraphics_ = false;
+  mouseTrackingNormal_ = false;
+  mouseTrackingButton_ = false;
+  mouseTrackingAny_ = false;
+  sgrMouseMode_ = false;
+  alternateScrollMode_ = true;
+  focusReporting_ = false;
   lastGraphicChar_ = U' ';
   title_.clear();
   workingDirectory_.clear();
+  pendingResponses_.clear();
   utf8Codepoint_ = 0;
   utf8MinCodepoint_ = 0;
   utf8Remaining_ = 0;
@@ -172,6 +181,12 @@ void TerminalScreen::feed(std::string_view utf8Bytes) {
   }
 }
 
+std::string TerminalScreen::takePendingResponses() {
+  std::string out = std::move(pendingResponses_);
+  pendingResponses_.clear();
+  return out;
+}
+
 void TerminalScreen::flushIncompleteUtf8() {
   if (utf8Remaining_ != 0) {
     utf8Remaining_ = 0;
@@ -185,7 +200,7 @@ void TerminalScreen::processByte(uint8_t byte) {
   switch (state_) {
   case ParserState::Osc:
     if (byte == 0x07 || byte == 0x9C) {
-      finishOsc();
+      finishOsc(byte == 0x07 ? std::string_view("\x07", 1) : std::string_view("\x1b\\", 2));
       state_ = ParserState::Normal;
     } else if (byte == 0x1B) {
       state_ = ParserState::OscEscape;
@@ -198,7 +213,7 @@ void TerminalScreen::processByte(uint8_t byte) {
     return;
 
   case ParserState::OscEscape:
-    finishOsc();
+    finishOsc(std::string_view("\x1b\\", 2));
     if (byte == '\\') {
       state_ = ParserState::Normal;
     } else {
@@ -542,6 +557,17 @@ void TerminalScreen::dispatchEscape(uint8_t byte) {
 
 void TerminalScreen::dispatchCsi(uint8_t finalByte) {
   if (csiIntermediate_ != 0) {
+    if (csiPrivate_ == 0 && csiIntermediate_ == ' ' && finalByte == 'q') {
+      const std::vector<int> params = parseCsiParams(csiRaw_, 0);
+      const int ps = params.empty() ? 0 : params[0];
+      if (ps >= 0 && ps <= 2) {
+        cursorShape_ = TerminalCursorShape::Block;
+      } else if (ps == 3 || ps == 4) {
+        cursorShape_ = TerminalCursorShape::Underline;
+      } else if (ps == 5 || ps == 6) {
+        cursorShape_ = TerminalCursorShape::Bar;
+      }
+    }
     return;
   }
   if (csiPrivate_ == '?') {
@@ -549,6 +575,21 @@ void TerminalScreen::dispatchCsi(uint8_t finalByte) {
       const bool enable = (finalByte == 'h');
       for (int mode : parseCsiParams(csiRaw_, 0)) {
         applyDecMode(mode, enable);
+      }
+    } else if (finalByte == 'n') {
+      const std::vector<int> params = parseCsiParams(csiRaw_, 0);
+      if (!params.empty() && params[0] == 6) {
+        pendingResponses_ +=
+            "\x1b[?" + std::to_string(cursorRow_ + 1) + ";" + std::to_string(cursorCol_ + 1) + "R";
+      }
+    }
+    return;
+  }
+  if (csiPrivate_ == '>') {
+    if (finalByte == 'c') {
+      const std::vector<int> params = parseCsiParams(csiRaw_, 0);
+      if (params.empty() || params[0] == 0) {
+        pendingResponses_ += "\x1b[>1;10;0c";
       }
     }
     return;
@@ -755,6 +796,19 @@ void TerminalScreen::dispatchCsi(uint8_t finalByte) {
   case 'm':
     applySgr();
     break;
+  case 'c':
+    if (params.empty() || params[0] == 0) {
+      pendingResponses_ += "\x1b[?62;22c";
+    }
+    break;
+  case 'n':
+    if (!params.empty() && params[0] == 6) {
+      pendingResponses_ +=
+          "\x1b[" + std::to_string(cursorRow_ + 1) + ";" + std::to_string(cursorCol_ + 1) + "R";
+    } else if (!params.empty() && params[0] == 5) {
+      pendingResponses_ += "\x1b[0n";
+    }
+    break;
   default:
     break;
   }
@@ -800,8 +854,29 @@ void TerminalScreen::applyDecMode(int mode, bool enable) {
       restoreCursor(savedDec1049_);
     }
     break;
+  case 1000:
+    mouseTrackingNormal_ = enable;
+    break;
+  case 1002:
+    mouseTrackingButton_ = enable;
+    break;
+  case 1003:
+    mouseTrackingAny_ = enable;
+    break;
+  case 1004:
+    focusReporting_ = enable;
+    break;
+  case 1006:
+    sgrMouseMode_ = enable;
+    break;
+  case 1007:
+    alternateScrollMode_ = enable;
+    break;
   case 2004:
     bracketedPaste_ = enable;
+    break;
+  case 2026:
+    synchronizedOutput_ = enable;
     break;
   default:
     break;
@@ -847,7 +922,7 @@ void TerminalScreen::restoreCursor(const SavedCursor &slot) {
   wrapPending_ = slot.wrapPending;
 }
 
-void TerminalScreen::finishOsc() {
+void TerminalScreen::finishOsc(std::string_view terminator) {
   const size_t semi = oscBuffer_.find(';');
   if (semi != std::string::npos) {
     const std::string_view code(oscBuffer_.data(), semi);
@@ -856,6 +931,12 @@ void TerminalScreen::finishOsc() {
       title_.assign(payload);
     } else if (code == "7") {
       workingDirectory_.assign(payload);
+    } else if (code == "10" && payload == "?") {
+      pendingResponses_ += "\x1b]10;rgb:e5e5/e9e9/f0f0";
+      pendingResponses_.append(terminator);
+    } else if (code == "11" && payload == "?") {
+      pendingResponses_ += "\x1b]11;rgb:1414/1616/1b1b";
+      pendingResponses_.append(terminator);
     }
   }
   oscBuffer_.clear();

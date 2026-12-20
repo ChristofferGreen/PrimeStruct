@@ -5,6 +5,8 @@
 
 #include "NativeUiAppKitState.h"
 
+#import <dispatch/dispatch.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -74,6 +76,11 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
   NSFont *_boldItalicFont;
   CGFloat _scrollRemainder;
   BOOL _draggingSelection;
+  BOOL _forwardingMouseToPty;
+  int _lastPtyMouseRow;
+  int _lastPtyMouseCol;
+  BOOL _syncTimerArmed;
+  uint64_t _syncUpdateGeneration;
 }
 
 - (instancetype)initWithFrame:(NSRect)frameRect {
@@ -103,14 +110,26 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
 - (BOOL)acceptsFirstResponder { return YES; }
 - (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
 
+- (BOOL)canSendToPty {
+  return _screen != nullptr && _inputSink && (!_isRunningQuery || _isRunningQuery());
+}
+
 - (BOOL)becomeFirstResponder {
+  const BOOL ok = [super becomeFirstResponder];
+  if (ok && [self canSendToPty] && _screen->focusReporting()) {
+    _inputSink("\x1b[I");
+  }
   self.needsDisplay = YES;
-  return [super becomeFirstResponder];
+  return ok;
 }
 
 - (BOOL)resignFirstResponder {
+  const BOOL ok = [super resignFirstResponder];
+  if (ok && [self canSendToPty] && _screen->focusReporting()) {
+    _inputSink("\x1b[O");
+  }
   self.needsDisplay = YES;
-  return [super resignFirstResponder];
+  return ok;
 }
 
 - (void)resetCursorRects {
@@ -152,6 +171,23 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
     const int delta = std::max(0, nowSb - previousScrollback);
     _scrollOffset = std::clamp(_scrollOffset + delta, 0, nowSb);
   }
+  if (_screen != nullptr && _screen->synchronizedOutput()) {
+    if (!_syncTimerArmed) {
+      _syncTimerArmed = YES;
+      const uint64_t gen = ++_syncUpdateGeneration;
+      __weak PSTerminalView *weakSelf = self;
+      dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 40 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        PSTerminalView *strong = weakSelf;
+        if (strong != nil && strong->_syncUpdateGeneration == gen) {
+          strong->_syncTimerArmed = NO;
+          strong.needsDisplay = YES;
+        }
+      });
+    }
+    return;
+  }
+  ++_syncUpdateGeneration;
+  _syncTimerArmed = NO;
   self.needsDisplay = YES;
 }
 
@@ -329,8 +365,17 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
                                          kTerminalPadY + cr * _cellHeight,
                                          cursorSpan * _cellWidth,
                                          _cellHeight);
-    if (self.window != nil && self.window.firstResponder == self) {
-      [srgbByte(0x38, 0xBD, 0xF8) setFill];
+    const bool focused = (self.window != nil && self.window.firstResponder == self);
+    NSColor *cursorColor = focused ? srgbByte(0x38, 0xBD, 0xF8) : srgbByte(0x33, 0x41, 0x55);
+    const TerminalCursorShape shape = _screen->cursorShape();
+    if (shape == TerminalCursorShape::Underline) {
+      [cursorColor setFill];
+      NSRectFill(NSMakeRect(cursorRect.origin.x, NSMaxY(cursorRect) - 2.0, cursorRect.size.width, 2.0));
+    } else if (shape == TerminalCursorShape::Bar) {
+      [cursorColor setFill];
+      NSRectFill(NSMakeRect(cursorRect.origin.x, cursorRect.origin.y, 2.0, cursorRect.size.height));
+    } else if (focused) {
+      [cursorColor setFill];
       NSRectFill(cursorRect);
       if (under.codepoint > U' ' && under.width != 0) {
         std::string utf8;
@@ -347,7 +392,7 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
         }
       }
     } else {
-      [srgbByte(0x33, 0x41, 0x55) setStroke];
+      [cursorColor setStroke];
       NSBezierPath *outline = [NSBezierPath bezierPathWithRect:NSInsetRect(cursorRect, 0.75, 0.75)];
       outline.lineWidth = 1.5;
       [outline stroke];
@@ -369,7 +414,7 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
   [NSGraphicsContext restoreGraphicsState];
 }
 
-- (void)pointToVisualRow:(int *)outRow col:(int *)outCol forEvent:(NSEvent *)event {
+- (void)pointToScreenRow:(int *)outRow col:(int *)outCol forEvent:(NSEvent *)event {
   if (_screen == nullptr) {
     *outRow = 0;
     *outCol = 0;
@@ -378,12 +423,42 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
   const NSPoint local = [self convertPoint:event.locationInWindow fromView:nil];
   const int rows = _screen->rows();
   const int cols = _screen->cols();
+  *outRow = std::clamp(static_cast<int>(std::floor((local.y - kTerminalPadY) / _cellHeight)), 0, rows - 1);
+  *outCol = std::clamp(static_cast<int>(std::floor((local.x - kTerminalPadX) / _cellWidth)), 0, cols - 1);
+}
+
+- (void)pointToVisualRow:(int *)outRow col:(int *)outCol forEvent:(NSEvent *)event {
+  if (_screen == nullptr) {
+    *outRow = 0;
+    *outCol = 0;
+    return;
+  }
+  int relRow = 0, col = 0;
+  [self pointToScreenRow:&relRow col:&col forEvent:event];
   const int sbCount = static_cast<int>(_screen->scrollbackSize());
   const int offset = std::clamp(_scrollOffset, 0, sbCount);
-  const int relRow = std::clamp(static_cast<int>(std::floor((local.y - kTerminalPadY) / _cellHeight)), 0, rows - 1);
-  const int col = std::clamp(static_cast<int>(std::floor((local.x - kTerminalPadX) / _cellWidth)), 0, cols - 1);
   *outRow = (sbCount - offset) + relRow;
   *outCol = col;
+}
+
+- (void)emitSgrMouseButton:(int)button row:(int)row col:(int)col flags:(NSEventModifierFlags)flags pressed:(BOOL)pressed {
+  int cb = button;
+  if ((flags & NSEventModifierFlagOption) != 0) {
+    cb |= 8;
+  }
+  if ((flags & NSEventModifierFlagControl) != 0) {
+    cb |= 16;
+  }
+  char buf[32];
+  const int n = std::snprintf(buf, sizeof(buf), "\x1b[<%d;%d;%d%c", cb, col + 1, row + 1, pressed ? 'M' : 'm');
+  if (n > 0) {
+    _inputSink(std::string_view(buf, static_cast<size_t>(n)));
+  }
+}
+
+- (BOOL)wantsSgrMouseForEvent:(NSEvent *)event {
+  return [self canSendToPty] && _screen->mouseTrackingActive() && _screen->sgrMouseMode() &&
+         (event.modifierFlags & NSEventModifierFlagShift) == 0;
 }
 
 - (void)mouseDown:(NSEvent *)event {
@@ -393,6 +468,18 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
   if (_screen == nullptr) {
     return;
   }
+  if ([self wantsSgrMouseForEvent:event]) {
+    [self clearSelection];
+    _draggingSelection = NO;
+    _forwardingMouseToPty = YES;
+    int sRow = 0, sCol = 0;
+    [self pointToScreenRow:&sRow col:&sCol forEvent:event];
+    _lastPtyMouseRow = sRow;
+    _lastPtyMouseCol = sCol;
+    [self emitSgrMouseButton:0 row:sRow col:sCol flags:event.modifierFlags pressed:YES];
+    return;
+  }
+  _forwardingMouseToPty = NO;
   int vRow = 0, col = 0;
   [self pointToVisualRow:&vRow col:&col forEvent:event];
   if (event.clickCount >= 3) {
@@ -444,6 +531,19 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
 }
 
 - (void)mouseDragged:(NSEvent *)event {
+  if (_forwardingMouseToPty) {
+    if ([self canSendToPty] && _screen->sgrMouseMode() &&
+        (_screen->mouseTrackingButton() || _screen->mouseTrackingAny())) {
+      int sRow = 0, sCol = 0;
+      [self pointToScreenRow:&sRow col:&sCol forEvent:event];
+      if (sRow != _lastPtyMouseRow || sCol != _lastPtyMouseCol) {
+        _lastPtyMouseRow = sRow;
+        _lastPtyMouseCol = sCol;
+        [self emitSgrMouseButton:32 row:sRow col:sCol flags:event.modifierFlags pressed:YES];
+      }
+    }
+    return;
+  }
   if (!_draggingSelection) {
     return;
   }
@@ -458,28 +558,104 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
 }
 
 - (void)mouseUp:(NSEvent *)event {
+  if (_forwardingMouseToPty) {
+    _forwardingMouseToPty = NO;
+    if ([self canSendToPty] && _screen->sgrMouseMode() && _screen->mouseTrackingActive()) {
+      int sRow = 0, sCol = 0;
+      [self pointToScreenRow:&sRow col:&sCol forEvent:event];
+      [self emitSgrMouseButton:0 row:sRow col:sCol flags:event.modifierFlags pressed:NO];
+    }
+    return;
+  }
   _draggingSelection = NO;
+}
+
+- (void)rightMouseDown:(NSEvent *)event {
+  if ([self wantsSgrMouseForEvent:event]) {
+    int sRow = 0, sCol = 0;
+    [self pointToScreenRow:&sRow col:&sCol forEvent:event];
+    [self emitSgrMouseButton:2 row:sRow col:sCol flags:event.modifierFlags pressed:YES];
+    return;
+  }
+  [super rightMouseDown:event];
+}
+
+- (void)rightMouseUp:(NSEvent *)event {
+  if ([self wantsSgrMouseForEvent:event]) {
+    int sRow = 0, sCol = 0;
+    [self pointToScreenRow:&sRow col:&sCol forEvent:event];
+    [self emitSgrMouseButton:2 row:sRow col:sCol flags:event.modifierFlags pressed:NO];
+    return;
+  }
+  [super rightMouseUp:event];
+}
+
+- (void)otherMouseDown:(NSEvent *)event {
+  if ([self wantsSgrMouseForEvent:event]) {
+    int sRow = 0, sCol = 0;
+    [self pointToScreenRow:&sRow col:&sCol forEvent:event];
+    [self emitSgrMouseButton:1 row:sRow col:sCol flags:event.modifierFlags pressed:YES];
+    return;
+  }
+  [super otherMouseDown:event];
+}
+
+- (void)otherMouseUp:(NSEvent *)event {
+  if ([self wantsSgrMouseForEvent:event]) {
+    int sRow = 0, sCol = 0;
+    [self pointToScreenRow:&sRow col:&sCol forEvent:event];
+    [self emitSgrMouseButton:1 row:sRow col:sCol flags:event.modifierFlags pressed:NO];
+    return;
+  }
+  [super otherMouseUp:event];
 }
 
 - (void)scrollWheel:(NSEvent *)event {
   if (_screen == nullptr) {
     return;
   }
-  const int maxSb = static_cast<int>(_screen->scrollbackSize());
-  if (maxSb <= 0) {
-    return;
-  }
   const CGFloat deltaLines = event.hasPreciseScrollingDeltas ? (event.scrollingDeltaY / _cellHeight)
                                                              : (event.scrollingDeltaY * 3.0);
   _scrollRemainder += deltaLines;
   const int wholeLines = static_cast<int>(std::trunc(_scrollRemainder));
-  if (wholeLines != 0) {
-    _scrollRemainder -= wholeLines;
-    const int next = std::clamp(_scrollOffset + wholeLines, 0, maxSb);
-    if (next != _scrollOffset) {
-      _scrollOffset = next;
-      self.needsDisplay = YES;
+  if (wholeLines == 0) {
+    return;
+  }
+  _scrollRemainder -= wholeLines;
+
+  if ([self wantsSgrMouseForEvent:event]) {
+    int sRow = 0, sCol = 0;
+    [self pointToScreenRow:&sRow col:&sCol forEvent:event];
+    const int btn = (wholeLines > 0) ? 64 : 65;
+    const int steps = std::min(std::abs(wholeLines), 16);
+    for (int i = 0; i < steps; ++i) {
+      [self emitSgrMouseButton:btn row:sRow col:sCol flags:event.modifierFlags pressed:YES];
     }
+    return;
+  }
+
+  if (_screen->alternateScreen() && _screen->alternateScrollMode() && [self canSendToPty]) {
+    const std::string_view seq = (wholeLines > 0)
+                                     ? (_screen->appCursorKeys() ? "\x1bOA" : "\x1b[A")
+                                     : (_screen->appCursorKeys() ? "\x1bOB" : "\x1b[B");
+    const int steps = std::min(std::abs(wholeLines), 16);
+    std::string burst;
+    burst.reserve(seq.size() * static_cast<size_t>(steps));
+    for (int i = 0; i < steps; ++i) {
+      burst.append(seq);
+    }
+    _inputSink(burst);
+    return;
+  }
+
+  const int maxSb = static_cast<int>(_screen->scrollbackSize());
+  if (maxSb <= 0) {
+    return;
+  }
+  const int next = std::clamp(_scrollOffset + wholeLines, 0, maxSb);
+  if (next != _scrollOffset) {
+    _scrollOffset = next;
+    self.needsDisplay = YES;
   }
 }
 
@@ -714,7 +890,7 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
       return;
     case '\r':
     case 0x03:
-      sendSeq("\r");
+      sendSeq(alt ? "\x1b\r" : (shift ? "\n" : "\r"));
       return;
     case 0x7F:
     case 0x08:

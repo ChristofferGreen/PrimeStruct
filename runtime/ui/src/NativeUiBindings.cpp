@@ -584,6 +584,18 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
                                         text(workingFolder).c_str(),
                                         text(environmentUs).c_str());
           });
+  bindOne("ps_ui_terminal_start_ex",
+          [](uint64_t terminal,
+             embed::HostTextView program,
+             embed::HostTextView argumentsUs,
+             embed::HostTextView workingFolder,
+             embed::HostTextView environmentUs) {
+            return ps_ui_terminal_start_ex(terminal,
+                                           text(program).c_str(),
+                                           text(argumentsUs).c_str(),
+                                           text(workingFolder).c_str(),
+                                           text(environmentUs).c_str());
+          });
   bindOne("ps_ui_terminal_write", [](uint64_t terminal, embed::HostTextView data) {
     return ps_ui_terminal_write(terminal, text(data).c_str());
   });

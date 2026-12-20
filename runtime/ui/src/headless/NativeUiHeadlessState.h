@@ -307,6 +307,7 @@ struct HeadlessTerminal {
   primec::ui::TerminalScreen screen;
   bool running = false;
   std::string shellProgram;
+  std::string argumentsUs;
   std::string workingFolder;
   std::string environmentUs;
   std::string writtenInput;
