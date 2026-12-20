@@ -153,6 +153,8 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | ready | gemini-audit |
+| TODO-7986 | The lowerer copies an expression to an AST `Expr` at 95 sites before it rewrites it | ready | gemini-audit |
+| TODO-7987 | The semantics helpers the lowerer reaches through `toDefinition()` read the HIR transforms | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
@@ -702,6 +704,36 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `rg -l 'findSemanticProduct|semanticProgramResolve' compiler/ir/lowerer` prints nothing
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's inputs only; if an attempt at the remaining readers fails, file one leaf per directory of `compiler/ir/lowerer/` (Operating Rule 4).
+
+- [ ] TODO-7986: The lowerer copies an expression to an AST `Expr` (`toExpr()`) at 95 sites before it rewrites it; rewrite through `HirRewriteChain` or a check-then-copy
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-20
+  - phase: Gemini independent audit, typed HIR boundary, residue of TODO-7969
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7976
+  - scope: `rg -c 'toExpr\(\)' compiler/ir/lowerer` prints 95 sites in `statements/` (9 files), `inline/` (6), `access/` (5), `calls/` (5), `collections/` (4), `core/` (4), `operators/` (3), and one each in `bindings/`, `emit/`, `inference/`, `pipeline/`, `results/`. A site copies the HIR node into an `Expr`, rewrites the copy (a name, a template argument, a label) and reads it again; the copy is the remaining source of AST expression reads. After TODO-7976 hsk1_tutor `--emit=optcpp` still makes 487,417 AST expression views (`PRIMEC_HIR_VIEW_COUNTS=1`, `PRIMEC_HIR_VIEW_SITES=1` names the sites): `SumHelpersContext::resolveSumDefinitionForTypeText` 147,800 (it builds synthetic type expressions to compute paths), `buildOrderedCallArgumentsWithPackedArgs` 71,820, `tryResolveCanonicalStructTypePath` 49,750, `HirExprOverlay::adopt` 38,236, `tryEmitVectorFieldAccessorCall` 32,340, `resolveCanonicalMathBuiltinName` 30,890, `InlineExpansion::writtenAtCallSite` 27,836, `buildInlineCallOrderedArguments` 19,879. Take the sites in that order; a site that only reads after the copy takes the view, a site that renames takes a `HirRewriteChain` that copies when a rewrite fires.
+  - acceptance:
+    - the AST expression view count of hsk1_tutor `--emit=optcpp` drops by at least half again (487,417 to below 250,000), the table of the six apps is in the commit
+    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
+    - the `hsk1_tutor --emit=optcpp` time does not grow by more than 5 percent (3 runs before and after)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the sites named here; a site whose rewrite needs a HIR fact the module lacks gets that fact, not a route back to the AST.
+
+- [ ] TODO-7987: The semantics helpers the lowerer reaches through `HirDefinitionView::toDefinition()` read the HIR transforms instead of a `Definition`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-20
+  - phase: Gemini independent audit, typed HIR boundary, residue of TODO-7969
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7976
+  - scope: `rg 'toDefinition\(\)' compiler/ir tests/support` lists the readers of a `Definition` that the views still hand out: `semantics::isExternDefinition` and `semantics::externMetadata` (`pipeline/IrLowererLower.cpp:180`, `inline/IrLowererLowerInlineCalls.cpp:80`, `inline/IrLowererInlineForeignCall.cpp:278`), the wrappers `isHostDefinition`, `isIndirectCallDefinition`, `isFunctionAddressDefinition`, `functionAddressTarget`, `isImportedDefinition`, `importedLibraryName`, `collectRequirementContractChecks` and `collectEnsureContractChecks` in `core/IrLowererHirDefinitionView.h`, `buildSyntaxImportAliases(imports, definitions.toVector(), ...)` in `structs/IrLowererStructTypeHelpers.cpp`, and `collectRequirementContractChecks(*entryDefOut, ...)` in `pipeline/IrLowererLowerEntrySetup.cpp`. Each reads only transform names and arguments, the contract clauses, the parameters or a path; give each a form over `HirExprTransforms` / the clause facts (`HirAstContractClause`) so the lowerer no longer names a `Definition` in these calls, then delete `toDefinition()` and the `Definition`-backed table of `core/IrLowererHirDefinitionTable.cpp` if nothing else needs it. The HIR component's own `HirLowerer.cpp` keeps its `Definition` helpers (it reads the AST by design).
+  - acceptance:
+    - `rg 'toDefinition\(\)' compiler/ir/lowerer` prints nothing
+    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
+    - the AST definition view count of the six apps does not grow (hsk1_tutor 4,249)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: these helpers and the definition view; the semantics component's own helpers keep their `Definition` signatures.
 
 - [ ] TODO-7970: The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it
   - owner: ai
