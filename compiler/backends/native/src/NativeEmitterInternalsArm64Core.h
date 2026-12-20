@@ -70,46 +70,15 @@ inline void Arm64Emitter::emitTextAlloc(bool faultOnLimit) {
   emitPushReg(0);
 }
 
-// A text block freed: the counters give its bytes back (a null address, a free block and an address that is not a text
-// block count nothing; the heap's free then ignores or faults on it as before).
+// A text block freed: with the statistics on, the runtime blob gives its bytes back to the counters before the heap's
+// free (a null address, a free block and an address that is not a text block count nothing).
 inline void Arm64Emitter::emitTextFree() {
   if (!textStats_) {
     emitHeapFree();
     return;
   }
   emitPopReg(0);
-  emitMovReg(7, 0);
-  emitTextBlockSize();
-  emitCompareRegZero(8);
-  const size_t jumpNone = emitCondBranchPlaceholder(CondCode::Eq);
-  size_t jumpArena = SIZE_MAX;
-  if (arenas_) {
-    // A block of a string arena is not freed one by one: its arena's end gives its bytes back.
-    emitMovImm64(11, HeapHeaderMagicArena);
-    emitCompareReg(10, 11);
-    jumpArena = emitCondBranchPlaceholder(CondCode::Eq);
-  }
-  emitHeapStateAddress();
-  emitMovImm64(4, 0);
-  emitSubReg(4, 4, 8); // -size
-  emitAddRegImm(2, 9, static_cast<uint16_t>(arm64_text::HeldOffset));
-  emit(arm64_atomics::ldaddal(4, 3, 2));
-  emitMovImm64(5, arm64_text::LargeThreshold);
-  emitCompareReg(8, 5);
-  const size_t jumpSmall = emitCondBranchPlaceholder(CondCode::Ls);
-  emitMovImm64(6, ~0ull);
-  emitAddRegImm(2, 9, static_cast<uint16_t>(arm64_text::LargeBlocksOffset));
-  emit(arm64_atomics::ldaddal(6, 3, 2));
-  emitAddRegImm(2, 9, static_cast<uint16_t>(arm64_text::LargeBytesOffset));
-  emit(arm64_atomics::ldaddal(4, 3, 2));
-  const size_t countedIndex = currentWordIndex();
-  patchCondBranch(jumpSmall, static_cast<int32_t>(countedIndex - jumpSmall), CondCode::Ls);
-  patchCondBranch(jumpNone, static_cast<int32_t>(countedIndex - jumpNone), CondCode::Eq);
-  if (jumpArena != SIZE_MAX) {
-    patchCondBranch(jumpArena, static_cast<int32_t>(countedIndex - jumpArena), CondCode::Eq);
-  }
-  emitMovReg(0, 7);
-  heapFreeCalls_.push_back(currentWordIndex());
+  textCalls_.emplace_back(currentWordIndex(), TextRoutine::Free);
   emit(encodeBl(0));
 }
 
@@ -140,73 +109,20 @@ inline void Arm64Emitter::emitFaultMessage(std::string_view message) {
 // `setLimit` instead sets the memory limit to the popped number.
 inline void Arm64Emitter::emitTextCounters(bool setLimit) {
   emitPopReg(0);
-  if (setLimit) {
-    emitHeapStateAddress();
-    emit(encodeStrRegBase(0, 9, static_cast<uint16_t>(arm64_text::LimitOffset)));
-    return;
+  textCalls_.emplace_back(currentWordIndex(), setLimit ? TextRoutine::Limit : TextRoutine::Stat);
+  emit(encodeBl(0));
+  if (!setLimit) {
+    emitPushReg(0);
   }
-  emitHeapStateAddress();
-  std::vector<size_t> done;
-  const auto statistic = [&](uint16_t which, auto load) {
-    emitMovImm64(1, which);
-    emitCompareReg(0, 1);
-    const size_t jumpNext = emitCondBranchPlaceholder(CondCode::Ne);
-    load();
-    done.push_back(emitJumpPlaceholder());
-    patchCondBranch(jumpNext, static_cast<int32_t>(currentWordIndex() - jumpNext), CondCode::Ne);
-  };
-  const auto counter = [&](uint16_t which, uint64_t offset) {
-    statistic(which, [&]() { emit(encodeLdrRegBase(0, 9, static_cast<uint16_t>(offset))); });
-  };
-  counter(0, arm64_text::ChunksOffset);
-  counter(1, arm64_text::HeldOffset);
-  counter(2, arm64_text::FreeBytesOffset);
-  counter(3, arm64_text::LargeBlocksOffset);
-  counter(4, arm64_text::LargeBytesOffset);
-  counter(5, arm64_text::AllocationsOffset);
-  counter(6, arm64_text::ArenaDepthOffset);
-  counter(7, arm64_text::ArenaBytesOffset);
-  counter(8, arm64_text::SlotBlocksOffset);
-  emitFaultMessage("string heap statistic is not available on the native backend\n");
-  const size_t doneIndex = currentWordIndex();
-  for (const size_t jump : done) {
-    patchJump(jump, static_cast<int32_t>(doneIndex - jump));
-  }
-  emitPushReg(0);
 }
 
 // x8 = the size of the text block at x7 (its total less the header); 0 for the null block or an address
-// that is not a block.
+// that is not a block. The runtime blob clobbers x7: a caller that needs the address keeps it in x12.
 inline void Arm64Emitter::emitTextBlockSize() {
-  emitMovImm64(8, 0);
-  emitCompareRegZero(7);
-  const size_t jumpNull = emitCondBranchPlaceholder(CondCode::Eq);
-  emitMovImm64(9, IrSlotBytes);
-  emitSubReg(9, 7, 9);
-  emit(encodeLdrRegBase(10, 9, 0));
-  emitMovImm64(11, HeapHeaderMagicBytes);
-  emitCompareReg(10, 11);
-  const size_t jumpMagicOk = emitCondBranchPlaceholder(CondCode::Eq);
-  emitMovImm64(11, HeapHeaderMagicPooledBytes);
-  emitCompareReg(10, 11);
-  size_t jumpPooledOk = SIZE_MAX;
-  if (arenas_) {
-    jumpPooledOk = emitCondBranchPlaceholder(CondCode::Eq);
-    emitMovImm64(11, HeapHeaderMagicArena);
-    emitCompareReg(10, 11);
-  }
-  const size_t jumpInvalid = emitCondBranchPlaceholder(CondCode::Ne);
-  patchCondBranch(
-      jumpMagicOk, static_cast<int32_t>(currentWordIndex() - jumpMagicOk), CondCode::Eq);
-  if (jumpPooledOk != SIZE_MAX) {
-    patchCondBranch(
-        jumpPooledOk, static_cast<int32_t>(currentWordIndex() - jumpPooledOk), CondCode::Eq);
-  }
-  emit(encodeLdrRegBase(8, 9, 8));
-  emitSubRegImm(8, 8, static_cast<uint16_t>(IrSlotBytes));
-  const size_t endIndex = currentWordIndex();
-  patchCondBranch(jumpNull, static_cast<int32_t>(endIndex - jumpNull), CondCode::Eq);
-  patchCondBranch(jumpInvalid, static_cast<int32_t>(endIndex - jumpInvalid), CondCode::Ne);
+  emitMovReg(0, 7);
+  textCalls_.emplace_back(currentWordIndex(), TextRoutine::Block);
+  emit(encodeBl(0));
+  emitMovReg(8, 0);
 }
 
 inline void Arm64Emitter::emitTextCapacity() {
@@ -229,13 +145,14 @@ inline void Arm64Emitter::emitTextUsable() {
 
 // The bytes before the first NUL, within the block.
 inline void Arm64Emitter::emitTextLength() {
-  emitPopReg(7);
+  emitPopReg(12);
+  emitMovReg(7, 12);
   emitTextBlockSize();
   emitMovImm64(0, 0);
   const size_t loopIndex = currentWordIndex();
   emitCompareReg(0, 8);
   const size_t jumpEnd = emitCondBranchPlaceholder(CondCode::Hs);
-  emitAddReg(1, 7, 0);
+  emitAddReg(1, 12, 0);
   emit(encodeLdrbRegBase(2, 1, 0));
   emitCompareRegZero(2);
   const size_t jumpNul = emitCondBranchPlaceholder(CondCode::Eq);

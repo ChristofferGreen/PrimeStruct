@@ -19,6 +19,11 @@
 
 #include "PrimeRtState.h"
 
+/* The size classes of the string heap, the one definition the VM's VmTextHeap::blockSizeFor uses too. */
+#define PRIMEC_TEXT_BLOCK_SIZE_BODY(...) __VA_ARGS__
+#include "primec/runtime/VmTextBlockSize.inc"
+#undef PRIMEC_TEXT_BLOCK_SIZE_BODY
+
 #if PRT_THREADED
 IMPORT int pthread_key_create(u64 *key, void *destructor);
 IMPORT int pthread_setspecific(u64 key, const void *value);
@@ -157,29 +162,12 @@ EXPORT u64 rt_heap_alloc(u64 unused, u64 slots, u64 magic) {
   return heapAlloc(slots, magic);
 }
 
-/* The size of the text block that holds `size` bytes (size above 0): the smallest size class that holds it, `size` itself
-   above PRT_LARGE_THRESHOLD (VmTextHeap::blockSizeFor). A class is 32 bytes, then four steps per doubling. */
-static u64 textBlockSize(u64 size) {
-  if (size > PRT_LARGE_THRESHOLD) {
-    return size;
-  }
-  if (size <= 32) {
-    return 32;
-  }
-  u64 base = 32;
-  while (base * 2 < size) {
-    base *= 2;
-  }
-  const u64 step = base / 4;
-  return base + (size - base + step - 1) / step * step;
-}
-
 /* The block size of a text allocation of `size` bytes (above 0), or 0 when it must not be made: the memory limit (with
    the statistics on, a limit of 0 means none) counts the bytes of live text blocks, and a block whose size, header and
    arena bookkeeping would wrap around is refused. A try-allocation (`faultOnLimit` 0) answers 0 and the other one
    stops the program with the VM's text. */
 EXPORT u64 rt_text_size(u64 size, u64 faultOnLimit) {
-  const u64 block = textBlockSize(size);
+  const u64 block = primecTextBlockSize(size);
 #if PRT_STATS
   const u64 limit = rt_state.limit;
   if (limit != 0) {
@@ -260,6 +248,77 @@ EXPORT u64 rt_heap_free(u64 address) {
     static const char message[] = "invalid heap free address: the block is already free\n";
     fault(message, sizeof message - 1);
   }
+  return 0;
+}
+
+/* The size of the text block at `address` (its total less the header), 0 for the null block and for an address that is
+   not a text block (a slot block, a free block, anything else). A block of a string arena counts too. */
+static u64 textBlockBytes(u64 address) {
+  if (address == 0) {
+    return 0;
+  }
+  const u64 *block = (const u64 *)address - 2;
+  const u64 magic = block[0];
+  if (magic != PRT_HEAP_HEADER_MAGIC_BYTES && magic != PRT_HEAP_HEADER_MAGIC_POOLED_BYTES &&
+      magic != PRT_HEAP_HEADER_MAGIC_ARENA) {
+    return 0;
+  }
+  return block[1] - PRT_SLOT_BYTES;
+}
+
+EXPORT u64 rt_text_block(u64 address) {
+  return textBlockBytes(address);
+}
+
+/* A text block freed: the statistics give its bytes back (a null address, a free block, an address that is not a text
+   block and a block of a string arena, whose end gives its bytes back, count nothing), then the heap frees it, ignoring
+   or faulting on it as before. */
+EXPORT u64 rt_text_free(u64 address) {
+#if PRT_STATS
+  const u64 block = textBlockBytes(address);
+  if (block != 0 && ((const u64 *)address)[-2] != PRT_HEAP_HEADER_MAGIC_ARENA) {
+    COUNT(held, 0 - block);
+    if (block > PRT_LARGE_THRESHOLD) {
+      COUNT(largeBlocks, ~0ull);
+      COUNT(largeBytes, 0 - block);
+    }
+  }
+#endif
+  return rt_heap_free(address);
+}
+
+/* The string heap statistic number `which` (0 pool chunks, 1 bytes in use, 2 bytes of freed pool blocks, 3 large blocks,
+   4 large bytes, 5 blocks handed out, 6 open arenas, 7 text bytes in open arenas, 8 live slot blocks); the others fault.
+   The counters are 0 in a module that does not count. */
+EXPORT u64 rt_text_stat(u64 which) {
+  switch (which) {
+  case 0:
+    return rt_state.chunks;
+  case 1:
+    return rt_state.held;
+  case 2:
+    return rt_state.freeBytes;
+  case 3:
+    return rt_state.largeBlocks;
+  case 4:
+    return rt_state.largeBytes;
+  case 5:
+    return rt_state.allocations;
+  case 6:
+    return rt_state.arenaDepth;
+  case 7:
+    return rt_state.arenaBytes;
+  case 8:
+    return rt_state.slotBlocks;
+  default:
+    FAULT("string heap statistic is not available on the native backend\n");
+    return 0;
+  }
+}
+
+/* The string memory limit in bytes (0 for none). */
+EXPORT u64 rt_text_limit(u64 limit) {
+  rt_state.limit = limit;
   return 0;
 }
 

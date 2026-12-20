@@ -3071,6 +3071,7 @@ are left unarchived.
 | TODO-6863 | Extract `EffectChecker` and `BorrowChecker` out of `SemanticsValidator` into standalone components | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6864 | Extract `NameResolver` and `TypeChecker` out of `SemanticsValidator` and delete `SemanticsValidatorPrivate*... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6865 | Split 6,289-line `NativeUiAppKit.mm` into cohesive AppKit units and extend `check_source_file_sizes.py` to... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
+| TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-6868 | Modularize 5,275-line `CMakeLists.txt` into per-subsystem files, remove tracked root `.psir` scratch files,... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6869 | Isolate or extract the HSK1 Mandarin tutor app and `docs/Hsk1*` docs out of the compiler repository | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6870 | Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
@@ -3357,6 +3358,7 @@ are left unarchived.
 | TODO-7491 | arm64 native templates and register-allocated code share one table of pure-opcode encodings | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7493 | arm64 native initializes its sync gate with `pthread_mutex_init` and `pthread_cond_init`, not the Darwin st... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7494 | arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
+| TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7505 | Read binding kinds from HIR (`IrLowererHirBindingFacts`) (the HIR answer is used first) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7506 | A binding typed `/Buffer` is a Buffer in the AST and a plain value in the HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7507 | A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
@@ -3380,6 +3382,7 @@ are left unarchived.
 | TODO-7542 | The threaded arm64 heap (per-thread states, remote frees, the state pool) runs in the runtime blob | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7543 | The arm64 text routines (block sizes, limit, statistics) run in the runtime blob | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7544 | The arm64 lock and condition routines run in the runtime blob | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
+| TODO-7545 | The hand-assembled arm64 allocator and its encodings are deleted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7556 | The range-for desugar gives its `at` and `count` calls node ids | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7557 | A `pushByte` call of a `String` has a node id and no HIR expression | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7558 | The HIR callee of a vector method call is the stdlib definition the lowerer routes it to | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |

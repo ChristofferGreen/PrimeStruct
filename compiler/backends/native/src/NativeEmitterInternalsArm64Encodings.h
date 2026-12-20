@@ -64,14 +64,10 @@ inline uint32_t cbnzW(uint8_t rt, int32_t imm19) { // CBNZ Wt
 namespace arm64_text {
 
 // The string heap's counters in the data segment's state, after the allocator state and the lock and wait state of a
-// threaded or synchronized module: the memory limit (0 for none), the bytes of live text blocks, the blocks handed
-// out, the live blocks above the VM's large threshold and their bytes, and the pool chunks mapped.
+// threaded or synchronized module (runtime/PrimeRtState.h names them; the blob reads and counts them). The emitter
+// keeps the offsets it checks against the blob's layout: the pool chunks mapped, then the live slot blocks, the bytes of
+// freed pool blocks, the open arenas and what they hold.
 constexpr uint64_t StatOffset = HeapStateBytes + 192;
-constexpr uint64_t LimitOffset = StatOffset;
-constexpr uint64_t HeldOffset = StatOffset + 8;
-constexpr uint64_t AllocationsOffset = StatOffset + 16;
-constexpr uint64_t LargeBlocksOffset = StatOffset + 24;
-constexpr uint64_t LargeBytesOffset = StatOffset + 32;
 constexpr uint64_t ChunksOffset = StatOffset + 40;
 // Then the live slot blocks (HeapAlloc), the bytes of freed pool blocks on the free lists (class sizes, headers
 // included), the string arenas that are open, the text bytes their blocks hold, the innermost arena (0 for none) and

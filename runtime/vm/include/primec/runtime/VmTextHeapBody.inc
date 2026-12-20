@@ -164,23 +164,7 @@ private:
 };
 
 inline uint64_t VmTextHeap::blockSizeFor(uint64_t size) {
-  if (size == 0) {
-    return 0;
-  }
-  if (size > LargeThreshold) {
-    return size;
-  }
-  if (size <= MinBlockBytes) {
-    return MinBlockBytes;
-  }
-  // 32, 40, 48, 56, 64, 80, 96, 112, 128, ... : four sizes per doubling. Find the doubling
-  // (base, 2 * base] that holds `size`, then round up to a quarter of `base`.
-  uint64_t base = MinBlockBytes;
-  while (base * 2 < size) {
-    base *= 2;
-  }
-  const uint64_t step = base / 4;
-  return base + (size - base + step - 1) / step * step;
+  return primecTextBlockSize(size);
 }
 
 inline std::map<uint64_t, VmTextHeap::Chunk>::iterator VmTextHeap::chunkContaining(uint64_t address) {

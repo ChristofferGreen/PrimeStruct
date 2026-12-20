@@ -22,6 +22,9 @@ def digest(root: Path) -> str:
         if path.suffix in {".c", ".h"}:
             h.update(path.name.encode())
             h.update(path.read_bytes())
+    shared = root / "runtime" / "vm" / "include" / "primec" / "runtime" / "VmTextBlockSize.inc"
+    h.update(shared.name.encode())
+    h.update(shared.read_bytes())
     h.update((root / "scripts" / "codegen" / "generate_native_runtime_blob.py").read_bytes())
     return h.hexdigest()
 

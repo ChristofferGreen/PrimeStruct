@@ -11,6 +11,8 @@
 // blob is compiled without them) and every float register, and the stack pointer stays 16-byte aligned. A stub for
 // an imported function saves x12-x15 and the link register around the library call for the same reason.
 
+static_assert(PRT_LARGE_THRESHOLD == primec::VmTextHeap::LargeThreshold,
+              "runtime blob large block threshold is the string heap's");
 static_assert(arm64_text::ChunksOffset == PRT_STAT_CHUNKS_OFFSET, "runtime blob chunk counter");
 static_assert(arm64_text::SlotBlocksOffset == PRT_STAT_SLOT_BLOCKS_OFFSET, "runtime blob slot block counter");
 static_assert(arm64_text::FreeBytesOffset == PRT_STAT_FREE_BYTES_OFFSET, "runtime blob free byte counter");

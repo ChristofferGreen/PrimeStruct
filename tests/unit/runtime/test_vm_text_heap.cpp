@@ -57,6 +57,19 @@ TEST_CASE("block sizes are four per doubling from 32 bytes to 64 KiB") {
   }
 }
 
+TEST_CASE("vm text heap size classes follow the shared function") {
+  // VmTextBlockSize.inc is the one definition (the native runtime blob compiles the same text); its constants are
+  // written out in the body and must be the heap's.
+  CHECK(VmTextHeap::MinBlockBytes == 32);
+  CHECK(VmTextHeap::LargeThreshold == 64 * 1024);
+  CHECK(primecTextBlockSize(1) == VmTextHeap::MinBlockBytes);
+  CHECK(primecTextBlockSize(VmTextHeap::LargeThreshold) == VmTextHeap::LargeThreshold);
+  CHECK(primecTextBlockSize(VmTextHeap::LargeThreshold + 1) == VmTextHeap::LargeThreshold + 1);
+  for (uint64_t size = 0; size <= 3 * VmTextHeap::LargeThreshold; size += 7) {
+    REQUIRE(primecTextBlockSize(size) == VmTextHeap::blockSizeFor(size));
+  }
+}
+
 TEST_CASE("an empty request allocates nothing") {
   Fixture f;
   CHECK(f.alloc(0) == 0);

@@ -11,6 +11,7 @@
 
 #include "primec/ir/Ir.h"
 #include "primec/ir/IrNativeTextHost.h"
+#include "primec/runtime/VmTextHeap.h"
 #include "NativeEmitterArm64PureOps.h"
 #include "NativeRuntimeBlobData.h"
 #include "runtime/PrimeRtLayout.h"
@@ -906,7 +907,7 @@ class Arm64Emitter {
   std::vector<size_t> heapStateFixups_;
   // The BL sites of the text allocation routines of the runtime blob (the block size with its guards, and the
   // statistics of a block made), patched with the heap sites by emitHeapRuntime.
-  enum class TextRoutine { Size, Count };
+  enum class TextRoutine { Size, Count, Block, Free, Stat, Limit };
   std::vector<std::pair<size_t, TextRoutine>> textCalls_;
   // The runtime blob a module without threads embeds (NativeEmitterInternalsArm64RuntimeBlob.h): the words it
   // patches once the data segment's address is known, and the slot loads of the stubs for the library functions

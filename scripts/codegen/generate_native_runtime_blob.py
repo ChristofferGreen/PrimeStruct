@@ -29,12 +29,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME_DIR = ROOT / "compiler" / "backends" / "native" / "src" / "runtime"
+# The size classes of the string heap, shared with the VM (VmTextHeap::blockSizeFor).
+SHARED_HEADER_DIR = ROOT / "runtime" / "vm" / "include"
 OUTPUT = ROOT / "compiler" / "backends" / "native" / "src" / "NativeRuntimeBlobData.h"
 
 # The exported entry points of each translation unit, in the order of the generated enums, and those only the variants
 # with threads define.
 HEAP_ENTRIES = ["rt_heap_alloc", "rt_heap_free", "rt_heap_realloc",
-                "rt_thread_init", "rt_thread_start", "rt_thread_end", "rt_text_size", "rt_text_count"]
+                "rt_thread_init", "rt_thread_start", "rt_thread_end", "rt_text_size", "rt_text_count",
+                "rt_text_block", "rt_text_free", "rt_text_stat", "rt_text_limit"]
 ARENA_ENTRIES = ["rt_arena_begin", "rt_arena_end", "rt_arena_alloc", "rt_arena_current"]
 THREAD_ENTRIES = {"rt_thread_init", "rt_thread_start", "rt_thread_end", "rt_arena_current"}
 SYNC_ENTRIES = ["rt_sync_init", "rt_task_spawned", "rt_task_finished", "rt_task_wait_done", "rt_mutex_lock",
@@ -99,6 +102,9 @@ def digest() -> str:
         if path.suffix in {".c", ".h"}:
             h.update(path.name.encode())
             h.update(path.read_bytes())
+    shared = SHARED_HEADER_DIR / "primec" / "runtime" / "VmTextBlockSize.inc"
+    h.update(shared.name.encode())
+    h.update(shared.read_bytes())
     h.update(Path(__file__).read_bytes())
     return h.hexdigest()
 
@@ -109,7 +115,7 @@ def fail(message: str) -> None:
 
 
 def compile_variant(source: str, defines: list[str]) -> bytes:
-    command = ["clang", *CLANG_FLAGS, *defines, "-c", str(RUNTIME_DIR / source), "-o", "-"]
+    command = ["clang", *CLANG_FLAGS, "-I", str(SHARED_HEADER_DIR), *defines, "-c", str(RUNTIME_DIR / source), "-o", "-"]
     result = subprocess.run(command, capture_output=True)
     if result.returncode != 0:
         fail("clang failed:\n" + result.stderr.decode())
@@ -234,8 +240,8 @@ def build_blob(data: bytes, entry_names: list[str], threaded: bool):
 def words_text(blob: bytes) -> list[str]:
     words = struct.unpack("<" + "I" * (len(blob) // 4), blob)
     lines = []
-    for start in range(0, len(words), 8):
-        lines.append("    " + ", ".join(f"0x{w:08X}u" for w in words[start:start + 8]) + ",")
+    for start in range(0, len(words), 10):
+        lines.append("    " + ", ".join(f"0x{w:08X}u" for w in words[start:start + 10]) + ",")
     return lines
 
 

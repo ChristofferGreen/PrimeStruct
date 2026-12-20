@@ -41,6 +41,17 @@ namespace primec {
 // primec::VmTextHeap, primec::callTextHostFunction) and as the source text primec::VmTextHeapSource, which the
 // optimized C++ backend pastes into generated programs (after VmHeapCoreSource) so their string heap behaves
 // exactly like the VM's.
+// The size class function the heap's blockSizeFor calls (VmTextBlockSize.inc), as code and as the source text
+// VmTextBlockSizeSource, which generated programs paste before VmTextHeapSource.
+#define PRIMEC_TEXT_BLOCK_SIZE_BODY(...) __VA_ARGS__
+#include "primec/runtime/VmTextBlockSize.inc"
+#undef PRIMEC_TEXT_BLOCK_SIZE_BODY
+
+#define PRIMEC_TEXT_BLOCK_SIZE_BODY(...)                                                           \
+  inline constexpr const char *VmTextBlockSizeSource = #__VA_ARGS__;
+#include "primec/runtime/VmTextBlockSize.inc"
+#undef PRIMEC_TEXT_BLOCK_SIZE_BODY
+
 #define PRIMEC_VM_TEXT_HEAP_BODY(...) __VA_ARGS__
 #include "primec/runtime/VmTextHeapBody.inc"
 #undef PRIMEC_VM_TEXT_HEAP_BODY

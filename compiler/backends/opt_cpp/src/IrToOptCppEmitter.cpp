@@ -139,6 +139,7 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
   source << optCppRuntimeHeaders() << hostImportDeclarations(module.hostImports)
          << foreignImportDeclarations(module.foreignImports) << "namespace {\n"
          << VmHeapCoreSource << "\n"
+         << VmTextBlockSizeSource << "\n"
          << VmTextHeapSource << "\n"
          << VmHeapArenasSource << "\n"
          << OptCppRuntimePreamble;

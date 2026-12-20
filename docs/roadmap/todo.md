@@ -168,11 +168,8 @@ of sync with them.
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
-| TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | ready | gemini-audit |
-| TODO-7545 | The hand-assembled arm64 allocator and its encodings are deleted | ready | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
-| TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7951 | Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members | blocked | ffi-cpp |
 | TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | deferred | ffi-cpp |
@@ -195,17 +192,13 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
-- TODO-7495 (gemini-audit): A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines
 - TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
-- TODO-6867 (gemini-audit): Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI
 
 ### Immediate Next 10
 
 1. TODO-6861
 2. TODO-6862
-3. TODO-7495
-4. TODO-6866
-5. TODO-6867
+3. TODO-6866
 
 ### Priority Lanes
 
@@ -213,7 +206,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): ready TODO-6859 (IrLowerer consumes HirModule; the root of the lane) (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain); TODO-7357 last (after TODO-6859's other children)
 - SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule), TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
-- Native runtime and numeric parity (gemini-audit): ready TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked:  then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
+- Native runtime and numeric parity (gemini-audit): ready  (shared C-ABI runtime), TODO-6866 (numeric semantics) (ARM64 allocator ABI); blocked:  then  then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
 - Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs) (snapshot picture memory) (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
 - Startup (wait on a person): TODO-5603 (real-launch baseline, a person measures), TODO-6019 (`make.prime` build starts as fast as the script's, a person measures); deferred TODO-5821 (first toolbar, a person)
@@ -964,34 +957,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - both x86_64 paths take the encodings from one unit; the numeric matrix passes on x86_64 native
   - stop_rule: x86_64 pure opcodes only.
 
-- [ ] TODO-7495: A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7493
-  - scope: Part of TODO-6867. The pooled allocator, text heap and the lock routines of arm64 native are machine code written by hand (`NativeEmitterInternalsArm64Heap.h`, `ThreadHeap.h`, `Sync.h`). Replacing them with calls into the C++ `VmHeapCore`/`VmHeapArenas` needs a library the executable can call, and `--emit=native` writes a Mach-O/ELF itself with dyld imports of system libraries only; there is no link step. The options are a dylib installed next to the executable (breaks the single-file output), a static archive linked into the emitted file by a new linker step, or the runtime embedded in the executable as precompiled machine code the emitter copies in. Which one is wanted decides the work.
-  - acceptance:
-    - decided by the user; then arm64 native calls the shared heap for allocation, free, realloc and text, and the hand-assembled allocator is deleted; heap, text and thread benchmarks within budget
-  - stop_rule: the shared runtime and the arm64 cutover; x86_64 is a follow-up leaf after this.
-  - decision: 2026-12-13, the user chose to embed precompiled runtime code: the emitter puts the shared runtime's compiled machine code into the executable it writes, so `--emit=native` stays one file with no link step and no dylib beside it.
-  - notes: split 2026-12-13 into TODO-7540 (sources, generator, checked-in blob; checked in rather than built by CMake so the build needs no arm64 clang and the bytes are reproducible), TODO-7541 (embed and the non-threaded heap), TODO-7542 (threaded heap), TODO-7543 (text), TODO-7544 (sync), TODO-7545 (delete the hand-written runtime) and TODO-7546 (x86_64, blocked). TODO-7494 follows TODO-7544.
-
-- [~] TODO-7545: The hand-assembled arm64 allocator and its encodings are deleted
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b, 2026-12-20
-  - created_at: 2026-12-13
-  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7543
-  - scope: Part of TODO-7495. What the cutover leaves unused is removed: `NativeEmitterInternalsArm64Heap.h` bodies, `ThreadHeap.h`, the hand-written parts of `Sync.h`, the heap encodings (`arm64_heap`, the Darwin pthread signatures of `NativeEmitterInternalsArm64Encodings.h`) and the emitter members only they used.
-  - acceptance:
-    - no hand-written allocator, thread-state or lock machine code remains in `compiler/backends/native/src/`; full release gate green
-  - stop_rule: deletion of the unused hand-written runtime only.
-  - notes: narrowed 2026-12-13: the encodings and emitter members the heap, thread-state and lock cutovers left unused are deleted by TODO-7570. What remains hand-written is the text allocation (TODO-7543); the string arenas run from the blob (TODO-7571 finished, which also deleted the `arm64_arena` and `arm64_heap` encodings); this leaf deletes the encodings the text allocation leaves.
-
 - [ ] TODO-7546: x86_64 native calls an embedded runtime blob for heap, text and sync
   - owner: ai
   - status: blocked
@@ -1018,20 +983,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - duplicated stack-template emission code in `compiler/backends/native/src/` is reduced cleanly; full release gate green
   - stop_rule: numeric semantics unification and native stack-template deduplication only.
   - notes: split 2026-12-12 into TODO-7490 (differential matrix), TODO-7491 (arm64 shared encodings) and TODO-7492 (x86_64, blocked on an x86_64 machine); TODO-7490 and TODO-7491 landed. The first acceptance line already holds: `VmFastKernel`, `VmExecutionKernel` and `VmKernelBoundary` call `evalPureOpcode`, as the folder and the C++ emitters do.
-
-- [ ] TODO-6867: Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-06
-  - phase: Gemini independent audit — backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - scope: `compiler/backends/native/src/NativeEmitterInternalsArm64*` hand-assembles a separate raw-pointer pooled allocator in machine code with Darwin-hardcoded `pthread_mutex_t`/`pthread_cond_t` signatures (`0x32AAABA7`/`0x3CB0B1BB`, `NativeEmitterInternalsArm64Encodings.h:158-159`) and `MRS TPIDRRO_EL0` TLS, diverging from the shared `VmHeapArenas` / `VmHeapCore` memory model used by VM, JIT, and `optcpp`. Extract a small C-ABI runtime library (`libprimestruct_rt`) exposing allocation/free/realloc/text/sync primitives backed by the shared heap implementation and have native ARM64 (and x86_64) emit calls into it instead of hand-assembling OS-specific allocator/mutex internals.
-  - acceptance:
-    - ARM64 native executables link against the shared runtime ABI for heap/text/sync operations with no hardcoded Darwin pthread struct signatures in machine code
-    - native threading, heap, and benchmark suites pass with no regression beyond budget
-    - full release gate green
-  - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
-  - notes: split 2026-12-12 into TODO-7493 (pthread init calls), TODO-7494 (`pthread_self` lock token, held with TODO-7495) and TODO-7495 (the shared runtime library, blocked on a decision on how the executable reaches it). TODO-7493 landed.
 
 - [ ] TODO-7334: Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant
   - owner: ai

@@ -81,9 +81,25 @@ inline void Arm64Emitter::emitHeapRuntime() {
   patchCalls(heapAllocCalls_, native_runtime::Entry::HeapAlloc);
   patchCalls(heapFreeCalls_, native_runtime::Entry::HeapFree);
   patchCalls(heapReallocCalls_, native_runtime::Entry::HeapRealloc);
+  const auto textEntry = [](TextRoutine routine) {
+    switch (routine) {
+    case TextRoutine::Size:
+      return native_runtime::Entry::TextSize;
+    case TextRoutine::Count:
+      return native_runtime::Entry::TextCount;
+    case TextRoutine::Block:
+      return native_runtime::Entry::TextBlock;
+    case TextRoutine::Free:
+      return native_runtime::Entry::TextFree;
+    case TextRoutine::Stat:
+      return native_runtime::Entry::TextStat;
+    case TextRoutine::Limit:
+      return native_runtime::Entry::TextLimit;
+    }
+    return native_runtime::Entry::TextSize;
+  };
   for (const auto &[site, routine] : textCalls_) {
-    const size_t entry = blobEntry(routine == TextRoutine::Size ? native_runtime::Entry::TextSize
-                                                                : native_runtime::Entry::TextCount);
+    const size_t entry = blobEntry(textEntry(routine));
     patchWord(site, encodeBl(static_cast<int32_t>(entry) - static_cast<int32_t>(site)));
   }
 }
