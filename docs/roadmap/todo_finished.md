@@ -3548,6 +3548,7 @@ are left unarchived.
 | TODO-7981 | `String` `count()` on an indexed `Vector<String>` element (`labels.at(1).count()`) stops the VM and optexe... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7982 | Drop the transitional `Expr` escape hatches of `HirExprView` from the lowerer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7983 | A 17,406-line emitted `main.cpp` is tracked at the repository root | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
+| TODO-7984 | A string literal passed to an explicit generic call (`gen<String>("abc")`) is rejected with `argument type... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7985 | A string literal pushed into a builtin `vector<String>` (`v.push("aa")`) is stored as a raw string handle,... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 
 <!-- INDEX-END -->

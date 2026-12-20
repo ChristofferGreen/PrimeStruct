@@ -158,7 +158,6 @@ of sync with them.
 | TODO-7978 | Port the real-call shape analysis and the entry lookup off `Program` and `Definition` | blocked | gemini-audit |
 | TODO-7976 | Drop the `Program` parameter of `IrLowerer::lower` | blocked | gemini-audit |
 | TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | ready | gemini-audit |
-| TODO-7984 | A string literal passed to an explicit generic call (`gen<String>("abc")`) is rejected with `argument type mismatch`, though the same literal converts at a plain call | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
@@ -757,19 +756,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - if yes: the region is removed and the six apps are regenerated; if no: the HIR answer is made to copy like the AST one (a bug only if the copy is needed)
     - `withoutHirProduct`, `HirProductSuppression`, `HirProductRestore` and `restoringHirProduct` are deleted from `core/IrLowererHirFacts.h` (moved here from TODO-7968, which removed every other region)
   - stop_rule: this one call site.
-
-- [~] TODO-7984: A string literal passed to an explicit generic call (`gen<String>("abc")`) is rejected with `argument type mismatch`, though the same literal converts at a plain call
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b, 2026-12-20
-  - created_at: 2026-12-19
-  - phase: found by lang-b while fixing TODO-7981, same cause: the call-site conversion skips generic callees
-  - parallel_track: gemini-audit
-  - scope: `[effects(heap_alloc) return<int>] gen<T>([T move] s) { [T] c{s} return(c.count()) }` and `print_line(gen<String>("abc"))` fail with `argument type mismatch for /gen__t...: expected /std/text/String`, while `take("abc")` for a `[String move]` parameter converts the literal to `stringFrom("abc")`. In `TemplateMonomorphExpectedTypeSites.cpp` `rewriteCallSite` a generic callee has no parameter types; with explicit template arguments they are known (substitute them for the template parameters, as `genericMethodParameterTypes` does for a receiver's type argument).
-  - acceptance:
-    - the repro prints 3
-    - a program-matrix or semantics case covers the explicit generic call with a literal
-  - stop_rule: explicit template arguments only; inferred ones stay as they are.
 
 - [ ] TODO-7969: Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const Program &`)
   - owner: ai

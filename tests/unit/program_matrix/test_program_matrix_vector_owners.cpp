@@ -2156,6 +2156,32 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// A string literal passed to a generic function that names its template argument (`gen<String>("abc")`) is the owned
+// `String` that argument asks for.
+TEST_CASE("a string literal passed to a generic call with an explicit String argument") {
+  program_matrix::ProgramCase program;
+  program.name = "explicit_generic_string_literal_argument";
+  program.source = R"(
+import /std/collections/*
+import /std/text/*
+
+[effects(heap_alloc) return<int>]
+gen<T>([T move] s) {
+  [T] c{s}
+  return(c.count())
+}
+
+[effects(heap_alloc io_out) return<int>]
+main() {
+  print_line(gen<String>("abc"))
+  return(0i32)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "3\n";
+  program_matrix::runProgramMatrix(program);
+}
+
 // A `String` element of a builtin `vector<String>` read twice (as a call argument, then pushed on) is read in place
 // where the callee only borrows it, and the values the program prints stay the same.
 TEST_CASE("String elements of a vector read in place give the copied values") {

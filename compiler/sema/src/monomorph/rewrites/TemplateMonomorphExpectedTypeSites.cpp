@@ -253,6 +253,34 @@ std::vector<std::optional<ExpectedType>> expectedParameterTypes(
 std::vector<std::optional<ExpectedType>>
 genericMethodParameterTypes(const Expr &expr, const ExpectedTypeScope &scope) {
   std::vector<std::optional<ExpectedType>> none(expr.args().size());
+  // A call that names its template arguments (`gen<String>("abc")`): a parameter typed by a template parameter of the
+  // callee expects the argument spelled at the call.
+  if (!expr.isMethodCall && !expr.templateArgs().empty()) {
+    const std::string callee = conversionCalleePath(expr, scope);
+    const auto defIt =
+        callee.empty() ? scope.ctx.sourceDefs.end() : scope.ctx.sourceDefs.find(callee);
+    if (defIt == scope.ctx.sourceDefs.end() || isStructDefinition(defIt->second) ||
+        defIt->second.templateArgs.size() != expr.templateArgs().size() ||
+        defIt->second.parameters.size() != expr.args().size()) {
+      return none;
+    }
+    std::vector<std::optional<ExpectedType>> expected(expr.args().size());
+    for (size_t i = 0; i < expr.args().size(); ++i) {
+      const Transform *type = bindingTypeTransform(defIt->second.parameters[i]);
+      if (type == nullptr || !type->templateArgs.empty()) {
+        continue;
+      }
+      for (size_t j = 0; j < defIt->second.templateArgs.size(); ++j) {
+        if (type->name == defIt->second.templateArgs[j] &&
+            expr.templateArgs()[j].find('<') == std::string::npos) {
+          Transform replaced = *type;
+          replaced.name = expr.templateArgs()[j];
+          expected[i] = ExpectedType{replaced, scope.namespacePrefix, nullptr, nullptr};
+        }
+      }
+    }
+    return expected;
+  }
   if (!expr.isMethodCall || expr.args().empty()) {
     return none;
   }
