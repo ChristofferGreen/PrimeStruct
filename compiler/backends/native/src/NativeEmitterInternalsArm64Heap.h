@@ -66,7 +66,8 @@ inline void Arm64Emitter::emitHeapStateAddress(uint8_t reg) {
 // emitted, else the one a module that has heap instructions needs.
 inline void Arm64Emitter::emitHeapRuntime() {
   if (!threaded_) {
-    if (heapAllocCalls_.empty() && heapFreeCalls_.empty() && heapReallocCalls_.empty()) {
+    if (heapAllocCalls_.empty() && heapFreeCalls_.empty() && heapReallocCalls_.empty() &&
+        textCalls_.empty()) {
       return;
     }
     emitHeapRuntimeFromBlob();
@@ -80,4 +81,9 @@ inline void Arm64Emitter::emitHeapRuntime() {
   patchCalls(heapAllocCalls_, native_runtime::Entry::HeapAlloc);
   patchCalls(heapFreeCalls_, native_runtime::Entry::HeapFree);
   patchCalls(heapReallocCalls_, native_runtime::Entry::HeapRealloc);
+  for (const auto &[site, routine] : textCalls_) {
+    const size_t entry = blobEntry(routine == TextRoutine::Size ? native_runtime::Entry::TextSize
+                                                                : native_runtime::Entry::TextCount);
+    patchWord(site, encodeBl(static_cast<int32_t>(entry) - static_cast<int32_t>(site)));
+  }
 }

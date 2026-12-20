@@ -171,7 +171,6 @@ of sync with them.
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | ready | gemini-audit |
-| TODO-7543 | The arm64 text routines (block sizes, limit, statistics) run in the runtime blob | ready | gemini-audit |
 | TODO-7545 | The hand-assembled arm64 allocator and its encodings are deleted | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
@@ -216,7 +215,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): ready TODO-6859 (IrLowerer consumes HirModule; the root of the lane) (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain); TODO-7357 last (after TODO-6859's other children)
 - SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule), TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
-- Native runtime and numeric parity (gemini-audit): ready TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked: TODO-7543 then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
+- Native runtime and numeric parity (gemini-audit): ready TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked:  then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
 - Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs) (snapshot picture memory) (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
 - Startup (wait on a person): TODO-5603 (real-launch baseline, a person measures), TODO-6019 (`make.prime` build starts as fast as the script's, a person measures); deferred TODO-5821 (first toolbar, a person)
@@ -1008,21 +1007,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the shared runtime and the arm64 cutover; x86_64 is a follow-up leaf after this.
   - decision: 2026-12-13, the user chose to embed precompiled runtime code: the emitter puts the shared runtime's compiled machine code into the executable it writes, so `--emit=native` stays one file with no link step and no dylib beside it.
   - notes: split 2026-12-13 into TODO-7540 (sources, generator, checked-in blob; checked in rather than built by CMake so the build needs no arm64 clang and the bytes are reproducible), TODO-7541 (embed and the non-threaded heap), TODO-7542 (threaded heap), TODO-7543 (text), TODO-7544 (sync), TODO-7545 (delete the hand-written runtime) and TODO-7546 (x86_64, blocked). TODO-7494 follows TODO-7544.
-
-- [~] TODO-7543: The arm64 text routines (block sizes, limit, statistics) run in the runtime blob
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b, 2026-12-20
-  - decision: 2026-12-20, the user allowed re-stating the test that pins the words of `emitTextAlloc` (`arm64TextAllocWords`): it checks the same behavior (the size guard, the memory limit with statistics on) instead of the instruction words.
-  - created_at: 2026-12-13
-  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7542
-  - scope: Part of TODO-7495. `emitTextAlloc`, the text copy and argument helpers (the string arenas are TODO-7571) (`NativeEmitterInternalsArm64Core.h` text parts, `NativeEmitterInternalsArm64Host.h`) become calls into the blob, with the VM's block-size classes shared from one table. The test that pins the words of `emitTextAlloc` (`arm64TextAllocWords`) is re-stated only with a user decision: if this leaf needs it, stop and report. Budget: the run time of each `benchmarks/*.prime` program built with `--emit=native` stays within 5% of the value before the commit (or inside the run-to-run noise measured the same way), the binary size grows by at most the embedded blob minus the hand-written code the commit deletes, and the native compile time of the bench programs stays within 3%; the numbers go in the commit message.
-  - acceptance:
-    - string, arena and text-statistics suites pass; text benchmarks inside the budget
-  - stop_rule: text allocation, size classes, limit, statistics and arenas.
-  - notes: stopped 2026-12-13 by lang-a, not started: the test `arm64 task trampoline preserves d8-d15 and text alloc guards unsigned wraparound` (tests/unit/ir_pipeline/optimizer/test_ir_native_codegen.cpp) pins the words `emitTextAlloc` emits (`adds x6, x6, x12` followed by `b.hs` of the memory limit check with the statistics on, and `cmn x12, #256` of the size guard). A call into the blob removes those words from `emitTextAlloc`, so the test would have to be re-stated (it would then check the C source or the blob's behavior); that needs a user decision. The arenas, which do not touch the test, are TODO-7571.
 
 - [ ] TODO-7545: The hand-assembled arm64 allocator and its encodings are deleted
   - owner: ai

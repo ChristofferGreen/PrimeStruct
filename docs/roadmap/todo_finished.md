@@ -3378,6 +3378,7 @@ are left unarchived.
 | TODO-7540 | The native runtime sources and the arm64 blob generated from them are checked in | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7541 | arm64 native embeds the runtime blob, and non-threaded heap calls go into it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7542 | The threaded arm64 heap (per-thread states, remote frees, the state pool) runs in the runtime blob | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
+| TODO-7543 | The arm64 text routines (block sizes, limit, statistics) run in the runtime blob | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7544 | The arm64 lock and condition routines run in the runtime blob | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7556 | The range-for desugar gives its `at` and `count` calls node ids | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7557 | A `pushByte` call of a `String` has a node id and no HIR expression | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |

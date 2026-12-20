@@ -6157,7 +6157,7 @@ Total: 12812 test cases across 763 files.
 - arm64 fused multiply-add emits FMADD
 - arm64 SXTW and float comparison results keep their encodings
 - a Mach-O image imports libSystem functions and keeps writable state
-- arm64 task trampoline preserves d8-d15 and text alloc guards unsigned wraparound
+- arm64 task trampoline preserves d8-d15
 - arm64 native frees blocks that tasks made on threads that have ended
 - arm64 native faults on a double free across threads
 - arm64 native task trampoline saves and restores d8-d15 around threaded FP tasks

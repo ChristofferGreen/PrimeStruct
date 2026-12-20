@@ -34,7 +34,7 @@ OUTPUT = ROOT / "compiler" / "backends" / "native" / "src" / "NativeRuntimeBlobD
 # The exported entry points of each translation unit, in the order of the generated enums, and those only the variants
 # with threads define.
 HEAP_ENTRIES = ["rt_heap_alloc", "rt_heap_free", "rt_heap_realloc",
-                "rt_thread_init", "rt_thread_start", "rt_thread_end"]
+                "rt_thread_init", "rt_thread_start", "rt_thread_end", "rt_text_size", "rt_text_count"]
 ARENA_ENTRIES = ["rt_arena_begin", "rt_arena_end", "rt_arena_alloc", "rt_arena_current"]
 THREAD_ENTRIES = {"rt_thread_init", "rt_thread_start", "rt_thread_end", "rt_arena_current"}
 SYNC_ENTRIES = ["rt_sync_init", "rt_task_spawned", "rt_task_finished", "rt_task_wait_done", "rt_mutex_lock",
@@ -234,8 +234,8 @@ def build_blob(data: bytes, entry_names: list[str], threaded: bool):
 def words_text(blob: bytes) -> list[str]:
     words = struct.unpack("<" + "I" * (len(blob) // 4), blob)
     lines = []
-    for start in range(0, len(words), 6):
-        lines.append("    " + ", ".join(f"0x{w:08X}u" for w in words[start:start + 6]) + ",")
+    for start in range(0, len(words), 8):
+        lines.append("    " + ", ".join(f"0x{w:08X}u" for w in words[start:start + 8]) + ",")
     return lines
 
 

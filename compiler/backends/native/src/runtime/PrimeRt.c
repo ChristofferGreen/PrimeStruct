@@ -157,6 +157,66 @@ EXPORT u64 rt_heap_alloc(u64 unused, u64 slots, u64 magic) {
   return heapAlloc(slots, magic);
 }
 
+/* The size of the text block that holds `size` bytes (size above 0): the smallest size class that holds it, `size` itself
+   above PRT_LARGE_THRESHOLD (VmTextHeap::blockSizeFor). A class is 32 bytes, then four steps per doubling. */
+static u64 textBlockSize(u64 size) {
+  if (size > PRT_LARGE_THRESHOLD) {
+    return size;
+  }
+  if (size <= 32) {
+    return 32;
+  }
+  u64 base = 32;
+  while (base * 2 < size) {
+    base *= 2;
+  }
+  const u64 step = base / 4;
+  return base + (size - base + step - 1) / step * step;
+}
+
+/* The block size of a text allocation of `size` bytes (above 0), or 0 when it must not be made: the memory limit (with
+   the statistics on, a limit of 0 means none) counts the bytes of live text blocks, and a block whose size, header and
+   arena bookkeeping would wrap around is refused. A try-allocation (`faultOnLimit` 0) answers 0 and the other one
+   stops the program with the VM's text. */
+EXPORT u64 rt_text_size(u64 size, u64 faultOnLimit) {
+  const u64 block = textBlockSize(size);
+#if PRT_STATS
+  const u64 limit = rt_state.limit;
+  if (limit != 0) {
+    u64 held = 0;
+    if (__builtin_add_overflow(rt_state.held, block, &held) || held > limit) {
+      if (faultOnLimit != 0) {
+        FAULT("string memory limit exceeded\n");
+      }
+      return 0;
+    }
+  }
+#endif
+  if (block + 256 < block) {
+    if (faultOnLimit != 0) {
+      FAULT("VM error: VM heap allocation overflow\n");
+    }
+    return 0;
+  }
+  return block;
+}
+
+/* A text block of `block` bytes was made at `payload`: the statistics count its bytes, one more block handed out and,
+   above the large threshold, a large block. Returns `payload`. */
+EXPORT u64 rt_text_count(u64 block, u64 payload) {
+#if PRT_STATS
+  COUNT(held, block);
+  COUNT(allocations, 1);
+  if (block > PRT_LARGE_THRESHOLD) {
+    COUNT(largeBlocks, 1);
+    COUNT(largeBytes, block);
+  }
+#else
+  (void)block;
+#endif
+  return payload;
+}
+
 /* The block at `address` (0, and an address that is not a block, are ignored); a block that is free already is a
    fault. */
 EXPORT u64 rt_heap_free(u64 address) {

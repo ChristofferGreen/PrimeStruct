@@ -12,79 +12,17 @@ inline void Arm64Emitter::emitTextAlloc(bool faultOnLimit) {
   const size_t nonZeroIndex = currentWordIndex();
   patchCondBranch(jumpNonZero, static_cast<int32_t>(nonZeroIndex - jumpNonZero), CondCode::Ne);
 
-  // x2 = the block size for x1 (VmTextHeap::blockSizeFor).
-  emitMovReg(2, 1);
-  emitMovImm64(3, 64 * 1024);
-  emitCompareReg(1, 3);
-  const size_t jumpLarge = emitCondBranchPlaceholder(CondCode::Hi);
-  emitMovImm64(2, 32);
-  emitMovImm64(3, 32);
-  emitCompareReg(1, 3);
-  const size_t jumpSmall = emitCondBranchPlaceholder(CondCode::Ls);
-  const size_t loopIndex = currentWordIndex();
-  emitAddReg(4, 3, 3);
-  emitCompareReg(4, 1);
-  const size_t jumpFound = emitCondBranchPlaceholder(CondCode::Hs);
-  emitMovReg(3, 4);
-  const size_t jumpBack = emitJumpPlaceholder();
-  patchJump(jumpBack, static_cast<int32_t>(loopIndex - jumpBack));
-  const size_t foundIndex = currentWordIndex();
-  patchCondBranch(jumpFound, static_cast<int32_t>(foundIndex - jumpFound), CondCode::Hs);
-  emit(0xD342FC64u); // LSR x4, x3, #2: a quarter of the doubling
-  emitSubReg(5, 1, 3);
-  emitAddReg(5, 5, 4);
-  emitSubRegImm(5, 5, 1);
-  emitUdivReg(5, 5, 4);
-  emitMulReg(5, 5, 4);
-  emitAddReg(2, 3, 5);
-  const size_t sizedIndex = currentWordIndex();
-  patchCondBranch(jumpLarge, static_cast<int32_t>(sizedIndex - jumpLarge), CondCode::Hi);
-  patchCondBranch(jumpSmall, static_cast<int32_t>(sizedIndex - jumpSmall), CondCode::Ls);
-
-  // The block comes from the pooled heap, as a byte region, so a text block that is freed and allocated again costs
-  // no system call (a block above the pool's limit has a mapping of its own). x12 keeps the text block size, which
-  // the heap routines leave alone. The pool rounds the block up to a size class; the header's size is set back to the
-  // text block size plus the header, so capacity() is the VM's and a free rounds the size up to whole slots.
-  emitMovReg(12, 2);
-  size_t jumpDoneLimit = SIZE_MAX;
-  if (textStats_) {
-    // The memory limit (0 for none) counts the bytes of live text blocks: a block that would pass it is not made, a
-    // try-allocation answers null and the other one stops the program.
-    emitHeapStateAddress();
-    emit(encodeLdrRegBase(5, 9, static_cast<uint16_t>(arm64_text::LimitOffset)));
-    emitCompareRegZero(5);
-    const size_t jumpNoLimit = emitCondBranchPlaceholder(CondCode::Eq);
-    emit(encodeLdrRegBase(6, 9, static_cast<uint16_t>(arm64_text::HeldOffset)));
-    emitAddsReg(6, 6, 12);
-    const size_t jumpLimitOverflow = emitCondBranchPlaceholder(CondCode::Hs);
-    emitCompareReg(6, 5);
-    const size_t jumpWithin = emitCondBranchPlaceholder(CondCode::Ls);
-    const size_t limitExceededIndex = currentWordIndex();
-    patchCondBranch(jumpLimitOverflow,
-                    static_cast<int32_t>(limitExceededIndex - jumpLimitOverflow),
-                    CondCode::Hs);
-    if (faultOnLimit) {
-      emitFaultMessage("string memory limit exceeded\n");
-    } else {
-      emitMovImm64(0, 0);
-      jumpDoneLimit = emitJumpPlaceholder();
-    }
-    const size_t withinIndex = currentWordIndex();
-    patchCondBranch(jumpWithin, static_cast<int32_t>(withinIndex - jumpWithin), CondCode::Ls);
-    patchCondBranch(jumpNoLimit, static_cast<int32_t>(withinIndex - jumpNoLimit), CondCode::Eq);
-  }
-  size_t jumpDoneSizeOverflow = SIZE_MAX;
-  // Guard x12 against unsigned wraparound when rounding to slots or adding block/arena headers.
-  emit(encodeAddSubImm(AddsImmBase, 31, 12, 256, false));
-  const size_t jumpSizeFits = emitCondBranchPlaceholder(CondCode::Lo);
-  if (faultOnLimit) {
-    emitFaultMessage("VM error: VM heap allocation overflow\n");
-  } else {
-    emitMovImm64(0, 0);
-    jumpDoneSizeOverflow = emitJumpPlaceholder();
-  }
-  const size_t sizeFitsIndex = currentWordIndex();
-  patchCondBranch(jumpSizeFits, static_cast<int32_t>(sizeFitsIndex - jumpSizeFits), CondCode::Lo);
+  // The block size (the VM's size class) and the guards come from the runtime blob (rt_text_size, runtime/PrimeRt.c):
+  // the memory limit counts the bytes of live text blocks, and a block that would wrap around is refused. A
+  // try-allocation answers null and the other one stops the program. x12 keeps the block size, which the heap routines
+  // and the blob leave alone.
+  emitMovReg(0, 1);
+  emitMovImm64(1, faultOnLimit ? 1 : 0);
+  textCalls_.emplace_back(currentWordIndex(), TextRoutine::Size);
+  emit(encodeBl(0));
+  emitMovReg(12, 0);
+  emitCompareRegZero(0);
+  const size_t jumpDoneRefused = emitCondBranchPlaceholder(CondCode::Eq);
   // While a string arena is open the block comes from its region (a null innermost arena means none is open). The
   // lookup comes first: in a threaded module it is a call that changes x1 and x2.
   const bool useArenas = arenas_ && !arenaCountOnly();
@@ -117,32 +55,18 @@ inline void Arm64Emitter::emitTextAlloc(bool faultOnLimit) {
   emitSubRegImm(1, 0, 8);
   emit(encodeStrRegBase(3, 1, 0));
   if (textStats_) {
-    // Count the block: its bytes, one more handed out, and a large one by itself.
-    emitHeapStateAddress();
-    emitAddRegImm(2, 9, static_cast<uint16_t>(arm64_text::HeldOffset));
-    emit(arm64_atomics::ldaddal(12, 3, 2));
-    emitMovImm64(4, 1);
-    emitAddRegImm(2, 9, static_cast<uint16_t>(arm64_text::AllocationsOffset));
-    emit(arm64_atomics::ldaddal(4, 3, 2));
-    emitMovImm64(5, arm64_text::LargeThreshold);
-    emitCompareReg(12, 5);
-    const size_t jumpSmall = emitCondBranchPlaceholder(CondCode::Ls);
-    emitAddRegImm(2, 9, static_cast<uint16_t>(arm64_text::LargeBlocksOffset));
-    emit(arm64_atomics::ldaddal(4, 3, 2));
-    emitAddRegImm(2, 9, static_cast<uint16_t>(arm64_text::LargeBytesOffset));
-    emit(arm64_atomics::ldaddal(12, 3, 2));
-    patchCondBranch(jumpSmall, static_cast<int32_t>(currentWordIndex() - jumpSmall), CondCode::Ls);
+    // Count the block (rt_text_count): its bytes, one more handed out, and a large one by itself. It answers the
+    // address of the block.
+    emitMovReg(1, 0);
+    emitMovReg(0, 12);
+    textCalls_.emplace_back(currentWordIndex(), TextRoutine::Count);
+    emit(encodeBl(0));
   }
 
   const size_t doneIndex = currentWordIndex();
   patchJump(jumpDoneZero, static_cast<int32_t>(doneIndex - jumpDoneZero));
+  patchCondBranch(jumpDoneRefused, static_cast<int32_t>(doneIndex - jumpDoneRefused), CondCode::Eq);
   patchCondBranch(jumpDoneFailed, static_cast<int32_t>(doneIndex - jumpDoneFailed), CondCode::Eq);
-  if (jumpDoneLimit != SIZE_MAX) {
-    patchJump(jumpDoneLimit, static_cast<int32_t>(doneIndex - jumpDoneLimit));
-  }
-  if (jumpDoneSizeOverflow != SIZE_MAX) {
-    patchJump(jumpDoneSizeOverflow, static_cast<int32_t>(doneIndex - jumpDoneSizeOverflow));
-  }
   emitPushReg(0);
 }
 

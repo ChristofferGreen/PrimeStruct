@@ -322,7 +322,7 @@ class Arm64Emitter {
                         std::array<size_t, native_runtime::EntryCount> &entries);
   bool usesHeapRuntime() const {
     return !heapAllocCalls_.empty() || !heapFreeCalls_.empty() || !heapReallocCalls_.empty() ||
-           !arenaCalls_.empty();
+           !arenaCalls_.empty() || !textCalls_.empty();
   }
   // Tasks on pthreads (NativeEmitterInternalsArm64Tasks.h): a threaded module (one with TaskSpawn) locks its heap
   // routines and emits the spawn and wait routines.
@@ -677,6 +677,7 @@ class Arm64Emitter {
     size_t heapReallocCalls = 0;
     size_t heapStateFixups = 0;
     size_t arenaCalls = 0;
+    size_t textCalls = 0;
     size_t taskSpawnCalls = 0;
     size_t taskWaitCalls = 0;
     size_t threadHeapInitCalls = 0;
@@ -691,6 +692,7 @@ class Arm64Emitter {
             heapReallocCalls_.size(),
             heapStateFixups_.size(),
             arenaCalls_.size(),
+            textCalls_.size(),
             taskSpawnCalls_.size(),
             taskWaitCalls_.size(),
             threadHeapInitCalls_.size(),
@@ -708,6 +710,7 @@ class Arm64Emitter {
     heapReallocCalls_.resize(point.heapReallocCalls);
     heapStateFixups_.resize(point.heapStateFixups);
     arenaCalls_.resize(point.arenaCalls);
+    textCalls_.resize(point.textCalls);
     taskSpawnCalls_.resize(point.taskSpawnCalls);
     taskWaitCalls_.resize(point.taskWaitCalls);
     threadHeapInitCalls_.resize(point.threadHeapInitCalls);
@@ -901,6 +904,10 @@ class Arm64Emitter {
   std::vector<size_t> heapFreeCalls_;
   std::vector<size_t> heapReallocCalls_;
   std::vector<size_t> heapStateFixups_;
+  // The BL sites of the text allocation routines of the runtime blob (the block size with its guards, and the
+  // statistics of a block made), patched with the heap sites by emitHeapRuntime.
+  enum class TextRoutine { Size, Count };
+  std::vector<std::pair<size_t, TextRoutine>> textCalls_;
   // The runtime blob a module without threads embeds (NativeEmitterInternalsArm64RuntimeBlob.h): the words it
   // patches once the data segment's address is known, and the slot loads of the stubs for the library functions
   // it imports.

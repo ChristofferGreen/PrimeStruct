@@ -1593,7 +1593,7 @@ TEST_CASE("a Mach-O image imports libSystem functions and keeps writable state")
 #endif
 }
 
-TEST_CASE("arm64 task trampoline preserves d8-d15 and text alloc guards unsigned wraparound") {
+TEST_CASE("arm64 task trampoline preserves d8-d15") {
   const std::vector<uint32_t> trampoline = primec::testing::arm64TaskTrampolineWords();
   CHECK(std::find(trampoline.begin(), trampoline.end(), 0xA9B553F3u) !=
         trampoline.end()); // stp x19, x20, [sp, #-176]!
@@ -1615,20 +1615,12 @@ TEST_CASE("arm64 task trampoline preserves d8-d15 and text alloc guards unsigned
         trampoline.end()); // ldp d14, d15, [sp, #160]
   CHECK(std::find(trampoline.begin(), trampoline.end(), 0xA8CB53F3u) !=
         trampoline.end()); // ldp x19, x20, [sp], #176
-
-  const std::vector<uint32_t> statsAlloc = primec::testing::arm64TextAllocWords(true, true);
-  const auto addsIt =
-      std::find(statsAlloc.begin(), statsAlloc.end(), 0xAB0C00C6u); // adds x6, x6, x12
-  REQUIRE(addsIt != statsAlloc.end());
-  REQUIRE(addsIt + 1 != statsAlloc.end());
-  CHECK(((*(addsIt + 1)) & 0xFF00001Fu) == 0x54000002u); // b.hs
-  CHECK(std::find(statsAlloc.begin(), statsAlloc.end(), 0xB104019Fu) !=
-        statsAlloc.end()); // cmn x12, #256
-
-  const std::vector<uint32_t> plainAlloc = primec::testing::arm64TextAllocWords(true, false);
-  CHECK(std::find(plainAlloc.begin(), plainAlloc.end(), 0xB104019Fu) !=
-        plainAlloc.end()); // cmn x12, #256
 }
+
+// The size guard and the memory limit of the text allocation run in the runtime blob (rt_text_size), so they are
+// checked by running it: "arm64 native text alloc traps cleanly on unsigned wraparound sizes" below makes a wrapping
+// size and a limit that a size would pass by wrapping, with the memory limit on and off, for the faulting allocation and
+// the try-allocation.
 
 #if defined(PRIMESTRUCT_NATIVE_CODEGEN_ARM64)
 

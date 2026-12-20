@@ -46,7 +46,4 @@ std::vector<uint32_t> arm64ValueStackWords(const std::vector<Arm64ValueStackStep
 // pthread_create thread-entry trampoline's callee-saved register prologue/epilogue.
 std::vector<uint32_t> arm64TaskTrampolineWords();
 
-// The arm64 words emitted for `emitTextAlloc(faultOnLimit)` with `textStats` enabled or disabled.
-std::vector<uint32_t> arm64TextAllocWords(bool faultOnLimit, bool textStats);
-
 } // namespace primec::testing
