@@ -773,9 +773,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - a program-matrix case covers a literal pushed into a builtin `vector<String>` and read back on the VM and optexe
   - stop_rule: builtin `vector<String>` element writes from a literal.
 
-- [ ] TODO-7984: A string literal passed to an explicit generic call (`gen<String>("abc")`) is rejected with `argument type mismatch`, though the same literal converts at a plain call
+- [~] TODO-7984: A string literal passed to an explicit generic call (`gen<String>("abc")`) is rejected with `argument type mismatch`, though the same literal converts at a plain call
   - owner: ai
   - status: ready
+  - claimed_by: lang-b, 2026-12-20
   - created_at: 2026-12-19
   - phase: found by lang-b while fixing TODO-7981, same cause: the call-site conversion skips generic callees
   - parallel_track: gemini-audit
