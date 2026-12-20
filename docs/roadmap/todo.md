@@ -167,12 +167,12 @@ of sync with them.
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | blocked | ssa-backends |
 | TODO-7406 | The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule` | ready | ssa-backends |
 | TODO-7408 | Wasm derives its structured control flow from the `SsaFunction` CFG | blocked | ssa-backends |
-| TODO-7460 | Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse | blocked | ssa-backends |
+| TODO-7460 | Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse | ready | ssa-backends |
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | ready | gemini-audit |
-| TODO-7543 | The arm64 text routines (block sizes, limit, statistics) run in the runtime blob | blocked | gemini-audit |
+| TODO-7543 | The arm64 text routines (block sizes, limit, statistics) run in the runtime blob | ready | gemini-audit |
 | TODO-7545 | The hand-assembled arm64 allocator and its encodings are deleted | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
@@ -195,7 +195,7 @@ of sync with them.
 
 ### Ready Now
 
-Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-7406 is `ready` but waits on a user decision (what the dump shows) and TODO-6318 needs an x86_64 machine, so neither is listed here. TODO-6859 is `ready` but closes with its children TODO-7891 and TODO-7357, which the typed-HIR worker takes in order.
+Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-6318 needs an x86_64 machine, so neither is listed here. TODO-6859 is `ready` but closes with its children TODO-7891 and TODO-7357, which the typed-HIR worker takes in order.
 
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
@@ -878,7 +878,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-7388: Wasm emits from an `SsaModule`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7460 (a decision on eight Wasm tests that pin the bytes of the pattern emission)
+  - blocked_on: TODO-7460
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
@@ -908,8 +908,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7460: Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse
   - owner: ai
-  - status: blocked
-  - blocked_on: a decision on eight Wasm tests that pin the exact bytes of the pattern emission
+  - status: ready
+  - decision: 2026-12-20, the user allowed re-stating the eight Wasm tests to check the same behavior on the structured bytes, provided the modules of the benchmark corpus are not larger in sum.
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
@@ -991,6 +991,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - owner: ai
   - status: ready
   - created_at: 2026-12-12
+  - decision: 2026-12-20, the user chose the converted stack form: serialization and the `ir-optimized` dump print `convertSsaToPsir` of the `SsaModule`, and the tests that pin their text are re-stated.
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
   - depends_on: TODO-7387
@@ -1028,8 +1029,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7543: The arm64 text routines (block sizes, limit, statistics) run in the runtime blob
   - owner: ai
-  - status: blocked
-  - blocked_on: a user decision on the test that pins `emitTextAlloc` (`arm64TextAllocWords`)
+  - status: ready
+  - decision: 2026-12-20, the user allowed re-stating the test that pins the words of `emitTextAlloc` (`arm64TextAllocWords`): it checks the same behavior (the size guard, the memory limit with statistics on) instead of the instruction words.
   - created_at: 2026-12-13
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
