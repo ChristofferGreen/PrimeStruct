@@ -159,7 +159,11 @@ of sync with them.
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
-| TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | ready | ssa-backends |
+| TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
+| TODO-7989 | The Wasm emitter takes its local layout and local types from the `SsaFunction` | ready | ssa-backends |
+| TODO-7990 | Wasm emits scalar opcodes from the `SSA` types of the operands | blocked | ssa-backends |
+| TODO-7991 | Wasm emits local, memory, indirect and call instructions from SSA values | blocked | ssa-backends |
+| TODO-7992 | The joins of the structured Wasm path copy no argument whose value dies at the edge | ready | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
@@ -756,7 +760,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [~] TODO-7409: Wasm translates the scalar, memory and call instructions of an `SsaFunction`
   - owner: ai
-  - status: ready
+  - status: blocked
   - claimed_by: lang-b, 2026-12-20
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
@@ -765,6 +769,61 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - the Wasm tests and the six example apps pass with these instructions emitted from SSA values
   - stop_rule: the scalar, memory and call opcodes.
+  - blocked_on: TODO-7989, TODO-7990, TODO-7991
+  - notes_2026_12_21: attempted by lang-b; split into TODO-7989, TODO-7990, TODO-7991 and TODO-7992 (see todo_log.md). The block-parameter copies the leaf expected to remove were removed first as TODO-7988 (-O2 sum 60,912 to 60,886 bytes; patterns 60,858). This leaf finishes when 7989 to 7991 do.
+
+
+- [ ] TODO-7989: The Wasm emitter takes its local layout and local types from the `SsaFunction` instead of scanning PSIR and inferring them by repeated emission
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-21
+  - phase: Gemini independent audit, typed SSA IR, part of TODO-7409
+  - parallel_track: ssa-backends
+  - scope: `computeLocalLayout` (`WasmEmitterFunctionBodies.cpp`) reads `maxLocalIndex` and the helper-opcode flags from `function.instructions`, and `inferWasmLocalTypes` finds every local and parameter type by emitting each function again until the types stop widening (`typeState.inferring`). For a structured function build the layout from the `SsaFunction` (the local slots its `LoadLocal`/`StoreLocal` instructions name, its helper opcodes) and the wasm type of each slot and parameter from the `SsaType` of the values stored and passed, merged as today (`mergeWasmTypes`).
+  - acceptance:
+    - a structured function's emission needs no `inferring` dry run for its own locals; the corpus (`differential_opt_check.py --wasm --wasm-structured` 0 differing) and the Wasm tests pass
+    - `./scripts/compile.sh --release` green
+  - stop_rule: layout and local types; the opcodes are TODO-7990 and TODO-7991.
+
+- [ ] TODO-7990: Wasm emits constants, arithmetic, comparisons, conversions and casts from the `SSA` types of the operands
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7989
+  - depends_on: TODO-7989
+  - created_at: 2026-12-21
+  - phase: Gemini independent audit, typed SSA IR, part of TODO-7409
+  - parallel_track: ssa-backends
+  - scope: `opSignature` and `coerceOperands` (`WasmEmitterTypes.cpp`) pick the operand conversions from a stack of types tracked while emitting; an SSA instruction already says each operand's `SsaType`, so `ssaOpSignature` plus the operand types give the conversions (wrap, extend, slot conversion) without the stack. A block of a structured function emits these opcode families directly from its `SsaBlock`; the other opcodes of the block still go through the PSIR walk until TODO-7991.
+  - acceptance:
+    - the Wasm tests, the corpus and the -O2 benchmark module sum (not above 60,886 bytes) hold
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the scalar opcode families; locals, memory and calls are TODO-7991.
+
+- [ ] TODO-7991: Wasm emits local, memory, indirect and call instructions from SSA values
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7990
+  - depends_on: TODO-7990
+  - created_at: 2026-12-21
+  - phase: Gemini independent audit, typed SSA IR, part of TODO-7409
+  - parallel_track: ssa-backends
+  - scope: `LoadLocal`, `StoreLocal`, `LoadIndirect`, `StoreIndirect`, `Call`, `CallIndirect`, `FunctionAddress` and the atomic and sync opcodes in `emitTypedInstruction` read their operands from SSA values; a value lives in a wasm local or stays on the stack as `SsaToPsir`'s plan decides today, but the type of every operand comes from its `SsaType`.
+  - acceptance:
+    - the Wasm tests and the corpus pass, the six apps that compile to Wasm run identically
+    - `./scripts/compile.sh --release` green
+  - stop_rule: these opcode families; helper opcodes are TODO-7410.
+
+- [ ] TODO-7992: The joins of the structured Wasm path copy no argument whose value dies at the edge
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-21
+  - phase: Gemini independent audit, typed SSA IR, residue of TODO-7988
+  - parallel_track: ssa-backends
+  - scope: A join block with several incoming edges still copies each edge's argument into the parameter's slot (`local.get a; local.set p`); `vector_sum` keeps six such pairs and the -O2 benchmark sum is 28 bytes above the jump patterns. Give the parameter the slot of an argument whose only reader is that edge, when no path from another edge back to this one passes the argument's definition (a loop that re-reads a value defined outside it needs a liveness check, which `SsaToPsir` does not have yet).
+  - acceptance:
+    - the -O2 benchmark module sum is not above the jump patterns' 60,858 bytes and the corpus runs identically
+    - `./scripts/compile.sh --release` green
+  - stop_rule: slot coalescing in `SsaToPsir` with `emptyStackBetweenBlocks`.
 
 - [ ] TODO-7410: Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted
   - owner: ai

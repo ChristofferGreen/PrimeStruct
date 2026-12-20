@@ -527,12 +527,28 @@ TEST_CASE("wasm emitter gives an if that yields a value the type of its arms") {
   mainFn.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
 
-  // Three i32 locals; i32.const 1, if, the arm values are stored (the value of an arm is a block parameter, a local of
-  // the type of the arms: i32), else, end, then the local is loaded and returned.
+  // Three i32 locals; i32.const 1, if, each arm makes its value in the join local (the value of an arm is a block
+  // parameter, a local of the type of the arms: i32, which the arm's value shares), else, end, then the local is
+  // loaded and returned.
   CHECK(containsByteSequence(bytes, {0x01, 0x03, 0x7f}));
-  CHECK(
-      containsByteSequence(bytes, {0x41, 0x01, 0x04, 0x40, 0x41, 0x07, 0x22, 0x00, 0x21, 0x02, 0x05,
-                                   0x41, 0x09, 0x22, 0x01, 0x21, 0x02, 0x0b, 0x20, 0x02, 0x0f}));
+  CHECK(containsByteSequence(bytes,
+                             {0x41,
+                              0x01,
+                              0x04,
+                              0x40,
+                              0x41,
+                              0x07,
+                              0x21,
+                              0x02,
+                              0x05,
+                              0x41,
+                              0x09,
+                              0x21,
+                              0x02,
+                              0x0b,
+                              0x20,
+                              0x02,
+                              0x0f}));
 }
 
 TEST_CASE("wasm emitter widens the i32 arm of an if whose other arm is an i64") {
@@ -546,11 +562,25 @@ TEST_CASE("wasm emitter widens the i32 arm of an if whose other arm is an i64") 
   const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
 
   // The join local is an i64 (the declaration has i32 locals, then i64 ones), the i32 arm is widened before it is
-  // stored to it: i32.const 7, local.tee 0, i64.extend_i32_s, local.set 2, else, i64.const 9, local.tee 1,
-  // local.set 2, end, local.get 2, return
-  CHECK(containsByteSequence(bytes, {0x02, 0x01, 0x7f, 0x02, 0x7e}));
-  CHECK(containsByteSequence(bytes, {0x04, 0x40, 0x41, 0x07, 0x22, 0x00, 0xac, 0x21, 0x02, 0x05,
-                                     0x42, 0x09, 0x22, 0x01, 0x21, 0x02, 0x0b, 0x20, 0x02, 0x0f}));
+  // stored to it: i32.const 7, i64.extend_i32_s, local.set 2, else, i64.const 9, local.set 2, end, local.get 2, return
+  CHECK(containsByteSequence(bytes, {0x02, 0x02, 0x7f, 0x01, 0x7e}));
+  CHECK(containsByteSequence(bytes,
+                             {0x04,
+                              0x40,
+                              0x41,
+                              0x07,
+                              0xac,
+                              0x21,
+                              0x02,
+                              0x05,
+                              0x42,
+                              0x09,
+                              0x21,
+                              0x02,
+                              0x0b,
+                              0x20,
+                              0x02,
+                              0x0f}));
 }
 
 TEST_CASE("wasm emitter keeps nested value ifs typed") {
@@ -567,14 +597,13 @@ TEST_CASE("wasm emitter keeps nested value ifs typed") {
   mainFn.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
 
-  // Five i32 locals; the inner if stores its arms to local 2, which the outer arm passes on to local 4, as the else
-  // arm does with 3: if { i32.const 0, if { 1 -> local 2 } else { 2 -> local 2 }, local.get 2, local.set 4 }
+  // Five i32 locals; the inner if makes its arms in local 2, which the outer arm passes on to local 4, as the else
+  // arm makes 3 there: if { i32.const 0, if { 1 -> local 2 } else { 2 -> local 2 }, local.get 2, local.set 4 }
   // else { 3 -> local 4 }, local.get 4, return
   CHECK(containsByteSequence(bytes, {0x01, 0x05, 0x7f}));
-  CHECK(containsByteSequence(bytes, {0x04, 0x40, 0x41, 0x00, 0x04, 0x40, 0x41, 0x01, 0x22,
-                                     0x00, 0x21, 0x02, 0x05, 0x41, 0x02, 0x22, 0x01, 0x21,
-                                     0x02, 0x0b, 0x20, 0x02, 0x21, 0x04, 0x05, 0x41, 0x03,
-                                     0x22, 0x03, 0x21, 0x04, 0x0b, 0x20, 0x04, 0x0f}));
+  CHECK(containsByteSequence(bytes, {0x04, 0x40, 0x41, 0x00, 0x04, 0x40, 0x41, 0x01, 0x21, 0x02,
+                                     0x05, 0x41, 0x02, 0x21, 0x02, 0x0b, 0x20, 0x02, 0x21, 0x04,
+                                     0x05, 0x41, 0x03, 0x21, 0x04, 0x0b, 0x20, 0x04, 0x0f}));
 }
 
 TEST_CASE("wasm emitter rejects an if whose arms yield an integer and a float") {
