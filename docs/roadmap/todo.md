@@ -160,7 +160,6 @@ of sync with them.
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
 | TODO-7408 | Wasm derives its structured control flow from the `SsaFunction` CFG | blocked | ssa-backends |
-| TODO-7460 | Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse | ready | ssa-backends |
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
@@ -201,7 +200,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
 - Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): ready  (IrLowerer consumes HirModule; the root of the lane) (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain);  last (after 's other children)
-- SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after )
+- SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain) (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after )
 - Native runtime and numeric parity (gemini-audit): ready  (shared C-ABI runtime), TODO-6866 (numeric semantics) (ARM64 allocator ABI); blocked:  then  then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
 - Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs) (snapshot picture memory) (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
@@ -771,22 +770,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: control-flow nesting; the instructions inside the blocks are TODO-7409.
   - notes: split 2026-12-12 into TODO-7440 (the structure unit), TODO-7441 (`SsaToPsir` keeps the operand stack empty between blocks and reports block starts) and TODO-7442 (the emitter takes its nesting from the structure). The emitter works on PSIR instruction ranges with values on the operand stack across jumps, and a wasm `block` hides that stack, so the nesting cannot come from the SSA CFG until the blocks hand values over in locals (TODO-7441). This leaf finishes when they do.
   - notes_2026_12_12: TODO-7442 landed the structured emission as the path for the shapes the patterns refuse and behind PRIMEC_WASM_STRUCTURED; the nesting of every function comes from the structure only after TODO-7460.
-
-- [~] TODO-7460: Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b, 2026-12-20
-  - decision: 2026-12-20, the user allowed re-stating the eight Wasm tests to check the same behavior on the structured bytes, provided the modules of the benchmark corpus are not larger in sum.
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
-  - parallel_track: ssa-backends
-  - depends_on: TODO-7442
-  - scope: `WasmEmitter::emitModule` structures a function (WasmEmitterStructured.cpp) only after the jump patterns refuse it, or for all functions with `structureAllFunctions` (`PRIMEC_WASM_STRUCTURED`). Make the structure the first choice and keep `WasmEmitterControlFlow.cpp` only for what `structureWasmModule` rejects (an import, a function that takes a local's address, an `End` terminator, an irreducible CFG). Eight tests in `test_ir_pipeline_wasm.cpp` and `test_ir_pipeline_wasm_control_flow.cpp` pin the bytes of the pattern emission and fail then: `lowers canonical backward-branch loops`, `duplicates a float through a scratch local of its own type`, `gives an if that yields a value the type of its arms`, `widens the i32 arm of an if whose other arm is an i64`, `keeps nested value ifs typed`, `rejects an if whose arms yield an integer and a float`, `lowers a loop without a guard that a jump leaves` and `that only a return leaves`. Each is re-stated to check the same behavior on the structured bytes (a typed `if`, a `loop`/`br`, a scratch local of its own type), which needs the user's decision because assertions do not change otherwise. Measure the size of the modules of the corpus first: the structured form stores block parameters to locals and was larger on `json_scan` (810 against 757 bytes at -O2) and `vector_sum`.
-  - acceptance:
-    - the Wasm tests (re-stated ones named in the commit), the six example apps and `differential_opt_check.py --wasm` pass with every structurable function emitted from the structure; the modules of the benchmark corpus are not larger in sum
-  - stop_rule: the choice between structure and patterns; the instruction translation is TODO-7409.
-  - notes_2026_12_20: the structure is the default now (`structureAllFunctions` true; `PRIMEC_WASM_PATTERNS=1` selects the patterns for a comparison) and the eight tests are re-stated. Sizes of `benchmarks/*.prime` with `--emit=wasm --entry /main`, patterns then structure: -O0 sum 63084 then 62845 (smaller); -O2 sum 60858 then 60912 (+54 bytes, 0.09%: json_parse 1208 then 1225, vector_sum 4512 then 4554, json_scan 757 then 754). What is left is the block-parameter copies (`local.get`/`local.set` pairs at loop headers and joins), which shrink only when the SSA conversion gives a parameter the local of its argument (TODO-7409's instruction translation). The acceptance says "not larger in sum": the user decides between accepting +54 bytes at -O2, a per-function choice of the smaller form, or waiting for TODO-7409.
-  - repro: `PRIMEC_WASM_STRUCTURED=1 build-release/primec benchmarks/json_scan.prime --emit=wasm -O2 --entry /main -o x.wasm` against the same without the variable.
 
 - [ ] TODO-7409: Wasm translates the scalar, memory and call instructions of an `SsaFunction`
   - owner: ai

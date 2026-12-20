@@ -3354,6 +3354,7 @@ are left unarchived.
 | TODO-7457 | A struct of a `String` and a `vector` field is array-like in the AST and a plain handle in HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7458 | `at(...)` is a builtin in HIR but resolves to a definition in the AST | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7459 | Array request of a generic instance answers array in the AST and scalar in HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7460 | Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7465 | `vector/at` returning `/std/text/String` is kind String in the AST and Int64 in HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7470 | Give lowerer-rewritten and contract calls a HIR answer and delete the method/count/capacity return-kind res... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7475 | The AST return info of a generic instance that returns a field of a local struct says array | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
