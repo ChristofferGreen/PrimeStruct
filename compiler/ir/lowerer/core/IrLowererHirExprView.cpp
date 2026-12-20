@@ -8,6 +8,7 @@
 #include <unordered_map>
 
 #include "core/IrLowererHirAstFacts.h"
+#include "primec/support/BenchmarkSink.h"
 
 namespace primec::ir_lowerer {
 
@@ -16,6 +17,7 @@ namespace {
 std::atomic<uint64_t> AstExprViews{0};
 std::atomic<uint64_t> HirExprViews{0};
 std::atomic<uint64_t> AstDefinitionViews{0};
+std::atomic<uint64_t> BuiltExprViews{0};
 
 bool recordsViewSites() {
   static const bool enabled = std::getenv("PRIMEC_HIR_VIEW_SITES") != nullptr;
@@ -35,13 +37,15 @@ std::unordered_map<const void *, uint64_t> &viewSites() {
 HirViewReadCounts hirViewReadCounts() {
   return {AstExprViews.load(std::memory_order_relaxed),
           HirExprViews.load(std::memory_order_relaxed),
-          AstDefinitionViews.load(std::memory_order_relaxed)};
+          AstDefinitionViews.load(std::memory_order_relaxed),
+          BuiltExprViews.load(std::memory_order_relaxed)};
 }
 
 void resetHirViewReadCounts() {
   AstExprViews.store(0, std::memory_order_relaxed);
   HirExprViews.store(0, std::memory_order_relaxed);
   AstDefinitionViews.store(0, std::memory_order_relaxed);
+  BuiltExprViews.store(0, std::memory_order_relaxed);
 }
 
 std::vector<std::string> hirAstViewSites(size_t limit) {
@@ -145,10 +149,14 @@ void HirExprView::takeFlags(const HirAstNode &node, uint64_t id) noexcept {
 }
 
 HirExprView::HirExprView(const Expr &expr) : built_(&expr) {
-  AstExprViews.fetch_add(1, std::memory_order_relaxed);
-  if (recordsViewSites()) {
-    std::lock_guard<std::mutex> lock(viewSiteMutex());
-    ++viewSites()[__builtin_return_address(0)];
+  if (expr.semanticNodeId == 0) {
+    BuiltExprViews.fetch_add(1, std::memory_order_relaxed);
+  } else {
+    AstExprViews.fetch_add(1, std::memory_order_relaxed);
+    if (recordsViewSites()) {
+      std::lock_guard<std::mutex> lock(viewSiteMutex());
+      ++viewSites()[__builtin_return_address(0)];
+    }
   }
   takeFlags(expr);
 }
@@ -164,6 +172,26 @@ HirExprView HirExprView::of(const Expr &expr) {
     }
   }
   return HirExprView(expr);
+}
+
+HirExprView HirExprView::ofBuiltChild(const Expr &expr) {
+  HirExprView view = of(expr);
+  static const bool checks = std::getenv("PRIMEC_HIR_CHECK_BUILT") != nullptr;
+  if (checks && view.fromHir()) {
+    const bool sameLiteral =
+        !(expr.kind() == Expr::Kind::Literal || expr.kind() == Expr::Kind::BoolLiteral) ||
+        view.literalValue() == expr.literalValue();
+    if (view.kind() != expr.kind() || view.name() != expr.name() ||
+        view.namespacePrefix() != expr.namespacePrefix() || view.argCount() != expr.args().size() ||
+        view.bodyArgumentCount() != expr.bodyArguments().size() ||
+        view.isBinding != expr.isBinding || !sameLiteral) {
+      primec::support::emitBenchmarkLine(
+          "hir_check_built mismatch node=" + std::to_string(expr.semanticNodeId) +
+          " built=" + expr.name() + " hir=" + view.name());
+      std::abort();
+    }
+  }
+  return view;
 }
 
 Expr HirExprView::toExpr() const {
@@ -306,8 +334,10 @@ HirExprView HirExprView::child(HirExprChildren which, size_t index) const {
     view.takeFlags(*view.node_, id);
     return view;
   }
-  return HirExprView(which == HirExprChildren::Args ? built_->args()[index]
-                                                    : built_->bodyArguments()[index]);
+  // A child that still carries its semantic node id reads from that node: a copy of a call keeps the ids of its
+  // children, so reading them does not count as a read of the syntax tree.
+  return HirExprView::of(which == HirExprChildren::Args ? built_->args()[index]
+                                                        : built_->bodyArguments()[index]);
 }
 
 size_t HirExprView::argCount() const noexcept {
@@ -324,13 +354,13 @@ HirExprView HirExprView::bodyArgument(size_t index) const {
 }
 HirExprViewRange HirExprView::args() const {
   if (node_ == nullptr) {
-    return HirExprViewRange(built_->args());
+    return HirExprViewRange::ofBuiltChildren(built_->args());
   }
   return HirExprViewRange(*this, HirExprChildren::Args, argCount());
 }
 HirExprViewRange HirExprView::bodyArguments() const {
   if (node_ == nullptr) {
-    return HirExprViewRange(built_->bodyArguments());
+    return HirExprViewRange::ofBuiltChildren(built_->bodyArguments());
   }
   return HirExprViewRange(*this, HirExprChildren::BodyArguments, bodyArgumentCount());
 }

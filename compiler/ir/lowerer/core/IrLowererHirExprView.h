@@ -126,6 +126,8 @@ struct HirViewReadCounts {
   uint64_t astExprViews = 0;
   uint64_t hirExprViews = 0;
   uint64_t astDefinitionViews = 0;
+  // Views of an expression the lowerer made itself (it has no node id, so no node of the program could answer for it).
+  uint64_t builtExprViews = 0;
 };
 HirViewReadCounts hirViewReadCounts();
 void resetHirViewReadCounts();
@@ -153,6 +155,9 @@ public:
 
   // A view of the node of the program the HIR knows by this expression's id, else of the expression itself.
   static HirExprView of(const Expr &expr);
+  // `of` for a child of a lowerer-built expression. With `PRIMEC_HIR_CHECK_BUILT` set it aborts when the HIR node
+  // answers differently from the built child (a rewrite that kept the node id), so a test run can prove none does.
+  static HirExprView ofBuiltChild(const Expr &expr);
 
   bool fromHir() const noexcept {
     return node_ != nullptr;
@@ -360,6 +365,12 @@ public:
   }
   // The expressions of the program itself (the statements and parameters of a definition): each answers from the HIR
   // node the HIR knows it by, as `HirExprView::of` does.
+  // The arguments of a lowerer-built expression: children that still carry a node id answer from the HIR.
+  static HirExprViewRange ofBuiltChildren(const std::vector<Expr> &list) {
+    HirExprViewRange range = ofProgram(list);
+    range.builtChildren_ = true;
+    return range;
+  }
   static HirExprViewRange ofProgram(const std::vector<Expr> &list) {
     HirExprViewRange range(list);
     range.program_ = true;
@@ -408,6 +419,9 @@ public:
       return views_[index];
     }
     if (data_ != nullptr) {
+      if (builtChildren_) {
+        return HirExprView::ofBuiltChild(data_[index]);
+      }
       return program_ ? HirExprView::of(data_[index]) : HirExprView(data_[index]);
     }
     return which_ == HirExprChildren::Args ? parent_->arg(index) : parent_->bodyArgument(index);
@@ -440,6 +454,7 @@ private:
   const HirExprView *views_ = nullptr;
   size_t count_ = 0;
   bool program_ = false;
+  bool builtChildren_ = false;
 };
 
 // A view that may be absent, with the shape of the `const Expr *` it replaces: `->` and `*` read the view, `==` compares
