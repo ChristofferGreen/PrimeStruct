@@ -159,7 +159,7 @@ of sync with them.
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
-| TODO-7408 | Wasm derives its structured control flow from the `SsaFunction` CFG | blocked | ssa-backends |
+| TODO-7408 | Wasm derives its structured control flow from the `SsaFunction` CFG | ready | ssa-backends |
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
@@ -755,10 +755,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: Wasm only.
   - notes: split 2026-12-12 into TODO-7408 (control flow from the SSA CFG), TODO-7409 (scalar, memory and call instructions) and TODO-7410 (helper opcodes, PSIR walk deleted); the emitter is about 15,000 lines of PSIR-opcode translation, so one commit cannot move it. `buildIrCfg` is already absent from `compiler/backends/wasm`. This leaf finishes when they do.
 
-- [ ] TODO-7408: Wasm derives its structured control flow from the `SsaFunction` CFG
+- [~] TODO-7408: Wasm derives its structured control flow from the `SsaFunction` CFG
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7460
+  - status: ready
+  - claimed_by: lang-b, 2026-12-20
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
