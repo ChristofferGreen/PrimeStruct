@@ -183,7 +183,7 @@ bool classifyMathName(const HirExprView &expr,
                       std::string &out,
                       bool allowBare,
                       MathFamily family) {
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
   return primec::classifyMathName(
@@ -274,7 +274,7 @@ bool getBuiltinRootName(const HirExprView &expr, std::string &out, bool allowBar
 }
 
 bool getBuiltinConvertName(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
   std::string name =
@@ -293,7 +293,7 @@ bool getBuiltinConvertName(const HirExprView &expr) {
 }
 
 bool getBuiltinMemoryName(const HirExprView &expr, std::string &out) {
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
   std::string normalized = resolveScopedExprName(expr);
@@ -368,7 +368,7 @@ primec::BuiltinArrayAccessAliasResult irLowererKeyValueLookup(std::string_view s
 // gate is deliberately kept here rather than inside the shared module (see
 // the header's design notes - the module operates on strings, not `Expr`).
 bool getBuiltinArrayAccessName(const HirExprView &expr, std::string &out) {
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
   std::string scopedName = resolveScopedExprName(expr);
@@ -407,7 +407,7 @@ bool getBuiltinArrayAccessName(const HirExprView &expr, std::string &out) {
 }
 
 bool getBuiltinPointerName(const HirExprView &expr, std::string &out) {
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
   std::string scopedName = resolveScopedExprName(expr);
@@ -438,7 +438,7 @@ bool getBuiltinPointerName(const HirExprView &expr, std::string &out) {
 }
 
 bool getBuiltinCollectionName(const HirExprView &expr, std::string &out) {
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
   std::string scopedName = resolveScopedExprName(expr);
@@ -491,7 +491,7 @@ bool getBuiltinCollectionName(const HirExprView &expr, std::string &out) {
 
 bool getExperimentalVectorConstructorElementTypeAlias(const HirExprView &expr, std::string &out) {
   out.clear();
-  if (expr.kind() != Expr::Kind::Call || expr.name().empty() || expr.isMethodCall ||
+  if (expr.kind() != HirExprKind::Call || expr.name().empty() || expr.isMethodCall ||
       !expr.templateArgs().empty()) {
     return false;
   }

@@ -26,7 +26,7 @@ MadeStructNames &madeStructNames() {
 
 } // namespace
 
-void markLowererMadeStructName(Expr &name, const std::string &structPath) {
+void markLowererMadeStructName(HirBuiltExpr &name, const std::string &structPath) {
   MadeStructNames &names = madeStructNames();
   const auto found = names.idOfPath.find(structPath);
   if (found != names.idOfPath.end()) {
@@ -39,7 +39,7 @@ void markLowererMadeStructName(Expr &name, const std::string &structPath) {
   name.rewrittenFromNodeId = id;
 }
 
-void markLowererMadeLocalName(Expr &name, const LocalMap &locals) {
+void markLowererMadeLocalName(HirBuiltExpr &name, const LocalMap &locals) {
   markLowererMadeStructName(name, inferStructPathFromNameExpr(name, locals));
 }
 

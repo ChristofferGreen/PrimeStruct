@@ -9,7 +9,6 @@
 #include <unordered_set>
 #include <vector>
 
-#include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 
 namespace primec::ir_lowerer {

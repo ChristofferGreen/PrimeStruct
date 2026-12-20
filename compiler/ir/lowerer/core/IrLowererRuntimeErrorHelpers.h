@@ -7,7 +7,6 @@
 
 #include "core/IrLowererSharedTypes.h"
 #include "strings/IrLowererStringLiteralHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 
 namespace primec::ir_lowerer {

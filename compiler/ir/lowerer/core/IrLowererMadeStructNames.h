@@ -4,7 +4,6 @@
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
-#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 
@@ -13,11 +12,11 @@ namespace primec::ir_lowerer {
 // gives the name an id of the reserved range in `rewrittenFromNodeId` (never in `semanticNodeId`, which names the
 // semantic facts of the node), and the struct-path read finds the path of that id the way it finds the path of an HIR
 // node. One id stands for one struct path.
-void markLowererMadeStructName(Expr &name, const std::string &structPath);
+void markLowererMadeStructName(HirBuiltExpr &name, const std::string &structPath);
 
 // `markLowererMadeStructName` with the struct path the lowerer holds `name`'s local in `locals` under (empty for a local
 // that is no struct); call it once the local is in `locals`.
-void markLowererMadeLocalName(Expr &name, const LocalMap &locals);
+void markLowererMadeLocalName(HirBuiltExpr &name, const LocalMap &locals);
 
 // The struct path `expr` was marked with, or null when `expr` is no marked name.
 const std::string *lowererMadeStructPath(const HirExprView &expr);

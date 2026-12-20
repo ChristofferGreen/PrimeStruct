@@ -1,13 +1,13 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 

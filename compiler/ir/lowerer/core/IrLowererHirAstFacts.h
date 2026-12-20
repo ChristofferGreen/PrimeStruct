@@ -1,10 +1,10 @@
 #pragma once
 
+#include "core/IrLowererHirExprView.h"
 #include "primec/hir/Hir.h"
 #include "primec/hir/HirIndex.h"
 #include "core/IrLowererHirScope.h"
 
-#include "primec/ast/Ast.h"
 
 #include <cstdint>
 #include <string>
@@ -73,11 +73,12 @@ inline bool hirAstIsImported(const HirAstCallable &callable) {
 }
 
 // The transforms as `Transform`s, for the helpers that read them in that form.
-inline std::vector<Transform> hirAstTransforms(const std::vector<HirAstTransform> &transforms) {
-  std::vector<Transform> out;
+inline std::vector<HirBuiltTransform>
+hirAstTransforms(const std::vector<HirAstTransform> &transforms) {
+  std::vector<HirBuiltTransform> out;
   out.reserve(transforms.size());
   for (const HirAstTransform &fact : transforms) {
-    Transform transform;
+    HirBuiltTransform transform;
     transform.name = hirAstString(fact.nameId);
     for (const SymbolId id : fact.templateArgIds) {
       transform.templateArgs.push_back(hirAstString(id));

@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "primec/ir/IrLocalDebugSlots.h"
 #include "core/IrLowererSharedTypes.h"

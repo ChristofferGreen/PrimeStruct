@@ -12,7 +12,6 @@
 #include <vector>
 
 #include "core/IrLowererHirScope.h"
-#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 

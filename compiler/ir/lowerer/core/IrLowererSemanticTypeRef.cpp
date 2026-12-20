@@ -1,3 +1,4 @@
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSemanticTypeRef.h"
 
@@ -45,8 +46,8 @@ TypeId semanticTypeRefArgId(TypeId typeId, const std::string &trimmedText, std::
   return type->typeArgs[index];
 }
 
-Transform makeSemanticTypeTransform(TypeId typeId, const std::string &trimmedText) {
-  Transform transform;
+HirBuiltTransform makeSemanticTypeTransform(TypeId typeId, const std::string &trimmedText) {
+  HirBuiltTransform transform;
   std::string base;
   std::string argList;
   if (splitSemanticTypeRef(typeId, trimmedText, base, argList)) {

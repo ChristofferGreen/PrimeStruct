@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <string>
 
-#include "primec/ast/Ast.h"
+#include "core/IrLowererHirExprView.h"
 #include "primec/frontend/SemanticProduct.h"
 
 namespace primec::ir_lowerer {
@@ -22,6 +22,6 @@ bool splitSemanticTypeRef(TypeId typeId,
 TypeId semanticTypeRefArgId(TypeId typeId, const std::string &trimmedText, std::size_t index);
 
 // The type transform (`Base` with its template arguments) a binding declared with the published type would carry.
-Transform makeSemanticTypeTransform(TypeId typeId, const std::string &trimmedText);
+HirBuiltTransform makeSemanticTypeTransform(TypeId typeId, const std::string &trimmedText);
 
 } // namespace primec::ir_lowerer

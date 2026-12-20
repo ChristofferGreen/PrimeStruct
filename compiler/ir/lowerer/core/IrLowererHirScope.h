@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "primec/ast/Ast.h"
+#include "core/IrLowererHirExprView.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/hir/HirIndex.h"
 

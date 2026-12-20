@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "primec/ast/Ast.h"
+#include "core/IrLowererHirExprView.h"
 #include "primec/frontend/SemanticProduct.h"
 
 namespace primec::ir_lowerer {

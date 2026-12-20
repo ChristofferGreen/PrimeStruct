@@ -12,7 +12,6 @@
 #include <utility>
 #include <vector>
 
-#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 
@@ -78,7 +77,7 @@ bool isBlockCall(const HirExprView &expr);
 
 bool hasNamedArguments(const HirExprLabels &argNames);
 
-bool lowerMatchToIf(const HirExprView &expr, Expr &out, std::string &error);
+bool lowerMatchToIf(const HirExprView &expr, HirBuiltExpr &out, std::string &error);
 
 enum class PrintTarget { Out, Err };
 

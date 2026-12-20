@@ -8,7 +8,6 @@
 #include <unordered_set>
 #include <vector>
 
-#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 
@@ -173,7 +172,7 @@ struct TaskSpawnShape {
   bool resultIsVector = false;
 };
 // The parameter's type transform (past `mut`, `copy`, `move` and the like), or null.
-std::optional<Transform> taskParameterTypeTransform(const HirExprView &param);
+std::optional<HirBuiltTransform> taskParameterTypeTransform(const HirExprView &param);
 // False with the reason in `reasonOut` when `def` cannot run as a task: a `mut`, Pointer, Reference, `string` or
 // collection parameter, or a definition the address ABI does not call.
 bool resolveTaskSpawnShape(const HirDefinitionView &def,

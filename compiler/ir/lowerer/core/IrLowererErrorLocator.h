@@ -4,7 +4,6 @@
 #include "core/IrLowererHirExprView.h"
 #include <string>
 
-#include "primec/ast/Ast.h"
 #include "primec/frontend/ExpandedSource.h"
 #include "primec/support/Diagnostics.h"
 

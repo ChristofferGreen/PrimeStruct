@@ -6,7 +6,6 @@
 
 #include "core/IrLowererHirScope.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/hir/HirCallTargets.h"
 
 namespace primec::ir_lowerer {

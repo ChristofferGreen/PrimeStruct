@@ -91,7 +91,7 @@ namespace {
 // descendants - not through calls it makes, since any callee that itself
 // needs try/? support is excluded on its own terms by this same check.
 bool containsTryUsage(const HirExprView &expr) {
-  if (expr.kind() == Expr::Kind::Call && expr.name() == "try") {
+  if (expr.kind() == HirExprKind::Call && expr.name() == "try") {
     return true;
   }
   for (const HirExprView arg : expr.args()) {
@@ -450,7 +450,7 @@ realCallStructReturnPath(const HirDefinitionView &def,
 namespace {
 
 bool paramHasTransformNamed(const HirExprView &param, const char *name) {
-  for (const Transform &transform : param.transforms().toVector()) {
+  for (const HirBuiltTransform &transform : param.transforms().toVector()) {
     if (transform.name == name) {
       return true;
     }
@@ -498,7 +498,7 @@ bool isAddressAbiParameter(
   }
   const bool ownedParam =
       paramHasTransformNamed(param, "copy") || paramHasTransformNamed(param, "move");
-  for (const Transform &transform : param.transforms().toVector()) {
+  for (const HirBuiltTransform &transform : param.transforms().toVector()) {
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
         transform.name == "placement" || transform.name == "align" || transform.name == "packed" ||
@@ -603,7 +603,7 @@ bool builtinVectorReturnType(const HirDefinitionView &def,
             trimTemplateTypeText(transform.templateArgs.front()), base, argText)) {
       return false;
     }
-    Transform inner;
+    HirBuiltTransform inner;
     inner.name = trimTemplateTypeText(base);
     inner.templateArgs.push_back(trimTemplateTypeText(argText));
     return isBuiltinVectorType(inner, def.namespacePrefix, structNames);
@@ -616,7 +616,7 @@ bool isSumParameter(const HirDefinitionView &def,
                     const HirExprView &param,
                     const std::unordered_set<std::string> &structNames,
                     const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath) {
-  const std::optional<Transform> type = taskParameterTypeTransform(param);
+  const std::optional<HirBuiltTransform> type = taskParameterTypeTransform(param);
   if (!type) {
     return false;
   }
@@ -734,7 +734,7 @@ AddressAbiBlocker addressAbiShapeBlocker(const HirDefinitionView &def,
     return AddressAbiBlocker::UsesTry;
   }
   if (def.returnExpr.has_value() &&
-      (def.statements.empty() || def.statements.back().kind() != Expr::Kind::Call ||
+      (def.statements.empty() || def.statements.back().kind() != HirExprKind::Call ||
        def.statements.back().name() != "return")) {
     return AddressAbiBlocker::
         GeneratedTailValue; // the real-call body lowering only runs the statements
@@ -748,9 +748,9 @@ bool isAddressAbiRealCallShape(const HirDefinitionView &def, const RealCallShape
 
 } // namespace
 
-std::optional<Transform> taskParameterTypeTransform(const HirExprView &param) {
+std::optional<HirBuiltTransform> taskParameterTypeTransform(const HirExprView &param) {
   for (const HirExprTransformView seen : param.transforms()) {
-    const Transform transform = seen.toTransform();
+    const HirBuiltTransform transform = seen.toTransform();
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
         transform.name == "placement" || transform.name == "align" || transform.name == "packed" ||
@@ -782,7 +782,7 @@ bool resolveTaskSpawnShape(const HirDefinitionView &def,
       reasonOut = subject + "is `mut`, and a task has no place of its spawner to write";
       return false;
     }
-    const std::optional<Transform> typeTransform = taskParameterTypeTransform(param);
+    const std::optional<HirBuiltTransform> typeTransform = taskParameterTypeTransform(param);
     if (!typeTransform) {
       reasonOut = subject + "has no type a real call takes";
       return false;
@@ -941,7 +941,7 @@ bool isRealCallShapeEligible(const HirDefinitionView &def, const RealCallShapeCo
     return false;
   }
   if (def.returnExpr.has_value() &&
-      (def.statements.empty() || def.statements.back().kind() != Expr::Kind::Call ||
+      (def.statements.empty() || def.statements.back().kind() != HirExprKind::Call ||
        def.statements.back().name() != "return")) {
     return false; // a generated tail value; the real-call body lowering only runs the statements
   }
@@ -1117,7 +1117,7 @@ RealCallBlocker realCallBlocker(const HirDefinitionView &def, const RealCallShap
     if (isArgsPackBinding(param) || param.args().size() > 1) {
       return {"argument-pack", subject + "is an argument pack"};
     }
-    const std::optional<Transform> type = taskParameterTypeTransform(param);
+    const std::optional<HirBuiltTransform> type = taskParameterTypeTransform(param);
     if (!type) {
       return {"untyped-parameter", subject + "has no type the address ABI passes"};
     }

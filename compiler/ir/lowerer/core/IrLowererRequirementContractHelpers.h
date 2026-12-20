@@ -7,7 +7,6 @@
 #include <vector>
 
 #include "core/IrLowererRuntimeErrorHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/hir/HirContractClauses.h"
 #include "primec/ir/Ir.h"
 #include "core/IrLowererSharedTypes.h"
