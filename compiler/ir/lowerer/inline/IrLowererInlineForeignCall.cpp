@@ -464,7 +464,7 @@ bool emitForeignArguments(const InlineCallContext &context,
   const size_t parameterCount = context.callee.parameters.size();
   const HirDefinitionView &callee = context.callee;
   auto &error = context.error;
-  std::vector<Expr> params;
+  HirParameterList params;
   std::vector<HirExprPtr> orderedArgs;
   std::vector<HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;

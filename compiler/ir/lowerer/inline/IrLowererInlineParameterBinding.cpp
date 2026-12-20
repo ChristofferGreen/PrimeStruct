@@ -484,7 +484,7 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerOwnedValueParameter
 
 bool InlineExpansion::registerOwnedParameters() {
   for (size_t paramIndex = 0; paramIndex < callParams.size(); ++paramIndex) {
-    const Expr &param = callParams[paramIndex];
+    const HirExprView param = callParams[paramIndex];
     HirExprPtr argExpr = paramIndex < orderedArgs.size() ? orderedArgs[paramIndex] : nullptr;
     const bool temporaryArg =
         argExpr != nullptr &&

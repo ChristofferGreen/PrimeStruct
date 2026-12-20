@@ -574,17 +574,17 @@ bool isStructHelperDefinition(const HirDefinitionView &def,
 Expr makeStructHelperThisParam(const std::string &structPath, bool isMutable);
 bool isStaticFieldBinding(const HirExprView &expr);
 bool collectInstanceStructFieldParams(const HirDefinitionView &structDef,
-                                      std::vector<Expr> &paramsOut,
+                                      HirParameterList &paramsOut,
                                       std::string &error);
 bool buildInlineCallParameterList(const HirDefinitionView &callee,
                                   const std::unordered_set<std::string> &structNames,
-                                  std::vector<Expr> &paramsOut,
+                                  HirParameterList &paramsOut,
                                   std::string &error);
 bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
                                      const HirDefinitionView &callee,
                                      const std::unordered_set<std::string> &structNames,
                                      const LocalMap &callerLocals,
-                                     std::vector<Expr> &paramsOut,
+                                     HirParameterList &paramsOut,
                                      std::vector<HirExprPtr> &orderedArgsOut,
                                      std::vector<HirExprPtr> &packedArgsOut,
                                      size_t &packedParamIndexOut,

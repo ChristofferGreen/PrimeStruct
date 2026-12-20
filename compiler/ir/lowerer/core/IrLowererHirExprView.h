@@ -11,6 +11,7 @@
 #include <functional>
 #include <initializer_list>
 #include <optional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -127,6 +128,11 @@ struct HirViewReadCounts {
 HirViewReadCounts hirViewReadCounts();
 void resetHirViewReadCounts();
 void countAstDefinitionView() noexcept;
+// With `PRIMEC_HIR_VIEW_SITES=1` the lowerer also records the function each AST view was made in; this lists them,
+// most views first, as `symbol count` lines.
+std::vector<std::string> hirAstViewSites(size_t limit);
+
+class HirParameterList;
 
 enum class HirExprChildren : uint8_t { Args, BodyArguments };
 
@@ -357,6 +363,13 @@ public:
     range.program_ = true;
     return range;
   }
+  // A list of views that are already made (the parameters of a call).
+  static HirExprViewRange ofViews(const HirExprView *views, size_t count) {
+    HirExprViewRange range;
+    range.views_ = views;
+    range.count_ = count;
+    return range;
+  }
   // A braced list written at the call: it lives as long as the full expression the range is an argument of.
   HirExprViewRange(std::initializer_list<Expr> list) : data_(list.begin()), count_(list.size()) {
   }
@@ -389,6 +402,9 @@ public:
     return count_ == 0;
   }
   HirExprView operator[](size_t index) const {
+    if (views_ != nullptr) {
+      return views_[index];
+    }
     if (data_ != nullptr) {
       return program_ ? HirExprView::of(data_[index]) : HirExprView(data_[index]);
     }
@@ -410,6 +426,7 @@ public:
 
 private:
   friend class HirExprView;
+  HirExprViewRange() = default;
   HirExprViewRange(const HirExprView &parent, HirExprChildren which, size_t count)
       : parent_(parent), which_(which), count_(count) {
   }
@@ -418,6 +435,7 @@ private:
   std::optional<HirExprView> parent_;
   HirExprChildren which_ = HirExprChildren::Args;
   const Expr *data_ = nullptr;
+  const HirExprView *views_ = nullptr;
   size_t count_ = 0;
   bool program_ = false;
 };
@@ -508,5 +526,97 @@ inline bool isUnstoredConstructionField(const HirExprView &field) {
 // The canonical callback aliases over expressions: one name per signature.
 using ExprPredicateFn = std::function<bool(const HirExprView &)>;
 using ExprStringFn = std::function<std::string(const HirExprView &)>;
+
+// The parameters a call binds: views of the callee's own parameters, and of the parameters the lowerer adds (the `this`
+// of a struct helper), which the list owns. Copies of a list share what it owns.
+class HirParameterList {
+public:
+  HirParameterList() = default;
+  // A braced list written at the call: it lives as long as the full expression the list is an argument of.
+  HirParameterList(std::initializer_list<Expr> list) {
+    views_.reserve(list.size());
+    for (const Expr &param : list) {
+      views_.push_back(HirExprView(param));
+    }
+  }
+  // The parameters of an expression list that outlives this list.
+  HirParameterList(const std::vector<Expr> &list) {
+    views_.reserve(list.size());
+    for (const Expr &param : list) {
+      views_.push_back(HirExprView(param));
+    }
+  }
+
+  void clear() {
+    views_.clear();
+    owned_.reset();
+  }
+  void reserve(size_t count) {
+    views_.reserve(count);
+  }
+  void push_back(const HirExprView &view) {
+    views_.push_back(view);
+  }
+  // Takes a parameter the lowerer built.
+  void pushBuilt(Expr built) {
+    if (owned_ == nullptr) {
+      owned_ = std::make_shared<HirExprOverlay>();
+    }
+    views_.push_back(owned_->adopt(std::move(built)));
+  }
+  // Takes the parameters of a definition.
+  void assign(const HirExprViewRange &range) {
+    clear();
+    views_.reserve(range.size());
+    for (const HirExprView param : range) {
+      views_.push_back(param);
+    }
+  }
+  size_t size() const noexcept {
+    return views_.size();
+  }
+  bool empty() const noexcept {
+    return views_.empty();
+  }
+  const HirExprView &operator[](size_t index) const {
+    return views_[index];
+  }
+  // The parameters as a range, for the functions that walk one.
+  operator HirExprViewRange() const {
+    return HirExprViewRange::ofViews(views_.data(), views_.size());
+  }
+  std::vector<HirExprView>::const_iterator begin() const {
+    return views_.begin();
+  }
+  std::vector<HirExprView>::const_iterator end() const {
+    return views_.end();
+  }
+
+private:
+  std::vector<HirExprView> views_;
+  std::shared_ptr<HirExprOverlay> owned_;
+};
+
+// A call that a chain of rewrites may replace: it reads as the original until a rewrite fires, so a call no rewrite
+// matches is never copied out of the HIR. A replacement is the lowerer's own, built expression.
+class HirRewriteChain {
+public:
+  explicit HirRewriteChain(const HirExprView &original) : view_(original) {
+  }
+  HirRewriteChain(const HirRewriteChain &) = delete;
+  HirRewriteChain &operator=(const HirRewriteChain &) = delete;
+
+  const HirExprView &view() const noexcept {
+    return view_;
+  }
+  void replace(Expr rewritten) {
+    built_ = std::make_unique<Expr>(std::move(rewritten));
+    view_ = HirExprView(*built_);
+  }
+
+private:
+  HirExprView view_;
+  std::unique_ptr<Expr> built_;
+};
 
 } // namespace primec::ir_lowerer

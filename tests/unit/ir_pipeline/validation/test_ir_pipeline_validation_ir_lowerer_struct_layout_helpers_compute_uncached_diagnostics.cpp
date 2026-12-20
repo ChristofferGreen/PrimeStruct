@@ -371,7 +371,7 @@ TEST_CASE("ir lowerer call helpers build this params and collect struct fields")
   staticField.mutableTransforms().push_back(staticTransform);
 
   structDef.statements = {instanceField, staticField};
-  std::vector<primec::Expr> collectedFields;
+  primec::ir_lowerer::HirParameterList collectedFields;
   std::string error;
   REQUIRE(primec::ir_lowerer::collectInstanceStructFieldParams(
       structDef, collectedFields, error));
@@ -393,7 +393,7 @@ TEST_CASE("ir lowerer call helpers build this params and collect struct fields")
 
 TEST_CASE("ir lowerer call helpers build inline call parameter lists") {
   const std::unordered_set<std::string> structNames = {"/pkg/MyStruct"};
-  std::vector<primec::Expr> paramsOut;
+  primec::ir_lowerer::HirParameterList paramsOut;
   std::string error;
 
   primec::Definition freeDef;
@@ -457,7 +457,7 @@ TEST_CASE("ir lowerer call helpers build inline call parameter lists") {
 
 TEST_CASE("ir lowerer call helpers build inline call ordered arguments") {
   const std::unordered_set<std::string> structNames = {"/pkg/MyStruct"};
-  std::vector<primec::Expr> paramsOut;
+  primec::ir_lowerer::HirParameterList paramsOut;
   std::vector<primec::ir_lowerer::HirExprPtr> orderedArgs;
   std::vector<primec::ir_lowerer::HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;
@@ -522,7 +522,7 @@ TEST_CASE("ir lowerer call helpers build inline call ordered arguments") {
 
 TEST_CASE("ir lowerer call helpers collect packed variadic inline call arguments") {
   std::unordered_set<std::string> structNames;
-  std::vector<primec::Expr> paramsOut;
+  primec::ir_lowerer::HirParameterList paramsOut;
   std::vector<primec::ir_lowerer::HirExprPtr> orderedArgs;
   std::vector<primec::ir_lowerer::HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;

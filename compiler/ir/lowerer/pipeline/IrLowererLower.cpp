@@ -151,6 +151,9 @@ bool IrLowerer::lower(const Program &program,
             "hir_view_counts ast_expr=" + std::to_string(counts.astExprViews) +
             " hir_expr=" + std::to_string(counts.hirExprViews) +
             " ast_definition=" + std::to_string(counts.astDefinitionViews));
+        for (const std::string &line : ir_lowerer::hirAstViewSites(60)) {
+          primec::support::emitBenchmarkLine("hir_view_site " + line);
+        }
       }
     }
   } viewCountReport;

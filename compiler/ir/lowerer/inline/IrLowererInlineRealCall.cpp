@@ -102,7 +102,7 @@ std::optional<bool> tryEmitScalarAbiRealCall(const InlineCallContext &context,
       error = "internal error: missing return info for real-call target " + callee.fullPath;
       return false;
     }
-    std::vector<Expr> realCallParams;
+    HirParameterList realCallParams;
     std::vector<HirExprPtr> realCallOrderedArgs;
     std::vector<HirExprPtr> realCallPackedArgs;
     size_t realCallPackedParamIndex = 0;

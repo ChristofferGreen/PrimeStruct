@@ -132,7 +132,7 @@ bool emitHostCallArguments(const InlineCallContext &context, const HostCallSigna
   auto &structNames = context.structNames;
   auto &resolveStructSlotLayout = context.resolveStructSlotLayout;
   auto &emitExpr = context.emitExpr;
-  std::vector<Expr> hostParams;
+  HirParameterList hostParams;
   std::vector<HirExprPtr> hostOrderedArgs;
   std::vector<HirExprPtr> hostPackedArgs;
   size_t hostPackedParamIndex = 0;

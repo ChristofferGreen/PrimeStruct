@@ -43,7 +43,7 @@ namespace {
 bool orderIntrinsicArguments(const InlineCallContext &context,
                              std::vector<HirExprPtr> &orderedArgs,
                              std::vector<HirExprPtr> &packedArgs) {
-  std::vector<Expr> params;
+  HirParameterList params;
   size_t packedParamIndex = 0;
   return ir_lowerer::buildInlineCallOrderedArguments(context.callExpr,
                                                      context.callee,

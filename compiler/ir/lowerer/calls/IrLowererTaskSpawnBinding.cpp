@@ -556,7 +556,7 @@ std::optional<bool> tryLowerTaskSpawnBinding(const HirExprView &stmt,
     HirDefinitionPtr spawnedCallee = resolveDefinitionCall(spawnedTaskCall);
     std::string inlineReason = "it is not a definition";
     ir_lowerer::TaskSpawnShape taskShape;
-    std::vector<Expr> taskParams;
+    HirParameterList taskParams;
     std::vector<HirExprPtr> taskArgs;
     std::vector<HirExprPtr> taskPackedArgs;
     size_t taskPackedParamIndex = 0;

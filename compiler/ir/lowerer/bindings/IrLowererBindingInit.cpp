@@ -57,7 +57,7 @@ bool lowerBraceConstructorBindingInit(const BindingInitContext &context,
                                       int32_t baseLocal,
                                       std::string &error) {
   const HirDefinitionView &callee = *context.initCallee;
-  std::vector<HirBuiltExpr> callParams;
+  HirParameterList callParams;
   std::vector<HirExprPtr> orderedArgs;
   std::vector<HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;

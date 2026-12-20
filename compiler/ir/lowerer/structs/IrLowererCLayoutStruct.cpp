@@ -631,7 +631,7 @@ static bool storeCLayoutConstructor(const CLayoutBuildServices &s,
                                     const std::string &prefix,
                                     const LocalInfo &local,
                                     LocalMap &localsIn) {
-  std::vector<HirBuiltExpr> params;
+  HirParameterList params;
   std::vector<HirExprPtr> orderedArgs;
   std::vector<HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;

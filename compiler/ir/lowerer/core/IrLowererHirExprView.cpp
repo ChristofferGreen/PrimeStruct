@@ -1,6 +1,11 @@
 #include "core/IrLowererHirExprView.h"
 
+#include <algorithm>
 #include <atomic>
+#include <cstdlib>
+#include <dlfcn.h>
+#include <mutex>
+#include <unordered_map>
 
 #include "core/IrLowererHirAstFacts.h"
 
@@ -11,6 +16,19 @@ namespace {
 std::atomic<uint64_t> AstExprViews{0};
 std::atomic<uint64_t> HirExprViews{0};
 std::atomic<uint64_t> AstDefinitionViews{0};
+
+bool recordsViewSites() {
+  static const bool enabled = std::getenv("PRIMEC_HIR_VIEW_SITES") != nullptr;
+  return enabled;
+}
+std::mutex &viewSiteMutex() {
+  static std::mutex mutex;
+  return mutex;
+}
+std::unordered_map<const void *, uint64_t> &viewSites() {
+  static std::unordered_map<const void *, uint64_t> sites;
+  return sites;
+}
 
 } // namespace
 
@@ -24,6 +42,25 @@ void resetHirViewReadCounts() {
   AstExprViews.store(0, std::memory_order_relaxed);
   HirExprViews.store(0, std::memory_order_relaxed);
   AstDefinitionViews.store(0, std::memory_order_relaxed);
+}
+
+std::vector<std::string> hirAstViewSites(size_t limit) {
+  std::vector<std::pair<uint64_t, std::string>> rows;
+  {
+    std::lock_guard<std::mutex> lock(viewSiteMutex());
+    for (const auto &[address, count] : viewSites()) {
+      Dl_info info{};
+      const bool known = dladdr(address, &info) != 0 && info.dli_sname != nullptr;
+      rows.emplace_back(count, known ? info.dli_sname : "?");
+    }
+  }
+  std::sort(
+      rows.begin(), rows.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+  std::vector<std::string> lines;
+  for (size_t i = 0; i < rows.size() && i < limit; ++i) {
+    lines.push_back(rows[i].second + " " + std::to_string(rows[i].first));
+  }
+  return lines;
 }
 
 void countAstDefinitionView() noexcept {
@@ -109,6 +146,10 @@ void HirExprView::takeFlags(const HirAstNode &node, uint64_t id) noexcept {
 
 HirExprView::HirExprView(const Expr &expr) : built_(&expr) {
   AstExprViews.fetch_add(1, std::memory_order_relaxed);
+  if (recordsViewSites()) {
+    std::lock_guard<std::mutex> lock(viewSiteMutex());
+    ++viewSites()[__builtin_return_address(0)];
+  }
   takeFlags(expr);
 }
 

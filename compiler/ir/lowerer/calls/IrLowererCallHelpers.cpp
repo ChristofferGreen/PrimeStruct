@@ -704,7 +704,7 @@ bool isStaticFieldBinding(const HirExprView &expr) {
 }
 
 bool collectInstanceStructFieldParams(const HirDefinitionView &structDef,
-                                      std::vector<Expr> &paramsOut,
+                                      HirParameterList &paramsOut,
                                       std::string &error) {
   paramsOut.clear();
   paramsOut.reserve(structDef.statements.size());
@@ -716,14 +716,14 @@ bool collectInstanceStructFieldParams(const HirDefinitionView &structDef,
     if (isStaticFieldBinding(param)) {
       continue;
     }
-    paramsOut.push_back(param.toExpr());
+    paramsOut.push_back(param);
   }
   return true;
 }
 
 bool buildInlineCallParameterList(const HirDefinitionView &callee,
                                   const std::unordered_set<std::string> &structNames,
-                                  std::vector<Expr> &paramsOut,
+                                  HirParameterList &paramsOut,
                                   std::string &error) {
   paramsOut.clear();
   if (isStructDefinition(callee)) {
@@ -733,16 +733,15 @@ bool buildInlineCallParameterList(const HirDefinitionView &callee,
   std::string helperParent;
   if (!isStructHelperDefinition(callee, structNames, helperParent) ||
       definitionHasTransform(callee, "static")) {
-    paramsOut = callee.parameters.toVector();
+    paramsOut.assign(callee.parameters);
     return true;
   }
 
   paramsOut.reserve(callee.parameters.size() + 1);
-  paramsOut.push_back(makeStructHelperThisParam(
-      helperParent,
-      definitionHasTransform(callee, "mut")));
+  paramsOut.pushBuilt(
+      makeStructHelperThisParam(helperParent, definitionHasTransform(callee, "mut")));
   for (const auto &param : callee.parameters) {
-    paramsOut.push_back(param.toExpr());
+    paramsOut.push_back(param);
   }
   return true;
 }
@@ -751,7 +750,7 @@ bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
                                      const HirDefinitionView &callee,
                                      const std::unordered_set<std::string> &structNames,
                                      const LocalMap &callerLocals,
-                                     std::vector<Expr> &paramsOut,
+                                     HirParameterList &paramsOut,
                                      std::vector<HirExprPtr> &orderedArgsOut,
                                      std::vector<HirExprPtr> &packedArgsOut,
                                      size_t &packedParamIndexOut,

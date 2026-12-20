@@ -384,7 +384,7 @@ bool shouldRewriteMapReferenceReceiverForParam(const LocalInfo &paramInfo) {
 } // namespace
 
 bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &parameters) {
-  const std::vector<Expr> &callParams = parameters.callParams;
+  const HirParameterList &callParams = parameters.callParams;
   const std::vector<HirExprPtr> &orderedArgs = parameters.orderedArgs;
   const std::vector<HirExprPtr> &packedArgs = parameters.packedArgs;
   const size_t packedParamIndex = parameters.packedParamIndex;
@@ -422,7 +422,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
   const std::function<bool(const std::string &)> &structOwnsResources =
       parameters.structOwnsResources;
   for (size_t i = 0; i < callParams.size(); ++i) {
-    const Expr &param = callParams[i];
+    const HirExprView param = callParams[i];
     HirExprPtr orderedArg = (i < orderedArgs.size()) ? orderedArgs[i] : nullptr;
     // `[T copy]` (docs/spec/value-lifecycle.md, Parameter Passing): the callee gets its own copy
     // instead of a borrow, except of a `move(x)` argument or a temporary, handed over as is.

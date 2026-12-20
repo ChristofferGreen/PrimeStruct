@@ -54,7 +54,7 @@ bool callReturnsReference(const HirExprView &call,
 // The inputs of emitInlineDefinitionCallParameters. The members are in call order, so a designated
 // initializer lists them the way the callee consumes them; the ones with a default may be left out.
 struct InlineDefinitionCallParameters {
-  const std::vector<Expr> &callParams;
+  const HirParameterList &callParams;
   const std::vector<HirExprPtr> &orderedArgs;
   const std::vector<HirExprPtr> &packedArgs;
   size_t packedParamIndex;

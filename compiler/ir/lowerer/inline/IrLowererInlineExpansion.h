@@ -39,7 +39,7 @@ private:
   bool structDef = false;
   std::optional<OnErrorHandler> callerOnError;
   std::optional<ResultReturnInfo> callerReturnResult;
-  std::vector<Expr> callParams;
+  HirParameterList callParams;
   std::vector<HirExprPtr> orderedArgs;
   std::vector<HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;

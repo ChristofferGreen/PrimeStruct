@@ -24,31 +24,25 @@ namespace {
 
 // The key-value helper spellings (`insert`, `count`, canonical and explicit helper paths) are rewritten to the form
 // the later rules match, in this order.
-Expr rewriteKeyValueHelperSpellings(const HirExprView &callExpr,
+void rewriteKeyValueHelperSpellings(HirRewriteChain &call,
                                     const LocalMap &localsIn,
                                     TailDispatchContext &tailDispatchHelpers) {
-  Expr inlineDispatchExpr = callExpr.toExpr();
-  Expr rewrittenSameFamilyKeyValueCountExpr;
-  if (tailDispatchHelpers.rewriteSameFamilyKeyValueCountExpr(
-          inlineDispatchExpr, rewrittenSameFamilyKeyValueCountExpr, localsIn)) {
-    inlineDispatchExpr = rewrittenSameFamilyKeyValueCountExpr;
+  if (Expr rewritten;
+      tailDispatchHelpers.rewriteSameFamilyKeyValueCountExpr(call.view(), rewritten, localsIn)) {
+    call.replace(std::move(rewritten));
   }
-  Expr rewrittenCanonicalExperimentalKeyValueHelperExpr;
-  if (tailDispatchHelpers.rewriteCanonicalKeyValueHelperForExperimentalReceiverExpr(
-          inlineDispatchExpr, rewrittenCanonicalExperimentalKeyValueHelperExpr, localsIn)) {
-    inlineDispatchExpr = rewrittenCanonicalExperimentalKeyValueHelperExpr;
+  if (Expr rewritten; tailDispatchHelpers.rewriteCanonicalKeyValueHelperForExperimentalReceiverExpr(
+          call.view(), rewritten, localsIn)) {
+    call.replace(std::move(rewritten));
   }
-  Expr rewrittenInlineExplicitKeyValueHelperExpr;
-  if (tailDispatchHelpers.rewriteExplicitKeyValueHelperBuiltinExpr(
-          inlineDispatchExpr, rewrittenInlineExplicitKeyValueHelperExpr, localsIn)) {
-    inlineDispatchExpr = rewrittenInlineExplicitKeyValueHelperExpr;
+  if (Expr rewritten; tailDispatchHelpers.rewriteExplicitKeyValueHelperBuiltinExpr(
+          call.view(), rewritten, localsIn)) {
+    call.replace(std::move(rewritten));
   }
-  Expr rewrittenMethodCanonicalKeyValueHelperDefinitionExpr;
-  if (tailDispatchHelpers.rewriteCanonicalKeyValueHelperDefinitionExpr(
-          inlineDispatchExpr, rewrittenMethodCanonicalKeyValueHelperDefinitionExpr, localsIn)) {
-    inlineDispatchExpr = rewrittenMethodCanonicalKeyValueHelperDefinitionExpr;
+  if (Expr rewritten; tailDispatchHelpers.rewriteCanonicalKeyValueHelperDefinitionExpr(
+          call.view(), rewritten, localsIn)) {
+    call.replace(std::move(rewritten));
   }
-  return inlineDispatchExpr;
 }
 
 // `count` and `capacity` of a vector, array or map receiver whose helper is a real definition: the definition is
@@ -339,69 +333,67 @@ std::optional<bool> emitCallTailDispatch(const HirExprView &expr,
                                          const TailCallServices &services) {
   const EmitTailRuleContext &rules = services.rules;
   TailDispatchContext &tailDispatchHelpers = rules.helpers;
-  Expr inlineDispatchExpr = expr.toExpr();
+  HirRewriteChain dispatchCall(expr);
   Expr rewrittenBuiltinKeyValueInsertBuiltinExpr;
   if (tailDispatchHelpers.rewriteBuiltinKeyValueInsertBuiltinExpr(
           expr, rewrittenBuiltinKeyValueInsertBuiltinExpr, localsIn)) {
-    inlineDispatchExpr = rewrittenBuiltinKeyValueInsertBuiltinExpr;
+    dispatchCall.replace(std::move(rewrittenBuiltinKeyValueInsertBuiltinExpr));
   }
   std::string inlineDispatchRawPath =
-      tailDispatchHelpers.resolveTailDispatchDirectHelperPath(inlineDispatchExpr);
+      tailDispatchHelpers.resolveTailDispatchDirectHelperPath(dispatchCall.view());
   if (const size_t generatedSuffix =
           inlineDispatchRawPath.find("__", inlineDispatchRawPath.find_last_of('/') + 1);
       generatedSuffix != std::string::npos) {
     inlineDispatchRawPath.erase(generatedSuffix);
   }
   if (const std::optional<bool> soaCountResult =
-          tryEmitSoaCountRule(inlineDispatchExpr, inlineDispatchRawPath, localsIn, rules);
+          tryEmitSoaCountRule(dispatchCall.view(), inlineDispatchRawPath, localsIn, rules);
       soaCountResult.has_value()) {
     return soaCountResult;
   }
   if (const std::optional<bool> soaElementResult =
-          tryEmitSoaElementRule(inlineDispatchExpr, inlineDispatchRawPath, localsIn, rules);
+          tryEmitSoaElementRule(dispatchCall.view(), inlineDispatchRawPath, localsIn, rules);
       soaElementResult.has_value()) {
     return soaElementResult;
   }
-  inlineDispatchExpr =
-      rewriteKeyValueHelperSpellings(inlineDispatchExpr, localsIn, tailDispatchHelpers);
+  rewriteKeyValueHelperSpellings(dispatchCall, localsIn, tailDispatchHelpers);
   if (const std::optional<bool> metadataResult =
-          tryEmitInternalSoaMetadataRule(inlineDispatchExpr, localsIn, rules);
+          tryEmitInternalSoaMetadataRule(dispatchCall.view(), localsIn, rules);
       metadataResult.has_value()) {
     return metadataResult;
   }
   if (const std::optional<bool> vectorAccessResult =
-          tryEmitVectorIndexedAccessRule(inlineDispatchExpr, localsIn, rules);
+          tryEmitVectorIndexedAccessRule(dispatchCall.view(), localsIn, rules);
       vectorAccessResult.has_value()) {
     return vectorAccessResult;
   }
   if (const std::optional<bool> vectorMetadataResult =
-          tryEmitVectorMetadataHelperRule(inlineDispatchExpr, localsIn, services);
+          tryEmitVectorMetadataHelperRule(dispatchCall.view(), localsIn, services);
       vectorMetadataResult.has_value()) {
     return vectorMetadataResult;
   }
   if (const std::optional<bool> inlineResult =
-          tryEmitInlineCallDispatchRule(inlineDispatchExpr, localsIn, services);
+          tryEmitInlineCallDispatchRule(dispatchCall.view(), localsIn, services);
       inlineResult.has_value()) {
     return inlineResult;
   }
-  Expr nativeTailExpr = inlineDispatchExpr;
   Expr rewrittenExplicitKeyValueHelperExpr;
   if (tailDispatchHelpers.rewriteExplicitKeyValueHelperBuiltinExpr(
-          nativeTailExpr, rewrittenExplicitKeyValueHelperExpr, localsIn)) {
-    nativeTailExpr = rewrittenExplicitKeyValueHelperExpr;
+          dispatchCall.view(), rewrittenExplicitKeyValueHelperExpr, localsIn)) {
+    dispatchCall.replace(std::move(rewrittenExplicitKeyValueHelperExpr));
   }
   Expr rewrittenBorrowedKeyValueReceiverExpr;
   if (tailDispatchHelpers.rewriteImplicitBorrowedKeyValueReceiverExpr(
-          nativeTailExpr, rewrittenBorrowedKeyValueReceiverExpr, localsIn)) {
-    nativeTailExpr = rewrittenBorrowedKeyValueReceiverExpr;
+          dispatchCall.view(), rewrittenBorrowedKeyValueReceiverExpr, localsIn)) {
+    dispatchCall.replace(std::move(rewrittenBorrowedKeyValueReceiverExpr));
   }
   if (const std::optional<bool> metadataResult =
-          tryEmitInternalSoaMetadataCall(nativeTailExpr, localsIn, services);
+          tryEmitInternalSoaMetadataCall(dispatchCall.view(), localsIn, services);
       metadataResult.has_value()) {
     return metadataResult;
   }
   if (const std::optional<bool> nativeResult =
-          tryEmitNativeCallTailRule(nativeTailExpr, localsIn, services);
+          tryEmitNativeCallTailRule(dispatchCall.view(), localsIn, services);
       nativeResult.has_value()) {
     return nativeResult;
   }

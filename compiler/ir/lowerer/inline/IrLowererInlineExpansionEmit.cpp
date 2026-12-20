@@ -40,7 +40,7 @@ namespace primec::ir_lowerer {
 
 bool InlineExpansion::emitAddressAbiCall() {
   const ReturnInfo &returnInfo = callSetup.returnInfo;
-  for (const Expr &param : callParams) {
+  for (const HirExprView &param : callParams) {
     const auto paramIt = calleeLocals.find(param.name());
     if (paramIt == calleeLocals.end() || paramIt->second.index < 0) {
       error = "internal error: real-call parameter is not bound: " + param.name() + " of " +
