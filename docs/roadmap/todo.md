@@ -171,7 +171,7 @@ of sync with them.
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | ready | gemini-audit |
-| TODO-7545 | The hand-assembled arm64 allocator and its encodings are deleted | blocked | gemini-audit |
+| TODO-7545 | The hand-assembled arm64 allocator and its encodings are deleted | ready | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
@@ -1008,10 +1008,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - decision: 2026-12-13, the user chose to embed precompiled runtime code: the emitter puts the shared runtime's compiled machine code into the executable it writes, so `--emit=native` stays one file with no link step and no dylib beside it.
   - notes: split 2026-12-13 into TODO-7540 (sources, generator, checked-in blob; checked in rather than built by CMake so the build needs no arm64 clang and the bytes are reproducible), TODO-7541 (embed and the non-threaded heap), TODO-7542 (threaded heap), TODO-7543 (text), TODO-7544 (sync), TODO-7545 (delete the hand-written runtime) and TODO-7546 (x86_64, blocked). TODO-7494 follows TODO-7544.
 
-- [ ] TODO-7545: The hand-assembled arm64 allocator and its encodings are deleted
+- [~] TODO-7545: The hand-assembled arm64 allocator and its encodings are deleted
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7543
+  - status: ready
+  - claimed_by: lang-b, 2026-12-20
   - created_at: 2026-12-13
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
