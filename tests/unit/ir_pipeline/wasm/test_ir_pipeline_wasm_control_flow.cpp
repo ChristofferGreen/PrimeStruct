@@ -46,9 +46,10 @@ TEST_CASE("wasm emitter lowers a loop without a guard that a jump leaves") {
                         bytes,
                         error));
   CHECK(error.empty());
-  // block, loop ... br 0, end, end: the break leaves by the block.
-  CHECK(containsByteSequence(bytes, {0x02, 0x40, 0x03, 0x40}));
-  CHECK(containsByteSequence(bytes, {0x0c, 0x00, 0x0b, 0x0b}));
+  // loop, the test `if`, the break as the return inside it, the back edge `br 0` and the end of the loop.
+  CHECK(containsByteSequence(
+      bytes, {0x03, 0x40, 0x20, 0x00, 0x41, 0x00, 0x46, 0x04, 0x40, 0x20, 0x00, 0x0f, 0x0b}));
+  CHECK(containsByteSequence(bytes, {0x0c, 0x00, 0x0b}));
 }
 
 TEST_CASE("wasm emitter lowers a loop without a guard that only a return leaves") {
@@ -70,7 +71,9 @@ TEST_CASE("wasm emitter lowers a loop without a guard that only a return leaves"
                         bytes,
                         error));
   CHECK(error.empty());
-  // loop ... br 0, end, unreachable: nothing runs after a loop that is left only by a return.
+  // loop ... br 0, end, unreachable: nothing runs after a loop that is left only by a return; the return is inside the
+  // test `if`.
+  CHECK(containsByteSequence(bytes, {0x04, 0x40, 0x20, 0x00, 0x0f, 0x0b}));
   CHECK(containsByteSequence(bytes, {0x0c, 0x00, 0x0b, 0x00}));
 }
 

@@ -785,6 +785,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - the Wasm tests (re-stated ones named in the commit), the six example apps and `differential_opt_check.py --wasm` pass with every structurable function emitted from the structure; the modules of the benchmark corpus are not larger in sum
   - stop_rule: the choice between structure and patterns; the instruction translation is TODO-7409.
+  - notes_2026_12_20: the structure is the default now (`structureAllFunctions` true; `PRIMEC_WASM_PATTERNS=1` selects the patterns for a comparison) and the eight tests are re-stated. Sizes of `benchmarks/*.prime` with `--emit=wasm --entry /main`, patterns then structure: -O0 sum 63084 then 62845 (smaller); -O2 sum 60858 then 60912 (+54 bytes, 0.09%: json_parse 1208 then 1225, vector_sum 4512 then 4554, json_scan 757 then 754). What is left is the block-parameter copies (`local.get`/`local.set` pairs at loop headers and joins), which shrink only when the SSA conversion gives a parameter the local of its argument (TODO-7409's instruction translation). The acceptance says "not larger in sum": the user decides between accepting +54 bytes at -O2, a per-function choice of the smaller form, or waiting for TODO-7409.
   - repro: `PRIMEC_WASM_STRUCTURED=1 build-release/primec benchmarks/json_scan.prime --emit=wasm -O2 --entry /main -o x.wasm` against the same without the variable.
 
 - [ ] TODO-7409: Wasm translates the scalar, memory and call instructions of an `SsaFunction`
