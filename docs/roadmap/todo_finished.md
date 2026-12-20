@@ -3067,6 +3067,7 @@ are left unarchived.
 | TODO-6856 | Guard `CompileArena::systemAllocate` against `kHeaderSize + size` overflow and replace global `operator new... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6857 | Shrink `Expr` god-struct with `std::variant` payloads and interned `SymbolId`/`TypeId` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6858 | Define typed, resolved HIR (`HirModule`) and lower validated AST to HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
+| TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-6860 | Define typed SSA/CFG IR (`SsaModule`, blocks/phis, explicit value types) and verifier | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-6863 | Extract `EffectChecker` and `BorrowChecker` out of `SemanticsValidator` into standalone components | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6864 | Extract `NameResolver` and `TypeChecker` out of `SemanticsValidator` and delete `SemanticsValidatorPrivate*... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
@@ -3312,6 +3313,7 @@ are left unarchived.
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7355 | Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
+| TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7362 | State the lowerer's value-kind policy as a function of the HIR type and prove it equals the AST inference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7370 | A VM function whose only local is named by `FileReadByte` faults with `invalid local index in IR` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7371 | SSA pass manager: PSIR to SSA to PSIR sessions, compact stack emission, and `peephole` on SSA | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
@@ -3544,6 +3546,7 @@ are left unarchived.
 | TODO-7967 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/access/` and `results/` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7968 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/operators/`, `inference/` and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
+| TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Se... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7971 | Publish what the lowerer reads from an AST `Expr` and `Definition` on the HIR (transforms, template-argumen... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7972 | Move the whole-program analyses (effects, recursion, reachability, error locator, entry lookup) of `lowerer... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7973 | Lower `lowerer/pipeline`, `structs` and `bindings` from HIR statements and expressions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |

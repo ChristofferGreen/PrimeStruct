@@ -150,9 +150,6 @@ of sync with them.
 | TODO-6306 | Ending and reusing a native string arena costs two system calls | deferred | native-arena-stale-text |
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
-| TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
-| TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
-| TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | ready | gemini-audit |
 | TODO-7986 | The lowerer copies an expression to an AST `Expr` at 95 sites before it rewrites it | ready | gemini-audit |
 | TODO-7987 | The semantics helpers the lowerer reaches through `toDefinition()` read the HIR transforms | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
@@ -161,7 +158,7 @@ of sync with them.
 | TODO-7388 | Wasm emits from an `SsaModule` | blocked | ssa-backends |
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
-| TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | blocked | ssa-backends |
+| TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
 | TODO-7406 | The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule` | ready | ssa-backends |
 | TODO-7408 | Wasm derives its structured control flow from the `SsaFunction` CFG | blocked | ssa-backends |
 | TODO-7460 | Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse | ready | ssa-backends |
@@ -188,7 +185,7 @@ of sync with them.
 
 ### Ready Now
 
-Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-6318 needs an x86_64 machine, so it is not listed here. TODO-6859 is `ready` but closes with its children TODO-7891 and TODO-7357, which the typed-HIR worker takes in order.
+Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-6318 needs an x86_64 machine, so it is not listed here.
 
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
@@ -204,8 +201,8 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): ready TODO-6859 (IrLowerer consumes HirModule; the root of the lane) (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain); TODO-7357 last (after TODO-6859's other children)
-- SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule), TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
+- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): ready  (IrLowerer consumes HirModule; the root of the lane) (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain);  last (after 's other children)
+- SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule), TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after )
 - Native runtime and numeric parity (gemini-audit): ready  (shared C-ABI runtime), TODO-6866 (numeric semantics) (ARM64 allocator ABI); blocked:  then  then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
 - Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs) (snapshot picture memory) (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
@@ -224,7 +221,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 ### Execution Queue
 
 1. Unclaimed ready leaves in the order of Immediate Next 10; a leaf with a `claimed_by` belongs to its worker.
-2. Typed HIR lane: the binding leaves (TODO-7506..7509, 7515..7518) and the method-call readers (TODO-7521..7525, landed); TODO-7357 last, then TODO-7393.
+2. Typed HIR lane: the binding leaves (TODO-7506..7509, 7515..7518) and the method-call readers (TODO-7521..7525, landed); TODO-7357 landed; TODO-7393 is next.
 3. SSA lane: TODO-6861 then TODO-7381; Wasm chain TODO-7388, TODO-7408, TODO-7409, TODO-7410, TODO-7460; x86_64 chain TODO-7391, TODO-7392.
 4. Native runtime lane: TODO-7495 then TODO-7543, TODO-7545, TODO-7546; TODO-7492 on its own.
 5. C/C++ FFI lane (`docs/architecture/FfiPlan.md`): Phase 1 TODO-7631, TODO-7620..7622, TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626..7628; Phase 4 TODO-7629, TODO-7634, TODO-7630, TODO-7635.
@@ -670,40 +667,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - or the decision is to refuse, and this leaf is archived
   - stop_rule: comments and the combined pass; no new layout rules.
 
-- [ ] TODO-6859: Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-06
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06)
-  - parallel_track: gemini-audit
-  - scope: Migrate `compiler/ir/lowerer/` to lower directly from `HirModule` instead of re-inferring types, overloads, method targets, and template strings from raw AST nodes. Delete the duplicated inference and resolution layers (`IrLowererSetupTypeReturnKindHelpers.cpp`, `IrLowererSetupTypeMethodCallResolution.cpp`, `IrLowererBindingTypeHelpers.cpp`, `IrLowererLowerInferenceFallbackSetup.cpp`, `IrLowererUninitializedStructInference.cpp`, `IrLowererUninitializedTypeHelpers.cpp`, etc.) and replace string-based `SemanticProgram` lookups with direct HIR reads.
-  - acceptance:
-    - `IrLowerer` takes `const HirModule &` with no fallback AST type/overload/template re-inference
-    - duplicated inference/resolution `.cpp` files in `compiler/ir/lowerer/` are deleted
-    - full release gate green
-  - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
-  - children: TODO-7351 (done: the module and its index reach `IrLowerer`), TODO-7362 (the lowerer's value-kind policy as a function of the HIR type), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
-
   - progress (lang-a, 2026-12-14): dual counter over the full release suite after TODO-7518: the call-target and definition-map chain behind the HIR answer is reached by 169,168 probes, 169,110 of them Names of lowerer-made locals with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`; answered by the lowerer's locals), 16 `dereference` calls with no node id, and 42 hand-built unit-test expressions; no program expression with a node id reaches it. TODO-7642 reduces the chain accordingly.
   - still_open (lang-b, 2026-12-15): children TODO-7515..7518, 7642 and 7643 are finished, but the acceptance is not met: `IrLowererUninitializedBinding.{h,cpp}` (124 lines), `IrLowererUninitializedSetupBuilders.cpp` (462), `IrLowererUninitializedTypeHelpers.{h,cpp}` (858) and `inference/IrLowererUninitializedStructInference.cpp` (123) still exist, and the 169,110 probes of lowerer-made locals with no node id (see the progress line) still reach the call-target chain. Closing this leaf needs a leaf that gives those locals an HIR type (as TODO-7618 did for the binding adapters) and then deletes the files; not filed yet.
-
-- [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
-  - owner: ai
-  - status: blocked
-  - note: attempted 2026-12-19 by lang-b; split into TODO-7965..TODO-7969 (see todo_log.md). This leaf closes when they do, with the `Program` input (TODO-7969).
-  - blocked_on: TODO-7966, TODO-7967, TODO-7968
-  - children: TODO-7885..TODO-7891 (one leaf per fact family, then the signature)
-  - created_at: 2026-12-11
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: Last step of TODO-6859. After the family leaves, the remaining readers of `Program`/`SemanticProgram` facts in `compiler/ir/lowerer/` (`rg -l 'semanticProgram|SemanticProductIndex' compiler/ir/lowerer`, 153 files when this was filed) are moved to HIR reads in the same way, and the `IrLowerer::lower` signature loses the `SemanticProgram *` and the AST inference inputs.
-  - acceptance:
-    - `IrLowerer::lower` takes `const HirModule &` and has no fallback AST type, overload or template re-inference
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `apps` are byte-identical before and after
-    - `rg -l 'findSemanticProduct|semanticProgramResolve' compiler/ir/lowerer` prints nothing
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the lowerer's inputs only; if an attempt at the remaining readers fails, file one leaf per directory of `compiler/ir/lowerer/` (Operating Rule 4).
 
 - [~] TODO-7986: The lowerer copies an expression to an AST `Expr` (`toExpr()`) at 95 sites before it rewrites it; rewrite through `HirRewriteChain` or a check-then-copy
   - owner: ai
@@ -735,48 +700,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the AST definition view count of the six apps does not grow (hsk1_tutor 4,249)
     - `./scripts/compile.sh --release` green
   - stop_rule: these helpers and the definition view; the semantics component's own helpers keep their `Definition` signatures.
-
-- [~] TODO-7970: The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - decision: 2026-12-19 the user answered "Yes, if it is more correct" to whether the lowerer may change the output of hsk1_tutor and todo_web where the HIR answer is more precise; prove the smaller frame correct with a runtime comparison (VM and optexe, base against new) before keeping it (see TODO-7977)
-  - created_at: 2026-12-19
-  - phase: Gemini independent audit, typed HIR boundary, found in TODO-7965
-  - parallel_track: gemini-audit
-  - finding: 2026-12-20 lang-b tried the removal. Without the region the HIR answers the `at` of a stdlib `Vector<String>` field or local (`this.ids[index].view()`, `ids[0].view()`) with an in-place read, but the argument ownership (`isBuiltinVectorElementHelperCall`) still classes the access as a copy-returning temporary, so the by-value `this` of `String.view` is destroyed: the VM stops with `string heap block freed twice` (repro: a `Store` struct with `[Vector<String> mut] ids`, `add(a)`, `this.ids[0i32].view().count()`; or a local `ids` with `ids[0i32].view().count()`). So the smaller frame is not "more correct": it is wrong. Flagging the target as a record-boxed receiver (the AST local branch does) fixes it but regresses hello_button (locals 436 to 479, the field receivers `clicks`, `keys`, `pointers`, `routes` with struct elements read in place on master), so the fix has to separate "borrowing consumer reads in place" from "owning consumer takes a copy" per call site, not per receiver. The `withoutHirProduct` region stays until then.
-  - next_attempt: (lang-b, 2026-12-20; the WIP is on branch `lang-b-7970`, not gated)
-    - rule to implement: per call site, a borrowing consumer (a parameter that is not `copy`/`move`, a `this` that only reads) reads the element in place and nothing destroys it; an owning consumer takes a copy (`Copy`, then destroy). The in-place emission in `emit/IrLowererNativeTailDispatch.cpp` and the ownership answer (`isBuiltinVectorElementHelperCall`, `isOwnedTemporaryArgumentExpr`, `registerOwnedValueParameter`) must give the same answer for the same call; today they disagree for stdlib `Vector<String>` elements.
-    - repro pk2 (field), expected output `5`, the VM must not report an error afterwards:
-      ```
-      import /std/collections/*
-      import /std/text/*
-      import /std/text/view/*
-      [struct]
-      Store() {
-        [Vector<String> mut] ids{Vector<String>()}
-        [effects(heap_alloc)] add([String] id) { this.ids.push(id) }
-        [return<i32> effects(none)]
-        first() { return(this.ids[0i32].view().count()) }
-      }
-      [effects(heap_alloc io_out) return<int>]
-      main() {
-        [Store mut] store{Store{}}
-        [String] a{"alpha"}
-        store.add(a)
-        print_line(store.first())
-        return(0i32)
-      }
-      ```
-    - repro pk5 (local), expected `5`: the same imports, `main()` with `[Vector<String> mut] ids{Vector<String>()}`, `[String] a{"alpha"}`, `ids.push(a)`, `print_line(ids[0i32].view().count())`.
-    - tried fixes with results: (1) unwrap the region only: `unaligned indirect address` on both repros; (2) unwrap plus `elementTypeText` read from the vector's `data` field (`Pointer<uninitialized<T>>`): stride right, `string heap block freed twice`; (3) set `isStructBoxedRecordTarget` for stdlib vectors with struct elements (a local, a field, `dereference`) so `at` is the real helper: pk, pk2, pk5 correct on the VM, but every app differs from master and `hello_button` `hello_app` locals go 436 to 479, because master reads field receivers with struct elements (`clicks`, `keys`, `pointers`, `routes`: 7 to 12 slots) in place and correctly; (4) make `isBuiltinVectorElementHelperCall` always answer "place": `unaligned indirect address`, since the struct-copy path expects a copied value, not an address.
-    - the debug dump of the call sites on `hello_button` shows struct-element fields (boxed by the flag) and scalar fields / a `views` local (`elem` 0, not boxed); a fix must keep those in-place reads byte-identical to master.
-  - scope: In `compiler/ir/lowerer/emit/IrLowererNativeTailDispatch.cpp`, `arrayVectorTargetInfo` of the `at`/`at_unsafe` tail path runs inside `withoutHirProduct`. With the HIR answering it, `/std/http/sessions/Sessions<T>/peekAt` (`session_ids_equal(this.ids[index].view(), id)`) has `locals=70` instead of `109` and drops the 16-byte struct copy of `this.ids[index]` (`PS_COPY_FIELDS(frame[46], frame[44], 0u, 0u, 16u, 5u)` in `hsk1_tutor.optcpp.cpp`, `ps_f661`) that the AST answer emits before `.view()`; `todo_web` has the same function. The HIR answer reads the element in place, which is the language's meaning of a method call on an index expression; the AST answer copies it first. Repro: `primec apps/hsk1_tutor/main.prime --emit=optcpp -o /tmp/x.cpp --dump-stage ir_lowered` and look at `function .* /std/http/sessions/Sessions__*/peekAt locals=`; make the call stop using `withoutHirProduct` to see the 70. A hand-written struct with a `vector<String>` field did not reproduce it.
-  - acceptance:
-    - the owner has said whether the smaller output is accepted
-    - if yes: the region is removed and the six apps are regenerated; if no: the HIR answer is made to copy like the AST one (a bug only if the copy is needed)
-    - `withoutHirProduct`, `HirProductSuppression`, `HirProductRestore` and `restoringHirProduct` are deleted from `core/IrLowererHirFacts.h` (moved here from TODO-7968, which removed every other region)
-  - stop_rule: this one call site.
 
 - [ ] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
   - owner: ai
@@ -920,12 +843,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7393: The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations
   - owner: ai
-  - status: blocked
-  - blocked_on: the lowerer leaves (TODO-7357), which emit these opcodes
+  - status: ready
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
-  - depends_on: TODO-7357
   - scope: A wrap is a conversion between SSA types (`i64` to `i32`, `i64` to `u8`) that a backend lowers to its own instruction; delete the two opcodes from `IrOpcodeTable` and the emitters once the lowerer no longer writes them.
   - acceptance:
     - `rg 'SextI32|ZextU8' compiler runtime` prints nothing
