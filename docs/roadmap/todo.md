@@ -735,9 +735,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: these helpers and the definition view; the semantics component's own helpers keep their `Definition` signatures.
 
-- [ ] TODO-7970: The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it
+- [~] TODO-7970: The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - decision: 2026-12-19 the user answered "Yes, if it is more correct" to whether the lowerer may change the output of hsk1_tutor and todo_web where the HIR answer is more precise; prove the smaller frame correct with a runtime comparison (VM and optexe, base against new) before keeping it (see TODO-7977)
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, found in TODO-7965
