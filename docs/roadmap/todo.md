@@ -152,8 +152,6 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
-| TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` | blocked | gemini-audit |
-| TODO-7976 | Drop the `Program` parameter of `IrLowerer::lower` | ready | gemini-audit |
 | TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -691,7 +689,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - owner: ai
   - status: blocked
   - note: attempted 2026-12-19 by lang-b; split into TODO-7965..TODO-7969 (see todo_log.md). This leaf closes when they do, with the `Program` input (TODO-7969).
-  - blocked_on: TODO-7966, TODO-7967, TODO-7968, TODO-7969
+  - blocked_on: TODO-7966, TODO-7967, TODO-7968
   - children: TODO-7885..TODO-7891 (one leaf per fact family, then the signature)
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
@@ -745,37 +743,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - if yes: the region is removed and the six apps are regenerated; if no: the HIR answer is made to copy like the AST one (a bug only if the copy is needed)
     - `withoutHirProduct`, `HirProductSuppression`, `HirProductRestore` and `restoringHirProduct` are deleted from `core/IrLowererHirFacts.h` (moved here from TODO-7968, which removed every other region)
   - stop_rule: this one call site.
-
-- [ ] TODO-7969: Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const Program &`)
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7976
-  - created_at: 2026-12-19
-  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7968
-  - note: attempted 2026-12-19 by lang-a; split into TODO-7971..TODO-7976 (see todo_log.md). This leaf closes when they do.
-  - scope: `IrLowerer::lower` still takes `const Program &`: 66 files under `compiler/ir/lowerer` use `program` (`rg -l '\bprogram\b' compiler/ir/lowerer`), the definition map, struct names, imports, recursion analysis, effects, error locator and every emitter walk AST `Expr` trees, and `HirModule` holds no AST pointers. Move the emitters to read `HirModule::stmts`/`exprs`/`functions`, directory by directory, then drop the parameter. This is the part of TODO-6859 that no fact leaf covers; split by lowerer directory once an attempt shows the order.
-  - acceptance:
-    - `IrLowerer::lower` takes `const HirModule &` and no `Program`
-    - the six apps are byte-identical before and after
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the lowerer's input; one leaf per directory if one attempt fails.
-
-- [ ] TODO-7976: Drop the `Program` parameter of `IrLowerer::lower`
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-19
-  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7974
-  - scope: After TODO-7973..TODO-7975 and TODO-7978 nothing reads the AST: `IrLowerer::lower` takes `const HirModule &` and no `Program`, its callers (`IrPreparation`, `TestCommand.cpp`, `LibraryBuild.cpp`, the tests) lose the argument, and `HirLoweringScope` no longer carries one.
-  - acceptance:
-    - `IrLowerer::lower` takes `const HirModule &` and no `Program`
-    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
-    - `./scripts/compile.sh --release` green
-  - progress: 2026-12-20, definition source landed (commit "Read program definitions from the HIR"): `HirProgramView(program, hirModule)` holds a `HirDefinitionTable` of definitions built from `HirModule::astCallables` (new callable facts: sum variants, contract clauses, pack bindings, flags, body end), `ast_definition` views of hsk1_tutor 2,134,279 to 4,249, six apps identical. TODO-7978 only renamed the core and effects types: the entry and real-call analyses read definitions from the AST until this commit. Left in 7976: definitions with contracts stay AST (read as written), `toVector()` still hands the program's definitions to the syntax helpers, and `IrLowerer::lower` still takes `Program`.
-  - stop_rule: the signature and its callers.
 
 - [ ] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
   - owner: ai

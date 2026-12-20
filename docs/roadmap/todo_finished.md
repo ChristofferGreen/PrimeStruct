@@ -3543,11 +3543,13 @@ are left unarchived.
 | TODO-7966 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/statements/` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7967 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/access/` and `results/` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7968 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/operators/`, `inference/` and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
+| TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7971 | Publish what the lowerer reads from an AST `Expr` and `Definition` on the HIR (transforms, template-argumen... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7972 | Move the whole-program analyses (effects, recursion, reachability, error locator, entry lookup) of `lowerer... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7973 | Lower `lowerer/pipeline`, `structs` and `bindings` from HIR statements and expressions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7974 | Lower `lowerer/inference`, `inline`, `calls` and `collections` from HIR statements and expressions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7975 | Lower `lowerer/statements`, `flow`, `access`, `results`, `operators`, `strings` and `emit` from HIR stateme... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
+| TODO-7976 | Drop the `Program` parameter of `IrLowerer::lower` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7977 | The HIR answers that a call result like `make_vec()` is no vector target in the native tail `count` dispatc... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7978 | Port the real-call shape analysis and the entry lookup off `Program` and `Definition` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7979 | Give the lowerer an AST-free expression view (`HirExprView`) with the read API of `Expr` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
