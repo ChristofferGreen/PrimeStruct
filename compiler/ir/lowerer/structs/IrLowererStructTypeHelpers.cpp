@@ -302,14 +302,14 @@ bool isWildcardImportPath(const std::string &path, std::string &prefixOut) {
   return primec::isSyntaxWildcardImportPath(path, prefixOut);
 }
 
-void buildDefinitionMapAndStructNames(const std::vector<Definition> &definitions,
+void buildDefinitionMapAndStructNames(const HirDefinitionViewRange &definitions,
                                       std::unordered_map<std::string, HirDefinitionPtr> &defMapOut,
                                       std::unordered_set<std::string> &structNamesOut) {
   defMapOut.clear();
   structNamesOut.clear();
   defMapOut.reserve(definitions.size());
   for (const auto &def : definitions) {
-    defMapOut.emplace(def.fullPath, &def);
+    defMapOut.emplace(def.fullPath, HirDefinitionPtr(def));
   }
 
   if (hasHirPublishedFacts()) {
@@ -390,9 +390,10 @@ void appendStructLayoutFieldsFromFieldBindings(
 
 std::unordered_map<std::string, std::string>
 buildImportAliasesFromProgram(const std::vector<std::string> &imports,
-                              const std::vector<Definition> &definitions,
+                              const HirDefinitionViewRange &definitions,
                               const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
-  return primec::buildSyntaxImportAliases(imports, definitions, toDefinitionPointerMap(defMap));
+  return primec::buildSyntaxImportAliases(
+      imports, definitions.toVector(), toDefinitionPointerMap(defMap));
 }
 
 bool resolveStructTypePathFromScope(
@@ -767,7 +768,7 @@ ExprLocalInfoVisitorFn makeApplyStructArrayInfoFromBindingWithLayoutFieldIndex(
 }
 
 std::string inferStructPathFromNameExpr(const HirExprView &expr, const LocalMap &localsIn) {
-  if (expr.kind() != Expr::Kind::Name) {
+  if (expr.kind() != HirExprKind::Name) {
     return "";
   }
   auto localIt = localsIn.find(expr.name());
@@ -819,15 +820,15 @@ inferStructPathFromFieldAccessCall(const HirExprView &expr,
                                    const LocalMap &localsIn,
                                    const InferStructExprWithLocalsFn &inferStructExprPath,
                                    const ResolveStructFieldSlotFn &resolveStructFieldSlot) {
-  if (expr.kind() != Expr::Kind::Call || !expr.isFieldAccess || expr.args().size() != 1) {
+  if (expr.kind() != HirExprKind::Call || !expr.isFieldAccess || expr.args().size() != 1) {
     return "";
   }
 
   std::string receiverStruct = inferStructExprPath(expr.args().front(), localsIn);
   if (receiverStruct.empty()) {
     const HirExprView receiver = expr.args().front();
-    if (receiver.kind() == Expr::Kind::Call && receiver.args().size() == 2 &&
-        receiver.args().front().kind() == Expr::Kind::Name) {
+    if (receiver.kind() == HirExprKind::Call && receiver.args().size() == 2 &&
+        receiver.args().front().kind() == HirExprKind::Name) {
       const auto localIt = localsIn.find(receiver.args().front().name());
       if (localIt != localsIn.end() && localIt->second.isArgsPack &&
           !localIt->second.structTypeName.empty()) {
@@ -847,8 +848,8 @@ inferStructPathFromFieldAccessCall(const HirExprView &expr,
     }
     if (receiverStruct.empty()) {
       std::string accessName;
-      if (receiver.kind() == Expr::Kind::Call && getBuiltinArrayAccessName(receiver, accessName) &&
-          receiver.args().size() == 2 && receiver.args().front().kind() == Expr::Kind::Name) {
+      if (receiver.kind() == HirExprKind::Call && getBuiltinArrayAccessName(receiver, accessName) &&
+          receiver.args().size() == 2 && receiver.args().front().kind() == HirExprKind::Name) {
         const auto localIt = localsIn.find(receiver.args().front().name());
         if (localIt != localsIn.end() && localIt->second.isArgsPack &&
             !localIt->second.structTypeName.empty()) {

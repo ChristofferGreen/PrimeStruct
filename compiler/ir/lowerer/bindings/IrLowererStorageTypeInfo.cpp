@@ -198,7 +198,7 @@ bool resolveUninitializedLocalStorageCandidate(const HirExprView &storage,
   localOut = nullptr;
   typeInfoOut = UninitializedTypeInfo{};
   resolvedOut = false;
-  if (storage.kind() != Expr::Kind::Name) {
+  if (storage.kind() != HirExprKind::Name) {
     return false;
   }
   auto localIt = localsIn.find(storage.name());

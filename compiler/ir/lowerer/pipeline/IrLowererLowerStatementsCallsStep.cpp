@@ -68,7 +68,7 @@ struct FoldedReserveCapacity {
 
 FoldedReserveCapacity foldReserveCapacityExpr(const HirExprView &expr) {
   FoldedReserveCapacity result;
-  if (expr.kind() == Expr::Kind::Literal) {
+  if (expr.kind() == HirExprKind::Literal) {
     result.foldable = true;
     result.isUnsigned = expr.isUnsigned;
     if (expr.isUnsigned) {
@@ -81,7 +81,7 @@ FoldedReserveCapacity foldReserveCapacityExpr(const HirExprView &expr) {
     return result;
   }
   std::string builtin;
-  if (expr.kind() != Expr::Kind::Call || !getBuiltinOperatorName(expr, builtin)) {
+  if (expr.kind() != HirExprKind::Call || !getBuiltinOperatorName(expr, builtin)) {
     return result;
   }
   if (builtin == "negate" && expr.args().size() == 1) {
@@ -236,7 +236,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
                                         const LocalMap &localsIn,
                                         std::vector<IrInstruction> &instructions,
                                         std::string &errorOut) {
-  if (stmt.kind() != Expr::Kind::Call || stmt.hasBodyArguments || !stmt.bodyArguments().empty() ||
+  if (stmt.kind() != HirExprKind::Call || stmt.hasBodyArguments || !stmt.bodyArguments().empty() ||
       !input.emitVectorCapacityExceeded || !input.emitVectorReserveNegative ||
       !input.emitVectorReserveExceeded) {
     return VectorMutationStatementEmitResult::NotMatched;
@@ -601,7 +601,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
   // A named struct pushed into the vector is moved into it (`push` takes `[T move]`): the vector now owns what the
   // name owned, so the name must not destroy it again at the end of its scope.
   if (helperName == "push" && elemSlotCountForBuffer > 1 &&
-      payloadArg->kind() == Expr::Kind::Name) {
+      payloadArg->kind() == HirExprKind::Name) {
     emitReleaseDropFlag(localsIn, payloadArg->name(), [&](IrOpcode op, uint64_t imm) {
       instructions.push_back({op, imm});
     });
@@ -727,7 +727,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
       bool takesOver =
           isSimpleCallName(*payloadArg, "move") || pushesResultOkSum ||
           (input.isTemporaryStructSource && input.isTemporaryStructSource(*payloadArg, localsIn));
-      if (payloadArg->kind() == Expr::Kind::Name) {
+      if (payloadArg->kind() == HirExprKind::Name) {
         const auto payloadIt = localsIn.find(payloadArg->name());
         takesOver = payloadIt != localsIn.end() && payloadIt->second.dropFlagLocal >= 0;
       }
@@ -746,7 +746,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
                                    makeCallOrMethodResolver(input.resolveDefinitionCall,
                                                             input.resolveMethodCallDefinition,
                                                             localsIn));
-      if (payloadArg->kind() == Expr::Kind::Name) {
+      if (payloadArg->kind() == HirExprKind::Name) {
         const auto payloadIt = localsIn.find(payloadArg->name());
         takesOver = payloadIt != localsIn.end() && payloadIt->second.dropFlagLocal >= 0;
       }

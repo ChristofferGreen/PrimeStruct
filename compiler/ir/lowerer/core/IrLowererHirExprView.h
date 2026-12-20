@@ -16,6 +16,14 @@
 
 namespace primec::ir_lowerer {
 
+// The kinds an expression has and the leaf types the lowerer reads out of a definition, spelled for lowerer files that
+// do not include the syntax tree.
+using HirExprKind = Expr::Kind;
+using HirSumVariant = SumVariant;
+// A node the lowerer builds itself (a rewritten or synthetic expression) before it reads it through a view.
+using HirBuiltExpr = Expr;
+using HirBuiltTransform = Transform;
+
 class HirExprView;
 
 // A transform as the view reads it: the text lives in the HIR symbol table or in the built node.

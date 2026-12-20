@@ -1,3 +1,4 @@
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "pipeline/IrLowererLowerEntrySetup.h"
@@ -69,7 +70,7 @@ bool validateWholeProgramForLowering(const std::string &entryPath,
 // `require(...)` contracts on the entry, and resolving the entry's own
 // effect/capability masks. A future per-function-body lowering loop must
 // only call this once, for the program's actual entry - never per callee.
-bool runLowerEntrySetup(const Program &program,
+bool runLowerEntrySetup(const HirProgramView &program,
                         const std::string &entryPath,
                         const std::vector<std::string> &defaultEffects,
                         const std::vector<std::string> &entryDefaultEffects,

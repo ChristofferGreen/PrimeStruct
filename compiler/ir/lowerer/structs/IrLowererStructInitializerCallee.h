@@ -8,7 +8,6 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "primec/ast/Ast.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "core/IrLowererSharedTypes.h"
 #include "structs/IrLowererStructTypeHelpers.h"

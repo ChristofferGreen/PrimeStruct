@@ -308,7 +308,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
             return slash == std::string::npos ? canonicalPath : canonicalPath.substr(slash + 1);
           };
           if (!hasHirPublishedFacts() || hirCollectionSpecializations().empty()) {
-            if (receiverExpr.kind() == Expr::Kind::Name) {
+            if (receiverExpr.kind() == HirExprKind::Name) {
               auto localIt = localsIn.find(receiverExpr.name());
               if (localIt != localsIn.end() && hasKeyValueKinds(localIt->second)) {
                 return keyValueFamilyName();
@@ -328,7 +328,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
             }
           }
           if (collectionFact == nullptr) {
-            if (receiverExpr.kind() == Expr::Kind::Name) {
+            if (receiverExpr.kind() == HirExprKind::Name) {
               auto localIt = localsIn.find(receiverExpr.name());
               if (localIt != localsIn.end() &&
                   hasKeyValueKinds(localIt->second)) {
@@ -375,7 +375,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
         bool
         StatementsExprContext::resolveLocalNameKeyValueInfo(const HirExprView &receiverExpr,
                                                             CollectionPairTypeInfo &targetInfoOut) {
-          if (!hasHirPublishedFacts() || receiverExpr.kind() != Expr::Kind::Name) {
+          if (!hasHirPublishedFacts() || receiverExpr.kind() != HirExprKind::Name) {
             return false;
           }
           for (const auto &collectionFact : hirCollectionSpecializations()) {
@@ -394,7 +394,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
             const HirExprView &callExpr,
             const HirExprView &receiverExpr,
             CollectionPairTypeInfo &targetInfoOut) {
-          if (!hasHirPublishedFacts() || receiverExpr.kind() != Expr::Kind::Name ||
+          if (!hasHirPublishedFacts() || receiverExpr.kind() != HirExprKind::Name ||
               callExpr.sourceLine == 0 || callExpr.sourceColumn == 0) {
             return false;
           }
@@ -508,7 +508,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
 
         bool StatementsExprContext::hasKeyValueEntryCtorArgs(const HirExprView &callExpr) {
           auto isKeyValueEntryCallExpr = [&](const HirExprView &candidate) {
-            if (candidate.kind() != Expr::Kind::Call || candidate.name().empty()) {
+            if (candidate.kind() != HirExprKind::Call || candidate.name().empty()) {
               return false;
             }
             std::string normalizedName;
@@ -741,8 +741,8 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
                 if (!matchesGeneratedSpecializedType(normalized, "vector", "Vector")) {
                   return false;
                 }
-                Expr syntheticExpr;
-                syntheticExpr.setKind(Expr::Kind::Call);
+                HirBuiltExpr syntheticExpr;
+                syntheticExpr.setKind(HirExprKind::Call);
                 syntheticExpr.setName(normalized);
                 HirDefinitionPtr structDef = resolveDefinitionCall(syntheticExpr);
                 if (structDef == nullptr || !ir_lowerer::isStructDefinition(*structDef)) {
@@ -832,7 +832,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
 
         bool StatementsExprContext::tryEmitKeyValueCountFastPath(
             const HirExprView &expr,
-            Expr &countAccessExpr,
+            HirBuiltExpr &countAccessExpr,
             const LocalMap &localsIn,
             const std::function<
                 bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
@@ -857,7 +857,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
           countAccessExpr.setName(canonicalCountPath);
           countAccessExpr.mutableNamespacePrefix().clear();
           countAccessExpr.markRewritten();
-          if (expr.args().front().kind() == Expr::Kind::Call) {
+          if (expr.args().front().kind() == HirExprKind::Call) {
             return true;
           }
           HirDefinitionPtr canonicalCountDef = findDirectHelperDefinition(canonicalCountPath);

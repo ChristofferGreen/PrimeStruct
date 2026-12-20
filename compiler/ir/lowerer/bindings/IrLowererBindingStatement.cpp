@@ -45,7 +45,7 @@ using StructSlotLayout = StructSlotLayoutInfo;
 // semantic product recorded for a local declared `auto`. False with the error set when the product has no fact.
 bool resolveBindingTypeExpr(const StatementServices &s,
                             const HirExprView &stmt,
-                            Expr &semanticLocalAutoBindingExpr,
+                            HirBuiltExpr &semanticLocalAutoBindingExpr,
                             HirExprPtr &bindingTypeExpr) {
   auto isLocalAutoBindingCandidate = [&](const HirExprView &bindingExpr) {
     std::string explicitTypeName;
@@ -69,7 +69,8 @@ bool resolveBindingTypeExpr(const StatementServices &s,
     semanticLocalAutoBindingExpr = stmt.toExpr();
     semanticLocalAutoBindingExpr.markRewritten();
     semanticLocalAutoBindingExpr.mutableTransforms().clear();
-    Transform semanticTypeTransform = makeSemanticTypeTransform(InvalidTypeId, bindingTypeText);
+    HirBuiltTransform semanticTypeTransform =
+        makeSemanticTypeTransform(InvalidTypeId, bindingTypeText);
     semanticLocalAutoBindingExpr.mutableTransforms().push_back(std::move(semanticTypeTransform));
     bindingTypeExpr = &semanticLocalAutoBindingExpr;
   }
@@ -162,7 +163,7 @@ tryLowerBindingStatement(const StatementServices &s, const HirExprView &stmt, Lo
       uninitialized.has_value()) {
     return uninitialized;
   }
-  Expr semanticLocalAutoBindingExpr;
+  HirBuiltExpr semanticLocalAutoBindingExpr;
   HirExprPtr bindingTypeExpr = HirExprPtr(stmt);
   if (!resolveBindingTypeExpr(s, stmt, semanticLocalAutoBindingExpr, bindingTypeExpr)) {
     return false;

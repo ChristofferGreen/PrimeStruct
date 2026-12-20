@@ -38,7 +38,7 @@ std::optional<bool> tryLowerUninitializedBinding(const StatementServices &s,
                                                  LocalMap &localsIn) {
   std::string uninitializedType;
   if (!extractUninitializedTemplateArg(stmt, uninitializedType) &&
-      init.kind() == Expr::Kind::Call && !init.isMethodCall &&
+      init.kind() == HirExprKind::Call && !init.isMethodCall &&
       isSimpleCallName(init, "uninitialized") && init.templateArgs().size() == 1) {
     uninitializedType = trimTemplateTypeText(init.templateArgs().front());
   }
@@ -50,7 +50,7 @@ std::optional<bool> tryLowerUninitializedBinding(const StatementServices &s,
         if (!s.error.empty()) {
           return false;
         }
-        if (const SumVariant *unsupportedVariant =
+        if (const HirSumVariant *unsupportedVariant =
                 s.sumHelpers.firstUnsupportedSumPayloadVariant(*sumDef);
             unsupportedVariant != nullptr) {
           s.error = s.sumHelpers.unsupportedSumPayloadError(*sumDef, *unsupportedVariant);

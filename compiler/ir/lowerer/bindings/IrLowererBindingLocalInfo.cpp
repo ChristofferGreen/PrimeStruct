@@ -156,7 +156,7 @@ bool inferFileHandleFromInitializer(const BindingLocalInfoInput &in,
       info.kind != LocalInfo::Kind::Value || info.isResult || info.isFileHandle) {
     return true;
   }
-  if (init.kind() == Expr::Kind::Name) {
+  if (init.kind() == HirExprKind::Name) {
     auto existing = localsIn.find(init.name());
     if (existing != localsIn.end() && existing->second.isFileHandle) {
       info.isFileHandle = true;
@@ -169,7 +169,7 @@ bool inferFileHandleFromInitializer(const BindingLocalInfoInput &in,
     info.valueKind = LocalInfo::ValueKind::Int64;
     return true;
   }
-  if (!(init.kind() == Expr::Kind::Call && !init.isMethodCall && isSimpleCallName(init, "try") &&
+  if (!(init.kind() == HirExprKind::Call && !init.isMethodCall && isSimpleCallName(init, "try") &&
         init.args().size() == 1)) {
     return true;
   }
@@ -214,13 +214,13 @@ void inferSoaVector(const BindingLocalInfoInput &in,
       break;
     }
   }
-  if (!info.isSoaVector && init.kind() == Expr::Kind::Name) {
+  if (!info.isSoaVector && init.kind() == HirExprKind::Name) {
     auto existing = localsIn.find(init.name());
     if (existing != localsIn.end() && existing->second.isSoaVector) {
       info.isSoaVector = true;
     }
   }
-  if (!info.isSoaVector && init.kind() == Expr::Kind::Call) {
+  if (!info.isSoaVector && init.kind() == HirExprKind::Call) {
     std::string collection;
     if (getBuiltinCollectionName(init, collection) && collection == "soa") {
       info.isSoaVector = true;
@@ -357,7 +357,7 @@ void inferUninitializedStorageTarget(const BindingLocalInfoInput &in,
       }
     }
   }
-  if (!info.targetsUninitializedStorage && init.kind() == Expr::Kind::Name) {
+  if (!info.targetsUninitializedStorage && init.kind() == HirExprKind::Name) {
     auto existing = localsIn.find(init.name());
     if (existing != localsIn.end() && (existing->second.kind == LocalInfo::Kind::Pointer ||
                                        existing->second.kind == LocalInfo::Kind::Reference)) {
@@ -381,7 +381,7 @@ void inferPointerInfoStructType(const BindingLocalInfoInput &in,
       info.structTypeName.empty()) {
     std::function<std::string(const HirExprView &)> inferPointerStructType =
         [&](const HirExprView &exprIn) -> std::string {
-      if (exprIn.kind() == Expr::Kind::Name) {
+      if (exprIn.kind() == HirExprKind::Name) {
         auto localIt = localsIn.find(exprIn.name());
         if (localIt == localsIn.end()) {
           return "";
@@ -392,7 +392,7 @@ void inferPointerInfoStructType(const BindingLocalInfoInput &in,
         }
         return "";
       }
-      if (exprIn.kind() != Expr::Kind::Call) {
+      if (exprIn.kind() != HirExprKind::Call) {
         return "";
       }
       std::string memoryBuiltin;
@@ -416,7 +416,7 @@ void inferPointerInfoStructType(const BindingLocalInfoInput &in,
         return inferPointerStructType(exprIn.args().front());
       }
       if (isSimpleCallName(exprIn, "location") && exprIn.args().size() == 1) {
-        if (exprIn.args().front().kind() != Expr::Kind::Name) {
+        if (exprIn.args().front().kind() != HirExprKind::Name) {
           return "";
         }
         auto localIt = localsIn.find(exprIn.args().front().name());

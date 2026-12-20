@@ -590,6 +590,7 @@ TEST_CASE("ir lowerer inference setup bootstrap validates dependencies") {
 
 TEST_CASE("ir lowerer inference setup orchestrates callbacks") {
   primec::Program program;
+  const primec::ir_lowerer::HirProgramView programView(program);
   program.definitions.emplace_back();
   primec::Definition &callee = program.definitions.back();
   callee.fullPath = "/callee";
@@ -603,7 +604,7 @@ TEST_CASE("ir lowerer inference setup orchestrates callbacks") {
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceSetup(
       {
-          .program = &program,
+          .program = &programView,
           .defMap = &defMap,
           .importAliases = &importAliases,
           .structNames = &structNames,

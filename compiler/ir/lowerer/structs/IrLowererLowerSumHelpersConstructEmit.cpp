@@ -57,7 +57,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     return nullptr;
   };
   auto resultLambdaParameterName = [](const HirExprView &parameterExpr) {
-    if ((parameterExpr.kind() == Expr::Kind::Name || parameterExpr.isBinding) &&
+    if ((parameterExpr.kind() == HirExprKind::Name || parameterExpr.isBinding) &&
         !parameterExpr.name().empty()) {
       return parameterExpr.name();
     }
@@ -80,7 +80,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     return true;
   };
   auto bindSumPayloadLocal = [&](const HirDefinitionView &payloadSumDef,
-                                 const SumVariant &payloadVariant,
+                                 const HirSumVariant &payloadVariant,
                                  int32_t sumPtrLocal,
                                  const std::string &payloadName,
                                  std::string_view operationLabel,
@@ -117,8 +117,8 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     return true;
   };
   auto emitCopySumPayload = [&](const HirDefinitionView &sourceSumDef,
-                                const SumVariant &sourceVariant,
-                                const SumVariant &targetVariant,
+                                const HirSumVariant &sourceVariant,
+                                const HirSumVariant &targetVariant,
                                 int32_t sourceSumPtrLocal,
                                 int32_t targetBaseLocal,
                                 const std::string &builtinName,
@@ -171,14 +171,13 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
   };
   // An element of a builtin vector of this sum (`values[i]`, `at(values, i)`) is stored inline: its address is
   // the sum storage to copy from, never a packed Result value.
-  auto initializerIsSumVectorElement =
-      [&](const HirExprView &valueExpr) {
-        return valueExpr.kind() == Expr::Kind::Call && !valueExpr.isMethodCall &&
-               !valueExpr.isFieldAccess &&
-               (valueExpr.name() == "at" || valueExpr.name() == "at_unsafe") &&
-               valueExpr.args().size() == 2 &&
-               inferStructExprPath(valueExpr, valueLocals) == sumDef.fullPath;
-      };
+  auto initializerIsSumVectorElement = [&](const HirExprView &valueExpr) {
+    return valueExpr.kind() == HirExprKind::Call && !valueExpr.isMethodCall &&
+           !valueExpr.isFieldAccess &&
+           (valueExpr.name() == "at" || valueExpr.name() == "at_unsafe") &&
+           valueExpr.args().size() == 2 &&
+           inferStructExprPath(valueExpr, valueLocals) == sumDef.fullPath;
+  };
   auto initializerResolvesToTargetSum =
       [&](const HirExprView &valueExpr) {
         if (isStdlibResultSumDefinition(sumDef) &&
@@ -188,7 +187,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
           return false;
         }
         auto constructorNameMatchesTargetSum = [&]() {
-          if (valueExpr.kind() != Expr::Kind::Call || valueExpr.isMethodCall ||
+          if (valueExpr.kind() != HirExprKind::Call || valueExpr.isMethodCall ||
               valueExpr.isFieldAccess) {
             return false;
           }
@@ -211,7 +210,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
         if (constructorNameMatchesTargetSum()) {
           return false;
         }
-        if (valueExpr.kind() == Expr::Kind::Call && !valueExpr.isMethodCall &&
+        if (valueExpr.kind() == HirExprKind::Call && !valueExpr.isMethodCall &&
             !valueExpr.isFieldAccess) {
           if (HirDefinitionPtr constructorSum =
                   resolveSumDefinitionForTypeText(valueExpr.name(), valueExpr.namespacePrefix());
@@ -241,7 +240,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
           return candidateSum != nullptr &&
                  candidateSum->fullPath == sumDef.fullPath;
         };
-        if (valueExpr.kind() == Expr::Kind::Name) {
+        if (valueExpr.kind() == HirExprKind::Name) {
           auto localIt = valueLocals.find(valueExpr.name());
           if (localIt != valueLocals.end() &&
               localIt->second.structTypeName == sumDef.fullPath) {
@@ -251,7 +250,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
         if (initializerIsSumVectorElement(valueExpr)) {
           return true;
         }
-        if (valueExpr.kind() == Expr::Kind::Call && !valueExpr.isMethodCall &&
+        if (valueExpr.kind() == HirExprKind::Call && !valueExpr.isMethodCall &&
             !valueExpr.isFieldAccess) {
           if (HirDefinitionPtr callee = resolveDefinitionCall(valueExpr); callee != nullptr) {
             for (const HirExprTransformView transform : callee->transforms) {
@@ -285,7 +284,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       return std::nullopt;
     }
     auto initializerIsExistingSumLocal = [&]() {
-      if (initializer.kind() != Expr::Kind::Name) {
+      if (initializer.kind() != HirExprKind::Name) {
         return false;
       }
       auto localIt = valueLocals.find(initializer.name());
@@ -296,7 +295,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
         return std::nullopt;
       }
       // A definition returning the stdlib Result sum hands back its sum storage.
-      if (initializer.kind() == Expr::Kind::Call && !initializer.isMethodCall) {
+      if (initializer.kind() == HirExprKind::Call && !initializer.isMethodCall) {
         if (HirDefinitionPtr callee = resolveDefinitionCall(initializer);
             callee != nullptr && declaredStdlibResultSumReturn(*callee) != nullptr) {
           return std::nullopt;
@@ -422,7 +421,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
   };
   auto emitMappedValueIntoSum = [&](const HirExprView &mappedExpr,
                                     const LocalMap &mappedLocals,
-                                    const SumVariant &targetVariant,
+                                    const HirSumVariant &targetVariant,
                                     std::string_view operationLabel,
                                     int32_t targetBaseLocal) -> bool {
     LoweredSumPayloadStorageInfo targetPayload;
@@ -464,7 +463,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
   auto emitAndThenResultIntoSum = [&](const HirExprView &resultExpr,
                                       const LocalMap &resultLocals,
                                       int32_t targetBaseLocal) -> bool {
-    if (resultExpr.kind() == Expr::Kind::Name) {
+    if (resultExpr.kind() == HirExprKind::Name) {
       auto localIt = resultLocals.find(resultExpr.name());
       if (localIt != resultLocals.end() && localIt->second.structTypeName == sumDef.fullPath) {
         if (!emitExpr(resultExpr, resultLocals)) {
@@ -579,7 +578,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     const std::string sourceLabel =
         sourceDescription.empty() ? "source" : sourceDescription + " source";
     HirDefinitionPtr sourceSumDef = nullptr;
-    if (sourceExpr.kind() == Expr::Kind::Name) {
+    if (sourceExpr.kind() == HirExprKind::Name) {
       auto sourceIt = sourceLocals.find(sourceExpr.name());
       if (sourceIt == sourceLocals.end()) {
         error = "native backend " + builtinName + " " + sourceLabel +
@@ -599,7 +598,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
           {IrOpcode::StoreLocal, static_cast<uint64_t>(sourceOut.sumPtrLocal)});
       return true;
     }
-    if (sourceExpr.kind() != Expr::Kind::Call) {
+    if (sourceExpr.kind() != HirExprKind::Call) {
       error = "native backend " + builtinName + " " + sourceLabel +
               " requires local or direct stdlib Result sum";
       return false;
@@ -696,10 +695,10 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     if (!materializeStdlibResultSumSource(sourceExpr, valueLocals, "Result.map", "", source)) {
       return false;
     }
-    const SumVariant *sourceOkVariant = findSumVariantByName(*source.sumDef, "ok");
-    const SumVariant *sourceErrorVariant = findSumVariantByName(*source.sumDef, "error");
-    const SumVariant *targetOkVariant = findSumVariantByName(sumDef, "ok");
-    const SumVariant *targetErrorVariant = findSumVariantByName(sumDef, "error");
+    const HirSumVariant *sourceOkVariant = findSumVariantByName(*source.sumDef, "ok");
+    const HirSumVariant *sourceErrorVariant = findSumVariantByName(*source.sumDef, "error");
+    const HirSumVariant *targetOkVariant = findSumVariantByName(sumDef, "ok");
+    const HirSumVariant *targetErrorVariant = findSumVariantByName(sumDef, "error");
     if (sourceOkVariant == nullptr || sourceErrorVariant == nullptr || targetOkVariant == nullptr ||
         targetErrorVariant == nullptr || !sourceOkVariant->hasPayload ||
         !sourceErrorVariant->hasPayload || !targetOkVariant->hasPayload ||
@@ -796,9 +795,9 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     if (!materializeStdlibResultSumSource(sourceExpr, valueLocals, "Result.and_then", "", source)) {
       return false;
     }
-    const SumVariant *sourceOkVariant = findSumVariantByName(*source.sumDef, "ok");
-    const SumVariant *sourceErrorVariant = findSumVariantByName(*source.sumDef, "error");
-    const SumVariant *targetErrorVariant = findSumVariantByName(sumDef, "error");
+    const HirSumVariant *sourceOkVariant = findSumVariantByName(*source.sumDef, "ok");
+    const HirSumVariant *sourceErrorVariant = findSumVariantByName(*source.sumDef, "error");
+    const HirSumVariant *targetErrorVariant = findSumVariantByName(sumDef, "error");
     if (sourceOkVariant == nullptr || sourceErrorVariant == nullptr ||
         targetErrorVariant == nullptr || !sourceOkVariant->hasPayload ||
         !sourceErrorVariant->hasPayload || !targetErrorVariant->hasPayload) {
@@ -888,12 +887,12 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
         !materializeStdlibResultSumSource(rightExpr, valueLocals, "Result.map2", "right", right)) {
       return false;
     }
-    const SumVariant *leftOkVariant = findSumVariantByName(*left.sumDef, "ok");
-    const SumVariant *leftErrorVariant = findSumVariantByName(*left.sumDef, "error");
-    const SumVariant *rightOkVariant = findSumVariantByName(*right.sumDef, "ok");
-    const SumVariant *rightErrorVariant = findSumVariantByName(*right.sumDef, "error");
-    const SumVariant *targetOkVariant = findSumVariantByName(sumDef, "ok");
-    const SumVariant *targetErrorVariant = findSumVariantByName(sumDef, "error");
+    const HirSumVariant *leftOkVariant = findSumVariantByName(*left.sumDef, "ok");
+    const HirSumVariant *leftErrorVariant = findSumVariantByName(*left.sumDef, "error");
+    const HirSumVariant *rightOkVariant = findSumVariantByName(*right.sumDef, "ok");
+    const HirSumVariant *rightErrorVariant = findSumVariantByName(*right.sumDef, "error");
+    const HirSumVariant *targetOkVariant = findSumVariantByName(sumDef, "ok");
+    const HirSumVariant *targetErrorVariant = findSumVariantByName(sumDef, "error");
     if (leftOkVariant == nullptr || leftErrorVariant == nullptr || rightOkVariant == nullptr ||
         rightErrorVariant == nullptr || targetOkVariant == nullptr ||
         targetErrorVariant == nullptr || !leftOkVariant->hasPayload ||

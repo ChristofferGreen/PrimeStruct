@@ -1,3 +1,4 @@
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -188,7 +189,7 @@ bool parseOnErrorTransform(const HirExprTransforms &transforms,
   return true;
 }
 
-bool buildOnErrorByDefinition(const Program &program,
+bool buildOnErrorByDefinition(const HirProgramView &program,
                               const ExprStringFn &resolveExprPath,
                               const DefinitionExistsFn &definitionExists,
                               OnErrorByDefinition &out,
@@ -198,7 +199,7 @@ bool buildOnErrorByDefinition(const Program &program,
   }
   out.clear();
   out.reserve(program.definitions.size());
-  for (const auto &def : program.definitions) {
+  for (const HirDefinitionView def : program.definitions) {
     if (!definitionCanCarryOnErrorHandler(def)) {
       continue;
     }
@@ -234,7 +235,7 @@ bool buildOnErrorByDefinition(const Program &program,
 }
 
 bool buildOnErrorByDefinitionFromCallResolutionAdapters(
-    const Program &program,
+    const HirProgramView &program,
     const CallResolutionAdapters &callResolutionAdapters,
     OnErrorByDefinition &out,
     std::string &error) {
@@ -245,7 +246,7 @@ bool buildOnErrorByDefinitionFromCallResolutionAdapters(
                                   error);
 }
 
-bool buildEntryCallOnErrorSetup(const Program &program,
+bool buildEntryCallOnErrorSetup(const HirProgramView &program,
                                 const HirDefinitionView &entryDef,
                                 bool definitionReturnsVoid,
                                 const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
@@ -264,7 +265,7 @@ bool buildEntryCallOnErrorSetup(const Program &program,
 }
 
 bool buildEntryCountCallOnErrorSetup(
-    const Program &program,
+    const HirProgramView &program,
     const HirDefinitionView &entryDef,
     bool definitionReturnsVoid,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
@@ -41,17 +42,17 @@ bool parseOnErrorTransform(const HirExprTransforms &transforms,
                            std::optional<OnErrorHandler> &out,
                            std::string &error);
 
-bool buildOnErrorByDefinition(const Program &program,
+bool buildOnErrorByDefinition(const HirProgramView &program,
                               const ExprStringFn &resolveExprPath,
                               const DefinitionExistsFn &definitionExists,
                               OnErrorByDefinition &out,
                               std::string &error);
 bool buildOnErrorByDefinitionFromCallResolutionAdapters(
-    const Program &program,
+    const HirProgramView &program,
     const CallResolutionAdapters &callResolutionAdapters,
     OnErrorByDefinition &out,
     std::string &error);
-bool buildEntryCallOnErrorSetup(const Program &program,
+bool buildEntryCallOnErrorSetup(const HirProgramView &program,
                                 const HirDefinitionView &entryDef,
                                 bool definitionReturnsVoid,
                                 const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
@@ -59,7 +60,7 @@ bool buildEntryCallOnErrorSetup(const Program &program,
                                 EntryCallOnErrorSetup &out,
                                 std::string &error);
 bool buildEntryCountCallOnErrorSetup(
-    const Program &program,
+    const HirProgramView &program,
     const HirDefinitionView &entryDef,
     bool definitionReturnsVoid,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,

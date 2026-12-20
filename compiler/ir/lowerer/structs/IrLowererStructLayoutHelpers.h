@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
@@ -11,7 +12,6 @@
 
 #include "structs/IrLowererStructFieldBindingHelpers.h"
 #include "core/IrLowererHirFacts.h"
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 
 namespace primec {
@@ -71,7 +71,7 @@ bool computeStructLayoutFromFieldInfo(
     IrStructLayout &layoutOut,
     std::string &errorOut);
 bool appendProgramStructLayouts(
-    const Program &program,
+    const HirProgramView &program,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::function<bool(const HirDefinitionView &, IrStructLayout &)> &computeStructLayout,
     std::vector<IrStructLayout> &layoutsOut,

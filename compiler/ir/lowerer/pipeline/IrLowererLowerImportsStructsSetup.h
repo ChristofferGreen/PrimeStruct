@@ -1,12 +1,13 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirExprView.h"
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
-#include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "primec/frontend/SemanticProduct.h"
 
@@ -15,7 +16,7 @@
 namespace primec::ir_lowerer {
 
 bool runLowerImportsStructsSetup(
-    const Program &program,
+    const HirProgramView &program,
     IrModule &outModule,
     std::unordered_map<std::string, HirDefinitionPtr> &defMapOut,
     std::unordered_set<std::string> &structNamesOut,

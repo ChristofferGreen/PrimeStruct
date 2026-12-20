@@ -132,7 +132,7 @@ bool lowerSumBinding(const StatementServices &s,
     }
     if (selectedForDiagnostic && selection.variant != nullptr) {
       s.error = s.sumHelpers.unsupportedSumPayloadError(*sumDef, *selection.variant);
-    } else if (const SumVariant *unsupportedVariant =
+    } else if (const HirSumVariant *unsupportedVariant =
                    s.sumHelpers.firstUnsupportedSumPayloadVariant(*sumDef);
                unsupportedVariant != nullptr) {
       s.error = s.sumHelpers.unsupportedSumPayloadError(*sumDef, *unsupportedVariant);
@@ -163,7 +163,7 @@ bool lowerSumBinding(const StatementServices &s,
   }
   // A sum local built from a fresh value owns its payload and destroys it at scope end. A `mut` one
   // built from a place only stands for that place's value until an assignment gives it one of its own.
-  const bool ownsFreshSum = !emittedSumMove && init.kind() == Expr::Kind::Call &&
+  const bool ownsFreshSum = !emittedSumMove && init.kind() == HirExprKind::Call &&
                             !init.isFieldAccess && s.isTemporaryStructCopySource(init, localsIn);
   // `move(other)` hands over what `other` owned.
   int32_t movedFromDropFlagLocal = -1;

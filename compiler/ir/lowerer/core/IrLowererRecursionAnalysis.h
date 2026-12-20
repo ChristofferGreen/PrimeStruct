@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <unordered_map>
@@ -69,7 +70,7 @@ findReachableDefinitionPaths(const std::string &entryPath,
 // `allowNeverResult` lets the scalar ABI call a `never` definition (panic): the targets where a runtime error in a
 // called function ends the program.
 std::unordered_set<std::string> computeRealCallEligibleDefinitionPaths(
-    const Program &program,
+    const HirProgramView &program,
     const std::string &entryPath,
     bool allowMutReceivers = false,
     bool allowNeverResult = false,

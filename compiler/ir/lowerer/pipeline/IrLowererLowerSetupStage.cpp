@@ -1,3 +1,4 @@
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
@@ -27,7 +28,7 @@ namespace {
 
 // The definitions without a `return<T>` transform whose published return fact is a struct or a collection
 // (`paths`), and among them those that return a builtin `vector<T>`, with `T` (`vectorResults`).
-void collectInferredNonScalarResults(const Program &program,
+void collectInferredNonScalarResults(const HirProgramView &program,
                                      std::unordered_set<std::string> &paths,
                                      InferredVectorResults &vectorResults,
                                      std::unordered_set<std::string> &soaResults) {
@@ -40,7 +41,7 @@ void collectInferredNonScalarResults(const Program &program,
   const std::string_view arrayKind =
       collection_helpers::formatCollectionFamily(collection_helpers::CollectionFamily::Array)
           .substr(1);
-  for (const Definition &def : program.definitions) {
+  for (const HirDefinitionView def : program.definitions) {
     if (definitionHasTransform(def, "return") || definitionHasTransform(def, "struct") ||
         definitionHasTransform(def, "sum")) {
       continue;

@@ -272,7 +272,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
         // The parameters (and the receiver first) are bound as for a callable definition; each arrives as one slot,
         // the value the inlined call binds. A `mut` scalar or struct parameter is the address of the caller's place,
         // as in an inlined call.
-        Expr contextCall;
+        HirBuiltExpr contextCall;
         if (!input.buildDefinitionCallContext(def, *input.nextLocal, *input.locals, contextCall, errorOut)) {
           if (errorOut.empty()) {
             errorOut = "internal error: could not bind the parameters of real-call target " + def.fullPath;
@@ -351,7 +351,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
         }
         if (takesThis) {
           // The implicit `this` (an address) and the parameters, bound as for a callable definition.
-          Expr contextCall;
+          HirBuiltExpr contextCall;
           if (!input.buildDefinitionCallContext(
                   def, *input.nextLocal, *input.locals, contextCall, errorOut)) {
             if (errorOut.empty()) {

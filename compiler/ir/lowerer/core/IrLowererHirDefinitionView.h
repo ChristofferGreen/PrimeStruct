@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/IrLowererHirExprView.h"
+#include "primec/frontend/FrontendSyntax.h"
 #include "primec/semantics/FunctionAddressDefinitions.h"
 #include "primec/semantics/HostDefinitions.h"
 #include "primec/semantics/ImportedDefinitions.h"

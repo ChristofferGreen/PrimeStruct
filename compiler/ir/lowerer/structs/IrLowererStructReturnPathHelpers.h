@@ -8,7 +8,6 @@
 #include <unordered_set>
 
 #include "structs/IrLowererStructFieldBindingHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {

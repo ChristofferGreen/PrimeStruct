@@ -90,7 +90,7 @@ bool resolveStructInitializerSurface(const HirExprView &stmt,
           services.defMap);
     }
   }
-  if (initCallee == nullptr && init.kind() == Expr::Kind::Call && !init.isFieldAccess &&
+  if (initCallee == nullptr && init.kind() == HirExprKind::Call && !init.isFieldAccess &&
       init.isBraceConstructor && !initStruct.empty()) {
     const auto initDefIt = services.defMap.find(initStruct);
     if (initDefIt != services.defMap.end() && initDefIt->second != nullptr &&

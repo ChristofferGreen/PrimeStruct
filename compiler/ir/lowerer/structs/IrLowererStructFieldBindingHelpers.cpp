@@ -1,8 +1,8 @@
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererStructFieldBindingHelpers.h"
-#include "primec/ast/AstFieldModifiers.h"
 
 #include <functional>
 
@@ -50,7 +50,7 @@ LayoutFieldBinding layoutFieldBindingFromSemanticProduct(
 } // namespace
 
 HirExprPtr getEnvelopeValueExpr(const HirExprView &candidate, bool allowAnyName) {
-  if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
+  if (candidate.kind() != HirExprKind::Call || candidate.isBinding || candidate.isMethodCall) {
     return nullptr;
   }
   if (!candidate.args().empty() || !candidate.templateArgs().empty() ||
@@ -108,27 +108,27 @@ bool inferPrimitiveFieldBinding(
     LayoutFieldBinding &bindingOut) {
   std::function<bool(const HirExprView &, LayoutFieldBinding &)> infer;
   infer = [&](const HirExprView &expr, LayoutFieldBinding &out) -> bool {
-    if (expr.kind() == Expr::Kind::Literal) {
+    if (expr.kind() == HirExprKind::Literal) {
       out.typeName = expr.integerTypeName();
       out.typeTemplateArg.clear();
       return true;
     }
-    if (expr.kind() == Expr::Kind::BoolLiteral) {
+    if (expr.kind() == HirExprKind::BoolLiteral) {
       out.typeName = "bool";
       out.typeTemplateArg.clear();
       return true;
     }
-    if (expr.kind() == Expr::Kind::FloatLiteral) {
+    if (expr.kind() == HirExprKind::FloatLiteral) {
       out.typeName = expr.floatWidth == 64 ? "f64" : "f32";
       out.typeTemplateArg.clear();
       return true;
     }
-    if (expr.kind() == Expr::Kind::StringLiteral) {
+    if (expr.kind() == HirExprKind::StringLiteral) {
       out.typeName = "string";
       out.typeTemplateArg.clear();
       return true;
     }
-    if (expr.kind() == Expr::Kind::Name) {
+    if (expr.kind() == HirExprKind::Name) {
       auto fieldIt = knownFields.find(expr.name());
       if (fieldIt != knownFields.end()) {
         out = fieldIt->second;
@@ -136,7 +136,7 @@ bool inferPrimitiveFieldBinding(
       }
       return false;
     }
-    if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isFieldAccess) {
+    if (expr.kind() != HirExprKind::Call || expr.isMethodCall || expr.isFieldAccess) {
       return false;
     }
     if (expr.hasBodyArguments && expr.args().empty()) {
@@ -216,7 +216,7 @@ bool resolveLayoutFieldBinding(
 }
 
 bool collectStructLayoutFieldBindings(
-    const Program &program,
+    const HirProgramView &program,
     const std::unordered_set<std::string> &structNames,
     const std::function<std::string(const std::string &, const std::string &)>
         &resolveStructTypePath,
@@ -225,7 +225,7 @@ bool collectStructLayoutFieldBindings(
     std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStructOut,
     std::string &errorOut) {
   fieldsByStructOut.clear();
-  for (const auto &def : program.definitions) {
+  for (const HirDefinitionView def : program.definitions) {
     if (!isStructDefinitionWithProduct(def)) {
       continue;
     }
@@ -276,7 +276,7 @@ bool collectStructLayoutFieldBindings(
 }
 
 bool collectStructLayoutFieldBindingsFromProgramContext(
-    const Program &program,
+    const HirProgramView &program,
     const std::unordered_set<std::string> &structNames,
     const std::function<std::string(const std::string &, const std::string &)>
         &resolveStructTypePath,

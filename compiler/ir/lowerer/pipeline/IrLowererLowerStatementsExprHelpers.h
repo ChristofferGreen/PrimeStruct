@@ -13,7 +13,6 @@
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/CallbackTypes.h"
@@ -86,7 +85,7 @@ public:
   // inlined through `emitInline`. `handledOut` is set when the call was emitted; false is returned when emitting failed.
   bool tryEmitKeyValueCountFastPath(
       const HirExprView &expr,
-      Expr &countAccessExpr,
+      HirBuiltExpr &countAccessExpr,
       const LocalMap &localsIn,
       const std::function<
           bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)> &emitInline,

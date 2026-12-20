@@ -1,3 +1,4 @@
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -249,7 +250,7 @@ bool resolveBindingTypeLayout(
   if (fieldDef.transforms.anyNamed("sum")) {
     // A sum is a tag slot, a size slot and the widest payload in eight-byte slots.
     uint32_t payloadBytes = 8;
-    for (const SumVariant &variant : fieldDef.sumVariants) {
+    for (const HirSumVariant &variant : fieldDef.sumVariants) {
       const std::string &payloadType =
           variant.payloadTypeText.empty() ? variant.payloadType : variant.payloadTypeText;
       const std::string payloadPath =
@@ -407,7 +408,7 @@ bool computeStructLayoutFromFieldInfo(
 }
 
 bool appendProgramStructLayouts(
-    const Program &program,
+    const HirProgramView &program,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::function<bool(const HirDefinitionView &, IrStructLayout &)> &computeStructLayout,
     std::vector<IrStructLayout> &layoutsOut,
@@ -434,7 +435,7 @@ bool appendProgramStructLayouts(
     return true;
   }
 
-  for (const auto &def : program.definitions) {
+  for (const HirDefinitionView def : program.definitions) {
     if (!isStructDefinition(def)) {
       continue;
     }

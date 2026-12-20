@@ -1,17 +1,18 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include <string>
 #include <vector>
 
-#include "primec/ast/Ast.h"
 #include "primec/ir/IrValidation.h"
 #include "primec/frontend/SemanticProduct.h"
 
 namespace primec::ir_lowerer {
 
-bool runLowerEntrySetup(const Program &program,
+bool runLowerEntrySetup(const HirProgramView &program,
                         const std::string &entryPath,
                         const std::vector<std::string> &defaultEffects,
                         const std::vector<std::string> &entryDefaultEffects,

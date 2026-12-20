@@ -16,7 +16,7 @@ bool emitStructArgsPackAccessInit(const BindingInitContext &context,
   emitted = false;
   const HirExprView init = context.init;
   std::string accessName;
-  if (init.kind() != Expr::Kind::Call || !getBuiltinArrayAccessName(init, accessName) ||
+  if (init.kind() != HirExprKind::Call || !getBuiltinArrayAccessName(init, accessName) ||
       init.args().size() != 2) {
     return true;
   }
@@ -55,12 +55,12 @@ bool isPackedTryScalarInit(const BindingInitContext &context,
                            const StructCopyServices &services,
                            std::string &error) {
   const HirExprView init = context.init;
-  if (init.kind() != Expr::Kind::Call || init.isMethodCall || !isSimpleCallName(init, "try") ||
+  if (init.kind() != HirExprKind::Call || init.isMethodCall || !isSimpleCallName(init, "try") ||
       init.args().size() != 1) {
     return false;
   }
   const HirExprView inner = init.args().front();
-  if (inner.kind() == Expr::Kind::Call &&
+  if (inner.kind() == HirExprKind::Call &&
       (inner.name() == "map" || inner.name() == "and_then" || inner.name() == "map2")) {
     return true;
   }

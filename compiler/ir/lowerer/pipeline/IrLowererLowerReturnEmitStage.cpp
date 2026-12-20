@@ -283,7 +283,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   auto ownedTemporaryStructPath = [&](const HirExprView &callExpr,
                                       const LocalMap &locals,
                                       bool allowSum = false) {
-    if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding || callExpr.isFieldAccess ||
+    if (callExpr.kind() != HirExprKind::Call || callExpr.isBinding || callExpr.isFieldAccess ||
         isReturnCall(callExpr)) {
       return std::string{};
     }
@@ -341,7 +341,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       return structPath;
     }
     // A definition returning a builtin `map<K, V>` by value: the discarded map owns two buffers.
-    if (stmtExpr.kind() == Expr::Kind::Call && !stmtExpr.isBinding && !stmtExpr.isFieldAccess) {
+    if (stmtExpr.kind() == HirExprKind::Call && !stmtExpr.isBinding && !stmtExpr.isFieldAccess) {
       HirDefinitionPtr mapCallee = stmtExpr.isMethodCall
                                        ? resolveMethodCallDefinition(stmtExpr, locals)
                                        : resolveDefinitionCall(stmtExpr);
@@ -381,7 +381,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
         }
       }
     }
-    if (stmtExpr.kind() != Expr::Kind::Call || stmtExpr.isBinding ||
+    if (stmtExpr.kind() != HirExprKind::Call || stmtExpr.isBinding ||
         !ir_lowerer::isStructConstructorCallShape(stmtExpr)) {
       return std::string{};
     }
@@ -451,7 +451,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
                                        int32_t destPtrLocal,
                                        int32_t srcPtrLocal,
                                        const std::string &elementStructPath) {
-    if (valueExpr.kind() == Expr::Kind::Name) {
+    if (valueExpr.kind() == HirExprKind::Name) {
       const auto sourceIt = locals.find(valueExpr.name());
       if (sourceIt != locals.end() && sourceIt->second.dropFlagLocal >= 0) {
         return true;
@@ -536,7 +536,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   // resolves to (`isBuiltinVectorElementHelperCall`). That element is a place the vector keeps owning, whatever
   // `at` it was spelled as; every decision between a place and a temporary asks this one predicate.
   stateOut.isBuiltinVectorElementPlace = [&](const HirExprView &callExpr, const LocalMap &locals) {
-    if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding || callExpr.args().size() != 2) {
+    if (callExpr.kind() != HirExprKind::Call || callExpr.isBinding || callExpr.args().size() != 2) {
       return false;
     }
     HirDefinitionPtr callee = callExpr.isMethodCall ? resolveMethodCallDefinition(callExpr, locals)

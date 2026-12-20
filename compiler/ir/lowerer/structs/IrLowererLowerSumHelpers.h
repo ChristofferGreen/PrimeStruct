@@ -13,7 +13,6 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "structs/IrLowererStructTypeHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/support/CallbackTypes.h"
 
@@ -23,7 +22,7 @@ using StructSlotLayout = StructSlotLayoutInfo;
 
 struct LoweredSumVariantSelection {
   HirDefinitionPtr sumDef = nullptr;
-  const SumVariant *variant = nullptr;
+  const HirSumVariant *variant = nullptr;
   HirExprPtr payloadExpr = nullptr;
   LocalInfo::ValueKind payloadKind = LocalInfo::ValueKind::Unknown;
   std::string payloadStructPath;
@@ -62,8 +61,8 @@ public:
                     std::string &error);
 
   bool isLowerableSumDefinition(const HirDefinitionView &def);
-  const SumVariant *findSumVariantByName(const HirDefinitionView &sumDef,
-                                         const std::string &variantName);
+  const HirSumVariant *findSumVariantByName(const HirDefinitionView &sumDef,
+                                            const std::string &variantName);
   bool isStdlibResultSumDefinition(const HirDefinitionView &sumDef);
   bool isLegacyResultOkCall(const HirExprView &expr);
   std::string stripGeneratedResultHelperSuffix(std::string helperPath);
@@ -72,14 +71,14 @@ public:
   bool isLegacyResultMapCall(const HirExprView &expr);
   bool isLegacyResultAndThenCall(const HirExprView &expr);
   bool isLegacyResultMap2Call(const HirExprView &expr);
-  std::string sumPayloadTypeText(const SumVariant &variant);
+  std::string sumPayloadTypeText(const HirSumVariant &variant);
   bool splitPointerLikePayloadTypeText(const std::string &typeText, std::string &elementTypeTextOut);
   LocalInfo::ValueKind pointerLikePayloadValueKind(const std::string &typeText);
   LocalInfo::ValueKind valueKindOrPointerLikeFromTypeName(const std::string &typeText);
   void applyStdlibResultSumInfoToLocal(const HirDefinitionView &sumDef, LocalInfo &info);
   HirDefinitionPtr declaredStdlibResultSumReturn(const HirDefinitionView &def);
   bool resolveSumPayloadStorageInfo(const HirDefinitionView &sumDef,
-                                    const SumVariant &variant,
+                                    const HirSumVariant &variant,
                                     LoweredSumPayloadStorageInfo &infoOut);
   bool
   resolvePublishedSumPayloadStorageInfo(const HirDefinitionView &sumDef,
@@ -90,29 +89,29 @@ public:
                                                    const std::string &namespacePrefix);
   HirDefinitionPtr resolveSumDefinitionForLocalInfo(const LocalInfo &info);
   std::string unsupportedSumPayloadError(const HirDefinitionView &sumDef,
-                                         const SumVariant &variant);
+                                         const HirSumVariant &variant);
   bool resolveSemanticProductSumVariantMetadata(
       const HirDefinitionView &sumDef,
-      const SumVariant &variant,
+      const HirSumVariant &variant,
       std::string_view operationLabel,
       const SemanticProgramSumVariantMetadata *&publishedVariantOut);
   bool resolveSemanticProductSumVariantTag(const HirDefinitionView &sumDef,
-                                           const SumVariant &variant,
+                                           const HirSumVariant &variant,
                                            std::string_view operationLabel,
                                            int32_t &tagValueOut);
   bool resolveSemanticProductSumPayloadStorageInfo(const HirDefinitionView &sumDef,
-                                                   const SumVariant &variant,
+                                                   const HirSumVariant &variant,
                                                    std::string_view operationLabel,
                                                    LoweredSumPayloadStorageInfo &infoOut);
   bool loweredSumSlotCount(const HirDefinitionView &sumDef, int32_t &totalSlotsOut);
-  const SumVariant *defaultUnitVariant(const HirDefinitionView &sumDef);
-  const SumVariant *unitVariantForNameExpr(const HirDefinitionView &sumDef,
-                                           const HirExprView &expr);
-  const SumVariant *unitVariantForConstructorArg(const HirDefinitionView &sumDef,
-                                                 const HirExprView &arg);
-  const SumVariant *payloadVariantForConstructorArg(const HirDefinitionView &sumDef,
+  const HirSumVariant *defaultUnitVariant(const HirDefinitionView &sumDef);
+  const HirSumVariant *unitVariantForNameExpr(const HirDefinitionView &sumDef,
+                                              const HirExprView &expr);
+  const HirSumVariant *unitVariantForConstructorArg(const HirDefinitionView &sumDef,
                                                     const HirExprView &arg);
-  const SumVariant *firstUnsupportedSumPayloadVariant(const HirDefinitionView &sumDef);
+  const HirSumVariant *payloadVariantForConstructorArg(const HirDefinitionView &sumDef,
+                                                       const HirExprView &arg);
+  const HirSumVariant *firstUnsupportedSumPayloadVariant(const HirDefinitionView &sumDef);
   bool selectExplicitSumVariantForConstructor(const HirExprView &initializer,
                                               const HirDefinitionView &targetSum,
                                               LoweredSumVariantSelection &selectionOut);
@@ -167,10 +166,10 @@ public:
                                       bool &emittedOut);
   bool isMutableLocalExpr(const HirExprView &candidate, const LocalMap &localsIn);
   bool makePickPayloadLocalInfo(const HirDefinitionView &sumDef,
-                                const SumVariant &variant,
+                                const HirSumVariant &variant,
                                 LocalInfo &payloadInfoOut);
   bool bindPickPayload(const HirDefinitionView &sumDef,
-                       const SumVariant &variant,
+                       const HirSumVariant &variant,
                        const HirExprView &binderExpr,
                        int32_t sumPtrLocal,
                        LocalMap &branchLocals,
@@ -192,7 +191,8 @@ public:
   bool isSupportedPickArmEnvelope(const HirExprView &candidate);
   std::vector<HirExprPtr> pickArmBodyExprs(const HirExprView &arm);
   HirExprPtr findPickArmValueExpr(const HirExprView &arm);
-  const SumVariant *resolvePickArmVariant(const HirDefinitionView &sumDef, const HirExprView &arm);
+  const HirSumVariant *resolvePickArmVariant(const HirDefinitionView &sumDef,
+                                             const HirExprView &arm);
   bool
   emitPickArmPrefixStatements(const HirExprView &arm, HirExprPtr valueExpr, LocalMap &branchLocals);
   // `vectorLifecyclePathOut` gets the builtin vector element path when the arm yields a `vector<T>`, whose
@@ -200,7 +200,7 @@ public:
   std::optional<bool>
   resolveSemanticProductPickAggregateResultStructPath(const HirExprView &valueExpr,
                                                       const HirDefinitionView &sumDef,
-                                                      const SumVariant &variant,
+                                                      const HirSumVariant &variant,
                                                       std::string &structPathOut,
                                                       std::string &vectorLifecyclePathOut);
   bool inferPickAggregateResult(const HirExprView &expr,

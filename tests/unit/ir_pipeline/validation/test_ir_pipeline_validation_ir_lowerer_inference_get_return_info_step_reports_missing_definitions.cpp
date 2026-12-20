@@ -253,6 +253,7 @@ TEST_CASE("ir lowerer inference get-return-info callback setup validates depende
 
 TEST_CASE("ir lowerer inference get-return-info setup wires callback") {
   primec::Program program;
+  const primec::ir_lowerer::HirProgramView programView(program);
   program.definitions.emplace_back();
   primec::Definition &definition = program.definitions.back();
   definition.fullPath = "/callee";
@@ -272,7 +273,7 @@ TEST_CASE("ir lowerer inference get-return-info setup wires callback") {
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceGetReturnInfoSetup(
       {
-          .program = &program,
+          .program = &programView,
           .defMap = &defMap,
           .returnInfoCache = &returnInfoCache,
           .returnInferenceStack = &returnInferenceStack,
@@ -325,11 +326,12 @@ TEST_CASE("ir lowerer inference get-return-info setup wires callback") {
 
 TEST_CASE("ir lowerer inference get-return-info setup validates dependencies") {
   primec::Program program;
+  const primec::ir_lowerer::HirProgramView programView(program);
   std::function<bool(const std::string &, primec::ir_lowerer::ReturnInfo &)> getReturnInfo;
   std::string error;
   CHECK_FALSE(primec::ir_lowerer::runLowerInferenceGetReturnInfoSetup(
       {
-          .program = &program,
+          .program = &programView,
       },
       getReturnInfo,
       error));
@@ -460,6 +462,7 @@ TEST_CASE("ir lowerer inference get-return-info step uses semantic-product retur
 
 TEST_CASE("ir lowerer inference get-return-info setup precomputes semantic-product return metadata") {
   primec::Program program;
+  const primec::ir_lowerer::HirProgramView programView(program);
   program.definitions.emplace_back();
   primec::Definition &definition = program.definitions.back();
   definition.fullPath = "/pkg/current";
@@ -523,7 +526,7 @@ TEST_CASE("ir lowerer inference get-return-info setup precomputes semantic-produ
   const HirCallTargetsScope hirScope54(semanticProgram);
   CHECK(primec::ir_lowerer::runLowerInferenceGetReturnInfoSetup(
       {
-          .program = &program,
+          .program = &programView,
           .defMap = &defMap,
           .returnInfoCache = &returnInfoCache,
           .returnInferenceStack = &returnInferenceStack,
@@ -584,6 +587,7 @@ TEST_CASE("ir lowerer inference get-return-info setup precomputes semantic-produ
 
 TEST_CASE("ir lowerer inference get-return-info setup requires published callable summary maps") {
   primec::Program program;
+  const primec::ir_lowerer::HirProgramView programView(program);
   program.definitions.emplace_back();
   primec::Definition &definition = program.definitions.back();
   definition.fullPath = "/pkg/current";
@@ -626,7 +630,7 @@ TEST_CASE("ir lowerer inference get-return-info setup requires published callabl
   const HirCallTargetsScope hirScope55(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::runLowerInferenceGetReturnInfoSetup(
       {
-          .program = &program,
+          .program = &programView,
           .defMap = &defMap,
           .returnInfoCache = &returnInfoCache,
           .returnInferenceStack = &returnInferenceStack,
@@ -677,6 +681,7 @@ TEST_CASE("ir lowerer inference get-return-info setup requires published callabl
 
 TEST_CASE("ir lowerer inference rejects canonical count auto wrappers without semantic product") {
   primec::Program program;
+  const primec::ir_lowerer::HirProgramView programView(program);
   program.definitions.reserve(2);
   program.definitions.emplace_back();
   program.definitions.emplace_back();
@@ -731,7 +736,7 @@ TEST_CASE("ir lowerer inference rejects canonical count auto wrappers without se
   std::string error;
   CHECK_FALSE(primec::ir_lowerer::runLowerInferenceSetup(
       {
-          .program = &program,
+          .program = &programView,
           .defMap = &defMap,
           .importAliases = &importAliases,
           .structNames = &structNames,

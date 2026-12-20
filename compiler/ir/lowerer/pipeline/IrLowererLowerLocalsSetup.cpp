@@ -1,3 +1,4 @@
+#include "core/IrLowererHirProgramView.h"
 #include "pipeline/IrLowererLowerLocalsSetup.h"
 #include "core/IrLowererHirDefinitionView.h"
 
@@ -10,7 +11,7 @@ namespace primec::ir_lowerer {
 bool runLowerLocalsSetup(
     std::vector<std::string> &stringTable,
     IrFunction &function,
-    const Program &program,
+    const HirProgramView &program,
     const HirDefinitionView &entryDef,
     const std::string &entryPath,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,

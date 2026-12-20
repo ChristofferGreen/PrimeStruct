@@ -1,3 +1,4 @@
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirAstFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -46,14 +47,14 @@ bool isDefinitionCallableForEffectMetadata(const HirAstCallable &def, const std:
 
 } // namespace
 
-bool findEntryDefinition(const Program &program,
+bool findEntryDefinition(const HirProgramView &program,
                          const std::string &entryPath,
                          HirDefinitionPtr &entryDefOut,
                          std::string &error) {
   entryDefOut = nullptr;
-  for (const auto &def : program.definitions) {
+  for (const HirDefinitionView def : program.definitions) {
     if (def.fullPath == entryPath) {
-      entryDefOut = &def;
+      entryDefOut = HirDefinitionPtr(def);
       break;
     }
   }

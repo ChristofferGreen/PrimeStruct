@@ -6,7 +6,6 @@
 #include <functional>
 #include <string>
 
-#include "primec/ast/Ast.h"
 #include "collections/IrLowererBindingVectorTail.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "core/IrLowererSharedTypes.h"

@@ -4,7 +4,6 @@
 #include "core/IrLowererHirExprView.h"
 #include <vector>
 
-#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 

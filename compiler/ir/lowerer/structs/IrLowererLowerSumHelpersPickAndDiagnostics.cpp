@@ -62,7 +62,7 @@ bool SumHelpersContext::tryEmitLoweredSumConstructorExpr(const HirExprView &expr
     }
     if (selectedForDiagnostic && selection.variant != nullptr) {
       error = unsupportedSumPayloadError(*sumDef, *selection.variant);
-    } else if (const SumVariant *unsupportedVariant = firstUnsupportedSumPayloadVariant(*sumDef);
+    } else if (const HirSumVariant *unsupportedVariant = firstUnsupportedSumPayloadVariant(*sumDef);
                unsupportedVariant != nullptr) {
       error = unsupportedSumPayloadError(*sumDef, *unsupportedVariant);
     } else {
@@ -81,7 +81,7 @@ bool SumHelpersContext::tryEmitLoweredSumConstructorExpr(const HirExprView &expr
 }
 
 std::string SumHelpersContext::describePickTargetName(const HirExprView &targetExpr) {
-  if (targetExpr.kind() == Expr::Kind::Name && !targetExpr.name().empty()) {
+  if (targetExpr.kind() == HirExprKind::Name && !targetExpr.name().empty()) {
     return function.name + " -> " + targetExpr.name();
   }
   if (!targetExpr.name().empty()) {
@@ -118,7 +118,7 @@ SumHelpersContext::resolveSemanticProductPickTargetSumDefinition(const HirExprVi
     return trimTemplateTypeText(resolvedTypeText);
   };
 
-  if (targetExpr.kind() == Expr::Kind::Name) {
+  if (targetExpr.kind() == HirExprKind::Name) {
     std::string bindingTypeText;
     findHirBindingFactTypeText(targetExpr, bindingTypeText);
     if (bindingTypeText.empty()) {
@@ -147,7 +147,7 @@ SumHelpersContext::resolveSemanticProductPickTargetSumDefinition(const HirExprVi
     return requirePublishedSumMetadata(*semanticSumDef, targetExpr);
   }
 
-  if (targetExpr.kind() == Expr::Kind::Call) {
+  if (targetExpr.kind() == HirExprKind::Call) {
     if (!targetExpr.isMethodCall) {
       if (HirDefinitionPtr constructorSum =
               resolveSumDefinitionForTypeText(targetExpr.name(), targetExpr.namespacePrefix());
@@ -209,13 +209,13 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
       semanticSumDef != nullptr || !error.empty()) {
     return semanticSumDef;
   }
-  if (targetExpr.kind() == Expr::Kind::Name) {
+  if (targetExpr.kind() == HirExprKind::Name) {
     auto localIt = valueLocals.find(targetExpr.name());
     if (localIt != valueLocals.end()) {
       return resolveSumDefinitionForLocalInfo(localIt->second);
     }
   }
-  if (targetExpr.kind() == Expr::Kind::Call && !targetExpr.isMethodCall) {
+  if (targetExpr.kind() == HirExprKind::Call && !targetExpr.isMethodCall) {
     return resolveSumDefinitionForTypeText(targetExpr.name(), targetExpr.namespacePrefix());
   }
   return nullptr;
@@ -413,9 +413,10 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
                                                            const LocalMap &valueLocals,
                                                            bool &emittedOut) {
       emittedOut = false;
-      if (initializer.kind() != Expr::Kind::Call || initializer.isMethodCall ||
+      if (initializer.kind() != HirExprKind::Call || initializer.isMethodCall ||
           initializer.isFieldAccess || !isSimpleCallName(initializer, "move") ||
-          initializer.args().size() != 1 || initializer.args().front().kind() != Expr::Kind::Name ||
+          initializer.args().size() != 1 ||
+          initializer.args().front().kind() != HirExprKind::Name ||
           hasNamedArguments(initializer.argNames()) || !initializer.templateArgs().empty() ||
           initializer.hasBodyArguments || !initializer.bodyArguments().empty()) {
         return true;
@@ -445,7 +446,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
 
     bool SumHelpersContext::isMutableLocalExpr(const HirExprView &candidate,
                                                const LocalMap &localsIn) {
-      if (candidate.kind() != Expr::Kind::Name) {
+      if (candidate.kind() != HirExprKind::Name) {
         return false;
       }
       auto it = localsIn.find(candidate.name());
@@ -453,7 +454,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
     }
 
     bool SumHelpersContext::makePickPayloadLocalInfo(const HirDefinitionView &sumDef,
-                                                     const SumVariant &variant,
+                                                     const HirSumVariant &variant,
                                                      LocalInfo &payloadInfoOut) {
       LoweredSumPayloadStorageInfo payloadStorage;
       if (!resolveSemanticProductSumPayloadStorageInfo(
@@ -504,7 +505,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
     }
 
     bool SumHelpersContext::bindPickPayload(const HirDefinitionView &sumDef,
-                                            const SumVariant &variant,
+                                            const HirSumVariant &variant,
                                             const HirExprView &binderExpr,
                                             int32_t sumPtrLocal,
                                             LocalMap &branchLocals,
@@ -576,7 +577,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
     // The drop flag of the sum local a `pick` reads, or -1 when the subject is not an owning local.
     int32_t SumHelpersContext::pickSubjectDropFlagLocal(const HirExprView &subject,
                                                         const LocalMap &valueLocals) {
-      if (subject.kind() != Expr::Kind::Name) {
+      if (subject.kind() != HirExprKind::Name) {
         return -1;
       }
       const auto it = valueLocals.find(subject.name());
@@ -615,7 +616,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
     }
 
     bool SumHelpersContext::isPickCall(const HirExprView &candidate) {
-      return candidate.kind() == Expr::Kind::Call && !candidate.isBinding &&
+      return candidate.kind() == HirExprKind::Call && !candidate.isBinding &&
              !candidate.isMethodCall && !candidate.isFieldAccess &&
              (isSimpleCallName(candidate, "pick") ||
               (candidate.name() == "pick" &&
@@ -624,7 +625,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
     }
 
     bool SumHelpersContext::isPickArmEnvelopeBase(const HirExprView &candidate) {
-      return candidate.kind() == Expr::Kind::Call && !candidate.isBinding &&
+      return candidate.kind() == HirExprKind::Call && !candidate.isBinding &&
              !candidate.isMethodCall && !candidate.isFieldAccess && candidate.hasBodyArguments &&
              !candidate.name().empty() && candidate.templateArgs().empty() &&
              !hasNamedArguments(candidate.argNames());
@@ -632,7 +633,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
 
     bool SumHelpersContext::isPayloadPickArmEnvelope(const HirExprView &candidate) {
       return isPickArmEnvelopeBase(candidate) && candidate.args().size() == 1 &&
-             candidate.args().front().kind() == Expr::Kind::Name;
+             candidate.args().front().kind() == HirExprKind::Name;
     }
 
     bool SumHelpersContext::isUnitCallPickArmEnvelope(const HirExprView &candidate) {
@@ -640,7 +641,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
     }
 
     bool SumHelpersContext::isUnitBindingPickArmEnvelope(const HirExprView &candidate) {
-      return candidate.kind() == Expr::Kind::Call && candidate.isBinding &&
+      return candidate.kind() == HirExprKind::Call && candidate.isBinding &&
              !candidate.isMethodCall && !candidate.isFieldAccess && !candidate.name().empty() &&
              candidate.transforms().empty() && candidate.templateArgs().empty() &&
              !candidate.hasBodyArguments && candidate.bodyArguments().empty() &&
@@ -667,7 +668,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
         return out;
       }
       const HirExprView initializer = arm.args().front();
-      if (initializer.kind() == Expr::Kind::Call && initializer.name() == "block" &&
+      if (initializer.kind() == HirExprKind::Call && initializer.name() == "block" &&
           initializer.hasBodyArguments && initializer.args().empty()) {
         out.reserve(initializer.bodyArguments().size());
         for (const HirExprView bodyExpr : initializer.bodyArguments()) {
@@ -702,9 +703,9 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
       return valueExpr;
     }
 
-    const SumVariant *SumHelpersContext::resolvePickArmVariant(const HirDefinitionView &sumDef,
-                                                               const HirExprView &arm) {
-      const SumVariant *variant = findSumVariantByName(sumDef, arm.name());
+    const HirSumVariant *SumHelpersContext::resolvePickArmVariant(const HirDefinitionView &sumDef,
+                                                                  const HirExprView &arm) {
+      const HirSumVariant *variant = findSumVariantByName(sumDef, arm.name());
       if (variant == nullptr) {
         error = "native backend unknown pick variant on " + sumDef.fullPath + ": " + arm.name();
         return nullptr;
@@ -734,7 +735,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
     std::optional<bool> SumHelpersContext::resolveSemanticProductPickAggregateResultStructPath(
         const HirExprView &valueExpr,
         const HirDefinitionView &sumDef,
-        const SumVariant &variant,
+        const HirSumVariant &variant,
         std::string &structPathOut,
         std::string &vectorLifecyclePathOut) {
       structPathOut.clear();
@@ -833,7 +834,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
           error = "native backend requires pick arms as variant blocks";
           return false;
         }
-        const SumVariant *variant = resolvePickArmVariant(sumDef, arm);
+        const HirSumVariant *variant = resolvePickArmVariant(sumDef, arm);
         if (variant == nullptr) {
           return false;
         }
@@ -960,7 +961,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
           error = "native backend requires pick arms as variant blocks";
           return LoweredSumPickEmitResult::Error;
         }
-        const SumVariant *variant = resolvePickArmVariant(*sumDef, arm);
+        const HirSumVariant *variant = resolvePickArmVariant(*sumDef, arm);
         if (variant == nullptr) {
           return LoweredSumPickEmitResult::Error;
         }
@@ -1015,7 +1016,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
           // somebody else owns, a field, an element) keeps its value and is copied
           // (docs/spec/value-lifecycle.md).
           int32_t releasedDropFlagLocal = -1;
-          if (valueExpr->kind() == Expr::Kind::Name) {
+          if (valueExpr->kind() == HirExprKind::Name) {
             const bool isPayloadBinding =
                 payloadArm && valueExpr->name() == arm.args().front().name();
             if (isPayloadBinding) {

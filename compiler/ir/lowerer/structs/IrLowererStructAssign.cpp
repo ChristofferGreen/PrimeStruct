@@ -202,7 +202,7 @@ MovedVectorKind classifyMovedVector(const HirExprView &rhsExpr,
                                     int32_t destPtrLocal,
                                     int32_t destDropFlagLocal) {
   if (isSimpleCallName(rhsExpr, "move") && rhsExpr.args().size() == 1 &&
-      rhsExpr.args().front().kind() == Expr::Kind::Name) {
+      rhsExpr.args().front().kind() == HirExprKind::Name) {
     const auto movedIt = locals.find(rhsExpr.args().front().name());
     if (movedIt != locals.end() && movedIt->second.kind == LocalInfo::Kind::Vector &&
         movedIt->second.dropFlagLocal >= 0) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
@@ -8,7 +9,6 @@
 #include <unordered_set>
 #include <vector>
 
-#include "primec/ast/Ast.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec {
@@ -48,7 +48,7 @@ bool resolveLayoutFieldBinding(
     LayoutFieldBinding &bindingOut,
     std::string &errorOut);
 bool collectStructLayoutFieldBindings(
-    const Program &program,
+    const HirProgramView &program,
     const std::unordered_set<std::string> &structNames,
     const std::function<std::string(const std::string &, const std::string &)>
         &resolveStructTypePath,
@@ -57,7 +57,7 @@ bool collectStructLayoutFieldBindings(
     std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStructOut,
     std::string &errorOut);
 bool collectStructLayoutFieldBindingsFromProgramContext(
-    const Program &program,
+    const HirProgramView &program,
     const std::unordered_set<std::string> &structNames,
     const std::function<std::string(const std::string &, const std::string &)>
         &resolveStructTypePath,

@@ -1,3 +1,4 @@
+#include "core/IrLowererHirProgramView.h"
 #include "pipeline/IrLowererLowerImportsStructsSetup.h"
 #include "core/IrLowererHirDefinitionView.h"
 
@@ -10,7 +11,7 @@
 namespace primec::ir_lowerer {
 
 bool runLowerImportsStructsSetup(
-    const Program &program,
+    const HirProgramView &program,
     IrModule &outModule,
     std::unordered_map<std::string, HirDefinitionPtr> &defMapOut,
     std::unordered_set<std::string> &structNamesOut,
@@ -23,8 +24,7 @@ bool runLowerImportsStructsSetup(
   structFieldInfoByNameOut.clear();
 
   buildDefinitionMapAndStructNames(program.definitions, defMapOut, structNamesOut);
-  importAliasesOut = primec::buildSyntaxImportAliases(
-      program.imports, program.definitions, toDefinitionPointerMap(defMapOut));
+  importAliasesOut = buildImportAliasesFromProgram(program.imports, program.definitions, defMapOut);
 
   auto resolveStructTypePath = [&](const std::string &typeName, const std::string &namespacePrefix) -> std::string {
     return resolveStructTypePathCandidateFromScope(typeName, namespacePrefix, structNamesOut, importAliasesOut);

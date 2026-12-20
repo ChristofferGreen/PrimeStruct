@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
@@ -13,7 +14,7 @@
 
 namespace primec::ir_lowerer {
 
-bool findEntryDefinition(const Program &program,
+bool findEntryDefinition(const HirProgramView &program,
                          const std::string &entryPath,
                          HirDefinitionPtr &entryDefOut,
                          std::string &error);

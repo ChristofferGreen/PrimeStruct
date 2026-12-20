@@ -39,7 +39,7 @@ void inferBindingStructType(const StatementServices &s,
                             LocalInfo &info) {
   if (info.kind == LocalInfo::Kind::Value && info.valueKind == LocalInfo::ValueKind::Unknown &&
       info.structTypeName.empty()) {
-    if (init.kind() == Expr::Kind::Call) {
+    if (init.kind() == HirExprKind::Call) {
       if (HirDefinitionPtr initCallee = s.resolveDefinitionCall(init);
           initCallee != nullptr && ir_lowerer::isStructDefinition(*initCallee)) {
         info.structTypeName = initCallee->fullPath;
@@ -82,7 +82,7 @@ bool lowerStructBinding(const StatementServices &s,
                         LocalMap &localsIn) {
   std::string initStruct = s.inferStructExprPath(init, localsIn);
   HirDefinitionPtr initCallee = nullptr;
-  if (init.kind() == Expr::Kind::Call) {
+  if (init.kind() == HirExprKind::Call) {
     initCallee = s.resolveDefinitionCall(init);
   }
   if (!ir_lowerer::resolveStructInitializerSurface(

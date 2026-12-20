@@ -40,7 +40,7 @@ LoweredSumPickEmitResult SumHelpersContext::tryEmitPickStatement(const HirExprVi
       error = "native backend requires pick arms as variant blocks";
       return LoweredSumPickEmitResult::Error;
     }
-    const SumVariant *variant = resolvePickArmVariant(*sumDef, arm);
+    const HirSumVariant *variant = resolvePickArmVariant(*sumDef, arm);
     if (variant == nullptr) {
       return LoweredSumPickEmitResult::Error;
     }

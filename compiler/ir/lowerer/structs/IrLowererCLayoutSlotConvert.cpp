@@ -158,7 +158,7 @@ std::optional<bool> tryEmitCLayoutValueIntoSlots(
   }
   CLayoutValue value;
   HirDefinitionPtr constructor =
-      arg.kind() == Expr::Kind::Call && arg.isBraceConstructor && !arg.isFieldAccess
+      arg.kind() == HirExprKind::Call && arg.isBraceConstructor && !arg.isFieldAccess
           ? resolveDefinitionCall(arg)
           : nullptr;
   const bool isValue =

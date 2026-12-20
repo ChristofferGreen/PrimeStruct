@@ -48,7 +48,7 @@ bool isPointerRootPreservingStorageCall(const std::string &name) {
 }
 
 bool isIndexedArgsPackAccessCall(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || expr.args().size() != 2) {
+  if (expr.kind() != HirExprKind::Call || expr.args().size() != 2) {
     return false;
   }
   std::string accessName;
@@ -63,7 +63,7 @@ bool isIndexedArgsPackAccessCall(const HirExprView &expr) {
 
 HirDefinitionPtr resolveUninitializedReceiverHelperDefinition(
     const HirExprView &expr, const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.name().empty()) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall || expr.name().empty()) {
     return nullptr;
   }
 
@@ -98,7 +98,7 @@ bool resolveUninitializedFieldReceiverInfo(
   receiverOut = nullptr;
   structPathOut.clear();
 
-  if (receiverExpr.kind() == Expr::Kind::Name) {
+  if (receiverExpr.kind() == HirExprKind::Name) {
     auto recvIt = localsIn.find(receiverExpr.name());
     if (recvIt == localsIn.end() || recvIt->second.structTypeName.empty()) {
       return false;
@@ -108,7 +108,7 @@ bool resolveUninitializedFieldReceiverInfo(
     return true;
   }
 
-  if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isMethodCall) {
+  if (receiverExpr.kind() != HirExprKind::Call || receiverExpr.isMethodCall) {
     return false;
   }
 
@@ -133,7 +133,7 @@ bool resolveUninitializedFieldReceiverInfo(
   if (helperDef->returnExpr.has_value()) {
     returnedValueExpr = helperDef->returnExpr;
   }
-  if (returnedValueExpr == nullptr || returnedValueExpr->kind() != Expr::Kind::Name) {
+  if (returnedValueExpr == nullptr || returnedValueExpr->kind() != HirExprKind::Name) {
     return false;
   }
 
@@ -293,8 +293,8 @@ bool resolveUninitializedStorageAccessWithDefinitions(
   out = UninitializedStorageAccessInfo{};
   resolvedOut = false;
 
-  if (storage.kind() == Expr::Kind::Call && isBareOrInternalSoaHelperCall(storage, "dereference") &&
-      storage.args().size() == 1) {
+  if (storage.kind() == HirExprKind::Call &&
+      isBareOrInternalSoaHelperCall(storage, "dereference") && storage.args().size() == 1) {
     const HirExprView pointerExpr = storage.args().front();
     auto resolveTargetTypeInfo = [&](const std::string &targetType,
                                      const std::string &namespacePrefix,
@@ -318,7 +318,7 @@ bool resolveUninitializedStorageAccessWithDefinitions(
       typeInfoOut = UninitializedTypeInfo{};
       pointerResolvedOut = false;
 
-      if (candidate.kind() == Expr::Kind::Name) {
+      if (candidate.kind() == HirExprKind::Name) {
         auto pointerIt = localsIn.find(candidate.name());
         if (pointerIt != localsIn.end()) {
           if (resolveUninitializedTypeInfoFromPointerTargetLocal(pointerIt->second, typeInfoOut)) {
@@ -338,12 +338,12 @@ bool resolveUninitializedStorageAccessWithDefinitions(
         }
         return true;
       }
-      if (candidate.kind() != Expr::Kind::Call) {
+      if (candidate.kind() != HirExprKind::Call) {
         return true;
       }
 
       if (isIndexedArgsPackAccessCall(candidate) &&
-          candidate.args().front().kind() == Expr::Kind::Name) {
+          candidate.args().front().kind() == HirExprKind::Name) {
         auto pointerIt = localsIn.find(candidate.args().front().name());
         if (pointerIt != localsIn.end() &&
             resolveUninitializedTypeInfoFromArgsPackPointerTargetLocal(pointerIt->second,
@@ -391,7 +391,7 @@ bool resolveUninitializedStorageAccessWithDefinitions(
       }
       return true;
     };
-    if (pointerExpr.kind() == Expr::Kind::Call &&
+    if (pointerExpr.kind() == HirExprKind::Call &&
         isBareOrInternalSoaHelperCall(pointerExpr, "location") && pointerExpr.args().size() == 1) {
       return resolveUninitializedStorageAccessWithDefinitions(pointerExpr.args().front(),
                                                               localsIn,

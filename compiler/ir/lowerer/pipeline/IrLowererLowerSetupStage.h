@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include <functional>
 #include <memory>
@@ -28,7 +29,7 @@ namespace primec::ir_lowerer {
 class DefinitionPathIndex;
 
 struct LowerSetupStageInput {
-  const Program *program = nullptr;
+  const HirProgramView *program = nullptr;
   const primec::ExpandedSource *expandedSource = nullptr;
   const std::string *entryPath = nullptr;
   const std::vector<std::string> *defaultEffects = nullptr;

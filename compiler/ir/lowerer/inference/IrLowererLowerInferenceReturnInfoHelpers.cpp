@@ -1,3 +1,4 @@
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -598,7 +599,7 @@ bool precomputeOrderedReturnInfoCache(const LowerInferenceGetReturnInfoSetupInpu
   returnInfoCache.clear();
 
   const std::vector<semantics::ReturnDependencyComponent> returnDependencyOrder =
-      semantics::buildReturnDependencyOrder(*input.program);
+      semantics::buildReturnDependencyOrder(input.program->toProgram());
   for (const semantics::ReturnDependencyComponent &component : returnDependencyOrder) {
     std::vector<HirDefinitionPtr> definitions =
         collectReturnInfoComponentDefinitions(component, *input.defMap);
@@ -803,7 +804,7 @@ bool runLowerInferenceGetReturnInfoSetup(const LowerInferenceGetReturnInfoSetupI
     return false;
   }
 
-  const Program *const program = input.program;
+  const HirProgramView *const program = input.program;
   const auto *defMap = input.defMap;
   auto *returnInfoCache = input.returnInfoCache;
   auto *returnInferenceStack = input.returnInferenceStack;

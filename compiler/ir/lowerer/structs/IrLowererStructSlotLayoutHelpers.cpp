@@ -599,7 +599,7 @@ bool resolveStructSlotLayoutFromDefinitionFieldIndex(
     if (isSumDefinition) {
       int32_t maxPayloadSlots = 0;
       std::vector<SumPayloadLayoutInfo> sumPayloads;
-      for (const SumVariant &variant : def.sumVariants) {
+      for (const HirSumVariant &variant : def.sumVariants) {
         if (!variant.hasPayload) {
           continue;
         }
@@ -1023,7 +1023,7 @@ inferStructReturnPathFromDefinition(const HirDefinitionView &def,
       return std::string{};
     }
     const HirExprView initializer = bindingExpr.args().front();
-    if (initializer.kind() == Expr::Kind::Name) {
+    if (initializer.kind() == HirExprKind::Name) {
       auto bindingIt = knownBindings.find(initializer.name());
       if (bindingIt != knownBindings.end()) {
         return bindingIt->second;
@@ -1034,14 +1034,14 @@ inferStructReturnPathFromDefinition(const HirDefinitionView &def,
   inferValueStructPath =
       [&](const HirExprView &valueExpr,
           const std::unordered_map<std::string, std::string> &knownBindings) -> std::string {
-    if (valueExpr.kind() == Expr::Kind::Name) {
+    if (valueExpr.kind() == HirExprKind::Name) {
       auto bindingIt = knownBindings.find(valueExpr.name());
       if (bindingIt != knownBindings.end()) {
         return bindingIt->second;
       }
     }
     if (isMatchCall(valueExpr)) {
-      Expr lowered;
+      HirBuiltExpr lowered;
       std::string loweredError;
       if (lowerMatchToIf(valueExpr, lowered, loweredError)) {
         return inferValueStructPath(lowered, knownBindings);
@@ -1145,7 +1145,7 @@ std::string inferStructPathFromCallTarget(
     const ExprStringFn &resolveExprPath,
     const IsKnownStructPathFn &isKnownStructPath,
     const InferDefinitionStructReturnPathFn &inferDefinitionStructReturnPath) {
-  if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isFieldAccess) {
+  if (expr.kind() != HirExprKind::Call || expr.isMethodCall || expr.isFieldAccess) {
     return "";
   }
 

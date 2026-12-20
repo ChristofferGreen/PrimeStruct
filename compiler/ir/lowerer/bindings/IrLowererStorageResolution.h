@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
@@ -16,7 +17,6 @@
 #include "core/IrLowererHirFacts.h"
 #include "operators/IrLowererSetupMathHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
-#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 
@@ -120,7 +120,7 @@ struct EntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup
 bool buildProgramEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     std::vector<std::string> &stringTable,
     IrFunction &function,
-    const Program &program,
+    const HirProgramView &program,
     const HirDefinitionView &entryDef,
     const std::string &entryPath,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
@@ -133,7 +133,7 @@ bool buildProgramEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResol
 bool buildEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     std::vector<std::string> &stringTable,
     IrFunction &function,
-    const Program &program,
+    const HirProgramView &program,
     const HirDefinitionView &entryDef,
     const std::string &entryPath,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
@@ -147,7 +147,7 @@ bool buildEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSe
 bool buildRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     std::vector<std::string> &stringTable,
     IrFunction &function,
-    const Program &program,
+    const HirProgramView &program,
     const HirDefinitionView &entryDef,
     bool definitionReturnsVoid,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
@@ -159,7 +159,7 @@ bool buildRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     RuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
     std::string &error);
 bool buildEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-    const Program &program,
+    const HirProgramView &program,
     const HirDefinitionView &entryDef,
     bool definitionReturnsVoid,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,

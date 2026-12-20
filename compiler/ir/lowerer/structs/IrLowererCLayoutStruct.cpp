@@ -202,7 +202,7 @@ const CLayoutField *findCLayoutField(const CLayoutStructInfo &layout, const std:
 }
 
 const LocalInfo *cLayoutLocalOf(const HirExprView &expr, const LocalMap &locals) {
-  if (expr.kind() != Expr::Kind::Name) {
+  if (expr.kind() != HirExprKind::Name) {
     return nullptr;
   }
   const auto found = locals.find(expr.name());
@@ -213,7 +213,7 @@ const LocalInfo *cLayoutLocalOf(const HirExprView &expr, const LocalMap &locals)
 static bool fieldPathOf(const HirExprView &expr, std::string &path, HirExprPtr &root) {
   HirExprPtr current = HirExprPtr(expr);
   path.clear();
-  while (current->kind() == Expr::Kind::Call && current->isFieldAccess &&
+  while (current->kind() == HirExprKind::Call && current->isFieldAccess &&
          current->args().size() == 1) {
     path = path.empty() ? current->name() : current->name() + "." + path;
     current = HirExprPtr(current->args().front());
@@ -270,8 +270,8 @@ bool resolveCLayoutStructValue(const HirExprView &expr,
                                const LocalMap &locals,
                                CLayoutValue &value) {
   HirExprPtr source = HirExprPtr(expr);
-  if (source->kind() == Expr::Kind::Call && !source->isFieldAccess && !source->isBraceConstructor &&
-      source->name() == "move" && source->args().size() == 1) {
+  if (source->kind() == HirExprKind::Call && !source->isFieldAccess &&
+      !source->isBraceConstructor && source->name() == "move" && source->args().size() == 1) {
     source = HirExprPtr(source->args().front());
   }
   if (const LocalInfo *local = cLayoutLocalOf(*source, locals)) {
@@ -408,7 +408,7 @@ static bool isSlotStructAccessor(const HirExprView &expr) {
 // `at(items, i)` / `at_unsafe(items, i)` of an `array<S>`: the element keeps its slots, so the address it yields is a
 // virtual slot address.
 bool isCLayoutSlotElementExpr(const HirExprView &expr) {
-  return expr.kind() == Expr::Kind::Call && !expr.isFieldAccess && !expr.isBinding &&
+  return expr.kind() == HirExprKind::Call && !expr.isFieldAccess && !expr.isBinding &&
          expr.args().size() == 2 && (expr.name() == "at" || expr.name() == "at_unsafe");
 }
 
@@ -417,7 +417,7 @@ bool rejectSlotStructLocation(
     const LocalMap &locals,
     const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
     std::string &error) {
-  if (!cLayoutStructsEnabled() || target.kind() != Expr::Kind::Call || target.isBinding) {
+  if (!cLayoutStructsEnabled() || target.kind() != HirExprKind::Call || target.isBinding) {
     return false;
   }
   CLayoutPlace place;
@@ -444,7 +444,7 @@ bool isCLayoutCallExpr(
     const std::string &structPath,
     const LocalMap &locals,
     const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath) {
-  return cLayoutStructsEnabled() && expr.kind() == Expr::Kind::Call && !expr.isBraceConstructor &&
+  return cLayoutStructsEnabled() && expr.kind() == HirExprKind::Call && !expr.isBraceConstructor &&
          !expr.isFieldAccess && !expr.isBinding && !isSlotStructAccessor(expr) &&
          !structPath.empty() && inferStructExprPath(expr, locals) == structPath;
 }
@@ -510,7 +510,7 @@ std::optional<bool> tryEmitCLayoutCallFieldRead(
   std::string path;
   HirExprPtr root = nullptr;
   if (!cLayoutStructsEnabled() || !fieldPathOf(expr, path, root) ||
-      root->kind() != Expr::Kind::Call) {
+      root->kind() != HirExprKind::Call) {
     return std::nullopt;
   }
   const std::string structPath = inferStructExprPath(*root, locals);
@@ -631,7 +631,7 @@ static bool storeCLayoutConstructor(const CLayoutBuildServices &s,
                                     const std::string &prefix,
                                     const LocalInfo &local,
                                     LocalMap &localsIn) {
-  std::vector<Expr> params;
+  std::vector<HirBuiltExpr> params;
   std::vector<HirExprPtr> orderedArgs;
   std::vector<HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;
@@ -660,7 +660,7 @@ static bool storeCLayoutConstructor(const CLayoutBuildServices &s,
     if (field->isStruct) {
       const HirExprView inner = *orderedArgs[i];
       HirDefinitionPtr innerCallee =
-          inner.kind() == Expr::Kind::Call && inner.isBraceConstructor && !inner.isFieldAccess
+          inner.kind() == HirExprKind::Call && inner.isBraceConstructor && !inner.isFieldAccess
               ? s.resolveDefinitionCall(inner)
               : nullptr;
       if (innerCallee == nullptr) {
@@ -731,7 +731,7 @@ bool emitCLayoutValueAddress(const CLayoutBuildServices &s,
     return s.emitExpr(arg, locals);
   }
   HirDefinitionPtr callee =
-      arg.kind() == Expr::Kind::Call && arg.isBraceConstructor && !arg.isFieldAccess
+      arg.kind() == HirExprKind::Call && arg.isBraceConstructor && !arg.isFieldAccess
           ? s.resolveDefinitionCall(arg)
           : nullptr;
   if (callee == nullptr || callee->fullPath != structPath) {
@@ -767,7 +767,7 @@ bool bindCLayoutParameterFromConstructor(const CLayoutBuildServices &s,
     return true;
   }
   HirDefinitionPtr callee =
-      init.kind() == Expr::Kind::Call && init.isBraceConstructor && !init.isFieldAccess
+      init.kind() == HirExprKind::Call && init.isBraceConstructor && !init.isFieldAccess
           ? s.resolveDefinitionCall(init)
           : nullptr;
   if (callee == nullptr || callee->fullPath != paramInfo.structTypeName) {
@@ -809,7 +809,8 @@ std::optional<bool> tryEmitCLayoutReturn(const StatementServices &s,
     allocCLayoutCells(instructions, s.nextLocal, layout, copy);
     emitCLayoutCopy(instructions, copy, 0, source);
     instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(copy.index)});
-  } else if (value.kind() == Expr::Kind::Call && value.isBraceConstructor && !value.isFieldAccess) {
+  } else if (value.kind() == HirExprKind::Call && value.isBraceConstructor &&
+             !value.isFieldAccess) {
     HirDefinitionPtr callee = s.resolveDefinitionCall(value);
     if (callee == nullptr || callee->fullPath != structPath) {
       s.error = "a layout(c) struct in C layout is returned as a " + structPath +
@@ -886,7 +887,7 @@ std::optional<bool> tryLowerCLayoutStructBinding(const StatementServices &s,
     return std::nullopt;
   }
   HirDefinitionPtr callee =
-      init.kind() == Expr::Kind::Call ? s.resolveDefinitionCall(init) : nullptr;
+      init.kind() == HirExprKind::Call ? s.resolveDefinitionCall(init) : nullptr;
   const bool isBuild = init.isBraceConstructor && !init.isFieldAccess && callee != nullptr &&
                        callee->fullPath == info.structTypeName;
   CLayoutValue copied;

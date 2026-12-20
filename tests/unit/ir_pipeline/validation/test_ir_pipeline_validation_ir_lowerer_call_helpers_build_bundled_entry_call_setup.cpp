@@ -332,7 +332,8 @@ TEST_CASE("ir lowerer struct type helpers build definition map and struct names"
   CHECK(structNames.count("/pkg/Func") == 0u);
 
   primec::ir_lowerer::withoutHirProduct([&]() {
-    primec::ir_lowerer::buildDefinitionMapAndStructNames({}, defMap, structNames);
+    primec::ir_lowerer::buildDefinitionMapAndStructNames(
+        std::vector<primec::Definition>{}, defMap, structNames);
     return 0;
   });
   CHECK(defMap.empty());

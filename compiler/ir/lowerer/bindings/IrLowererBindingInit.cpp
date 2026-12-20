@@ -21,7 +21,7 @@ bool returnsMapLikeValue(HirDefinitionPtr callee) {
 BindingInitOutcome lowerMapLikeBindingInit(const BindingInitContext &context) {
   const HirExprView init = context.init;
   HirDefinitionPtr initCallee = context.initCallee;
-  if (!hasKeyValueKinds(context.info) || init.kind() != Expr::Kind::Call || init.isMethodCall ||
+  if (!hasKeyValueKinds(context.info) || init.kind() != HirExprKind::Call || init.isMethodCall ||
       !(initCallee == nullptr || returnsMapLikeValue(initCallee) ||
         !isStructDefinition(*initCallee)) ||
       !(initCallee != nullptr || init.templateArgs().size() == 2)) {
@@ -47,7 +47,7 @@ BindingInitOutcome lowerMapLikeBindingInit(const BindingInitContext &context) {
 
 bool isOwnStructBraceConstructorInit(const BindingInitContext &context) {
   const HirExprView init = context.init;
-  return init.kind() == Expr::Kind::Call && !init.isFieldAccess && init.isBraceConstructor &&
+  return init.kind() == HirExprKind::Call && !init.isFieldAccess && init.isBraceConstructor &&
          context.initCallee != nullptr && isStructDefinition(*context.initCallee) &&
          context.initCallee->fullPath == context.info.structTypeName;
 }
@@ -57,7 +57,7 @@ bool lowerBraceConstructorBindingInit(const BindingInitContext &context,
                                       int32_t baseLocal,
                                       std::string &error) {
   const HirDefinitionView &callee = *context.initCallee;
-  std::vector<Expr> callParams;
+  std::vector<HirBuiltExpr> callParams;
   std::vector<HirExprPtr> orderedArgs;
   std::vector<HirExprPtr> packedArgs;
   size_t packedParamIndex = 0;

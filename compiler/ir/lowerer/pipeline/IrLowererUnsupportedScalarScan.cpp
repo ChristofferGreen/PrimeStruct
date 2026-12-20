@@ -1,6 +1,4 @@
 #include "pipeline/IrLowererUnsupportedScalarScan.h"
-#include "core/IrLowererHirDefinitionView.h"
-#include "core/IrLowererHirExprView.h"
 
 #include <cctype>
 #include <string_view>
@@ -34,54 +32,6 @@ bool mentionsUnsupportedScalar(std::string_view text) {
     i = j;
   }
   return false;
-}
-
-std::optional<std::string> scanTransforms(const HirExprTransforms &transforms) {
-  for (const HirExprTransformView transform : transforms) {
-    if (isUnsupportedScalarName(transform.name)) {
-      return transform.name;
-    }
-    for (const std::string &arg : transform.templateArgs) {
-      if (mentionsUnsupportedScalar(arg)) {
-        return arg;
-      }
-    }
-  }
-  return std::nullopt;
-}
-
-std::optional<std::string> scanExpr(const HirExprView &expr) {
-  if (expr.kind() == Expr::Kind::Literal && isUnsupportedScalarName(expr.integerTypeName())) {
-    return std::string(expr.integerTypeName());
-  }
-  if (std::optional<std::string> found = scanTransforms(expr.transforms())) {
-    return found;
-  }
-  for (const std::string &arg : expr.templateArgs()) {
-    if (mentionsUnsupportedScalar(arg)) {
-      return arg;
-    }
-  }
-  for (const HirExprView arg : expr.args()) {
-    if (std::optional<std::string> found = scanExpr(arg)) {
-      return found;
-    }
-  }
-  for (const HirExprView arg : expr.bodyArguments()) {
-    if (std::optional<std::string> found = scanExpr(arg)) {
-      return found;
-    }
-  }
-  return std::nullopt;
-}
-
-std::optional<std::string> scanExprs(const HirExprViewRange &exprs) {
-  for (const HirExprView expr : exprs) {
-    if (std::optional<std::string> found = scanExpr(expr)) {
-      return found;
-    }
-  }
-  return std::nullopt;
 }
 
 // The builtins a fixed-width scalar operand or result may meet: they only move, compare, print or convert the slot.
@@ -161,36 +111,8 @@ std::optional<std::string> scanHirModule(const HirModule &module) {
 
 } // namespace
 
-std::optional<std::string> findUnsupportedFixedWidthScalar(const Program &program,
-                                                           const HirModule *hirModule) {
-  if (hirModule != nullptr) {
-    return scanHirModule(*hirModule);
-  }
-  for (const Definition &def : program.definitions) {
-    if (std::optional<std::string> found = scanTransforms(def.transforms)) {
-      return found;
-    }
-    if (std::optional<std::string> found = scanExprs(def.parameters)) {
-      return found;
-    }
-    if (std::optional<std::string> found = scanExprs(def.statements)) {
-      return found;
-    }
-    if (def.returnExpr.has_value()) {
-      if (std::optional<std::string> found = scanExpr(*def.returnExpr)) {
-        return found;
-      }
-    }
-  }
-  for (const Execution &exec : program.executions) {
-    if (std::optional<std::string> found = scanTransforms(exec.transforms)) {
-      return found;
-    }
-    if (std::optional<std::string> found = scanExprs(exec.arguments)) {
-      return found;
-    }
-  }
-  return std::nullopt;
+std::optional<std::string> findUnsupportedFixedWidthScalar(const HirModule &hirModule) {
+  return scanHirModule(hirModule);
 }
 
 } // namespace primec::ir_lowerer

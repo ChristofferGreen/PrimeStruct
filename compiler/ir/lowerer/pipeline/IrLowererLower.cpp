@@ -136,6 +136,7 @@ bool IrLowerer::lower(const Program &program,
                       bool cLayoutStructs) const {
   out = IrModule{};
   error.clear();
+  const ir_lowerer::HirProgramView programView(program);
   // Where the target runs LoadWidth, StoreWidth and AddressOfLocalBytes: the optimized C++ emitters and arm64 native.
   constexpr bool NativeRunsCBytes =
 #if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
@@ -155,9 +156,9 @@ bool IrLowerer::lower(const Program &program,
   // keeps its `layout(c)` structs as C bytes there as well; one that does not keeps slots, as every VM program did.
   bool declaresForeignFunctions = false;
   if (validationTarget == IrValidationTarget::Vm) {
-    for (const Definition &definition : program.definitions) {
-      if (semantics::isExternDefinition(definition) &&
-          semantics::externMetadata(definition).symbol.rfind("__ps_", 0) != 0) {
+    for (const ir_lowerer::HirDefinitionView definition : programView.definitions) {
+      if (semantics::isExternDefinition(definition.toDefinition()) &&
+          semantics::externMetadata(definition.toDefinition()).symbol.rfind("__ps_", 0) != 0) {
         declaresForeignFunctions = true;
         break;
       }
@@ -197,7 +198,7 @@ bool IrLowerer::lower(const Program &program,
   }
 
   if (const std::optional<std::string> unsupported =
-          ir_lowerer::findUnsupportedFixedWidthScalar(program, &hirModule)) {
+          ir_lowerer::findUnsupportedFixedWidthScalar(hirModule)) {
     error = "unsupported scalar type " + *unsupported +
             ": only bindings, parameters, returns, literals, convert, comparisons, print and the "
             "wrapping operators run yet";
@@ -210,7 +211,7 @@ bool IrLowerer::lower(const Program &program,
   setupStage.errorLocator = &errorLocator;
   if (!ir_lowerer::runLowerSetupStage(
           {
-              .program = &program,
+              .program = &programView,
               .expandedSource = expandedSource,
               .entryPath = &entryPath,
               .defaultEffects = &defaultEffects,
@@ -377,7 +378,7 @@ bool IrLowerer::lower(const Program &program,
 
                     return ir_lowerer::runLowerStatementsCallsStage(
                         {
-                            .program = &program,
+                            .program = &programView,
                             .entryDef = entryDef,
                             .defaultEffects = &defaultEffects,
                             .entryDefaultEffects = &entryDefaultEffects,
@@ -471,7 +472,7 @@ bool IrLowerer::lower(const Program &program,
                                 [&](const HirDefinitionView &def,
                                     int32_t &definitionNextLocal,
                                     LocalMap &definitionLocals,
-                                    Expr &callExpr,
+                                    HirBuiltExpr &callExpr,
                                     std::string &callError) {
                                   return ir_lowerer::buildCallableDefinitionCallContext(
                                       def,

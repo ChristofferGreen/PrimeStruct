@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
@@ -20,7 +21,7 @@
 namespace primec::ir_lowerer {
 
 struct LowerStatementsCallsStageInput {
-  const Program *program = nullptr;
+  const HirProgramView *program = nullptr;
   HirDefinitionPtr entryDef = nullptr;
   const std::vector<std::string> *defaultEffects = nullptr;
   const std::vector<std::string> *entryDefaultEffects = nullptr;
@@ -76,7 +77,8 @@ struct LowerStatementsCallsStageInput {
   ExprLocalsPredicateFn isArrayCountCall;
   ExprLocalsPredicateFn isStringCountCall;
   ExprLocalsPredicateFn isVectorCapacityCall;
-  std::function<bool(const HirDefinitionView &, int32_t &, LocalMap &, Expr &, std::string &)>
+  std::function<bool(
+      const HirDefinitionView &, int32_t &, LocalMap &, HirBuiltExpr &, std::string &)>
       buildDefinitionCallContext;
   ActionFn resetDefinitionLoweringState;
 

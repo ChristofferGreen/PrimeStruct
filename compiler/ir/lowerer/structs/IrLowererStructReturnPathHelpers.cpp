@@ -170,7 +170,7 @@ std::string inferBuiltinCollectionReceiverPath(
     return "";
   };
 
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto fieldIt = knownFields.find(expr.name());
     if (fieldIt == knownFields.end()) {
       return "";
@@ -182,7 +182,7 @@ std::string inferBuiltinCollectionReceiverPath(
     return normalizeBuiltinCollectionName(fieldType);
   }
 
-  if (expr.kind() == Expr::Kind::Call) {
+  if (expr.kind() == HirExprKind::Call) {
     std::string collectionName;
     if (getBuiltinCollectionName(expr, collectionName)) {
       return normalizeBuiltinCollectionName(collectionName);
@@ -395,7 +395,7 @@ std::string inferStructReturnPathFromExprInternal(
     const ExprStringFn &resolveStructLayoutExprPath,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     std::unordered_set<std::string> &visitedDefs) {
-  if (expr.kind() == Expr::Kind::Name) {
+  if (expr.kind() == HirExprKind::Name) {
     auto fieldIt = knownFields.find(expr.name());
     if (fieldIt == knownFields.end()) {
       return "";
@@ -407,11 +407,11 @@ std::string inferStructReturnPathFromExprInternal(
     const std::string resolved = resolveStructTypePath(fieldType, expr.namespacePrefix());
     return structNames.count(resolved) > 0 ? resolved : "";
   }
-  if (expr.kind() != Expr::Kind::Call) {
+  if (expr.kind() != HirExprKind::Call) {
     return "";
   }
   if (isMatchCall(expr)) {
-    Expr lowered;
+    HirBuiltExpr lowered;
     std::string loweredError;
     if (!lowerMatchToIf(expr, lowered, loweredError)) {
       return "";

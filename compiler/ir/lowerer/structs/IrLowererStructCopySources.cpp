@@ -103,7 +103,7 @@ bool emitDisarmTemporaryStructAfterCopy(
 }
 
 bool shouldDisarmStructCopySourceExpr(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call) {
+  if (expr.kind() != HirExprKind::Call) {
     return false;
   }
   if (expr.isFieldAccess) {
@@ -120,7 +120,7 @@ bool shouldDisarmStructCopySourceExpr(const HirExprView &expr) {
   if (isSimpleCallName(expr, "block") && expr.args().empty() && expr.bodyArguments().size() > 1 &&
       !expr.bodyArguments().back().isBinding) {
     const HirExprView value = expr.bodyArguments().back();
-    if (value.kind() != Expr::Kind::Name) {
+    if (value.kind() != HirExprKind::Name) {
       return shouldDisarmStructCopySourceExpr(value);
     }
     for (size_t i = 0; i + 1 < expr.bodyArguments().size(); ++i) {
@@ -136,12 +136,12 @@ bool shouldDisarmStructCopySourceExpr(const HirExprView &expr) {
   // `try(result)` on a named Result reads the payload out of the Result's own storage, which keeps owning it: the
   // value is a copy of a place, not a temporary.
   if (isSimpleCallName(expr, "try") && expr.args().size() == 1 &&
-      expr.args().front().kind() == Expr::Kind::Name) {
+      expr.args().front().kind() == HirExprKind::Name) {
     return false;
   }
   // `wait(task)` reads the result out of the task binding, which owns it (docs/spec/vm-design.md, Tasks).
   if (isSimpleCallName(expr, "wait") && expr.args().size() == 1 && !expr.isMethodCall &&
-      expr.args().front().kind() == Expr::Kind::Name) {
+      expr.args().front().kind() == HirExprKind::Name) {
     return false;
   }
   // An element access (`v[i]`, `at(v, i)`, `v.at(i)`) reads a place: the slots it yields are
@@ -187,12 +187,12 @@ bool isTemporaryStructCopySourceExpr(
     return false;
   }
   // A call whose result is a `Reference` (`sessions.read(slot)`) yields its callee's place: a binding copies it.
-  callee = expr.kind() == Expr::Kind::Call && resolveCallee ? resolveCallee(expr) : nullptr;
+  callee = expr.kind() == HirExprKind::Call && resolveCallee ? resolveCallee(expr) : nullptr;
   return callee == nullptr || !returnsPlace(*callee);
 }
 
 bool isElementAccessCopySourceExpr(const HirExprView &expr) {
-  if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess || expr.args().size() != 2) {
+  if (expr.kind() != HirExprKind::Call || expr.isFieldAccess || expr.args().size() != 2) {
     return false;
   }
   std::string accessName;
@@ -225,7 +225,7 @@ bool isOwnedTemporaryArgumentExpr(
   // `block() { [String] e{...} e }` yields `e`, which the block hands over: nobody else owns it.
   if (isSimpleCallName(expr, "block") && expr.args().empty() && expr.bodyArguments().size() > 1) {
     const HirExprView value = expr.bodyArguments().back();
-    if (value.kind() == Expr::Kind::Name) {
+    if (value.kind() == HirExprKind::Name) {
       for (size_t i = 0; i + 1 < expr.bodyArguments().size(); ++i) {
         if (expr.bodyArguments()[i].isBinding && expr.bodyArguments()[i].name() == value.name()) {
           return true;

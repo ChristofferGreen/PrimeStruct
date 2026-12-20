@@ -1,3 +1,4 @@
+#include "core/IrLowererHirProgramView.h"
 #include "bindings/IrLowererStorageResolution.h"
 #include "core/IrLowererHirDefinitionView.h"
 
@@ -17,7 +18,7 @@ namespace primec::ir_lowerer {
 bool buildProgramEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     std::vector<std::string> &stringTable,
     IrFunction &function,
-    const Program &program,
+    const HirProgramView &program,
     const HirDefinitionView &entryDef,
     const std::string &entryPath,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
@@ -47,7 +48,7 @@ bool buildProgramEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResol
 bool buildEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     std::vector<std::string> &stringTable,
     IrFunction &function,
-    const Program &program,
+    const HirProgramView &program,
     const HirDefinitionView &entryDef,
     const std::string &entryPath,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
@@ -83,7 +84,7 @@ bool buildEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSe
 bool buildRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     std::vector<std::string> &stringTable,
     IrFunction &function,
-    const Program &program,
+    const HirProgramView &program,
     const HirDefinitionView &entryDef,
     bool definitionReturnsVoid,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
@@ -114,7 +115,7 @@ bool buildRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
 }
 
 bool buildEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-    const Program &program,
+    const HirProgramView &program,
     const HirDefinitionView &entryDef,
     bool definitionReturnsVoid,
     const std::unordered_map<std::string, HirDefinitionPtr> &defMap,

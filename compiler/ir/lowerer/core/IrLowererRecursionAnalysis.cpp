@@ -1,3 +1,4 @@
+#include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererRecursionAnalysis.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -989,7 +990,7 @@ bool isTinyInlineLeaf(const HirDefinitionView &def) {
 }
 
 std::unordered_set<std::string> computeRealCallEligibleDefinitionPaths(
-    const Program &program,
+    const HirProgramView &program,
     const std::string &entryPath,
     bool allowMutReceivers,
     bool allowNeverResult,
@@ -1011,8 +1012,8 @@ std::unordered_set<std::string> computeRealCallEligibleDefinitionPaths(
   // The names a function of a library resolves: the structs and the sums, which the lowering knows as struct names
   // (a sum is returned in a heap block like a struct, and a sum parameter is refused by its rule).
   std::unordered_set<std::string> libraryStructNames;
-  for (const Definition &def : program.definitions) {
-    byPath.emplace(def.fullPath, &def);
+  for (const HirDefinitionView def : program.definitions) {
+    byPath.emplace(def.fullPath, HirDefinitionPtr(def));
     if (isStructDefinition(def)) {
       structNames.insert(def.fullPath);
       libraryStructNames.insert(def.fullPath);

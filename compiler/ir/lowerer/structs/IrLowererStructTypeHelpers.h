@@ -11,7 +11,6 @@
 
 #include "core/IrLowererSharedTypes.h"
 #include "structs/IrLowererStructFieldBindingHelpers.h"
-#include "primec/ast/Ast.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {
@@ -169,7 +168,7 @@ ResolveStructTypeNameFn makeResolveStructTypePathFromScope(
     const std::unordered_set<std::string> &structNames,
     const std::unordered_map<std::string, std::string> &importAliases);
 bool isWildcardImportPath(const std::string &path, std::string &prefixOut);
-void buildDefinitionMapAndStructNames(const std::vector<Definition> &definitions,
+void buildDefinitionMapAndStructNames(const HirDefinitionViewRange &definitions,
                                       std::unordered_map<std::string, HirDefinitionPtr> &defMapOut,
                                       std::unordered_set<std::string> &structNamesOut);
 void appendStructLayoutFieldsFromFieldBindings(
@@ -178,7 +177,7 @@ void appendStructLayoutFieldsFromFieldBindings(
     const AppendStructLayoutFieldFn &appendStructLayoutField);
 std::unordered_map<std::string, std::string>
 buildImportAliasesFromProgram(const std::vector<std::string> &imports,
-                              const std::vector<Definition> &definitions,
+                              const HirDefinitionViewRange &definitions,
                               const std::unordered_map<std::string, HirDefinitionPtr> &defMap);
 bool resolveStructTypePathFromScope(
     const std::string &typeName,
