@@ -1114,7 +1114,6 @@ TEST_CASE("ir lowerer production entry reports native diagnostic without bridge-
   });
   semanticProgram.publishedRoutingLookups.directCallTargetIdsByExpr.insert_or_assign(
       5207, semanticProgram.directCallTargets.front().resolvedPathId);
-  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;

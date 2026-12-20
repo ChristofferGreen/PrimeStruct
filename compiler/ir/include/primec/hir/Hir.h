@@ -695,6 +695,14 @@ struct HirAstCallable {
   bool operator==(const HirAstCallable &) const = default;
 };
 
+// One strongly connected group of definitions in the order their return types resolve (a callee before its callers):
+// `semantics::buildReturnDependencyOrder` of the program, published with the AST facts.
+struct HirReturnDependencyComponent {
+  bool hasCycle = false;
+  std::vector<SymbolId> definitionPathIds;
+  bool operator==(const HirReturnDependencyComponent &) const = default;
+};
+
 struct HirModule {
   SymbolInterner symbols;
   TypeTable types;
@@ -737,6 +745,8 @@ struct HirModule {
   // Every definition and then every execution of the program, in program order, and the index of the ones that carry a
   // node id.
   std::vector<HirAstCallable> astCallables;
+  // The order the return types of the definitions resolve in (see `HirReturnDependencyComponent`).
+  std::vector<HirReturnDependencyComponent> returnDependencyOrder;
   std::unordered_map<uint64_t, size_t> astCallableIndexByNodeId;
   // Node ids that two different AST nodes carried when the facts were published (a copy that is the same node is not
   // one). The verifier rejects a module that has any: an id must name one node.

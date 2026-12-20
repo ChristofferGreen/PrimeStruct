@@ -1,5 +1,7 @@
 #include "primec/hir/HirAstFacts.h"
 
+#include "primec/semantics/SemanticReturnDependencyOrder.h"
+
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -309,6 +311,15 @@ void publishAstNodeFacts(const Program &program, HirModule &module) {
   }
   for (const Execution &execution : program.executions) {
     publisher.publishExecution(execution);
+  }
+  for (const semantics::ReturnDependencyComponent &component :
+       semantics::buildReturnDependencyOrder(program)) {
+    HirReturnDependencyComponent fact;
+    fact.hasCycle = component.hasCycle;
+    for (const std::string &path : component.definitionPaths) {
+      fact.definitionPathIds.push_back(module.symbols.intern(path));
+    }
+    module.returnDependencyOrder.push_back(std::move(fact));
   }
 }
 

@@ -22,39 +22,18 @@ std::string textOf(const HirModule &module, SymbolId id) {
   return id == InvalidSymbolId ? std::string() : module.symbolText(id);
 }
 
-bool statesNode(const HirModule &module, uint64_t id) {
-  return id != 0 && module.astNode(id) != nullptr;
-}
-
-bool statesNodes(const HirModule &module, const std::vector<uint64_t> &ids) {
-  for (const uint64_t id : ids) {
-    if (!statesNode(module, id)) {
-      return false;
-    }
-  }
-  return true;
-}
-
-// The HIR can state this definition: its callable matches and every node of its body has an entry.
-bool canStateDefinition(const Definition &definition, const HirAstCallable &callable, const HirModule &module) {
-  if (callable.isExecution || callable.semanticNodeId != definition.semanticNodeId ||
-      definition.semanticNodeId == 0 || textOf(module, callable.fullPathId) != definition.fullPath ||
-      callable.parameterNodeIds.size() != definition.parameters.size() ||
-      callable.statementNodeIds.size() != definition.statements.size() ||
-      (callable.returnNodeId != 0) != definition.returnExpr.has_value()) {
-    return false;
-  }
+// A definition that carries contracts: its parameters are read as written by the contract collector.
+bool carriesContracts(const HirAstCallable &callable, const HirModule &module) {
   if (!callable.contractClauses.empty()) {
-    return false;
+    return true;
   }
   for (const HirAstTransform &transform : callable.transforms) {
     const std::string &name = module.symbolText(transform.nameId);
     if (name == "require" || name == "ensure") {
-      return false;
+      return true;
     }
   }
-  return statesNodes(module, callable.parameterNodeIds) && statesNodes(module, callable.statementNodeIds) &&
-         (callable.returnNodeId == 0 || statesNode(module, callable.returnNodeId));
+  return false;
 }
 
 Expr placeholderFor(uint64_t id) {
@@ -79,8 +58,21 @@ void buildDefinition(const HirAstCallable &callable, const HirModule &module, De
   for (const HirAstPackBinding &fact : callable.templatePackBindings) {
     out.templatePackBindings.push_back({textOf(module, fact.parameterNameId), textsOf(module, fact.argumentIds)});
   }
+  const bool readsParameters = carriesContracts(callable, module);
   for (const uint64_t id : callable.parameterNodeIds) {
-    out.parameters.push_back(placeholderFor(id));
+    // Contracts name the parameters, so a definition with them carries its parameters as expressions.
+    out.parameters.push_back(readsParameters ? HirExprView::of(placeholderFor(id)).toExpr()
+                                             : placeholderFor(id));
+  }
+  for (const HirAstContractClause &fact : callable.contractClauses) {
+    ContractClause clause;
+    clause.postcondition = fact.postcondition;
+    clause.text = textOf(module, fact.textId);
+    clause.checkPath = textOf(module, fact.checkPathId);
+    clause.argumentNames = textsOf(module, fact.argumentNameIds);
+    clause.sourceLine = fact.sourceLine;
+    clause.sourceColumn = fact.sourceColumn;
+    out.contractClauses.push_back(std::move(clause));
   }
   for (const uint64_t id : callable.statementNodeIds) {
     out.statements.push_back(placeholderFor(id));
@@ -121,18 +113,16 @@ void buildDefinition(const HirAstCallable &callable, const HirModule &module, De
 
 } // namespace
 
-HirDefinitionTable::HirDefinitionTable(const std::vector<Definition> &program, const HirModule &module) {
-  built_.resize(program.size());
-  slots_.reserve(program.size());
-  const bool matches = module.astCallables.size() >= program.size();
-  for (size_t index = 0; index < program.size(); ++index) {
-    if (matches && canStateDefinition(program[index], module.astCallables[index], module)) {
-      buildDefinition(module.astCallables[index], module, built_[index]);
-      slots_.push_back(&built_[index]);
-      ++stated_;
-    } else {
-      slots_.push_back(&program[index]);
-    }
+HirDefinitionTable::HirDefinitionTable(const HirModule &module) {
+  size_t count = 0;
+  while (count < module.astCallables.size() && !module.astCallables[count].isExecution) {
+    ++count;
+  }
+  built_.resize(count);
+  slots_.reserve(count);
+  for (size_t index = 0; index < count; ++index) {
+    buildDefinition(module.astCallables[index], module, built_[index]);
+    slots_.push_back(&built_[index]);
   }
   outerBegin_ = BuiltBegin;
   outerEnd_ = BuiltEnd;

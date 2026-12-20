@@ -163,8 +163,7 @@ void sizeUnreachedDefinitions(const Options &options,
     hirModule = &ownedHirModule;
   }
   const IrLowerer lowerer;
-  if (!lowerer.lower(output.program,
-                     *hirModule,
+  if (!lowerer.lower(*hirModule,
                      censusOptions.entryPath,
                      censusOptions.defaultEffects,
                      censusOptions.entryDefaultEffects,

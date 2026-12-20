@@ -60,13 +60,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program,
-                        primec::testing::hirForLowering(program, semanticProgram),
-                        "/main",
-                        {},
-                        {},
-                        module,
-                        error));
+  REQUIRE(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 
   primec::Vm vm;
@@ -122,13 +117,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program,
-                        primec::testing::hirForLowering(program, semanticProgram),
-                        "/main",
-                        {},
-                        {},
-                        module,
-                        error));
+  REQUIRE(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 
   primec::Vm vm;
@@ -170,13 +160,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program,
-                        primec::testing::hirForLowering(program, semanticProgram),
-                        "/main",
-                        {},
-                        {},
-                        module,
-                        error));
+  REQUIRE(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 
   primec::Vm vm;
@@ -239,13 +224,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program,
-                        primec::testing::hirForLowering(program, semanticProgram),
-                        "/main",
-                        {},
-                        {},
-                        module,
-                        error));
+  REQUIRE(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 
   primec::Vm vm;
@@ -309,13 +289,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  const bool lowered = lowerer.lower(program,
-                                     primec::testing::hirForLowering(program, semanticProgram),
-                                     "/main",
-                                     {},
-                                     {},
-                                     module,
-                                     error);
+  const bool lowered = lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error);
   INFO(error);
   REQUIRE(lowered);
   CHECK(error.empty());
@@ -392,13 +367,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program,
-                        primec::testing::hirForLowering(program, semanticProgram),
-                        "/main",
-                        {},
-                        {},
-                        module,
-                        error));
+  REQUIRE(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 
   primec::Vm vm;
@@ -481,13 +451,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program,
-                        primec::testing::hirForLowering(program, semanticProgram),
-                        "/main",
-                        {},
-                        {},
-                        module,
-                        error));
+  REQUIRE(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 
   primec::Vm vm;

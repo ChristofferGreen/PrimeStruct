@@ -86,13 +86,8 @@ main() {
   // .push/.pop/.reserve/.clear above them) now lowers correctly - this used
   // to pin a real gap (method-call sugar never resolved a monomorphized
   // definition for these two names specifically) as "expected" until fixed.
-  REQUIRE(lowerer.lower(program,
-                        primec::testing::hirForLowering(program, semanticProgram),
-                        "/main",
-                        {},
-                        {},
-                        module,
-                        error));
+  REQUIRE(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 
   primec::Vm vm;

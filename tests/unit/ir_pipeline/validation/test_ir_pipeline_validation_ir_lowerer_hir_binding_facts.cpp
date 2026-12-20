@@ -332,13 +332,8 @@ uint64_t fallbackReadsOfLowering(const std::string &source) {
   const uint64_t before = primec::ir_lowerer::bindingFallbackReadCount();
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  const bool lowered = lowerer.lower(program,
-                                     primec::testing::hirForLowering(program, semanticProgram),
-                                     "/main",
-                                     {},
-                                     {},
-                                     module,
-                                     error);
+  const bool lowered = lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error);
   INFO(error);
   REQUIRE(lowered);
   return primec::ir_lowerer::bindingFallbackReadCount() - before;

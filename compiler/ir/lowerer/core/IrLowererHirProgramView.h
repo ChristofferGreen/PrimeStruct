@@ -26,7 +26,7 @@ public:
     Iterator(const HirDefinitionViewRange *owner, size_t index) : owner_(owner), index_(index) {
     }
     HirDefinitionView operator*() const {
-      return HirDefinitionView(*owner_->at(index_));
+      return HirDefinitionView(owner_->at(index_));
     }
     Iterator &operator++() {
       ++index_;
@@ -45,11 +45,6 @@ public:
   };
 
   HirDefinitionViewRange(const std::vector<Definition> &definitions) : definitions_(&definitions) {}
-  // The definitions the HIR states, in the order of `definitions` (the program's own for one it cannot state).
-  HirDefinitionViewRange(const std::vector<Definition> &definitions,
-                         const HirDefinitionTable &table)
-      : definitions_(&definitions), table_(&table) {
-  }
 
   Iterator begin() const {
     return Iterator(this, 0);
@@ -59,8 +54,8 @@ public:
   }
   size_t size() const { return definitions_->size(); }
   bool empty() const { return definitions_->empty(); }
-  const Definition *at(size_t index) const {
-    return table_ != nullptr ? table_->at(index) : definitions_->data() + index;
+  const Definition &at(size_t index) const {
+    return (*definitions_)[index];
   }
 
   // The definitions in the form the syntax component's helpers take.
@@ -68,40 +63,41 @@ public:
 
 private:
   const std::vector<Definition> *definitions_;
-  const HirDefinitionTable *table_ = nullptr;
 };
 
-// What the lowerer reads of a `Program`: its definitions and its imports. Made implicitly from a `Program`, so a caller
-// that holds one passes it as it is, and the lowerer files never name the type. Made with the HIR of the program, its
-// definitions are the ones the HIR states.
+// What the lowerer reads of a program: its definitions and its imports. Made implicitly from a `Program` (a test that
+// calls a lowerer function on a program it built), or from the HIR of the program, whose definitions are built from
+// `HirModule::astCallables` and whose imports are the module's.
 class HirProgramView {
 public:
   HirProgramView(const Program &program)
-      : definitions(program.definitions), imports(program.imports), program_(&program) {}
-  HirProgramView(const Program &program, const HirModule &module)
-      : table_(std::make_unique<HirDefinitionTable>(program.definitions, module)),
-        definitions(program.definitions, *table_), imports(program.imports), program_(&program) {
+      : definitions(program.definitions), imports(program.imports) {
+  }
+  // A `HirLoweringScope` for the module must be alive.
+  explicit HirProgramView(const HirModule &module)
+      : table_(std::make_unique<HirDefinitionTable>(module)), ownedImports_(importsOf(module)),
+        definitions(table_->toVector()), imports(ownedImports_) {
   }
   HirProgramView(const HirProgramView &) = delete;
   HirProgramView &operator=(const HirProgramView &) = delete;
 
-  // The table of the definitions the HIR stated; null for a view made from the program alone.
-  const HirDefinitionTable *table() const {
-    return table_.get();
+private:
+  static std::vector<std::string> importsOf(const HirModule &module) {
+    std::vector<std::string> out;
+    out.reserve(module.imports.size());
+    for (const SymbolId id : module.imports) {
+      out.push_back(module.symbolText(id));
+    }
+    return out;
   }
 
-private:
-  // Declared before `definitions`, which refers to it.
+  // Declared before `definitions` and `imports`, which refer to them.
   std::unique_ptr<HirDefinitionTable> table_;
+  std::vector<std::string> ownedImports_;
 
 public:
   HirDefinitionViewRange definitions;
   const std::vector<std::string> &imports;
-
-  const Program &toProgram() const { return *program_; }
-
-private:
-  const Program *program_;
 };
 
 } // namespace primec::ir_lowerer

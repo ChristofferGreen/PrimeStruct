@@ -287,8 +287,7 @@ inline bool parseValidateAndLower(const std::string &source,
   }
 
   primec::IrLowerer lowerer;
-  return lowerer.lower(program,
-                       primec::testing::hirForLowering(program, semanticProgram),
+  return lowerer.lower(primec::testing::hirForLowering(program, semanticProgram),
                        "/main",
                        defaultEffects,
                        entryDefaultEffects,

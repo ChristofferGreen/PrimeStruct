@@ -121,8 +121,7 @@ struct PerBodyLoweringResetState {
 
 } // namespace
 
-bool IrLowerer::lower(const Program &program,
-                      const HirModule &hirModule,
+bool IrLowerer::lower(const HirModule &hirModule,
                       const std::string &entryPath,
                       const std::vector<std::string> &defaultEffects,
                       const std::vector<std::string> &entryDefaultEffects,
@@ -138,7 +137,8 @@ bool IrLowerer::lower(const Program &program,
                       bool cLayoutStructs) const {
   out = IrModule{};
   error.clear();
-  const ir_lowerer::HirProgramView programView(program, hirModule);
+  const ir_lowerer::HirLoweringScope hirScope(hirModule);
+  const ir_lowerer::HirProgramView programView(hirModule);
   // `PRIMEC_HIR_VIEW_COUNTS=1` reports where the views of this lowering answered from.
   struct ViewCountReport {
     ViewCountReport() {
@@ -186,7 +186,6 @@ bool IrLowerer::lower(const Program &program,
   }
   const ir_lowerer::CLayoutStructsScope cLayoutScope(cLayoutStructs || targetHoldsCBytes ||
                                                      declaresForeignFunctions);
-  const ir_lowerer::HirLoweringScope hirScope(hirModule);
   const ir_lowerer::ScopedSoaVectorSpecializations soaSpecializations;
   const ir_lowerer::ScopedVectorElementResolver vectorElementResolver;
   DiagnosticSink diagnosticSink(diagnosticInfo);

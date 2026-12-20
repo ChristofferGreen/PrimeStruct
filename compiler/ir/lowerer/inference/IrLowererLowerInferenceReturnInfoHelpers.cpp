@@ -598,8 +598,17 @@ bool precomputeOrderedReturnInfoCache(const LowerInferenceGetReturnInfoSetupInpu
   auto &returnInfoCache = *input.returnInfoCache;
   returnInfoCache.clear();
 
-  const std::vector<semantics::ReturnDependencyComponent> returnDependencyOrder =
-      semantics::buildReturnDependencyOrder(input.program->toProgram());
+  std::vector<semantics::ReturnDependencyComponent> returnDependencyOrder;
+  if (const HirIndex *index = currentHirIndex()) {
+    for (const HirReturnDependencyComponent &fact : index->module().returnDependencyOrder) {
+      semantics::ReturnDependencyComponent component;
+      component.hasCycle = fact.hasCycle;
+      for (const SymbolId id : fact.definitionPathIds) {
+        component.definitionPaths.push_back(index->module().symbolText(id));
+      }
+      returnDependencyOrder.push_back(std::move(component));
+    }
+  }
   for (const semantics::ReturnDependencyComponent &component : returnDependencyOrder) {
     std::vector<HirDefinitionPtr> definitions =
         collectReturnInfoComponentDefinitions(component, *input.defMap);

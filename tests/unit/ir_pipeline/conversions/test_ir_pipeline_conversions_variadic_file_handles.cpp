@@ -88,13 +88,8 @@ TEST_CASE("ir lowerer materializes variadic File handle packs with indexed file 
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  const bool lowered = lowerer.lower(program,
-                                     primec::testing::hirForLowering(program, semanticProgram),
-                                     "/main",
-                                     {},
-                                     {},
-                                     module,
-                                     error);
+  const bool lowered = lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error);
   INFO(error);
   REQUIRE(lowered);
   CHECK(error.empty());
@@ -165,8 +160,7 @@ TEST_CASE("ir lowerer materializes variadic File handle packs with indexed file 
   CHECK(error.empty());
 
   primec::IrModule wrappedModule;
-  REQUIRE(lowerer.lower(wrappedProgram,
-                        primec::testing::hirForLowering(wrappedProgram, wrappedSemanticProgram),
+  REQUIRE(lowerer.lower(primec::testing::hirForLowering(wrappedProgram, wrappedSemanticProgram),
                         "/main",
                         {},
                         {},
@@ -249,8 +243,7 @@ TEST_CASE("ir lowerer materializes variadic File handle packs with indexed file 
 
   primec::IrModule wrappedReadModule;
   REQUIRE(
-      lowerer.lower(wrappedReadProgram,
-                    primec::testing::hirForLowering(wrappedReadProgram, wrappedReadSemanticProgram),
+      lowerer.lower(primec::testing::hirForLowering(wrappedReadProgram, wrappedReadSemanticProgram),
                     "/main",
                     {},
                     {},
@@ -345,13 +338,8 @@ TEST_CASE("ir lowerer materializes variadic borrowed File handle packs with inde
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program,
-                        primec::testing::hirForLowering(program, semanticProgram),
-                        "/main",
-                        {},
-                        {},
-                        module,
-                        error));
+  REQUIRE(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 
   primec::Vm vm;
@@ -420,8 +408,7 @@ TEST_CASE("ir lowerer materializes variadic borrowed File handle packs with inde
   CHECK(error.empty());
 
   primec::IrModule wrappedModule;
-  REQUIRE(lowerer.lower(wrappedProgram,
-                        primec::testing::hirForLowering(wrappedProgram, wrappedSemanticProgram),
+  REQUIRE(lowerer.lower(primec::testing::hirForLowering(wrappedProgram, wrappedSemanticProgram),
                         "/main",
                         {},
                         {},
@@ -504,8 +491,7 @@ TEST_CASE("ir lowerer materializes variadic borrowed File handle packs with inde
 
   primec::IrModule wrappedReadModule;
   REQUIRE(
-      lowerer.lower(wrappedReadProgram,
-                    primec::testing::hirForLowering(wrappedReadProgram, wrappedReadSemanticProgram),
+      lowerer.lower(primec::testing::hirForLowering(wrappedReadProgram, wrappedReadSemanticProgram),
                     "/main",
                     {},
                     {},
@@ -600,13 +586,8 @@ TEST_CASE("ir lowerer materializes variadic pointer File handle packs with index
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program,
-                        primec::testing::hirForLowering(program, semanticProgram),
-                        "/main",
-                        {},
-                        {},
-                        module,
-                        error));
+  REQUIRE(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 
   primec::Vm vm;

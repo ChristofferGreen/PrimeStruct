@@ -195,8 +195,7 @@ bool prepareIrModule(Program &program,
   }
 
   IrLowerer lowerer;
-  if (!lowerer.lower(program,
-                     *hirModule,
+  if (!lowerer.lower(*hirModule,
                      options.entryPath,
                      options.defaultEffects,
                      options.entryDefaultEffects,

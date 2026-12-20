@@ -6,6 +6,7 @@
 #include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/hir/Hir.h"
+#include "primec/hir/HirAstFacts.h"
 #include "primec/hir/HirCallTargets.h"
 #include "primec/hir/HirLowerer.h"
 #include "primec/ir/IrLowerer.h"
@@ -34,7 +35,9 @@ inline bool lowerWithProductValidation(const Program &program,
                                        IrModule &module,
                                        std::string &error,
                                        DiagnosticSinkReport *diagnosticInfo = nullptr) {
-  const HirModule hir = makeCallTargetsOnlyHirModule(semanticProgram);
+  HirModule hir = makeCallTargetsOnlyHirModule(semanticProgram);
+  // The lowerer reads the definitions from the HIR, so the module carries the AST facts of the program.
+  publishAstNodeFacts(program, hir);
   if (!validateSemanticProductForLowering(program, semanticProgram, hir, entryPath, error)) {
     if (diagnosticInfo != nullptr) {
       diagnosticInfo->message = error;
@@ -42,7 +45,7 @@ inline bool lowerWithProductValidation(const Program &program,
     return false;
   }
   const IrLowerer lowerer;
-  return lowerer.lower(program, hir, entryPath, {}, {}, module, error, diagnosticInfo);
+  return lowerer.lower(hir, entryPath, {}, {}, module, error, diagnosticInfo);
 }
 
 } // namespace primec::testing

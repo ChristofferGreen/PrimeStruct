@@ -727,7 +727,7 @@ TEST_CASE("ir lowerer inference rejects canonical count auto wrappers without se
 
   // The binding adapters answer from the HIR type of the expression a parameter names.
   HirNodeTypesScope hir;
-  hir.expr(1, "Reference<std/collections/map<i32, i32>>").install();
+  hir.expr(1, "Reference<std/collections/map<i32, i32>>").astFacts(program).install();
   const primec::ir_lowerer::BindingTypeAdapters bindingAdapters =
       primec::ir_lowerer::makeBindingTypeAdapters();
 

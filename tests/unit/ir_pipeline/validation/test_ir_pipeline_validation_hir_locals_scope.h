@@ -34,6 +34,12 @@ public:
     return *this;
   }
 
+  // The AST facts of the program, which carry the order its return types resolve in.
+  HirNodeTypesScope &astFacts(const primec::Program &program) {
+    primec::publishAstNodeFacts(program, module_);
+    return *this;
+  }
+
   HirNodeTypesScope &expr(uint64_t semanticNodeId, const std::string &typeText) {
     primec::HirExpr value;
     value.semanticNodeId = semanticNodeId;

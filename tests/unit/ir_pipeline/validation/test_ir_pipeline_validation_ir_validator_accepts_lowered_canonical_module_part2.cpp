@@ -73,13 +73,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program,
-                      primec::testing::hirForLowering(program, semanticProgram),
-                      "/main",
-                      {},
-                      {},
-                      module,
-                      error));
+  CHECK(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
   REQUIRE(module.functions.size() == 1);
   CHECK(module.functions[0].name == "/main");
@@ -110,13 +105,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program,
-                      primec::testing::hirForLowering(program, semanticProgram),
-                      "/main",
-                      {},
-                      {},
-                      module,
-                      error));
+  CHECK(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 }
 
@@ -148,13 +138,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program,
-                      primec::testing::hirForLowering(program, semanticProgram),
-                      "/main",
-                      {},
-                      {},
-                      module,
-                      error));
+  CHECK(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 }
 
@@ -192,13 +177,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program,
-                      primec::testing::hirForLowering(program, semanticProgram),
-                      "/main",
-                      {},
-                      {},
-                      module,
-                      error));
+  CHECK(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 }
 
@@ -232,13 +212,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program,
-                      primec::testing::hirForLowering(program, semanticProgram),
-                      "/main",
-                      {},
-                      {},
-                      module,
-                      error));
+  CHECK(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 }
 
@@ -262,13 +237,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program,
-                      primec::testing::hirForLowering(program, semanticProgram),
-                      "/main",
-                      {},
-                      {},
-                      module,
-                      error));
+  CHECK(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
   CHECK(primec::validateIrModule(module, primec::IrValidationTarget::Any, error));
   CHECK(error.empty());
@@ -375,13 +345,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK_FALSE(lowerer.lower(program,
-                            primec::testing::hirForLowering(program, semanticProgram),
-                            "/main",
-                            {},
-                            {},
-                            module,
-                            error));
+  CHECK_FALSE(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.find(
             "native backend only supports arithmetic/comparison/clamp/min/max/abs/sign/saturate/"
             "convert/pointer/assign/increment/decrement calls in expressions") !=
@@ -410,13 +375,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK_FALSE(lowerer.lower(program,
-                            primec::testing::hirForLowering(program, semanticProgram),
-                            "/main",
-                            {},
-                            {},
-                            module,
-                            error));
+  CHECK_FALSE(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.find(
             "native backend only supports arithmetic/comparison/clamp/min/max/abs/sign/saturate/"
             "convert/pointer/assign/increment/decrement calls in expressions") !=
@@ -581,13 +541,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program,
-                      primec::testing::hirForLowering(program, semanticProgram),
-                      "/main",
-                      {},
-                      {},
-                      module,
-                      error));
+  CHECK(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   INFO(error);
   CHECK(error.empty());
 }
@@ -621,13 +576,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program,
-                      primec::testing::hirForLowering(program, semanticProgram),
-                      "/main",
-                      {},
-                      {},
-                      module,
-                      error));
+  CHECK(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 }
 
@@ -692,13 +642,8 @@ main() {
     CHECK(error.empty());
     primec::IrLowerer lowerer;
     primec::IrModule module;
-    CHECK(lowerer.lower(program,
-                        primec::testing::hirForLowering(program, semanticProgram),
-                        "/main",
-                        {},
-                        {},
-                        module,
-                        error));
+    CHECK(lowerer.lower(
+        primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
     CHECK(error.empty());
   }
 }
@@ -728,13 +673,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program,
-                      primec::testing::hirForLowering(program, semanticProgram),
-                      "/main",
-                      {},
-                      {},
-                      module,
-                      error));
+  CHECK(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
 }
 
@@ -815,13 +755,8 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program,
-                        primec::testing::hirForLowering(program, semanticProgram),
-                        "/main",
-                        {},
-                        {},
-                        module,
-                        error));
+  REQUIRE(lowerer.lower(
+      primec::testing::hirForLowering(program, semanticProgram), "/main", {}, {}, module, error));
   CHECK(error.empty());
   // Lowered for the default (native) target, whose real-call bodies end a runtime error with `Trap`, which the
   // backend-neutral target does not accept.

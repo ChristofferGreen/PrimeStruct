@@ -16,8 +16,7 @@ struct ExpandedSource;
 class IrLowerer {
  public:
    bool lower(
-       const Program &program,
-       // The typed HIR of `program` (see lowerAstToHir): the lowerer reads every published fact from it, not from the semantic
+       // The typed HIR of the program (see lowerAstToHir): the lowerer reads every published fact from it, not from the semantic
        // product.
        const HirModule &hirModule,
        const std::string &entryPath,

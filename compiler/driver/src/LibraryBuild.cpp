@@ -169,8 +169,7 @@ bool buildLibraryArchiveContent(CompilePipelineOutput &output,
   }
   IrLowerer lowerer;
   IrModule code;
-  if (!lowerer.lower(output.program,
-                     *hirModule,
+  if (!lowerer.lower(*hirModule,
                      options.entryPath,
                      options.defaultEffects,
                      options.entryDefaultEffects,
