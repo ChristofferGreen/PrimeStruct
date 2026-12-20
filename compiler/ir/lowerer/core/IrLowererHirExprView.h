@@ -116,6 +116,18 @@ private:
   std::deque<Expr> nodes_;
 };
 
+// How many expression views the lowerer made, by where they answer from: the syntax tree, or the HIR's AST nodes. A
+// debugging aid (`PRIMEC_HIR_VIEW_COUNTS=1` prints it after a lowering); the lane that moves the lowerer off the syntax
+// tree is done in a directory when its views come from the HIR.
+struct HirViewReadCounts {
+  uint64_t astExprViews = 0;
+  uint64_t hirExprViews = 0;
+  uint64_t astDefinitionViews = 0;
+};
+HirViewReadCounts hirViewReadCounts();
+void resetHirViewReadCounts();
+void countAstDefinitionView() noexcept;
+
 enum class HirExprChildren : uint8_t { Args, BodyArguments };
 
 class HirExprViewRange;
@@ -338,6 +350,13 @@ public:
   // A list of expressions (the statements of a body, the parameters of a definition).
   HirExprViewRange(const std::vector<Expr> &list) : data_(list.data()), count_(list.size()) {
   }
+  // The expressions of the program itself (the statements and parameters of a definition): each answers from the HIR
+  // node the HIR knows it by, as `HirExprView::of` does.
+  static HirExprViewRange ofProgram(const std::vector<Expr> &list) {
+    HirExprViewRange range(list);
+    range.program_ = true;
+    return range;
+  }
   // A braced list written at the call: it lives as long as the full expression the range is an argument of.
   HirExprViewRange(std::initializer_list<Expr> list) : data_(list.begin()), count_(list.size()) {
   }
@@ -371,7 +390,7 @@ public:
   }
   HirExprView operator[](size_t index) const {
     if (data_ != nullptr) {
-      return HirExprView(data_[index]);
+      return program_ ? HirExprView::of(data_[index]) : HirExprView(data_[index]);
     }
     return which_ == HirExprChildren::Args ? parent_->arg(index) : parent_->bodyArgument(index);
   }
@@ -400,6 +419,7 @@ private:
   HirExprChildren which_ = HirExprChildren::Args;
   const Expr *data_ = nullptr;
   size_t count_ = 0;
+  bool program_ = false;
 };
 
 // A view that may be absent, with the shape of the `const Expr *` it replaces: `->` and `*` read the view, `==` compares
@@ -415,6 +435,10 @@ public:
     if (expr != nullptr) {
       view_.emplace(*expr);
     }
+  }
+  // The expression of the program itself, read from the HIR node the HIR knows it by.
+  static HirExprPtr ofProgram(const Expr &expr) {
+    return HirExprPtr(HirExprView::of(expr));
   }
   explicit operator bool() const noexcept {
     return view_.has_value();

@@ -784,7 +784,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - no file of these directories includes `primec/ast/` types
     - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
+    - the `ast_expr` count of the six apps drops from the baseline in the note and `hir_expr` rises, reported in the commit
     - `./scripts/compile.sh --release` green
+  - note: the real goal of this lane (7974 to 7976) is that the lowerer reads the HIR, not the syntax tree. After 7979..7973 every view still wrapped an AST node (`PRIMEC_HIR_VIEW_COUNTS=1 primec ...` prints `hir_view_counts ast_expr=N hir_expr=M ast_definition=K`). Baseline over the six apps (`--emit=optcpp`; `--emit=ir` is within 1% of it), `hir_expr` was 0 everywhere: hello_button ast_expr 381,949 / ast_definition 184,495; hsk1_tutor 6,684,492 / 2,134,279; http_hello 252,093 / 109,479; text_editor 1,201,091 / 450,337; todo_web 795,817 / 321,261; web_app 269,852 / 112,990. Plan: (1) views of program-owned nodes (definition statements, parameters, return expression) are made with `HirExprView::of`, so they and their children answer from the HIR; the AST constructor stays only for nodes the lowerer builds itself (overlay, `toExpr()` copies, `HirBuiltExpr`); (2) the counter then lists the remaining AST reads, and each gap is a missing HIR fact to add, not a node routed back to the AST without a filed leaf; (3) each leaf of the lane reports the counts again; (4) TODO-7976 builds `HirProgramView` from the `HirModule`.
   - stop_rule: these directories only.
 
 - [ ] TODO-7975: Lower `lowerer/statements`, `flow`, `access`, `results`, `operators`, `strings` and `emit` from HIR statements and expressions

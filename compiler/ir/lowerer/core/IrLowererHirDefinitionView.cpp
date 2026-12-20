@@ -7,9 +7,11 @@ HirDefinitionView::HirDefinitionView(const Definition &definition)
       namespacePrefix(definition.namespacePrefix), transforms(definition.transforms),
       contractClauses(definition.contractClauses), templateArgs(definition.templateArgs),
       templateArgIsPack(definition.templateArgIsPack),
-      templatePackBindings(definition.templatePackBindings), parameters(definition.parameters),
-      statements(definition.statements), sumVariants(definition.sumVariants),
-      returnExpr(definition.returnExpr.has_value() ? HirExprPtr(*definition.returnExpr)
+      templatePackBindings(definition.templatePackBindings),
+      parameters(HirExprViewRange::ofProgram(definition.parameters)),
+      statements(HirExprViewRange::ofProgram(definition.statements)),
+      sumVariants(definition.sumVariants),
+      returnExpr(definition.returnExpr.has_value() ? HirExprPtr::ofProgram(*definition.returnExpr)
                                                    : HirExprPtr(nullptr)),
       hasReturnStatement(definition.hasReturnStatement), isNested(definition.isNested),
       isGeneratedLambdaClosure(definition.isGeneratedLambdaClosure),
@@ -23,6 +25,7 @@ HirDefinitionView::HirDefinitionView(const Definition &definition)
       instanceOfTemplate(definition.instanceOfTemplate),
       instanceTemplateArgs(definition.instanceTemplateArgs),
       instanceRequestedBy(definition.instanceRequestedBy), definition_(&definition) {
+  countAstDefinitionView();
 }
 
 } // namespace primec::ir_lowerer

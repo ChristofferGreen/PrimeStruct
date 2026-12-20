@@ -1,8 +1,34 @@
 #include "core/IrLowererHirExprView.h"
 
+#include <atomic>
+
 #include "core/IrLowererHirAstFacts.h"
 
 namespace primec::ir_lowerer {
+
+namespace {
+
+std::atomic<uint64_t> AstExprViews{0};
+std::atomic<uint64_t> HirExprViews{0};
+std::atomic<uint64_t> AstDefinitionViews{0};
+
+} // namespace
+
+HirViewReadCounts hirViewReadCounts() {
+  return {AstExprViews.load(std::memory_order_relaxed),
+          HirExprViews.load(std::memory_order_relaxed),
+          AstDefinitionViews.load(std::memory_order_relaxed)};
+}
+
+void resetHirViewReadCounts() {
+  AstExprViews.store(0, std::memory_order_relaxed);
+  HirExprViews.store(0, std::memory_order_relaxed);
+  AstDefinitionViews.store(0, std::memory_order_relaxed);
+}
+
+void countAstDefinitionView() noexcept {
+  AstDefinitionViews.fetch_add(1, std::memory_order_relaxed);
+}
 
 namespace {
 
@@ -82,6 +108,7 @@ void HirExprView::takeFlags(const HirAstNode &node, uint64_t id) noexcept {
 }
 
 HirExprView::HirExprView(const Expr &expr) : built_(&expr) {
+  AstExprViews.fetch_add(1, std::memory_order_relaxed);
   takeFlags(expr);
 }
 
@@ -90,6 +117,7 @@ HirExprView HirExprView::of(const Expr &expr) {
     if (const HirAstNode *node = hirAstNode(expr.semanticNodeId)) {
       HirExprView view;
       view.node_ = node;
+      HirExprViews.fetch_add(1, std::memory_order_relaxed);
       view.takeFlags(*node, expr.semanticNodeId);
       return view;
     }
@@ -117,10 +145,13 @@ Expr HirExprView::toExpr() const {
     break;
   }
   out.boolValue = boolValue;
-  out.setName(name());
-  out.setNamespacePrefix(namespacePrefix());
-  out.setResolvedCallPath(resolvedCallPath());
-  out.setSourceName(sourceName());
+  // A literal keeps no name: setting one would turn it into a name.
+  if (kind_ == Expr::Kind::Name || kind_ == Expr::Kind::Call) {
+    out.setName(name());
+    out.setNamespacePrefix(namespacePrefix());
+    out.setResolvedCallPath(resolvedCallPath());
+    out.setSourceName(sourceName());
+  }
   out.semanticNodeId = semanticNodeId;
   out.sourceLine = sourceLine;
   out.sourceColumn = sourceColumn;
@@ -229,6 +260,7 @@ HirExprView HirExprView::child(HirExprChildren which, size_t index) const {
     const uint64_t id = which == HirExprChildren::Args ? node_->argNodeIds[index] : node_->bodyArgumentNodeIds[index];
     HirExprView view;
     view.node_ = hirAstNode(id);
+    HirExprViews.fetch_add(1, std::memory_order_relaxed);
     assert(view.node_ != nullptr);
     view.takeFlags(*view.node_, id);
     return view;

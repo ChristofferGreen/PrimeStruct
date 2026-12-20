@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include "primec/support/BenchmarkSink.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -137,6 +139,21 @@ bool IrLowerer::lower(const Program &program,
   out = IrModule{};
   error.clear();
   const ir_lowerer::HirProgramView programView(program);
+  // `PRIMEC_HIR_VIEW_COUNTS=1` reports where the views of this lowering answered from.
+  struct ViewCountReport {
+    ViewCountReport() {
+      ir_lowerer::resetHirViewReadCounts();
+    }
+    ~ViewCountReport() {
+      if (std::getenv("PRIMEC_HIR_VIEW_COUNTS") != nullptr) {
+        const ir_lowerer::HirViewReadCounts counts = ir_lowerer::hirViewReadCounts();
+        primec::support::emitBenchmarkLine(
+            "hir_view_counts ast_expr=" + std::to_string(counts.astExprViews) +
+            " hir_expr=" + std::to_string(counts.hirExprViews) +
+            " ast_definition=" + std::to_string(counts.astDefinitionViews));
+      }
+    }
+  } viewCountReport;
   // Where the target runs LoadWidth, StoreWidth and AddressOfLocalBytes: the optimized C++ emitters and arm64 native.
   constexpr bool NativeRunsCBytes =
 #if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
