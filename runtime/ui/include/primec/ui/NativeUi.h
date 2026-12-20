@@ -1115,6 +1115,12 @@ bool ps_ui_terminal_start(uint64_t terminal,
                           const char *shellProgram,
                           const char *workingFolder,
                           const char *environmentUs);
+/* Starts `program` (path or bare name on merged $PATH; "" uses $SHELL or /bin/zsh) in a PTY with exact 0x1F-delimited `argumentsUs` (no auto "-l" when `program` is non-empty). */
+bool ps_ui_terminal_start_ex(uint64_t terminal,
+                             const char *program,
+                             const char *argumentsUs,
+                             const char *workingFolder,
+                             const char *environmentUs);
 bool ps_ui_terminal_write(uint64_t terminal, const char *data);
 bool ps_ui_terminal_clear(uint64_t terminal);
 bool ps_ui_terminal_stop(uint64_t terminal);

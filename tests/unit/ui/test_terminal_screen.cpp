@@ -12,6 +12,7 @@ using primec::ui::kTerminalStyleItalic;
 using primec::ui::kTerminalStyleNone;
 using primec::ui::kTerminalStyleUnderline;
 using primec::ui::TerminalColor;
+using primec::ui::TerminalCursorShape;
 using primec::ui::TerminalScreen;
 
 TEST_SUITE_BEGIN("primestruct.ui.widgets");
@@ -184,6 +185,88 @@ TEST_CASE("TerminalScreen supports DEC modes, alternate screen ?1049h/?1049l, sc
   // clear(false) wipes everything.
   screen.clear(false);
   CHECK(screen.getText().empty());
+}
+
+TEST_CASE("TerminalScreen replies to TUI queries and tracks sync output, DECSCUSR, mouse, and focus modes") {
+  TerminalScreen screen(24, 80, 100);
+  CHECK(screen.takePendingResponses().empty());
+  CHECK(screen.cursorShape() == TerminalCursorShape::Block);
+  CHECK_FALSE(screen.synchronizedOutput());
+  CHECK_FALSE(screen.mouseTrackingActive());
+  CHECK_FALSE(screen.sgrMouseMode());
+  CHECK(screen.alternateScrollMode());
+  CHECK_FALSE(screen.focusReporting());
+
+  // Cursor Position Report (CSI 6 n), DECXCPR (CSI ? 6 n), and Status Report (CSI 5 n).
+  screen.feed("\x1b[12;35H\x1b[6n\x1b[?6n\x1b[5n");
+  CHECK(screen.takePendingResponses() == "\x1b[12;35R\x1b[?12;35R\x1b[0n");
+  CHECK(screen.takePendingResponses().empty());
+
+  // Primary DA1 (CSI c & CSI 0 c), crossterm keyboard probe (CSI ? u CSI c), and Secondary DA2 (CSI > c & CSI > 0 c).
+  screen.feed("\x1b[c\x1b[0c\x1b[?u\x1b[c\x1b[>c\x1b[>0c");
+  CHECK(screen.takePendingResponses() ==
+        "\x1b[?62;22c\x1b[?62;22c\x1b[?62;22c\x1b[>1;10;0c\x1b[>1;10;0c");
+
+  // OSC 10;? and OSC 11;? foreground/background queries terminated with BEL (\x07) and ST (\x1b\\).
+  screen.feed("\x1b]10;?\x07\x1b]11;?\x07\x1b]10;?\x1b\\\x1b]11;?\x1b\\");
+  CHECK(screen.takePendingResponses() ==
+        std::string("\x1b]10;rgb:e5e5/e9e9/f0f0\x07"
+                    "\x1b]11;rgb:1414/1616/1b1b\x07"
+                    "\x1b]10;rgb:e5e5/e9e9/f0f0\x1b\\"
+                    "\x1b]11;rgb:1414/1616/1b1b\x1b\\"));
+
+  // Synchronized output (?2026h / ?2026l).
+  screen.feed("\x1b[?2026h");
+  CHECK(screen.synchronizedOutput());
+  screen.feed("\x1b[Hframe");
+  CHECK(screen.synchronizedOutput());
+  screen.feed("\x1b[?2026l");
+  CHECK_FALSE(screen.synchronizedOutput());
+  CHECK(screen.getText() == "frame");
+
+  // DECSCUSR cursor shape (CSI <Ps> SP q).
+  screen.feed("\x1b[6 q");
+  CHECK(screen.cursorShape() == TerminalCursorShape::Bar);
+  screen.feed("\x1b[5 q");
+  CHECK(screen.cursorShape() == TerminalCursorShape::Bar);
+  screen.feed("\x1b[3 q");
+  CHECK(screen.cursorShape() == TerminalCursorShape::Underline);
+  screen.feed("\x1b[4 q");
+  CHECK(screen.cursorShape() == TerminalCursorShape::Underline);
+  screen.feed("\x1b[2 q");
+  CHECK(screen.cursorShape() == TerminalCursorShape::Block);
+  screen.feed("\x1b[6 q\x1b[ q");
+  CHECK(screen.cursorShape() == TerminalCursorShape::Block);
+
+  // DEC mouse (?1000, ?1002, ?1003, ?1006, ?1007) and focus (?1004) modes.
+  screen.feed("\x1b[?1000;1002;1006;1004h\x1b[?1007l");
+  CHECK(screen.mouseTrackingNormal());
+  CHECK(screen.mouseTrackingButton());
+  CHECK_FALSE(screen.mouseTrackingAny());
+  CHECK(screen.mouseTrackingActive());
+  CHECK(screen.sgrMouseMode());
+  CHECK(screen.focusReporting());
+  CHECK_FALSE(screen.alternateScrollMode());
+
+  screen.feed("\x1b[?1003h\x1b[?1000;1002l");
+  CHECK(screen.mouseTrackingAny());
+  CHECK(screen.mouseTrackingActive());
+
+  screen.feed("\x1b[?1003;1006;1004l\x1b[?1007h");
+  CHECK_FALSE(screen.mouseTrackingActive());
+  CHECK_FALSE(screen.sgrMouseMode());
+  CHECK_FALSE(screen.focusReporting());
+  CHECK(screen.alternateScrollMode());
+
+  // reset() clears pending responses and restores default TUI modes.
+  screen.feed("\x1b[?1000;1006;2026h\x1b[6 q\x1b[5n");
+  screen.reset();
+  CHECK(screen.takePendingResponses().empty());
+  CHECK_FALSE(screen.synchronizedOutput());
+  CHECK(screen.cursorShape() == TerminalCursorShape::Block);
+  CHECK_FALSE(screen.mouseTrackingActive());
+  CHECK_FALSE(screen.sgrMouseMode());
+  CHECK(screen.alternateScrollMode());
 }
 
 TEST_SUITE_END();

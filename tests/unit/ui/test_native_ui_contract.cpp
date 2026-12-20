@@ -855,7 +855,12 @@ TEST_CASE("contract: interactive terminal, widget focus, and collapsible split p
 
   CHECK_FALSE(ps_ui_terminal_start(0, "", "", ""));
   CHECK_FALSE(ps_ui_terminal_start(tv, "", "", ""));
+  CHECK_FALSE(ps_ui_terminal_start_ex(0, "/bin/sh", "", "", ""));
+  CHECK_FALSE(ps_ui_terminal_start_ex(tv, "/bin/sh", "", "", ""));
   CHECK(ps_ui_terminal_start(term, "/bin/sh", "", "FOO=bar\x1F" "BAZ=1"));
+  CHECK(ps_ui_terminal_is_running(term));
+  CHECK(ps_ui_terminal_start_ex(
+      term, "/bin/sh", "-c\x1F" "echo \"$1\"\x1F" "_\x1F" "hello", "", "FOO=bar\x1F" "BAZ=1"));
   CHECK(ps_ui_terminal_is_running(term));
   CHECK_FALSE(ps_ui_terminal_write(term, nullptr));
   CHECK(ps_ui_terminal_write(term, "echo ready\n"));
@@ -868,6 +873,8 @@ TEST_CASE("contract: interactive terminal, widget focus, and collapsible split p
   // Off-thread calls fault cleanly.
   CHECK(app.backend.callFromSecondThread([term] { (void)ps_ui_widget_focus(term); }) ==
         "ui call off the main thread: ps_ui_widget_focus");
+  CHECK(app.backend.callFromSecondThread([term] { (void)ps_ui_terminal_start_ex(term, "", "", "", ""); }) ==
+        "ui call off the main thread: ps_ui_terminal_start_ex");
   CHECK(app.backend.callFromSecondThread([term] { (void)ps_ui_terminal_is_running(term); }) ==
         "ui call off the main thread: ps_ui_terminal_is_running");
   CHECK(app.backend.callFromSecondThread([term] { (void)ps_ui_terminal_get_text(term); }) ==

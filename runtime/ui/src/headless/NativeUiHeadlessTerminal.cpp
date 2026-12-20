@@ -92,6 +92,10 @@ bool deliverTerminalAction(const Action &action) {
   }
   if (action.kind == Action::Kind::TerminalOutput) {
     it->second.screen.feed(action.text);
+    const std::string replies = it->second.screen.takePendingResponses();
+    if (it->second.running && !replies.empty()) {
+      it->second.writtenInput += replies;
+    }
     return false;
   }
   if (action.kind == Action::Kind::TerminalExit) {
@@ -115,6 +119,10 @@ void feedTerminalOutput(uint64_t terminal, const std::string &bytes) {
   auto it = state().terminals.find(terminal);
   if (it != state().terminals.end()) {
     it->second.screen.feed(bytes);
+    const std::string replies = it->second.screen.takePendingResponses();
+    if (it->second.running && !replies.empty()) {
+      it->second.writtenInput += replies;
+    }
   }
 }
 
@@ -144,6 +152,11 @@ std::string terminalInput(uint64_t terminal) {
 std::string terminalShell(uint64_t terminal) {
   const HeadlessTerminal *t = findTerminalAnyThread(terminal);
   return t != nullptr ? t->shellProgram : std::string{};
+}
+
+std::string terminalArguments(uint64_t terminal) {
+  const HeadlessTerminal *t = findTerminalAnyThread(terminal);
+  return t != nullptr ? t->argumentsUs : std::string{};
 }
 
 std::string terminalWorkingFolder(uint64_t terminal) {
@@ -250,9 +263,33 @@ bool ps_ui_terminal_start(uint64_t terminal,
   }
   t->running = true;
   t->shellProgram = shellProgram != nullptr ? shellProgram : "";
+  t->argumentsUs.clear();
   t->workingFolder = workingFolder != nullptr ? workingFolder : "";
   t->environmentUs = environmentUs != nullptr ? environmentUs : "";
   t->writtenInput.clear();
+  (void)t->screen.takePendingResponses();
+  return loggedFlag(call, true);
+}
+
+bool ps_ui_terminal_start_ex(uint64_t terminal,
+                             const char *program,
+                             const char *argumentsUs,
+                             const char *workingFolder,
+                             const char *environmentUs) {
+  const std::string call = "ps_ui_terminal_start_ex(" + std::to_string(terminal) + ", " +
+                           quote(program) + ", " + quote(argumentsUs) + ", " +
+                           quote(workingFolder) + ", " + quote(environmentUs) + ")";
+  HeadlessTerminal *t = findTerminal(terminal);
+  if (t == nullptr) {
+    return loggedFlag(call, false);
+  }
+  t->running = true;
+  t->shellProgram = program != nullptr ? program : "";
+  t->argumentsUs = argumentsUs != nullptr ? argumentsUs : "";
+  t->workingFolder = workingFolder != nullptr ? workingFolder : "";
+  t->environmentUs = environmentUs != nullptr ? environmentUs : "";
+  t->writtenInput.clear();
+  (void)t->screen.takePendingResponses();
   return loggedFlag(call, true);
 }
 

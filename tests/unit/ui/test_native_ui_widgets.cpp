@@ -1101,6 +1101,23 @@ TEST_CASE("headless integrated terminal, collapsible PaneSplit pane, and ps_ui_w
   CHECK_FALSE(ps_ui_terminal_is_running(term));
   CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
 
+  // Structured argv start via ps_ui_terminal_start_ex + automatic VT query replies.
+  CHECK(ps_ui_terminal_start_ex(
+      term,
+      "/opt/homebrew/bin/bash",
+      "-c\x1F" "exec codex resume \"$2\"\x1F" "_\x1F" "/workspace/demo\x1F" "sess-42",
+      "/workspace/demo",
+      "CODEX_ENV=1\x1F" "RUST_BACKTRACE=0"));
+  CHECK(ps_ui_terminal_is_running(term));
+  CHECK(headless::terminalShell(term) == "/opt/homebrew/bin/bash");
+  CHECK(headless::terminalArguments(term) ==
+        "-c\x1F" "exec codex resume \"$2\"\x1F" "_\x1F" "/workspace/demo\x1F" "sess-42");
+  CHECK(headless::terminalWorkingFolder(term) == "/workspace/demo");
+  CHECK(headless::terminalEnvironment(term) == "CODEX_ENV=1\x1F" "RUST_BACKTRACE=0");
+  headless::feedTerminalOutput(term, "\x1b[3;7H\x1b[6n\x1b]11;?\x07");
+  CHECK(headless::terminalInput(term) == "\x1b[3;7R\x1b]11;rgb:1414/1616/1b1b\x07");
+  CHECK(ps_ui_terminal_stop(term));
+
   // Hide terminal pane and move focus back to editor TextView; destroy terminal cleanly.
   CHECK(ps_ui_widget_set_visible(termPane, false));
   CHECK(ps_ui_widget_focus(tv));
@@ -1152,8 +1169,12 @@ main() {
   if(bottomPane.widget().setVisible(false) && slot.widget().focus()) {
     score = score + 1i32
   }
+  [String mut] codexArgs{stringFrom("resume")}
+  codexArgs.pushByte(31u8)
+  codexArgs.append("sess-1")
   if(bottomPane.widget().setVisible(true) &&
      term.start(stringFrom(""), stringFrom("/proj"), stringFrom("TERM_TEST=1")) &&
+     term.startEx(stringFrom("codex"), codexArgs, stringFrom("/proj"), stringFrom("TERM_TEST=1")) &&
      term.isRunning() &&
      term.focus()) {
     score = score + 10i32

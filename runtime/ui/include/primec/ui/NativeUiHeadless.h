@@ -309,6 +309,7 @@ void pushTerminalOutput(uint64_t terminal, std::string bytes);
 void pushTerminalExit(uint64_t terminal, int32_t exitStatus);
 std::string terminalInput(uint64_t terminal);
 std::string terminalShell(uint64_t terminal);
+std::string terminalArguments(uint64_t terminal);
 std::string terminalWorkingFolder(uint64_t terminal);
 std::string terminalEnvironment(uint64_t terminal);
 

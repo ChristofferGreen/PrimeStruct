@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <crt_externs.h>
 #include <csignal>
 #include <cstdlib>
 #include <fcntl.h>
@@ -123,6 +124,15 @@ std::vector<std::string> buildPtyEnvironment(const char *environmentUs) {
   return envLines;
 }
 
+bool writeSessionBytes(const std::shared_ptr<TerminalSession> &session, std::string_view bytes);
+
+void flushScreenResponses(const std::shared_ptr<TerminalSession> &session) {
+  const std::string responses = session->screen.takePendingResponses();
+  if (!responses.empty()) {
+    writeSessionBytes(session, responses);
+  }
+}
+
 void drainSessionOutput(const std::shared_ptr<TerminalSession> &session, bool *outSawEof) {
   if (!session || !session->pty || session->pty->fd < 0) {
     if (outSawEof != nullptr) {
@@ -139,6 +149,7 @@ void drainSessionOutput(const std::shared_ptr<TerminalSession> &session, bool *o
     const ssize_t n = ::read(fd, buf, sizeof(buf));
     if (n > 0) {
       session->screen.feed(std::string_view(buf, static_cast<size_t>(n)));
+      flushScreenResponses(session);
       totalRead += static_cast<size_t>(n);
       continue;
     }
@@ -197,6 +208,7 @@ void completeChildExit(const std::shared_ptr<TerminalSession> &session, uint64_t
     if (peek > 0) {
       const int prevSb = static_cast<int>(session->screen.scrollbackSize());
       session->screen.feed(std::string_view(&probe, 1));
+      flushScreenResponses(session);
       if (PSTerminalView *view = session->view; view != nil) {
         [view notifyOutputArrived:prevSb];
       }
@@ -560,23 +572,24 @@ bool ps_ui_terminal_destroy(uint64_t terminal) {
   return true;
 }
 
-bool ps_ui_terminal_start(uint64_t terminal,
-                          const char *shellProgram,
+bool startTerminalSession(uint64_t terminal,
+                          const char *program,
+                          const char *argumentsUs,
+                          bool loginShellDefault,
                           const char *workingFolder,
                           const char *environmentUs) {
-  requireOwnerThread("ps_ui_terminal_start");
   auto session = findSession(terminal);
   if (!session) {
     return false;
   }
 
-  std::string shell = (shellProgram != nullptr && *shellProgram != '\0') ? shellProgram : "";
-  if (shell.empty()) {
+  std::string exe = (program != nullptr && *program != '\0') ? program : "";
+  if (exe.empty()) {
     const char *envShell = std::getenv("SHELL");
-    shell = (envShell != nullptr && *envShell != '\0' && ::access(envShell, X_OK) == 0) ? envShell
-                                                                                        : "/bin/zsh";
+    exe = (envShell != nullptr && *envShell != '\0' && ::access(envShell, X_OK) == 0) ? envShell
+                                                                                      : "/bin/zsh";
   }
-  if (shell.find('/') != std::string::npos && ::access(shell.c_str(), X_OK) != 0) {
+  if (exe.find('/') != std::string::npos && ::access(exe.c_str(), X_OK) != 0) {
     return false;
   }
 
@@ -599,6 +612,7 @@ bool ps_ui_terminal_start(uint64_t terminal,
     [view clearSelection];
   }
   session->screen.resize(rows, cols);
+  (void)session->screen.takePendingResponses();
 
   struct winsize ws{};
   ws.ws_row = static_cast<unsigned short>(rows);
@@ -638,8 +652,12 @@ bool ps_ui_terminal_start(uint64_t terminal,
   (void)::fcntl(errPipe[1], F_SETFD, FD_CLOEXEC);
 
   std::vector<std::string> argsStorage;
-  argsStorage.push_back(shell);
-  if (isKnownShellBasename(shell)) {
+  argsStorage.push_back(exe);
+  if (argumentsUs != nullptr && *argumentsUs != '\0') {
+    for (std::string &extra : splitUs(argumentsUs)) {
+      argsStorage.push_back(std::move(extra));
+    }
+  } else if (loginShellDefault && isKnownShellBasename(exe)) {
     argsStorage.emplace_back("-l");
   }
   std::vector<char *> argv;
@@ -703,6 +721,7 @@ bool ps_ui_terminal_start(uint64_t terminal,
       _exit(126);
     }
     environ = envp.data();
+    *_NSGetEnviron() = envp.data();
     ::execvp(argv[0], argv.data());
     const int err = errno;
     (void)::write(errPipe[1], &err, sizeof(err));
@@ -774,6 +793,24 @@ bool ps_ui_terminal_start(uint64_t terminal,
     view.needsDisplay = YES;
   }
   return true;
+}
+
+bool ps_ui_terminal_start(uint64_t terminal,
+                          const char *shellProgram,
+                          const char *workingFolder,
+                          const char *environmentUs) {
+  requireOwnerThread("ps_ui_terminal_start");
+  return startTerminalSession(terminal, shellProgram, nullptr, true, workingFolder, environmentUs);
+}
+
+bool ps_ui_terminal_start_ex(uint64_t terminal,
+                             const char *program,
+                             const char *argumentsUs,
+                             const char *workingFolder,
+                             const char *environmentUs) {
+  requireOwnerThread("ps_ui_terminal_start_ex");
+  const bool progEmpty = (program == nullptr || *program == '\0');
+  return startTerminalSession(terminal, program, argumentsUs, progEmpty, workingFolder, environmentUs);
 }
 
 bool ps_ui_terminal_write(uint64_t terminal, const char *data) {

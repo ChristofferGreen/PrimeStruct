@@ -21,6 +21,12 @@ enum TerminalStyleFlags : uint8_t {
   kTerminalStyleInverse = 1u << 4,
 };
 
+enum class TerminalCursorShape : uint8_t {
+  Block = 0,
+  Underline = 1,
+  Bar = 2,
+};
+
 struct TerminalColor {
   enum class Kind : uint8_t {
     Default = 0,
@@ -80,15 +86,27 @@ public:
   void resize(int newRows, int newCols);
 
   void feed(std::string_view utf8Bytes);
+  std::string takePendingResponses();
 
   int rows() const { return rows_; }
   int cols() const { return cols_; }
   int cursorRow() const { return cursorRow_; }
   int cursorCol() const { return cursorCol_; }
   bool cursorVisible() const { return cursorVisible_; }
+  TerminalCursorShape cursorShape() const { return cursorShape_; }
+  bool synchronizedOutput() const { return synchronizedOutput_; }
   bool bracketedPaste() const { return bracketedPaste_; }
   bool appCursorKeys() const { return appCursorKeys_; }
   bool alternateScreen() const { return altScreen_; }
+  bool mouseTrackingNormal() const { return mouseTrackingNormal_; }
+  bool mouseTrackingButton() const { return mouseTrackingButton_; }
+  bool mouseTrackingAny() const { return mouseTrackingAny_; }
+  bool mouseTrackingActive() const {
+    return mouseTrackingNormal_ || mouseTrackingButton_ || mouseTrackingAny_;
+  }
+  bool sgrMouseMode() const { return sgrMouseMode_; }
+  bool alternateScrollMode() const { return alternateScrollMode_; }
+  bool focusReporting() const { return focusReporting_; }
   const std::string &title() const { return title_; }
   const std::string &workingDirectory() const { return workingDirectory_; }
 
@@ -156,7 +174,7 @@ private:
   void leaveAlternateScreen();
   void saveCursor(SavedCursor &slot) const;
   void restoreCursor(const SavedCursor &slot);
-  void finishOsc();
+  void finishOsc(std::string_view terminator);
 
   int rows_ = kDefaultRows;
   int cols_ = kDefaultCols;
@@ -179,14 +197,23 @@ private:
 
   bool altScreen_ = false;
   bool cursorVisible_ = true;
+  TerminalCursorShape cursorShape_ = TerminalCursorShape::Block;
+  bool synchronizedOutput_ = false;
   bool bracketedPaste_ = false;
   bool appCursorKeys_ = false;
   bool autoWrap_ = true;
   bool decGraphics_ = false;
+  bool mouseTrackingNormal_ = false;
+  bool mouseTrackingButton_ = false;
+  bool mouseTrackingAny_ = false;
+  bool sgrMouseMode_ = false;
+  bool alternateScrollMode_ = true;
+  bool focusReporting_ = false;
   char32_t lastGraphicChar_ = U' ';
 
   std::string title_;
   std::string workingDirectory_;
+  std::string pendingResponses_;
 
   // UTF-8 decoding state across chunk boundaries.
   char32_t utf8Codepoint_ = 0;

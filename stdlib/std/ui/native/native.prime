@@ -982,6 +982,10 @@ ps_ui_terminal_start([u64] terminal, [/std/text/String] shellProgram, [/std/text
 }
 
 [host return<bool>]
+ps_ui_terminal_start_ex([u64] terminal, [/std/text/String] program, [/std/text/String] argumentsUs, [/std/text/String] workingFolder, [/std/text/String] environmentUs) {
+}
+
+[host return<bool>]
 ps_ui_terminal_write([u64] terminal, [/std/text/String] data) {
 }
 
@@ -2254,6 +2258,11 @@ Terminal() {
   [public return<bool> effects(none)]
   start([/std/text/String] shellProgram, [/std/text/String] workingFolder, [/std/text/String] environmentUs) {
     return(ps_ui_terminal_start(this.handle, shellProgram, workingFolder, environmentUs))
+  }
+
+  [public return<bool> effects(none)]
+  startEx([/std/text/String] program, [/std/text/String] argumentsUs, [/std/text/String] workingFolder, [/std/text/String] environmentUs) {
+    return(ps_ui_terminal_start_ex(this.handle, program, argumentsUs, workingFolder, environmentUs))
   }
 
   [public return<bool> effects(none)]
