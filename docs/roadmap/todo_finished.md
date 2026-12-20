@@ -3546,6 +3546,7 @@ are left unarchived.
 | TODO-7974 | Lower `lowerer/inference`, `inline`, `calls` and `collections` from HIR statements and expressions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7975 | Lower `lowerer/statements`, `flow`, `access`, `results`, `operators`, `strings` and `emit` from HIR stateme... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7977 | The HIR answers that a call result like `make_vec()` is no vector target in the native tail `count` dispatc... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
+| TODO-7978 | Port the real-call shape analysis and the entry lookup off `Program` and `Definition` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7979 | Give the lowerer an AST-free expression view (`HirExprView`) with the read API of `Expr` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7980 | Move the shared `const Expr &` signatures of the lowerer onto `HirExprView` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7981 | `String` `count()` on an indexed `Vector<String>` element (`labels.at(1).count()`) stops the VM and optexe... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |

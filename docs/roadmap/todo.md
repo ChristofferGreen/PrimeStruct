@@ -153,8 +153,7 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` | blocked | gemini-audit |
-| TODO-7978 | Port the real-call shape analysis and the entry lookup off `Program` and `Definition` | ready | gemini-audit |
-| TODO-7976 | Drop the `Program` parameter of `IrLowerer::lower` | blocked | gemini-audit |
+| TODO-7976 | Drop the `Program` parameter of `IrLowerer::lower` | ready | gemini-audit |
 | TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -757,7 +756,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-7969: Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const Program &`)
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7976, TODO-7978
+  - blocked_on: TODO-7976
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
   - parallel_track: gemini-audit
@@ -770,28 +769,13 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's input; one leaf per directory if one attempt fails.
 
-- [ ] TODO-7978: Port the real-call shape analysis and the entry lookup off `Program` and `Definition`
+- [ ] TODO-7976: Drop the `Program` parameter of `IrLowerer::lower`
   - owner: ai
   - status: ready
   - created_at: 2026-12-19
-  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969, residue of TODO-7972
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7974
-  - scope: `computeRealCallEligibleDefinitionPaths` (`compiler/ir/lowerer/core/IrLowererRecursionAnalysis.cpp`, 1100 lines) and `findEntryDefinition` (`effects/IrLowererLowerEffects.cpp`) still take a `Program`: the real-call shape check (`isRealCallShapeEligible`, `realCallBlocker`, `addressAbiShapeBlocker`, `resolveTaskSpawnShape`, the parameter, result and string-use helpers it calls in `calls/`, `strings/`, `collections/` and `statements/`) judges parameter and return types from `Definition` transforms and `Expr` bodies, and `findEntryDefinition` returns the `Definition` whose body the entry lowering walks. Port them onto `HirAstCallable`/`HirFunction` once the emitters they share helpers with read the HIR (TODO-7974, TODO-7975).
-  - acceptance:
-    - no function of `compiler/ir/lowerer/core` or `effects` names `Program`, `Definition` or `Expr`
-    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the real-call shape analysis and the entry lookup only.
-
-- [ ] TODO-7976: Drop the `Program` parameter of `IrLowerer::lower`
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7978
-  - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
   - parallel_track: gemini-audit
-  - depends_on: TODO-7978
+  - depends_on: TODO-7974
   - scope: After TODO-7973..TODO-7975 and TODO-7978 nothing reads the AST: `IrLowerer::lower` takes `const HirModule &` and no `Program`, its callers (`IrPreparation`, `TestCommand.cpp`, `LibraryBuild.cpp`, the tests) lose the argument, and `HirLoweringScope` no longer carries one.
   - acceptance:
     - `IrLowerer::lower` takes `const HirModule &` and no `Program`
