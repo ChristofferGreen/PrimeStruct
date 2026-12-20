@@ -158,7 +158,6 @@ of sync with them.
 | TODO-7978 | Port the real-call shape analysis and the entry lookup off `Program` and `Definition` | blocked | gemini-audit |
 | TODO-7976 | Drop the `Program` parameter of `IrLowerer::lower` | blocked | gemini-audit |
 | TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | ready | gemini-audit |
-| TODO-7985 | A string literal pushed into a builtin `vector<String>` (`v.push("aa")`) is stored as a raw string handle, so reading the element stops the VM with `invalid indirect address` | ready | gemini-audit |
 | TODO-7984 | A string literal passed to an explicit generic call (`gen<String>("abc")`) is rejected with `argument type mismatch`, though the same literal converts at a plain call | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -758,19 +757,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - if yes: the region is removed and the six apps are regenerated; if no: the HIR answer is made to copy like the AST one (a bug only if the copy is needed)
     - `withoutHirProduct`, `HirProductSuppression`, `HirProductRestore` and `restoringHirProduct` are deleted from `core/IrLowererHirFacts.h` (moved here from TODO-7968, which removed every other region)
   - stop_rule: this one call site.
-
-- [~] TODO-7985: A string literal pushed into a builtin `vector<String>` (`v.push("aa")`) is stored as a raw string handle, so reading the element stops the VM with `invalid indirect address`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b, 2026-12-20
-  - created_at: 2026-12-19
-  - phase: found by lang-b while proving TODO-7977, sibling of TODO-7981 (the stdlib `Vector<String>` was fixed there)
-  - parallel_track: gemini-audit
-  - scope: With `import /std/collections/*` and `import /std/text/*`, `[vector<String> mut] v{vector<String>()}`, `v.push("aa")`, `print_line(v.count())`, `print_line(v[0i32].count())` prints `1` and then `VM error: invalid indirect address in IR: 9223372036854775824`. The builtin vector's `push` takes the literal without the `stringFrom` conversion a `[String]` parameter gets; `v.push(s)` with a `String` variable works. Convert the literal at the builtin push (and the other builtin element writes: `insert`, assignment to an element) when the element type is `String`.
-  - acceptance:
-    - the repro prints `1` and `2`
-    - a program-matrix case covers a literal pushed into a builtin `vector<String>` and read back on the VM and optexe
-  - stop_rule: builtin `vector<String>` element writes from a literal.
 
 - [~] TODO-7984: A string literal passed to an explicit generic call (`gen<String>("abc")`) is rejected with `argument type mismatch`, though the same literal converts at a plain call
   - owner: ai

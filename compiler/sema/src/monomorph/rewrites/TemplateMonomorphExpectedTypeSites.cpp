@@ -256,6 +256,34 @@ genericMethodParameterTypes(const Expr &expr, const ExpectedTypeScope &scope) {
   if (!expr.isMethodCall || expr.args().empty()) {
     return none;
   }
+  // The builtin vector has no definition: its `push` takes an element of the vector's own element type.
+  if (expr.name() == "push" && expr.args().size() == 2) {
+    semantics::BindingInfo vectorInfo;
+    if (inferBindingTypeForMonomorph(expr.args().front(),
+                                     scope.params,
+                                     scope.locals,
+                                     scope.allowMathBare,
+                                     scope.ctx,
+                                     vectorInfo)) {
+      std::string element;
+      if (vectorInfo.typeName == "vector" && !vectorInfo.typeTemplateArg.empty()) {
+        element = vectorInfo.typeTemplateArg;
+      } else if (vectorInfo.typeName == "Reference" || vectorInfo.typeName == "Pointer") {
+        std::string base;
+        std::string argument;
+        if (semantics::splitTemplateTypeName(vectorInfo.typeTemplateArg, base, argument) &&
+            base == "vector") {
+          element = argument;
+        }
+      }
+      if (!element.empty() && element.find(',') == std::string::npos) {
+        Transform type;
+        type.name = element;
+        none[1] = ExpectedType{type, scope.namespacePrefix, nullptr, nullptr};
+        return none;
+      }
+    }
+  }
   std::string path = conversionCalleePath(expr, scope);
   if (path.empty()) {
     return none;

@@ -2131,6 +2131,31 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// A string literal pushed into a builtin `vector<String>` is the owned `String` the element type asks for, so the
+// element reads back with its length.
+TEST_CASE("a string literal pushed into a builtin vector of String becomes an owned String") {
+  program_matrix::ProgramCase program;
+  program.name = "builtin_vector_string_literal_push";
+  program.source = R"(
+import /std/collections/*
+import /std/text/*
+
+[effects(heap_alloc io_out) return<int>]
+main() {
+  [vector<String> mut] v{vector<String>()}
+  v.push("aa")
+  v.push("bbb")
+  print_line(v.count())
+  print_line(v[0i32].count())
+  print_line(v[1i32].count())
+  return(0i32)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "2\n2\n3\n";
+  program_matrix::runProgramMatrix(program);
+}
+
 // A `String` element of a builtin `vector<String>` read twice (as a call argument, then pushed on) is read in place
 // where the callee only borrows it, and the values the program prints stay the same.
 TEST_CASE("String elements of a vector read in place give the copied values") {
