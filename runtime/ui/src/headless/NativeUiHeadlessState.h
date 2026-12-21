@@ -13,6 +13,7 @@
 #include "primec/ui/TerminalScreen.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <algorithm>
 #include <cstdlib>
@@ -277,7 +278,9 @@ struct Action {
     TabCloseRequest,
     TabContextMenu,
     TerminalOutput,
-    TerminalExit
+    TerminalExit,
+    TerminalLinkClick,
+    TimerTick
   } kind = Kind::Quit;
   int32_t command =
       0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
@@ -311,6 +314,7 @@ struct HeadlessTerminal {
   std::string workingFolder;
   std::string environmentUs;
   std::string writtenInput;
+  std::chrono::steady_clock::time_point lastOutputAt{};
 };
 
 struct State {
@@ -339,6 +343,8 @@ struct State {
   std::map<uint64_t, uint64_t> treeParents;                          // embedded tree -> container
   std::map<uint64_t, HeadlessTerminal> terminals;                    // ps_ui_terminal_create
   uint64_t focusedWidget = 0;                                        // ps_ui_widget_focus
+  int32_t timerIntervalMs = 0;                                       // ps_ui_timer_set
+  int32_t timerCommandId = 0;
   std::map<uint64_t, Display> displays;                              // ps_ui_display_create
   std::deque<int32_t> alertAnswers;
   std::map<std::string, std::string> defaultApps;   // extension -> the application that opens it by default
@@ -588,6 +594,8 @@ inline const char *eventName(int32_t kind) {
     return "tab_context_menu";
   case PS_UI_EVENT_TERMINAL_EXIT:
     return "terminal_exit";
+  case PS_UI_EVENT_TERMINAL_LINK_CLICKED:
+    return "terminal_link_clicked";
   default:
     return "none";
   }
@@ -742,8 +750,10 @@ void applyDiskAction(const Action &action);
 bool deliverScriptEvent();
 // A queued pointer or key action: true when it produced an event (the widget watches it), NativeUiHeadlessInput.cpp.
 bool deliverInputAction(const Action &action);
-// A queued terminal output or exit action: true when it produced PS_UI_EVENT_TERMINAL_EXIT, NativeUiHeadlessTerminal.cpp.
+// A queued terminal output, exit, or Command-click link action: true when it produced an event, NativeUiHeadlessTerminal.cpp.
 bool deliverTerminalAction(const Action &action);
+// A queued periodic timer tick: true when timer is active and no unconsumed matching command is queued, NativeUiHeadlessTextSearch.cpp.
+bool deliverTimerTick();
 
 inline bool activeWindowHasPreview() {
   const Window *w = liveWindow(state().activeWindow);
@@ -1137,7 +1147,13 @@ inline bool deliverNextEvent() {
     }
     case Action::Kind::TerminalOutput:
     case Action::Kind::TerminalExit:
+    case Action::Kind::TerminalLinkClick:
       if (deliverTerminalAction(action)) {
+        return true;
+      }
+      break;
+    case Action::Kind::TimerTick:
+      if (deliverTimerTick()) {
         return true;
       }
       break;

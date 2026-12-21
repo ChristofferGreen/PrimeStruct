@@ -891,4 +891,121 @@ TEST_CASE("contract: interactive terminal, widget focus, and collapsible split p
   CHECK(ps_ui_terminal_destroy(termB));
 }
 
+TEST_CASE("contract: terminal idle telemetry, coalesced timer, TextView selection/find/replace, and embedded gutter marks") {
+  ContractBackend backend;
+  backend.setUp();
+  // Before ps_ui_init, every new call fails safely without aborting.
+  CHECK_FALSE(ps_ui_timer_set(100, 500));
+  CHECK(ps_ui_terminal_idle_ms(1) == -1);
+  CHECK(std::string(ps_ui_text_view_selected_text(1)).empty());
+  CHECK(ps_ui_text_view_selection_end_line(1) == 0);
+  CHECK(ps_ui_text_view_find(1, "x", true, true, true) == 0);
+  CHECK(ps_ui_text_view_replace_text(1, "x", "y", true, false) == 0);
+
+  REQUIRE(ps_ui_init("ContractSearchTimer"));
+
+  const uint64_t win = ps_ui_window_create("Studio", 1024, 720);
+  const uint64_t split = ps_ui_pane_split_create(win, true);
+  const uint64_t leftPane = ps_ui_pane_split_add_pane(split, 180, 300, 250, false);
+  const uint64_t rightPane = ps_ui_pane_split_add_pane(split, 240, 700, 240, false);
+  const uint64_t vstack = ps_ui_vstack_create(rightPane, 0, 0);
+  const uint64_t slot = ps_ui_slot_create(vstack);
+  const uint64_t tv = ps_ui_text_view_create();
+  const uint64_t tvPane = ps_ui_text_view_create();
+  const uint64_t term = ps_ui_terminal_create(0);
+  REQUIRE(win != 0);
+  REQUIRE(slot != 0);
+  REQUIRE(tv != 0);
+  REQUIRE(tvPane != 0);
+  REQUIRE(term != 0);
+  CHECK(ps_ui_slot_set_content(slot, tv));
+  CHECK(ps_ui_container_add(leftPane, tvPane));
+
+  // Embedded TextView gutter marks inside Slot/VStack and Pane work and report window handle on gutter click.
+  CHECK(ps_ui_text_view_set_text(tv, "one\ntwo\nthree\nfour"));
+  CHECK(ps_ui_text_view_set_line_numbers(tv, true));
+  CHECK(ps_ui_text_view_set_gutter_marks(tv, "2,4"));
+  CHECK_FALSE(ps_ui_text_view_set_gutter_marks(tv, nullptr));
+  CHECK_FALSE(ps_ui_text_view_set_gutter_marks(tv, "2;4"));
+  CHECK(headless::gutterMarks(tv) == "2,4");
+  CHECK(ps_ui_text_view_set_line_numbers(tvPane, true));
+  CHECK(ps_ui_text_view_set_gutter_marks(tvPane, "1,3"));
+  CHECK(headless::gutterMarks(tvPane) == "1,3");
+  headless::pushGutterClick(tv, 2);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_GUTTER_CLICKED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == tv);
+  CHECK(ps_ui_event_command() == 2);
+
+  // Terminal idle telemetry returns -1 when invalid/stopped and >= 0 while running.
+  CHECK(ps_ui_terminal_idle_ms(0) == -1);
+  CHECK(ps_ui_terminal_idle_ms(tv) == -1);
+  CHECK(ps_ui_terminal_idle_ms(term) == -1);
+  CHECK(ps_ui_terminal_start(term, "/bin/sh", "", ""));
+  CHECK(ps_ui_terminal_idle_ms(term) >= 0);
+  headless::advanceTerminalIdleMs(term, 3500);
+  CHECK(ps_ui_terminal_idle_ms(term) >= 3500);
+  headless::feedTerminalOutput(term, "ready\r\n");
+  CHECK(ps_ui_terminal_idle_ms(term) < 1000);
+  CHECK(ps_ui_terminal_stop(term));
+  CHECK(ps_ui_terminal_idle_ms(term) == -1);
+
+  // Timer clamping (>= 50ms), coalescing, and cancellation.
+  CHECK(ps_ui_timer_set(10, 901));
+  CHECK(headless::timerIntervalMs() == 50);
+  CHECK(headless::timerCommandId() == 901);
+  CHECK(headless::fireTimerTick());
+  CHECK_FALSE(headless::fireTimerTick()); // coalesced while 901 is unconsumed
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_COMMAND);
+  CHECK(ps_ui_event_command() == 901);
+  CHECK(ps_ui_timer_set(0, 901));
+  CHECK(headless::timerIntervalMs() == 0);
+  CHECK_FALSE(headless::fireTimerTick());
+
+  // Selection inspection, find, and undoable replace validation.
+  CHECK(std::string(ps_ui_text_view_selected_text(0)).empty());
+  CHECK(ps_ui_text_view_selection_end_line(0) == 0);
+  CHECK(ps_ui_text_view_find(0, "two", true, true, true) == 0);
+  CHECK(ps_ui_text_view_find(tv, "", true, true, true) == 0);
+  CHECK(ps_ui_text_view_find(tv, nullptr, true, true, true) == 0);
+  CHECK(ps_ui_text_view_find(tv, "TWO", true, true, true) == 0);
+  CHECK(ps_ui_text_view_find(tv, "TWO", true, false, true) == 2);
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "two");
+  CHECK(ps_ui_text_view_cursor_line(tv) == 2);
+  CHECK(ps_ui_text_view_selection_end_line(tv) == 2);
+  CHECK_FALSE(ps_ui_text_view_is_modified(tv));
+
+  // Read-only view rejects replace_text without modifying text.
+  CHECK(ps_ui_text_view_set_editable(tv, false));
+  CHECK(ps_ui_text_view_replace_text(tv, "two", "TWO", false, false) == 0);
+  CHECK(ps_ui_text_view_replace_text(tv, "two", "TWO", false, true) == 0);
+  CHECK(std::string(ps_ui_text_view_get_text(tv)) == "one\ntwo\nthree\nfour");
+  CHECK(ps_ui_text_view_set_editable(tv, true));
+  CHECK(ps_ui_text_view_replace_text(tv, "", "x", true, false) == 0);
+  CHECK(ps_ui_text_view_replace_text(tv, "two", nullptr, true, false) == 0);
+
+  // Off-thread fault checks for all 6 new ABI entry points.
+  CHECK(backend.callFromSecondThread([] { (void)ps_ui_timer_set(100, 1); }) ==
+        "ui call off the main thread: ps_ui_timer_set");
+  CHECK(backend.callFromSecondThread([term] { (void)ps_ui_terminal_idle_ms(term); }) ==
+        "ui call off the main thread: ps_ui_terminal_idle_ms");
+  CHECK(backend.callFromSecondThread([tv] { (void)ps_ui_text_view_selected_text(tv); }) ==
+        "ui call off the main thread: ps_ui_text_view_selected_text");
+  CHECK(backend.callFromSecondThread([tv] { (void)ps_ui_text_view_selection_end_line(tv); }) ==
+        "ui call off the main thread: ps_ui_text_view_selection_end_line");
+  CHECK(backend.callFromSecondThread([tv] { (void)ps_ui_text_view_find(tv, "a", true, true, true); }) ==
+        "ui call off the main thread: ps_ui_text_view_find");
+  CHECK(backend.callFromSecondThread(
+            [tv] { (void)ps_ui_text_view_replace_text(tv, "a", "b", true, false); }) ==
+        "ui call off the main thread: ps_ui_text_view_replace_text");
+
+  // ps_ui_quit cancels active timer cleanly.
+  CHECK(ps_ui_timer_set(120, 902));
+  CHECK(headless::timerIntervalMs() == 120);
+  ps_ui_quit();
+  CHECK(headless::timerIntervalMs() == 0);
+  CHECK_FALSE(ps_ui_timer_set(120, 902));
+  backend.tearDown();
+}
+
 TEST_SUITE_END();

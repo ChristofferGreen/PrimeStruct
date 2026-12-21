@@ -1203,4 +1203,182 @@ main() {
   CHECK_FALSE(headless::widgetVisible(4));
 }
 
+TEST_CASE("terminal link clicks, terminal idle telemetry, coalesced timer, and TextView find/replace/selection") {
+  headless::reset();
+  REQUIRE(ps_ui_init("StudioPrimitives"));
+
+  const uint64_t win = ps_ui_window_create("Studio", 1100, 760);
+  const uint64_t split = ps_ui_pane_split_create(win, false);
+  const uint64_t editorPane = ps_ui_pane_split_add_pane(split, 240, 500, 240, false);
+  const uint64_t termPane = ps_ui_pane_split_add_pane(split, 140, 240, 260, false);
+  const uint64_t slot = ps_ui_slot_create(editorPane);
+  const uint64_t tv = ps_ui_text_view_create();
+  const uint64_t term = ps_ui_terminal_create(termPane);
+  REQUIRE(ps_ui_slot_set_content(slot, tv));
+
+  // 1. TextView selection inspection: empty caret, single-line, trailing '\n' (reports line K), and multi-line (K+1).
+  const std::string doc = "alpha Foo\nbeta foo\ngamma FOO\ndelta";
+  REQUIRE(ps_ui_text_view_set_text(tv, doc.c_str()));
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)).empty());
+  CHECK(ps_ui_text_view_cursor_line(tv) == 1);
+  CHECK(ps_ui_text_view_selection_end_line(tv) == 1);
+
+  // Select "alpha Foo\n" (ends right after line 1's '\n' at byte 10) -> reports line 1 (K).
+  headless::pushSelectText(tv, 0, 10);
+  headless::pushQuit();
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "alpha Foo\n");
+  CHECK(ps_ui_text_view_cursor_line(tv) == 1);
+  CHECK(ps_ui_text_view_selection_end_line(tv) == 1);
+
+  // Select "alpha Foo\nb" (includes first char of line 2 at byte 11) -> reports line 2 (K+1).
+  headless::pushSelectText(tv, 0, 11);
+  headless::pushQuit();
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "alpha Foo\nb");
+  CHECK(ps_ui_text_view_cursor_line(tv) == 1);
+  CHECK(ps_ui_text_view_selection_end_line(tv) == 2);
+
+  // 2. Forward/backward case-sensitive & case-insensitive find with/without wrap.
+  headless::pushSelectText(tv, 0, 0);
+  headless::pushQuit();
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+
+  CHECK(ps_ui_text_view_find(tv, "foo", true, true, false) == 2);
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "foo");
+  CHECK(ps_ui_text_view_find(tv, "foo", true, true, false) == 0); // only one lowercase "foo"
+  CHECK(ps_ui_text_view_find(tv, "foo", true, false, false) == 3); // finds "FOO" on line 3
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "FOO");
+  CHECK(ps_ui_text_view_find(tv, "foo", true, false, false) == 0); // no wrap -> 0
+  CHECK(ps_ui_text_view_find(tv, "foo", true, false, true) == 1);  // wraps to "Foo" on line 1
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "Foo");
+  CHECK(ps_ui_text_view_find(tv, "foo", false, false, true) == 3); // backward wraps to "FOO" on line 3
+  CHECK(ps_ui_text_view_find(tv, "foo", false, false, false) == 2); // backward to "foo" on line 2
+  CHECK_FALSE(ps_ui_text_view_is_modified(tv));
+
+  // 3. Single replace (non-matching selection selects first match & returns 0; matching replaces + selects next & returns 1).
+  headless::pushSelectText(tv, 0, 5); // "alpha" does not match "foo"
+  headless::pushQuit();
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+  CHECK(ps_ui_text_view_replace_text(tv, "foo", "BAR", false, false) == 0);
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "Foo");
+  CHECK_FALSE(ps_ui_text_view_is_modified(tv));
+
+  // Now selection matches "Foo" -> replaces with "BAR", emits TEXT_CHANGED, and selects next match "foo" on line 2.
+  CHECK(ps_ui_text_view_replace_text(tv, "foo", "BAR", false, false) == 1);
+  CHECK(ps_ui_text_view_is_modified(tv));
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "foo");
+  CHECK(ps_ui_text_view_cursor_line(tv) == 2);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_CHANGED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == tv);
+
+  // 4. Replace All replaces remaining 2 matches ("foo" and "FOO") as one edit and emits one TEXT_CHANGED.
+  CHECK(ps_ui_text_view_replace_text(tv, "foo", "baz", false, true) == 2);
+  CHECK(std::string(ps_ui_text_view_get_text(tv)) == "alpha BAR\nbeta baz\ngamma baz\ndelta");
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_CHANGED);
+  CHECK(ps_ui_event_widget() == tv);
+  CHECK(ps_ui_text_view_replace_text(tv, "nonexistent", "x", true, true) == 0);
+
+  // 5. Terminal Command-click file:line:col link extraction from TerminalScreen cells + PS_UI_EVENT_TERMINAL_LINK_CLICKED (32).
+  REQUIRE(ps_ui_terminal_start(term, "/bin/zsh", "", ""));
+  headless::feedTerminalOutput(term, "error: data/graphs.py:88:12: invalid leaf\r\n");
+  CHECK_FALSE(headless::pushTerminalLinkClickAt(term, 0, 2)); // "error:" is not a file link
+  CHECK(headless::pushTerminalLinkClickAt(term, 0, 12));      // "data/graphs.py:88:12"
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TERMINAL_LINK_CLICKED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == term);
+  CHECK(std::string(ps_ui_event_text()) == std::string("data/graphs.py\x1F" "88\x1F" "12"));
+
+  ps_ui_quit();
+}
+
+TEST_CASE("stdlib AppHandlers.onTerminalLinkClick, Terminal.idleMs, App.setTimerCommand, and TextView find/replace") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_studio_primitives_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/events/*
+import /std/ui/native/*
+
+[struct]
+StudioState() {
+  [App] app{App{}}
+  [TextView] editor{TextView{}}
+  [Terminal] term{Terminal{}}
+  [i32 mut] ticks{0i32}
+  [i32 mut] score{0i32}
+
+  [mut effects(heap_alloc)]
+  onTick() {
+    this.ticks = this.ticks + 1i32
+    if(this.term.idleMs() >= 0i32 && this.ticks >= 2i32) {
+      this.app.cancelTimer()
+      this.score = this.score + 100i32
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onLink([TerminalLinkEvent] ev) {
+    if(ev.terminal == this.term.handle &&
+       ev.path.equalsText("src/ffe_rast.cpp") &&
+       ev.line == 3i32 &&
+       ev.column == 9i32) {
+      if(this.editor.gotoLine(ev.line) &&
+         this.editor.selectedText().equalsText("gamma target") &&
+         this.editor.selectionEndLine() == 3i32) {
+        this.score = this.score + 1000i32
+      }
+    }
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StudioStdlib")}
+  [Window] win{app.window("Studio", 1024i32, 720i32)}
+  [PaneSplit] split{app.paneSplit(win.handle, false)}
+  [Pane] topPane{split.addPane(200i32, 480i32, 240i32, false)}
+  [Pane] bottomPane{split.addPane(120i32, 220i32, 260i32, false)}
+  [Slot] slot{app.slot(topPane.handle)}
+  [TextView] tv{app.textView()}
+  slot.setContent(tv.widget())
+  tv.setLineNumbers(true)
+  tv.setGutterMarks(stringFrom("1,3"))
+  tv.setText(stringFrom("alpha target\nbeta\ngamma target"))
+
+  [i32 mut] score{0i32}
+  if(tv.find(stringFrom("TARGET"), true, false, true) == 1i32 &&
+     tv.selectedText().equalsText("target") &&
+     tv.replaceText(stringFrom("target"), stringFrom("hit"), true, false) == 1i32 &&
+     tv.selectedText().equalsText("target") &&
+     tv.cursorLine() == 3i32) {
+    score = score + 10i32
+  }
+
+  [Terminal] term{app.terminal(bottomPane.handle)}
+  term.start(stringFrom("/bin/sh"), stringFrom(""), stringFrom(""))
+
+  [AppHandlers<StudioState> mut] handlers{AppHandlers<StudioState>{[state] StudioState{
+    [app] app, [editor] tv, [term] term, [score] score}}}
+  [Command] tickCmd{handlers.command([]([Reference<StudioState>] s, [PointerEvent] ev) { s.onTick() })}
+  app.setTimerCommand(25i32, tickCmd)
+  handlers.onTerminalLinkClick([]([Reference<StudioState>] s, [TerminalLinkEvent] ev) { s.onLink(ev) })
+  app.run(handlers)
+  return(handlers.state.score + handlers.state.ticks)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+
+  headless::reset();
+  // Handles: 1=win, 2=split, 3=topPane, 4=bottomPane, 5=slot, 6=tv, 7=term
+  headless::pushTimerTick();
+  headless::pushTimerTick();
+  headless::pushTimerTick(); // ignored after cancelTimer() on tick 2!
+  headless::pushTerminalLinkClick(7, "src/ffe_rast.cpp", 3, 9);
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 1112);
+}
+
 TEST_SUITE_END();

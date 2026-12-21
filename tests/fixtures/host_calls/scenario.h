@@ -264,6 +264,19 @@ inline void applyHeadlessScenario(std::string_view scenario) {
       headless::pushTerminalExit(
           static_cast<uint64_t>(std::atoll(rest.substr(0, second).c_str())),
           second == std::string::npos ? 0 : std::atoi(rest.substr(second + 1).c_str()));
+    } else if (key == "termlink") {
+      const size_t c1 = rest.find(':');
+      const size_t c2 = c1 == std::string::npos ? c1 : rest.find(':', c1 + 1);
+      const size_t c3 = c2 == std::string::npos ? c2 : rest.find(':', c2 + 1);
+      if (c3 != std::string::npos) {
+        headless::pushTerminalLinkClick(
+            static_cast<uint64_t>(std::atoll(rest.substr(0, c1).c_str())),
+            decodeScenarioText(rest.substr(c3 + 1)),
+            std::atoi(rest.substr(c1 + 1, c2 - c1 - 1).c_str()),
+            std::atoi(rest.substr(c2 + 1, c3 - c2 - 1).c_str()));
+      }
+    } else if (key == "timertick") {
+      headless::pushTimerTick();
     } else if (key == "quit") {
       headless::pushQuit();
     }

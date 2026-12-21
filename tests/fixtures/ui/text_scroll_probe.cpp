@@ -94,6 +94,44 @@ int main(int argc, char **) {
   check(ps_ui_text_view_set_first_line(view, 100000), "a line past the last is accepted");
   check(ps_ui_text_view_first_line(view) <= 8, "a line past the last stays within the file");
 
+  // Verify embedded TextView (Slot inside Pane) gutter marks, selection inspection, find, and undoable replace on AppKit.
+  const uint64_t split = ps_ui_pane_split_create(0, true);
+  const uint64_t pane = ps_ui_pane_split_add_pane(split, 120, 300, 250, false);
+  const uint64_t slot = ps_ui_slot_create(pane);
+  const uint64_t embedded = ps_ui_text_view_create();
+  check(split != 0 && pane != 0 && slot != 0 && embedded != 0, "embedded split/pane/slot/textview created");
+  check(ps_ui_slot_set_content(slot, embedded), "mount textview in slot");
+  check(ps_ui_window_set_content(window, split), "set split as window content");
+  check(ps_ui_text_view_set_line_numbers(embedded, true), "enable line numbers on embedded textview");
+  check(ps_ui_text_view_set_gutter_marks(embedded, "1,3"), "set gutter marks on embedded textview");
+  check(!ps_ui_text_view_set_gutter_marks(embedded, nullptr), "null gutter marks rejected");
+  check(ps_ui_text_view_set_text(embedded, "alpha Foo\nbeta foo\ngamma FOO"), "set search text");
+  check(ps_ui_text_view_find(embedded, "foo", true, false, true) == 1, "case-insensitive find hits line 1");
+  check(std::string(ps_ui_text_view_selected_text(embedded)) == "Foo", "selected text is Foo");
+  check(ps_ui_text_view_selection_end_line(embedded) == 1, "selection end line is 1");
+  check(!ps_ui_text_view_is_modified(embedded), "find does not mark modified");
+  check(ps_ui_text_view_replace_text(embedded, "foo", "BAR", false, false) == 1, "single replace returns 1");
+  check(ps_ui_text_view_is_modified(embedded), "replace marks modified");
+  check(std::string(ps_ui_text_view_selected_text(embedded)) == "foo", "single replace selects next match");
+  check(ps_ui_text_view_replace_text(embedded, "foo", "baz", false, true) == 2, "replaceAll replaces 2 matches");
+  check(std::string(ps_ui_text_view_get_text(embedded)) == "alpha BAR\nbeta baz\ngamma baz",
+        "replaceAll updated text");
+
+  // Verify AppKit PTY terminal idle telemetry and coalesced main-loop timer.
+  const uint64_t term = ps_ui_terminal_create(0);
+  check(term != 0 && ps_ui_terminal_idle_ms(term) == -1, "stopped terminal idle_ms is -1");
+  check(ps_ui_terminal_start_ex(term, "/bin/sh", "-c\x1F" "sleep 1", "", ""), "start /bin/sh sleep");
+  check(ps_ui_terminal_idle_ms(term) >= 0, "running terminal idle_ms >= 0");
+  check(ps_ui_terminal_stop(term) && ps_ui_terminal_idle_ms(term) == -1, "stopped terminal idle_ms returns -1");
+  check(ps_ui_terminal_destroy(term), "destroy terminal");
+  check(ps_ui_timer_set(20, 777), "arm coalesced timer");
+  int32_t ev = ps_ui_wait_event();
+  while (ev == PS_UI_EVENT_TEXT_CHANGED) {
+    ev = ps_ui_wait_event();
+  }
+  check(ev == PS_UI_EVENT_COMMAND && ps_ui_event_command() == 777, "timer delivered command 777");
+  check(ps_ui_timer_set(0, 777), "cancel timer");
+
   check(ps_ui_window_close(window), "the window closes");
   ps_ui_quit();
   fs::remove_all(root, error);

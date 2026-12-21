@@ -413,6 +413,11 @@ int32_t fontSize(uint64_t view) {
   return v != nullptr ? v->fontSize : 0;
 }
 
+std::string gutterMarks(uint64_t view) {
+  const TextView *v = textView(view);
+  return v != nullptr ? v->gutterMarks : std::string();
+}
+
 int32_t previewScrollMode() { return state().scrollMode; }
 
 bool checkBoxChecked(uint64_t checkBox) {
