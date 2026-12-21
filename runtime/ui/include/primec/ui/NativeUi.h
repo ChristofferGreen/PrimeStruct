@@ -1184,11 +1184,7 @@ int32_t ps_ui_terminal_idle_ms(uint64_t terminal);
  * _POINTER_LEAVE, _SCROLL, _KEY_DOWN and _CANVAS_RESIZE, each with the canvas as ps_ui_event_widget() and its window as
  * ps_ui_event_window(). A backend without the feature fails every call of this section like a bad handle. */
 
-enum {
-  PS_UI_FEATURE_CANVAS = 8,
-  PS_UI_FEATURE_AUDIO = 9,
-  PS_UI_FEATURE_HTTP = 10
-};
+enum { PS_UI_FEATURE_CANVAS = 8, PS_UI_FEATURE_AUDIO = 9, PS_UI_FEATURE_HTTP = 10 };
 
 enum {
   /* A timer (ps_ui_timer_start) fired: ps_ui_event_widget() is the timer. A timer whose events the program has not
@@ -1256,45 +1252,98 @@ double ps_ui_canvas_height(uint64_t canvas);
  * comes back to), and at that height the scale stops. Call it again to change the height or its limits. It replaces
  * ps_ui_window_set_content_size and ps_ui_window_set_size_limits for that window. False for a bad canvas, a width or
  * minimum height below 1, or limits out of order. */
-bool ps_ui_canvas_set_design(uint64_t canvas, double width, double height, double minHeight, double maxHeight,
-                             double minScale, double maxScale);
+bool ps_ui_canvas_set_design(uint64_t canvas,
+                             double width,
+                             double height,
+                             double minHeight,
+                             double maxHeight,
+                             double minScale,
+                             double maxScale);
 /* Starts the description of a new frame. The frame shown stays until ps_ui_canvas_end. */
 bool ps_ui_canvas_begin(uint64_t canvas);
 /* Shows the frame described since ps_ui_canvas_begin. */
 bool ps_ui_canvas_end(uint64_t canvas);
 /* A rectangle with corners rounded by `radius` (0 for square), filled with `color`. */
-bool ps_ui_canvas_fill_rect(uint64_t canvas, double x, double y, double width, double height, double radius,
+bool ps_ui_canvas_fill_rect(uint64_t canvas,
+                            double x,
+                            double y,
+                            double width,
+                            double height,
+                            double radius,
                             uint64_t color);
 /* The outline of the same rectangle, `lineWidth` wide, centered on its edge. */
-bool ps_ui_canvas_stroke_rect(uint64_t canvas, double x, double y, double width, double height, double radius,
-                              double lineWidth, uint64_t color);
+bool ps_ui_canvas_stroke_rect(uint64_t canvas,
+                              double x,
+                              double y,
+                              double width,
+                              double height,
+                              double radius,
+                              double lineWidth,
+                              uint64_t color);
 /* The rectangle filled with a gradient from `from` to `to`: top to bottom when `vertical`, else left to right. */
-bool ps_ui_canvas_fill_gradient(uint64_t canvas, double x, double y, double width, double height, double radius,
-                                uint64_t from, uint64_t to, bool vertical);
+bool ps_ui_canvas_fill_gradient(uint64_t canvas,
+                                double x,
+                                double y,
+                                double width,
+                                double height,
+                                double radius,
+                                uint64_t from,
+                                uint64_t to,
+                                bool vertical);
 /* A soft shadow of the rectangle: `blur` points wide, moved down by `offsetY`. */
-bool ps_ui_canvas_shadow(uint64_t canvas, double x, double y, double width, double height, double radius, double blur,
-                         double offsetY, uint64_t color);
+bool ps_ui_canvas_shadow(uint64_t canvas,
+                         double x,
+                         double y,
+                         double width,
+                         double height,
+                         double radius,
+                         double blur,
+                         double offsetY,
+                         uint64_t color);
 /* A disc, or a ring `lineWidth` wide, around (`cx`, `cy`). */
 bool ps_ui_canvas_fill_circle(uint64_t canvas, double cx, double cy, double radius, uint64_t color);
-bool ps_ui_canvas_stroke_circle(uint64_t canvas, double cx, double cy, double radius, double lineWidth, uint64_t color);
+bool ps_ui_canvas_stroke_circle(
+    uint64_t canvas, double cx, double cy, double radius, double lineWidth, uint64_t color);
 /* A straight line with round ends. */
-bool ps_ui_canvas_line(uint64_t canvas, double x1, double y1, double x2, double y2, double lineWidth, uint64_t color);
+bool ps_ui_canvas_line(
+    uint64_t canvas, double x1, double y1, double x2, double y2, double lineWidth, uint64_t color);
 /* A filled triangle (play symbols, carets). */
-bool ps_ui_canvas_fill_triangle(uint64_t canvas, double x1, double y1, double x2, double y2, double x3, double y3,
+bool ps_ui_canvas_fill_triangle(uint64_t canvas,
+                                double x1,
+                                double y1,
+                                double x2,
+                                double y2,
+                                double x3,
+                                double y3,
                                 uint64_t color);
 /* One line of text in the system font, `size` points, `weight` 100 to 900 (400 regular, 600 semibold), its baseline
  * at `y`; `x` is its left edge, its center or its right edge as `align` says. Digits are tabular. `tracking` adds that
  * many points between letters (0 for the font's own spacing; small capitals labels use about 0.06 em). */
-bool ps_ui_canvas_text(uint64_t canvas, double x, double y, double size, int32_t weight, uint64_t color, int32_t align,
-                       double tracking, const char *text);
+bool ps_ui_canvas_text(uint64_t canvas,
+                       double x,
+                       double y,
+                       double size,
+                       int32_t weight,
+                       uint64_t color,
+                       int32_t align,
+                       double tracking,
+                       const char *text);
 /* The width of that text in points (the same font and tracking, none after the last letter); 0 for a bad canvas. */
-double ps_ui_canvas_text_width(uint64_t canvas, double size, int32_t weight, double tracking, const char *text);
+double ps_ui_canvas_text_width(
+    uint64_t canvas, double size, int32_t weight, double tracking, const char *text);
 /* An image (ps_ui_image_load) scaled to fill the rectangle (cropped to its middle when the shapes differ), with
  * rounded corners and `opacity` 0 to 1. */
-bool ps_ui_canvas_image(uint64_t canvas, uint64_t image, double x, double y, double width, double height,
-                        double radius, double opacity);
+bool ps_ui_canvas_image(uint64_t canvas,
+                        uint64_t image,
+                        double x,
+                        double y,
+                        double width,
+                        double height,
+                        double radius,
+                        double opacity);
 /* Limits what is drawn after it to the rounded rectangle, until the matching ps_ui_canvas_pop. */
-bool ps_ui_canvas_push_clip(uint64_t canvas, double x, double y, double width, double height, double radius);
+bool ps_ui_canvas_push_clip(
+    uint64_t canvas, double x, double y, double width, double height, double radius);
 /* Moves what is drawn after it by (`dx`, `dy`), then turns it by `angle` radians clockwise around that point, until
  * the matching ps_ui_canvas_pop. */
 bool ps_ui_canvas_push_transform(uint64_t canvas, double dx, double dy, double angle);
@@ -1312,7 +1361,8 @@ double ps_ui_canvas_scale(uint64_t canvas);
  * the scale. One line of text is centred in the height. Call it again to move the control; a width or height of 0
  * takes it off the canvas (it keeps its text and can be put back), and so does closing the canvas's window. False for a
  * bad canvas or control, or a control that a form, a stack, a window or another canvas holds. */
-bool ps_ui_canvas_place(uint64_t canvas, uint64_t widget, double x, double y, double width, double height);
+bool ps_ui_canvas_place(
+    uint64_t canvas, uint64_t widget, double x, double y, double width, double height);
 /* Makes a text field plain: no bezel, background or focus ring, its text `size` points high in `color` (0xRRGGBBAA)
  * and its placeholder in the same colour, fainter. For a field on a canvas (ps_ui_canvas_place) whose program draws
  * the field's frame itself; such a field reports its focus with PS_UI_EVENT_TEXT_FIELD_FOCUS. False for a handle that
@@ -1333,8 +1383,8 @@ double ps_ui_event_scroll_y(void);
  * window. */
 bool ps_ui_window_set_content_size(uint64_t window, int32_t width, int32_t height);
 /* The smallest and largest content sizes the user can resize `window` to (equal values fix that side). */
-bool ps_ui_window_set_size_limits(uint64_t window, int32_t minWidth, int32_t minHeight, int32_t maxWidth,
-                                  int32_t maxHeight);
+bool ps_ui_window_set_size_limits(
+    uint64_t window, int32_t minWidth, int32_t minHeight, int32_t maxWidth, int32_t maxHeight);
 
 /* Timers (with PS_UI_FEATURE_CANVAS) ---------------------------------------- */
 

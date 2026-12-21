@@ -66,7 +66,7 @@ struct Canvas {
   double maxScale = 1;
   int32_t cursor = 0;
   bool building = false;
-  int32_t open = 0; // pushes not yet popped in the frame being described
+  int32_t open = 0;                   // pushes not yet popped in the frame being described
   std::vector<CanvasCommand> pending; // the frame being described
   std::vector<CanvasCommand> shown;
   int32_t frames = 0;
@@ -113,12 +113,15 @@ struct CanvasWorld {
   double clockMs = 0;
   double scrollX = 0; // the distance of the current PS_UI_EVENT_SCROLL
   double scrollY = 0;
-  std::string snapshotFolder; // PS_UI_CANVAS_SNAPSHOTS: where `snap:NAME` writes the shown frame as NAME.svg
+  std::string
+      snapshotFolder; // PS_UI_CANVAS_SNAPSHOTS: where `snap:NAME` writes the shown frame as NAME.svg
   bool scriptLoaded = false;
-  int32_t scriptCanvas = 1;   // the canvas the script acts on, counted from 1 in the order they were made
-  int32_t missingStatus = 404; // the status of a request no fixture answers (the script's `status:N`)
+  int32_t scriptCanvas =
+      1; // the canvas the script acts on, counted from 1 in the order they were made
+  int32_t missingStatus =
+      404; // the status of a request no fixture answers (the script's `status:N`)
   uint64_t uuids = 0;
-  double httpTimeout = 30;    // ps_ui_http_set_timeout
+  double httpTimeout = 30; // ps_ui_http_set_timeout
 };
 
 // Forgets the canvas of a window that closes and takes its controls (ps_ui_canvas_place) off it.

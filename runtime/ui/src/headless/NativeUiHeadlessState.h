@@ -155,8 +155,9 @@ struct Control {
   bool visible = true;
   bool enabled = true;
   bool graphicalCalendar = false;
-  bool secure = false;             // a text field of ps_ui_secure_field_create
-  double plainSize = 0;            // a plain text field's text size (ps_ui_text_field_set_plain), 0 for a framed one
+  bool secure = false; // a text field of ps_ui_secure_field_create
+  double plainSize =
+      0; // a plain text field's text size (ps_ui_text_field_set_plain), 0 for a framed one
   uint32_t plainColor = 0;
   uint64_t parent = 0;             // the form, tabs, or layout container that holds it
   uint64_t ownerWindow = 0;        // the window that owns it when created with parent = window
@@ -366,7 +367,7 @@ struct State {
   int32_t timerIntervalMs = 0;                                       // ps_ui_timer_set
   int32_t timerCommandId = 0;
   std::map<uint64_t, Display> displays;                              // ps_ui_display_create
-  CanvasWorld canvas;                                                // ps_ui_canvas_create and the rest of its section
+  CanvasWorld canvas; // ps_ui_canvas_create and the rest of its section
   std::deque<int32_t> alertAnswers;
   std::map<std::string, std::string> defaultApps;   // extension -> the application that opens it by default
   std::map<std::string, bool> prefs;

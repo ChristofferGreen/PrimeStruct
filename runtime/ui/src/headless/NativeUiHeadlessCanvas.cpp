@@ -34,14 +34,18 @@ namespace fs = std::filesystem;
 
 namespace {
 
-CanvasWorld &world() { return state().canvas; }
+CanvasWorld &world() {
+  return state().canvas;
+}
 
 // The points of the window per unit of the canvas, and the canvas's size in units (ps_ui_canvas_set_design).
 double scaleOf(const Canvas &canvas) {
   return canvas.designWidth > 0 && canvas.width > 0 ? canvas.width / canvas.designWidth : 1;
 }
 
-double unitWidth(const Canvas &canvas) { return canvas.designWidth > 0 ? canvas.designWidth : canvas.width; }
+double unitWidth(const Canvas &canvas) {
+  return canvas.designWidth > 0 ? canvas.designWidth : canvas.width;
+}
 
 double unitHeight(const Canvas &canvas) {
   const double scale = scaleOf(canvas);
@@ -51,7 +55,9 @@ double unitHeight(const Canvas &canvas) {
   return canvas.height / scale;
 }
 
-uint64_t newHandle() { return state().nextHandle++; }
+uint64_t newHandle() {
+  return state().nextHandle++;
+}
 
 Canvas *canvasOf(uint64_t handle) {
   if (!usable()) {
@@ -112,7 +118,11 @@ std::string number(double value) {
 
 std::string fill(uint32_t color) {
   char buffer[64];
-  std::snprintf(buffer, sizeof buffer, "#%02x%02x%02x", (color >> 24) & 0xff, (color >> 16) & 0xff,
+  std::snprintf(buffer,
+                sizeof buffer,
+                "#%02x%02x%02x",
+                (color >> 24) & 0xff,
+                (color >> 16) & 0xff,
                 (color >> 8) & 0xff);
   std::string out = buffer;
   const uint32_t alpha = color & 0xff;
@@ -124,7 +134,11 @@ std::string fill(uint32_t color) {
 
 std::string stroke(uint32_t color) {
   char buffer[64];
-  std::snprintf(buffer, sizeof buffer, "#%02x%02x%02x", (color >> 24) & 0xff, (color >> 16) & 0xff,
+  std::snprintf(buffer,
+                sizeof buffer,
+                "#%02x%02x%02x",
+                (color >> 24) & 0xff,
+                (color >> 16) & 0xff,
                 (color >> 8) & 0xff);
   std::string out = buffer;
   const uint32_t alpha = color & 0xff;
@@ -136,8 +150,13 @@ std::string stroke(uint32_t color) {
 
 std::string stopColor(uint32_t color) {
   char buffer[96];
-  std::snprintf(buffer, sizeof buffer, "stop-color=\"#%02x%02x%02x\" stop-opacity=\"%s\"", (color >> 24) & 0xff,
-                (color >> 16) & 0xff, (color >> 8) & 0xff, number((color & 0xff) / 255.0).c_str());
+  std::snprintf(buffer,
+                sizeof buffer,
+                "stop-color=\"#%02x%02x%02x\" stop-opacity=\"%s\"",
+                (color >> 24) & 0xff,
+                (color >> 16) & 0xff,
+                (color >> 8) & 0xff,
+                number((color & 0xff) / 255.0).c_str());
   return buffer;
 }
 
@@ -168,16 +187,19 @@ std::string escaped(const std::string &text) {
 std::string dataUriOf(const std::string &path) {
   const std::string bytes = readFile(path);
   std::string mime = "image/png";
-  if (bytes.size() > 2 && static_cast<unsigned char>(bytes[0]) == 0xff && static_cast<unsigned char>(bytes[1]) == 0xd8) {
+  if (bytes.size() > 2 && static_cast<unsigned char>(bytes[0]) == 0xff &&
+      static_cast<unsigned char>(bytes[1]) == 0xd8) {
     mime = "image/jpeg";
   } else if (bytes.rfind("GIF", 0) == 0) {
     mime = "image/gif";
   }
-  static const char *const Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  static const char *const Alphabet =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   std::string out = "data:" + mime + ";base64,";
   size_t i = 0;
   for (; i + 2 < bytes.size(); i += 3) {
-    const uint32_t n = (static_cast<unsigned char>(bytes[i]) << 16) | (static_cast<unsigned char>(bytes[i + 1]) << 8) |
+    const uint32_t n = (static_cast<unsigned char>(bytes[i]) << 16) |
+                       (static_cast<unsigned char>(bytes[i + 1]) << 8) |
                        static_cast<unsigned char>(bytes[i + 2]);
     out += Alphabet[(n >> 18) & 63];
     out += Alphabet[(n >> 12) & 63];
@@ -198,8 +220,9 @@ std::string dataUriOf(const std::string &path) {
 }
 
 std::string rectAttributes(const double *v) {
-  std::string out = "x=\"" + number(v[0]) + "\" y=\"" + number(v[1]) + "\" width=\"" + number(std::max(0.0, v[2])) +
-                    "\" height=\"" + number(std::max(0.0, v[3])) + "\"";
+  std::string out = "x=\"" + number(v[0]) + "\" y=\"" + number(v[1]) + "\" width=\"" +
+                    number(std::max(0.0, v[2])) + "\" height=\"" + number(std::max(0.0, v[3])) +
+                    "\"";
   if (v[4] > 0) {
     out += " rx=\"" + number(v[4]) + "\"";
   }
@@ -220,44 +243,51 @@ std::string svgOf(const Canvas &canvas) {
       body += "<rect " + rectAttributes(v) + " fill=\"" + fill(c.color) + "\"/>\n";
       break;
     case CanvasCommand::Kind::StrokeRect:
-      body += "<rect " + rectAttributes(v) + " fill=\"none\" stroke-width=\"" + number(v[5]) + "\" stroke=\"" +
-              stroke(c.color) + "\"/>\n";
+      body += "<rect " + rectAttributes(v) + " fill=\"none\" stroke-width=\"" + number(v[5]) +
+              "\" stroke=\"" + stroke(c.color) + "\"/>\n";
       break;
     case CanvasCommand::Kind::Gradient: {
       const std::string id = "g" + std::to_string(++ids);
-      defs += "<linearGradient id=\"" + id + "\" x1=\"0\" y1=\"0\" x2=\"" + (c.flag ? "0" : "1") + "\" y2=\"" +
-              (c.flag ? "1" : "0") + "\"><stop offset=\"0\" " + stopColor(c.color) + "/><stop offset=\"1\" " +
-              stopColor(c.second) + "/></linearGradient>\n";
+      defs += "<linearGradient id=\"" + id + "\" x1=\"0\" y1=\"0\" x2=\"" + (c.flag ? "0" : "1") +
+              "\" y2=\"" + (c.flag ? "1" : "0") + "\"><stop offset=\"0\" " + stopColor(c.color) +
+              "/><stop offset=\"1\" " + stopColor(c.second) + "/></linearGradient>\n";
       body += "<rect " + rectAttributes(v) + " fill=\"url(#" + id + ")\"/>\n";
       break;
     }
     case CanvasCommand::Kind::Shadow: {
       const std::string id = "f" + std::to_string(++ids);
-      defs += "<filter id=\"" + id + "\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur "
-              "stdDeviation=\"" + number(v[5] / 2) + "\"/></filter>\n";
+      defs += "<filter id=\"" + id +
+              "\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur "
+              "stdDeviation=\"" +
+              number(v[5] / 2) + "\"/></filter>\n";
       double moved[5] = {v[0], v[1] + v[6], v[2], v[3], v[4]};
-      body += "<rect " + rectAttributes(moved) + " fill=\"" + fill(c.color) + "\" filter=\"url(#" + id + ")\"/>\n";
+      body += "<rect " + rectAttributes(moved) + " fill=\"" + fill(c.color) + "\" filter=\"url(#" +
+              id + ")\"/>\n";
       break;
     }
     case CanvasCommand::Kind::FillCircle:
-      body += "<circle cx=\"" + number(v[0]) + "\" cy=\"" + number(v[1]) + "\" r=\"" + number(v[2]) + "\" fill=\"" +
-              fill(c.color) + "\"/>\n";
+      body += "<circle cx=\"" + number(v[0]) + "\" cy=\"" + number(v[1]) + "\" r=\"" +
+              number(v[2]) + "\" fill=\"" + fill(c.color) + "\"/>\n";
       break;
     case CanvasCommand::Kind::StrokeCircle:
-      body += "<circle cx=\"" + number(v[0]) + "\" cy=\"" + number(v[1]) + "\" r=\"" + number(v[2]) +
-              "\" fill=\"none\" stroke-width=\"" + number(v[3]) + "\" stroke=\"" + stroke(c.color) + "\"/>\n";
-      break;
-    case CanvasCommand::Kind::Line:
-      body += "<line x1=\"" + number(v[0]) + "\" y1=\"" + number(v[1]) + "\" x2=\"" + number(v[2]) + "\" y2=\"" +
-              number(v[3]) + "\" stroke-width=\"" + number(v[4]) + "\" stroke-linecap=\"round\" stroke=\"" +
+      body += "<circle cx=\"" + number(v[0]) + "\" cy=\"" + number(v[1]) + "\" r=\"" +
+              number(v[2]) + "\" fill=\"none\" stroke-width=\"" + number(v[3]) + "\" stroke=\"" +
               stroke(c.color) + "\"/>\n";
       break;
+    case CanvasCommand::Kind::Line:
+      body += "<line x1=\"" + number(v[0]) + "\" y1=\"" + number(v[1]) + "\" x2=\"" + number(v[2]) +
+              "\" y2=\"" + number(v[3]) + "\" stroke-width=\"" + number(v[4]) +
+              "\" stroke-linecap=\"round\" stroke=\"" + stroke(c.color) + "\"/>\n";
+      break;
     case CanvasCommand::Kind::Triangle:
-      body += "<polygon points=\"" + number(v[0]) + "," + number(v[1]) + " " + number(v[2]) + "," + number(v[3]) +
-              " " + number(v[4]) + "," + number(v[5]) + "\" fill=\"" + fill(c.color) + "\"/>\n";
+      body += "<polygon points=\"" + number(v[0]) + "," + number(v[1]) + " " + number(v[2]) + "," +
+              number(v[3]) + " " + number(v[4]) + "," + number(v[5]) + "\" fill=\"" +
+              fill(c.color) + "\"/>\n";
       break;
     case CanvasCommand::Kind::Text: {
-      const char *anchor = c.align == PS_UI_ALIGN_CENTER ? "middle" : c.align == PS_UI_ALIGN_RIGHT ? "end" : "start";
+      const char *anchor = c.align == PS_UI_ALIGN_CENTER  ? "middle"
+                           : c.align == PS_UI_ALIGN_RIGHT ? "end"
+                                                          : "start";
       // Letter spacing also follows the last letter: centred and right-aligned text moves back by that much.
       double x = v[0];
       if (v[3] != 0 && c.align == PS_UI_ALIGN_CENTER) {
@@ -269,9 +299,10 @@ std::string svgOf(const Canvas &canvas) {
       if (v[3] != 0) {
         spacing = "\" letter-spacing=\"" + number(v[3]);
       }
-      body += "<text x=\"" + number(x) + "\" y=\"" + number(v[1]) + "\" font-size=\"" + number(v[2]) +
-              "\" font-weight=\"" + std::to_string(c.weight) + "\" text-anchor=\"" + anchor + spacing + "\" fill=\"" +
-              fill(c.color) + "\" xml:space=\"preserve\">" + escaped(c.text) + "</text>\n";
+      body += "<text x=\"" + number(x) + "\" y=\"" + number(v[1]) + "\" font-size=\"" +
+              number(v[2]) + "\" font-weight=\"" + std::to_string(c.weight) + "\" text-anchor=\"" +
+              anchor + spacing + "\" fill=\"" + fill(c.color) + "\" xml:space=\"preserve\">" +
+              escaped(c.text) + "</text>\n";
       break;
     }
     case CanvasCommand::Kind::Image: {
@@ -284,10 +315,10 @@ std::string svgOf(const Canvas &canvas) {
       }
       const std::string id = "c" + std::to_string(++ids);
       defs += "<clipPath id=\"" + id + "\"><rect " + rectAttributes(v) + "/></clipPath>\n";
-      body += "<image href=\"" + it->second.dataUri + "\" x=\"" + number(v[0]) + "\" y=\"" + number(v[1]) +
-              "\" width=\"" + number(v[2]) + "\" height=\"" + number(v[3]) +
-              "\" preserveAspectRatio=\"xMidYMid slice\" clip-path=\"url(#" + id + ")\" opacity=\"" + number(v[5]) +
-              "\"/>\n";
+      body += "<image href=\"" + it->second.dataUri + "\" x=\"" + number(v[0]) + "\" y=\"" +
+              number(v[1]) + "\" width=\"" + number(v[2]) + "\" height=\"" + number(v[3]) +
+              "\" preserveAspectRatio=\"xMidYMid slice\" clip-path=\"url(#" + id +
+              ")\" opacity=\"" + number(v[5]) + "\"/>\n";
       break;
     }
     case CanvasCommand::Kind::PushClip: {
@@ -338,27 +369,32 @@ std::string svgOf(const Canvas &canvas) {
       }
     }
     const bool empty = shown.empty();
-    const uint32_t ink = empty ? ((color & 0xffffff00u) | static_cast<uint32_t>((color & 0xff) * 0.34)) : color;
+    const uint32_t ink =
+        empty ? ((color & 0xffffff00u) | static_cast<uint32_t>((color & 0xff) * 0.34)) : color;
     const std::string id = "c" + std::to_string(++ids);
     const double left = placed.x + (plain ? 0 : 6);
     const double baseline = placed.y + placed.height / 2 + size * 0.36;
     defs += "<clipPath id=\"" + id + "\"><rect " + rectAttributes(box) + "/></clipPath>\n";
     // The caret after text is a glyph of the same line, so it stands where the text ends whatever font draws it.
     const bool focused = state().focusedWidget == placed.widget;
-    body += "<g clip-path=\"url(#" + id + ")\"><text x=\"" + number(left) + "\" y=\"" + number(baseline) +
-            "\" font-size=\"" + number(size) + "\" fill=\"" + fill(ink) + "\" xml:space=\"preserve\">" +
-            escaped(empty ? field->placeholder : shown) +
-            (focused && !empty ? "<tspan dx=\"0.5\" font-weight=\"200\">|</tspan>" : "") + "</text>";
+    body += "<g clip-path=\"url(#" + id + ")\"><text x=\"" + number(left) + "\" y=\"" +
+            number(baseline) + "\" font-size=\"" + number(size) + "\" fill=\"" + fill(ink) +
+            "\" xml:space=\"preserve\">" + escaped(empty ? field->placeholder : shown) +
+            (focused && !empty ? "<tspan dx=\"0.5\" font-weight=\"200\">|</tspan>" : "") +
+            "</text>";
     if (focused && empty) {
-      body += "<rect x=\"" + number(left) + "\" y=\"" + number(placed.y + placed.height / 2 - size * 0.62) +
-              "\" width=\"1.2\" height=\"" + number(size * 1.24) + "\" fill=\"" + fill(color) + "\"/>";
+      body += "<rect x=\"" + number(left) + "\" y=\"" +
+              number(placed.y + placed.height / 2 - size * 0.62) + "\" width=\"1.2\" height=\"" +
+              number(size * 1.24) + "\" fill=\"" + fill(color) + "\"/>";
     }
     body += "</g>\n";
   }
   // The picture is the window's size in points; its view box is the canvas in units, which scales a design.
-  return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + number(canvas.width) + "\" height=\"" +
-         number(canvas.height) + "\" viewBox=\"0 0 " + number(unitWidth(canvas)) + " " + number(unitHeight(canvas)) +
-         "\" font-family=\"-apple-system, 'SF Pro Text', Inter, 'Helvetica Neue', Arial, sans-serif\" "
+  return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + number(canvas.width) +
+         "\" height=\"" + number(canvas.height) + "\" viewBox=\"0 0 " + number(unitWidth(canvas)) +
+         " " + number(unitHeight(canvas)) +
+         "\" font-family=\"-apple-system, 'SF Pro Text', Inter, 'Helvetica Neue', Arial, "
+         "sans-serif\" "
          "style=\"font-variant-numeric: tabular-nums\">\n<defs>\n" +
          defs + "</defs>\n" + body + "</svg>\n";
 }
@@ -378,7 +414,8 @@ double estimatedWidth(double size, int32_t weight, const std::string &text) {
       ems += 0.27;
     } else if (ch >= '0' && ch <= '9') {
       ems += 0.6;
-    } else if (std::string_view("iljI.,:;'|!").find(static_cast<char>(ch)) != std::string_view::npos) {
+    } else if (std::string_view("iljI.,:;'|!").find(static_cast<char>(ch)) !=
+               std::string_view::npos) {
       ems += 0.26;
     } else if (std::string_view("mwMW").find(static_cast<char>(ch)) != std::string_view::npos) {
       ems += 0.86;
@@ -408,9 +445,9 @@ bool playable(const fs::path &path) {
   for (char &ch : extension) {
     ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
   }
-  return extension == ".mp3" || extension == ".flac" || extension == ".m4a" || extension == ".aac" ||
-         extension == ".wav" || extension == ".aiff" || extension == ".aif" || extension == ".ogg" ||
-         extension == ".alac" || extension == ".opus";
+  return extension == ".mp3" || extension == ".flac" || extension == ".m4a" ||
+         extension == ".aac" || extension == ".wav" || extension == ".aiff" ||
+         extension == ".aif" || extension == ".ogg" || extension == ".alac" || extension == ".opus";
 }
 
 std::string recordOf(const std::string &location) {
@@ -438,7 +475,8 @@ std::string recordOf(const std::string &location) {
   if (digits > 0 && digits < title.size()) {
     track = std::to_string(std::atoi(title.substr(0, digits).c_str()));
     size_t from = digits;
-    while (from < title.size() && (title[from] == ' ' || title[from] == '-' || title[from] == '.')) {
+    while (from < title.size() &&
+           (title[from] == ' ' || title[from] == '-' || title[from] == '.')) {
       ++from;
     }
     title = title.substr(from);
@@ -451,8 +489,18 @@ std::string recordOf(const std::string &location) {
   const std::string artist = path.parent_path().parent_path().filename().string();
   const char us = '\x1f';
   std::string record = location;
-  for (const std::string &field : {title, artist, album, std::string(), std::string(), std::string(), track,
-                                   std::string(), std::string(), std::string(), format, std::string(),
+  for (const std::string &field : {title,
+                                   artist,
+                                   album,
+                                   std::string(),
+                                   std::string(),
+                                   std::string(),
+                                   track,
+                                   std::string(),
+                                   std::string(),
+                                   std::string(),
+                                   format,
+                                   std::string(),
                                    std::string()}) {
     record += us;
     record += field;
@@ -515,7 +563,8 @@ void queueScript() {
       const std::string rest = entry.substr(fields[0].size() + 1);
       const size_t equals = rest.find('=');
       const std::string key = rest.substr(0, equals);
-      const std::string value = equals == std::string::npos ? std::string() : rest.substr(equals + 1);
+      const std::string value =
+          equals == std::string::npos ? std::string() : rest.substr(equals + 1);
       State &s = state();
       if (fields[0] == "pref") {
         s.prefs[key] = value == "1";
@@ -546,7 +595,8 @@ void queueScript() {
 }
 
 double field(const std::vector<std::string> &fields, size_t index, double fallback = 0) {
-  return index < fields.size() && !fields[index].empty() ? std::atof(fields[index].c_str()) : fallback;
+  return index < fields.size() && !fields[index].empty() ? std::atof(fields[index].c_str())
+                                                         : fallback;
 }
 
 // The canvas the script acts on: the first one until `canvas:N` names another.
@@ -686,10 +736,18 @@ bool deliverCanvasAction(const Action &action) {
     if (key == "field") {
       const size_t rest = key.size() + 1 + (fields.size() > 1 ? fields[1].size() + 1 : 0);
       target->text = rest <= action.text.size() ? action.text.substr(rest) : std::string();
-      setEvent(PS_UI_EVENT_TEXT_FIELD_CHANGED, canvas != nullptr ? canvas->window : 0, widget, 0, target->text);
+      setEvent(PS_UI_EVENT_TEXT_FIELD_CHANGED,
+               canvas != nullptr ? canvas->window : 0,
+               widget,
+               0,
+               target->text);
       return true;
     }
-    setEvent(PS_UI_EVENT_TEXT_FIELD_SUBMITTED, canvas != nullptr ? canvas->window : 0, widget, 0, target->text);
+    setEvent(PS_UI_EVENT_TEXT_FIELD_SUBMITTED,
+             canvas != nullptr ? canvas->window : 0,
+             widget,
+             0,
+             target->text);
     return true;
   }
   if (key == "tick") {
@@ -731,7 +789,8 @@ bool deliverCanvasAction(const Action &action) {
     const double height = field(fields, 2, canvas->height);
     if (canvas->designWidth > 0) {
       if (width != canvas->width) {
-        const double scale = std::clamp(width / canvas->designWidth, canvas->minScale, canvas->maxScale);
+        const double scale =
+            std::clamp(width / canvas->designWidth, canvas->minScale, canvas->maxScale);
         canvas->width = std::round(canvas->designWidth * scale);
         canvas->height = std::round(canvas->designHeight * scale);
       } else {
@@ -791,7 +850,8 @@ bool deliverCanvasAction(const Action &action) {
 extern "C" {
 
 uint64_t ps_ui_canvas_create(uint64_t window, bool underTitlebar) {
-  const std::string call = "ps_ui_canvas_create(" + std::to_string(window) + ", " + flag(underTitlebar) + ")";
+  const std::string call =
+      "ps_ui_canvas_create(" + std::to_string(window) + ", " + flag(underTitlebar) + ")";
   Window *w = usable() ? liveWindow(window) : nullptr;
   if (w == nullptr) {
     return loggedHandle(call, 0);
@@ -822,13 +882,18 @@ double ps_ui_canvas_height(uint64_t canvas) {
   return c != nullptr ? unitHeight(*c) : 0;
 }
 
-bool ps_ui_canvas_set_design(uint64_t canvas, double width, double height, double minHeight, double maxHeight,
-                             double minScale, double maxScale) {
-  const std::string call = "ps_ui_canvas_set_design(" + std::to_string(canvas) + ", " + number(width) + ", " +
-                           number(height) + ")";
+bool ps_ui_canvas_set_design(uint64_t canvas,
+                             double width,
+                             double height,
+                             double minHeight,
+                             double maxHeight,
+                             double minScale,
+                             double maxScale) {
+  const std::string call = "ps_ui_canvas_set_design(" + std::to_string(canvas) + ", " +
+                           number(width) + ", " + number(height) + ")";
   Canvas *c = canvasOf(canvas);
-  if (c == nullptr || !(width >= 1) || !(minHeight >= 1) || !(maxHeight >= minHeight) || !(minScale > 0) ||
-      !(maxScale >= minScale) || std::isnan(height)) {
+  if (c == nullptr || !(width >= 1) || !(minHeight >= 1) || !(maxHeight >= minHeight) ||
+      !(minScale > 0) || !(maxScale >= minScale) || std::isnan(height)) {
     return loggedFlag(call, false);
   }
   const double scale = std::clamp(c->width / width, minScale, maxScale);
@@ -867,11 +932,18 @@ bool ps_ui_canvas_end(uint64_t canvas) {
   c->shown = std::move(c->pending);
   c->pending.clear();
   ++c->frames;
-  return logged("ps_ui_canvas_end(" + std::to_string(canvas) + ")", true,
-                "frame " + std::to_string(c->frames) + ", " + std::to_string(c->shown.size()) + " commands");
+  return logged("ps_ui_canvas_end(" + std::to_string(canvas) + ")",
+                true,
+                "frame " + std::to_string(c->frames) + ", " + std::to_string(c->shown.size()) +
+                    " commands");
 }
 
-bool ps_ui_canvas_fill_rect(uint64_t canvas, double x, double y, double width, double height, double radius,
+bool ps_ui_canvas_fill_rect(uint64_t canvas,
+                            double x,
+                            double y,
+                            double width,
+                            double height,
+                            double radius,
                             uint64_t color) {
   CanvasCommand c;
   c.kind = CanvasCommand::Kind::FillRect;
@@ -880,8 +952,14 @@ bool ps_ui_canvas_fill_rect(uint64_t canvas, double x, double y, double width, d
   return add(canvas, std::move(c));
 }
 
-bool ps_ui_canvas_stroke_rect(uint64_t canvas, double x, double y, double width, double height, double radius,
-                              double lineWidth, uint64_t color) {
+bool ps_ui_canvas_stroke_rect(uint64_t canvas,
+                              double x,
+                              double y,
+                              double width,
+                              double height,
+                              double radius,
+                              double lineWidth,
+                              uint64_t color) {
   CanvasCommand c;
   c.kind = CanvasCommand::Kind::StrokeRect;
   c.v[0] = x, c.v[1] = y, c.v[2] = width, c.v[3] = height, c.v[4] = radius, c.v[5] = lineWidth;
@@ -889,8 +967,15 @@ bool ps_ui_canvas_stroke_rect(uint64_t canvas, double x, double y, double width,
   return add(canvas, std::move(c));
 }
 
-bool ps_ui_canvas_fill_gradient(uint64_t canvas, double x, double y, double width, double height, double radius,
-                                uint64_t from, uint64_t to, bool vertical) {
+bool ps_ui_canvas_fill_gradient(uint64_t canvas,
+                                double x,
+                                double y,
+                                double width,
+                                double height,
+                                double radius,
+                                uint64_t from,
+                                uint64_t to,
+                                bool vertical) {
   CanvasCommand c;
   c.kind = CanvasCommand::Kind::Gradient;
   c.v[0] = x, c.v[1] = y, c.v[2] = width, c.v[3] = height, c.v[4] = radius;
@@ -900,16 +985,25 @@ bool ps_ui_canvas_fill_gradient(uint64_t canvas, double x, double y, double widt
   return add(canvas, std::move(c));
 }
 
-bool ps_ui_canvas_shadow(uint64_t canvas, double x, double y, double width, double height, double radius, double blur,
-                         double offsetY, uint64_t color) {
+bool ps_ui_canvas_shadow(uint64_t canvas,
+                         double x,
+                         double y,
+                         double width,
+                         double height,
+                         double radius,
+                         double blur,
+                         double offsetY,
+                         uint64_t color) {
   CanvasCommand c;
   c.kind = CanvasCommand::Kind::Shadow;
-  c.v[0] = x, c.v[1] = y, c.v[2] = width, c.v[3] = height, c.v[4] = radius, c.v[5] = blur, c.v[6] = offsetY;
+  c.v[0] = x, c.v[1] = y, c.v[2] = width, c.v[3] = height, c.v[4] = radius, c.v[5] = blur,
+  c.v[6] = offsetY;
   c.color = static_cast<uint32_t>(color);
   return add(canvas, std::move(c));
 }
 
-bool ps_ui_canvas_fill_circle(uint64_t canvas, double cx, double cy, double radius, uint64_t color) {
+bool ps_ui_canvas_fill_circle(
+    uint64_t canvas, double cx, double cy, double radius, uint64_t color) {
   CanvasCommand c;
   c.kind = CanvasCommand::Kind::FillCircle;
   c.v[0] = cx, c.v[1] = cy, c.v[2] = radius;
@@ -917,8 +1011,8 @@ bool ps_ui_canvas_fill_circle(uint64_t canvas, double cx, double cy, double radi
   return add(canvas, std::move(c));
 }
 
-bool ps_ui_canvas_stroke_circle(uint64_t canvas, double cx, double cy, double radius, double lineWidth,
-                                uint64_t color) {
+bool ps_ui_canvas_stroke_circle(
+    uint64_t canvas, double cx, double cy, double radius, double lineWidth, uint64_t color) {
   CanvasCommand c;
   c.kind = CanvasCommand::Kind::StrokeCircle;
   c.v[0] = cx, c.v[1] = cy, c.v[2] = radius, c.v[3] = lineWidth;
@@ -926,8 +1020,8 @@ bool ps_ui_canvas_stroke_circle(uint64_t canvas, double cx, double cy, double ra
   return add(canvas, std::move(c));
 }
 
-bool ps_ui_canvas_line(uint64_t canvas, double x1, double y1, double x2, double y2, double lineWidth,
-                       uint64_t color) {
+bool ps_ui_canvas_line(
+    uint64_t canvas, double x1, double y1, double x2, double y2, double lineWidth, uint64_t color) {
   CanvasCommand c;
   c.kind = CanvasCommand::Kind::Line;
   c.v[0] = x1, c.v[1] = y1, c.v[2] = x2, c.v[3] = y2, c.v[4] = lineWidth;
@@ -935,7 +1029,13 @@ bool ps_ui_canvas_line(uint64_t canvas, double x1, double y1, double x2, double 
   return add(canvas, std::move(c));
 }
 
-bool ps_ui_canvas_fill_triangle(uint64_t canvas, double x1, double y1, double x2, double y2, double x3, double y3,
+bool ps_ui_canvas_fill_triangle(uint64_t canvas,
+                                double x1,
+                                double y1,
+                                double x2,
+                                double y2,
+                                double x3,
+                                double y3,
                                 uint64_t color) {
   CanvasCommand c;
   c.kind = CanvasCommand::Kind::Triangle;
@@ -944,8 +1044,15 @@ bool ps_ui_canvas_fill_triangle(uint64_t canvas, double x1, double y1, double x2
   return add(canvas, std::move(c));
 }
 
-bool ps_ui_canvas_text(uint64_t canvas, double x, double y, double size, int32_t weight, uint64_t color, int32_t align,
-                       double tracking, const char *text) {
+bool ps_ui_canvas_text(uint64_t canvas,
+                       double x,
+                       double y,
+                       double size,
+                       int32_t weight,
+                       uint64_t color,
+                       int32_t align,
+                       double tracking,
+                       const char *text) {
   CanvasCommand c;
   c.kind = CanvasCommand::Kind::Text;
   c.v[0] = x, c.v[1] = y, c.v[2] = size, c.v[3] = tracking;
@@ -956,16 +1063,24 @@ bool ps_ui_canvas_text(uint64_t canvas, double x, double y, double size, int32_t
   return add(canvas, std::move(c));
 }
 
-double ps_ui_canvas_text_width(uint64_t canvas, double size, int32_t weight, double tracking, const char *text) {
+double ps_ui_canvas_text_width(
+    uint64_t canvas, double size, int32_t weight, double tracking, const char *text) {
   if (canvasOf(canvas) == nullptr) {
     return 0;
   }
   const std::string value = text != nullptr ? text : "";
-  return estimatedWidth(size, weight, value) + tracking * std::max(0.0, static_cast<double>(letterCount(value)) - 1);
+  return estimatedWidth(size, weight, value) +
+         tracking * std::max(0.0, static_cast<double>(letterCount(value)) - 1);
 }
 
-bool ps_ui_canvas_image(uint64_t canvas, uint64_t image, double x, double y, double width, double height,
-                        double radius, double opacity) {
+bool ps_ui_canvas_image(uint64_t canvas,
+                        uint64_t image,
+                        double x,
+                        double y,
+                        double width,
+                        double height,
+                        double radius,
+                        double opacity) {
   if (world().images.count(image) == 0) {
     return false;
   }
@@ -976,7 +1091,8 @@ bool ps_ui_canvas_image(uint64_t canvas, uint64_t image, double x, double y, dou
   return add(canvas, std::move(c));
 }
 
-bool ps_ui_canvas_push_clip(uint64_t canvas, double x, double y, double width, double height, double radius) {
+bool ps_ui_canvas_push_clip(
+    uint64_t canvas, double x, double y, double width, double height, double radius) {
   CanvasCommand c;
   c.kind = CanvasCommand::Kind::PushClip;
   c.v[0] = x, c.v[1] = y, c.v[2] = width, c.v[3] = height, c.v[4] = radius;
@@ -1034,23 +1150,29 @@ double ps_ui_canvas_scale(uint64_t canvas) {
   return c != nullptr ? scaleOf(*c) : 0;
 }
 
-bool ps_ui_canvas_place(uint64_t canvas, uint64_t widget, double x, double y, double width, double height) {
-  const std::string call = "ps_ui_canvas_place(" + std::to_string(canvas) + ", " + std::to_string(widget) + ", " +
-                           number(x) + ", " + number(y) + ", " + number(width) + ", " + number(height) + ")";
+bool ps_ui_canvas_place(
+    uint64_t canvas, uint64_t widget, double x, double y, double width, double height) {
+  const std::string call = "ps_ui_canvas_place(" + std::to_string(canvas) + ", " +
+                           std::to_string(widget) + ", " + number(x) + ", " + number(y) + ", " +
+                           number(width) + ", " + number(height) + ")";
   Canvas *c = canvasOf(canvas);
   Control *target = c != nullptr ? control(widget) : nullptr;
-  if (target == nullptr || target->parent != 0 || (target->ownerWindow != 0 && target->ownerWindow != c->window)) {
+  if (target == nullptr || target->parent != 0 ||
+      (target->ownerWindow != 0 && target->ownerWindow != c->window)) {
     return loggedFlag(call, false);
   }
   for (const auto &[other, record] : world().canvases) {
-    const bool holds = std::any_of(record.placed.begin(), record.placed.end(),
-                                   [widget](const PlacedControl &placed) { return placed.widget == widget; });
+    const bool holds =
+        std::any_of(record.placed.begin(),
+                    record.placed.end(),
+                    [widget](const PlacedControl &placed) { return placed.widget == widget; });
     if (holds && other != canvas) {
       return loggedFlag(call, false);
     }
   }
-  auto at = std::find_if(c->placed.begin(), c->placed.end(),
-                         [widget](const PlacedControl &placed) { return placed.widget == widget; });
+  auto at = std::find_if(c->placed.begin(), c->placed.end(), [widget](const PlacedControl &placed) {
+    return placed.widget == widget;
+  });
   if (!(width > 0) || !(height > 0)) {
     if (at != c->placed.end()) {
       c->placed.erase(at);
@@ -1072,8 +1194,8 @@ bool ps_ui_canvas_place(uint64_t canvas, uint64_t widget, double x, double y, do
 }
 
 bool ps_ui_text_field_set_plain(uint64_t field, double size, uint64_t color) {
-  const std::string call = "ps_ui_text_field_set_plain(" + std::to_string(field) + ", " + number(size) + ", " +
-                           std::to_string(color) + ")";
+  const std::string call = "ps_ui_text_field_set_plain(" + std::to_string(field) + ", " +
+                           number(size) + ", " + std::to_string(color) + ")";
   Control *target = usable() ? control(field) : nullptr;
   if (target == nullptr || target->kind != Control::Kind::TextField || !(size >= 1)) {
     return loggedFlag(call, false);
@@ -1121,8 +1243,8 @@ double ps_ui_event_scroll_y(void) {
 }
 
 bool ps_ui_window_set_content_size(uint64_t window, int32_t width, int32_t height) {
-  const std::string call = "ps_ui_window_set_content_size(" + std::to_string(window) + ", " + std::to_string(width) +
-                           ", " + std::to_string(height) + ")";
+  const std::string call = "ps_ui_window_set_content_size(" + std::to_string(window) + ", " +
+                           std::to_string(width) + ", " + std::to_string(height) + ")";
   Window *w = usable() ? liveWindow(window) : nullptr;
   if (w == nullptr || width < 0 || height < 0) {
     return loggedFlag(call, false);
@@ -1138,8 +1260,8 @@ bool ps_ui_window_set_content_size(uint64_t window, int32_t width, int32_t heigh
   return loggedFlag(call, true);
 }
 
-bool ps_ui_window_set_size_limits(uint64_t window, int32_t minWidth, int32_t minHeight, int32_t maxWidth,
-                                  int32_t maxHeight) {
+bool ps_ui_window_set_size_limits(
+    uint64_t window, int32_t minWidth, int32_t minHeight, int32_t maxWidth, int32_t maxHeight) {
   const bool ok = usable() && liveWindow(window) != nullptr && minWidth >= 0 && minHeight >= 0 &&
                   maxWidth >= minWidth && maxHeight >= minHeight;
   return loggedFlag("ps_ui_window_set_size_limits(" + std::to_string(window) + ")", ok);
@@ -1160,7 +1282,9 @@ bool ps_ui_timer_stop(uint64_t timer) {
   return loggedFlag("ps_ui_timer_stop(" + std::to_string(timer) + ")", ok);
 }
 
-double ps_ui_clock_ms(void) { return usable() ? world().clockMs : 0; }
+double ps_ui_clock_ms(void) {
+  return usable() ? world().clockMs : 0;
+}
 
 uint64_t ps_ui_image_load(const char *path) {
   const std::string location = path != nullptr ? path : "";
@@ -1172,7 +1296,8 @@ uint64_t ps_ui_image_load(const char *path) {
   image.path = location;
   const std::string accent = readFile(location + ".accent");
   if (accent.size() >= 6) {
-    image.accent = (static_cast<uint32_t>(std::strtoul(accent.substr(0, 6).c_str(), nullptr, 16)) << 8) | 0xff;
+    image.accent =
+        (static_cast<uint32_t>(std::strtoul(accent.substr(0, 6).c_str(), nullptr, 16)) << 8) | 0xff;
   } else {
     // A saturated color of its own for each image.
     const double hue = hashUnit(location, 7) * 6.0;
@@ -1181,12 +1306,24 @@ uint64_t ps_ui_image_load(const char *path) {
     const double q = 1 - f;
     double r = 0, g = 0, b = 0;
     switch (sector % 6) {
-    case 0: r = 1, g = f, b = 0; break;
-    case 1: r = q, g = 1, b = 0; break;
-    case 2: r = 0, g = 1, b = f; break;
-    case 3: r = 0, g = q, b = 1; break;
-    case 4: r = f, g = 0, b = 1; break;
-    default: r = 1, g = 0, b = q; break;
+    case 0:
+      r = 1, g = f, b = 0;
+      break;
+    case 1:
+      r = q, g = 1, b = 0;
+      break;
+    case 2:
+      r = 0, g = 1, b = f;
+      break;
+    case 3:
+      r = 0, g = q, b = 1;
+      break;
+    case 4:
+      r = f, g = 0, b = 1;
+      break;
+    default:
+      r = 1, g = 0, b = q;
+      break;
     }
     auto channel = [](double v) { return static_cast<uint32_t>(60 + v * 160); };
     image.accent = (channel(r) << 24) | (channel(g) << 16) | (channel(b) << 8) | 0xff;
@@ -1196,7 +1333,9 @@ uint64_t ps_ui_image_load(const char *path) {
   return loggedHandle(call, handle);
 }
 
-bool ps_ui_image_free(uint64_t image) { return usable() && world().images.erase(image) > 0; }
+bool ps_ui_image_free(uint64_t image) {
+  return usable() && world().images.erase(image) > 0;
+}
 
 uint64_t ps_ui_image_accent(uint64_t image) {
   if (!usable()) {
@@ -1260,7 +1399,8 @@ extern "C" {
 
 bool ps_ui_audio_open(uint64_t handle, const char *location) {
   HeadlessPlayer *p = player(handle);
-  const std::string call = "ps_ui_audio_open(" + std::to_string(handle) + ", " + quote(location) + ")";
+  const std::string call =
+      "ps_ui_audio_open(" + std::to_string(handle) + ", " + quote(location) + ")";
   if (p == nullptr || location == nullptr || *location == '\0') {
     return loggedFlag(call, false);
   }
@@ -1363,12 +1503,14 @@ double ps_ui_audio_sample(uint64_t handle, int32_t index, int32_t count) {
     return 0;
   }
   const double x = static_cast<double>(index) / count;
-  return 0.6 * std::sin(x * 2 * M_PI * 3 + p->position * 9) * (0.6 + 0.4 * std::sin(x * 2 * M_PI * 11.0));
+  return 0.6 * std::sin(x * 2 * M_PI * 3 + p->position * 9) *
+         (0.6 + 0.4 * std::sin(x * 2 * M_PI * 11.0));
 }
 
 uint64_t ps_ui_waveform_create(const char *location, int32_t buckets) {
   const std::string where = location != nullptr ? location : "";
-  const std::string call = "ps_ui_waveform_create(" + quote(location) + ", " + std::to_string(buckets) + ")";
+  const std::string call =
+      "ps_ui_waveform_create(" + quote(location) + ", " + std::to_string(buckets) + ")";
   if (!usable() || buckets < 1 || where.empty()) {
     return loggedHandle(call, 0);
   }
@@ -1392,13 +1534,16 @@ double ps_ui_waveform_value(uint64_t waveform, int32_t index) {
     return 0;
   }
   auto it = world().waveforms.find(waveform);
-  if (it == world().waveforms.end() || index < 0 || index >= static_cast<int32_t>(it->second.values.size())) {
+  if (it == world().waveforms.end() || index < 0 ||
+      index >= static_cast<int32_t>(it->second.values.size())) {
     return 0;
   }
   return it->second.values[static_cast<size_t>(index)];
 }
 
-bool ps_ui_waveform_free(uint64_t waveform) { return usable() && world().waveforms.erase(waveform) > 0; }
+bool ps_ui_waveform_free(uint64_t waveform) {
+  return usable() && world().waveforms.erase(waveform) > 0;
+}
 
 const char *ps_ui_media_tags(const char *path) {
   State &s = state();
@@ -1421,8 +1566,10 @@ uint64_t ps_ui_media_scan(const char *folder) {
   }
   const uint64_t handle = newHandle();
   std::vector<std::string> found;
-  for (auto it = fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, error);
-       it != fs::recursive_directory_iterator(); it.increment(error)) {
+  for (auto it = fs::recursive_directory_iterator(
+           root, fs::directory_options::skip_permission_denied, error);
+       it != fs::recursive_directory_iterator();
+       it.increment(error)) {
     if (error) {
       break;
     }
@@ -1500,7 +1647,9 @@ uint64_t ps_ui_http_get(const char *url, const char *headers) {
   }
   const uint64_t handle = newHandle();
   const std::string file = fixtureFor(url);
-  raise(PS_UI_EVENT_HTTP, handle, file.empty() ? world().missingStatus : 200,
+  raise(PS_UI_EVENT_HTTP,
+        handle,
+        file.empty() ? world().missingStatus : 200,
         file.empty() ? std::string() : readFile(file));
   return loggedHandle(call, handle);
 }
@@ -1515,7 +1664,9 @@ uint64_t ps_ui_http_post(const char *url, const char *headers, const char *body)
   }
   const uint64_t handle = newHandle();
   const std::string file = fixtureFor(url);
-  raise(PS_UI_EVENT_HTTP, handle, file.empty() ? world().missingStatus : 200,
+  raise(PS_UI_EVENT_HTTP,
+        handle,
+        file.empty() ? world().missingStatus : 200,
         file.empty() ? std::string() : readFile(file));
   return loggedHandle(call, handle);
 }
@@ -1526,7 +1677,9 @@ const char *ps_ui_new_uuid(void) {
   s.returnedText.clear();
   if (usable()) {
     char text[40];
-    std::snprintf(text, sizeof text, "00000000-0000-4000-8000-%012llu",
+    std::snprintf(text,
+                  sizeof text,
+                  "00000000-0000-4000-8000-%012llu",
                   static_cast<unsigned long long>(++world().uuids));
     s.returnedText = text;
   }
@@ -1550,7 +1703,10 @@ uint64_t ps_ui_http_download(const char *url, const char *headers, const char *p
     // The accent sidecar of an image travels with it.
     std::error_code ignored;
     if (fs::is_regular_file(file + ".accent", ignored)) {
-      fs::copy_file(file + ".accent", std::string(path) + ".accent", fs::copy_options::overwrite_existing, ignored);
+      fs::copy_file(file + ".accent",
+                    std::string(path) + ".accent",
+                    fs::copy_options::overwrite_existing,
+                    ignored);
     }
   }
   raise(PS_UI_EVENT_HTTP, handle, status, path);

@@ -654,72 +654,143 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
           [](uint64_t terminal) { return ps_ui_terminal_idle_ms(terminal); });
 
   // Canvases, timers, images, audio and HTTP (PS_UI_FEATURE_CANVAS, _AUDIO, _HTTP).
-  bindOne("ps_ui_canvas_create",
-          [](uint64_t window, bool underTitlebar) { return ps_ui_canvas_create(window, underTitlebar); });
+  bindOne("ps_ui_canvas_create", [](uint64_t window, bool underTitlebar) {
+    return ps_ui_canvas_create(window, underTitlebar);
+  });
   bindOne("ps_ui_canvas_width", [](uint64_t canvas) { return ps_ui_canvas_width(canvas); });
   bindOne("ps_ui_canvas_height", [](uint64_t canvas) { return ps_ui_canvas_height(canvas); });
-  bindOne("ps_ui_canvas_set_design", [](uint64_t canvas, double width, double height, double minHeight,
-                                        double maxHeight, double minScale, double maxScale) {
-    return ps_ui_canvas_set_design(canvas, width, height, minHeight, maxHeight, minScale, maxScale);
-  });
+  bindOne("ps_ui_canvas_set_design",
+          [](uint64_t canvas,
+             double width,
+             double height,
+             double minHeight,
+             double maxHeight,
+             double minScale,
+             double maxScale) {
+            return ps_ui_canvas_set_design(
+                canvas, width, height, minHeight, maxHeight, minScale, maxScale);
+          });
   bindOne("ps_ui_canvas_scale", [](uint64_t canvas) { return ps_ui_canvas_scale(canvas); });
-  bindOne("ps_ui_canvas_place", [](uint64_t canvas, uint64_t widget, double x, double y, double width,
-                                   double height) {
-    return ps_ui_canvas_place(canvas, widget, x, y, width, height);
-  });
+  bindOne("ps_ui_canvas_place",
+          [](uint64_t canvas, uint64_t widget, double x, double y, double width, double height) {
+            return ps_ui_canvas_place(canvas, widget, x, y, width, height);
+          });
   bindOne("ps_ui_text_field_set_plain", [](uint64_t field, double size, uint64_t color) {
     return ps_ui_text_field_set_plain(field, size, color);
   });
-  bindOne("ps_ui_secure_field_create", [](embed::HostTextView placeholder, embed::HostTextView initialText) {
-    return ps_ui_secure_field_create(text(placeholder).c_str(), text(initialText).c_str());
-  });
-  bindOne("ps_ui_open_url", [](embed::HostTextView url) { return ps_ui_open_url(text(url).c_str()); });
+  bindOne("ps_ui_secure_field_create",
+          [](embed::HostTextView placeholder, embed::HostTextView initialText) {
+            return ps_ui_secure_field_create(text(placeholder).c_str(), text(initialText).c_str());
+          });
+  bindOne("ps_ui_open_url",
+          [](embed::HostTextView url) { return ps_ui_open_url(text(url).c_str()); });
   bindOne("ps_ui_http_set_timeout", [](double seconds) { return ps_ui_http_set_timeout(seconds); });
   bindOne("ps_ui_canvas_begin", [](uint64_t canvas) { return ps_ui_canvas_begin(canvas); });
   bindOne("ps_ui_canvas_end", [](uint64_t canvas) { return ps_ui_canvas_end(canvas); });
   bindOne("ps_ui_canvas_fill_rect",
-          [](uint64_t canvas, double x, double y, double width, double height, double radius, uint64_t color) {
+          [](uint64_t canvas,
+             double x,
+             double y,
+             double width,
+             double height,
+             double radius,
+             uint64_t color) {
             return ps_ui_canvas_fill_rect(canvas, x, y, width, height, radius, color);
           });
-  bindOne("ps_ui_canvas_stroke_rect", [](uint64_t canvas, double x, double y, double width, double height,
-                                         double radius, double lineWidth, uint64_t color) {
-    return ps_ui_canvas_stroke_rect(canvas, x, y, width, height, radius, lineWidth, color);
-  });
-  bindOne("ps_ui_canvas_fill_gradient", [](uint64_t canvas, double x, double y, double width, double height,
-                                           double radius, uint64_t from, uint64_t to, bool vertical) {
-    return ps_ui_canvas_fill_gradient(canvas, x, y, width, height, radius, from, to, vertical);
-  });
-  bindOne("ps_ui_canvas_shadow", [](uint64_t canvas, double x, double y, double width, double height, double radius,
-                                    double blur, double offsetY, uint64_t color) {
-    return ps_ui_canvas_shadow(canvas, x, y, width, height, radius, blur, offsetY, color);
-  });
-  bindOne("ps_ui_canvas_fill_circle", [](uint64_t canvas, double cx, double cy, double radius, uint64_t color) {
-    return ps_ui_canvas_fill_circle(canvas, cx, cy, radius, color);
-  });
-  bindOne("ps_ui_canvas_stroke_circle",
-          [](uint64_t canvas, double cx, double cy, double radius, double lineWidth, uint64_t color) {
-            return ps_ui_canvas_stroke_circle(canvas, cx, cy, radius, lineWidth, color);
+  bindOne("ps_ui_canvas_stroke_rect",
+          [](uint64_t canvas,
+             double x,
+             double y,
+             double width,
+             double height,
+             double radius,
+             double lineWidth,
+             uint64_t color) {
+            return ps_ui_canvas_stroke_rect(canvas, x, y, width, height, radius, lineWidth, color);
           });
-  bindOne("ps_ui_canvas_line",
-          [](uint64_t canvas, double x1, double y1, double x2, double y2, double lineWidth, uint64_t color) {
-            return ps_ui_canvas_line(canvas, x1, y1, x2, y2, lineWidth, color);
+  bindOne("ps_ui_canvas_fill_gradient",
+          [](uint64_t canvas,
+             double x,
+             double y,
+             double width,
+             double height,
+             double radius,
+             uint64_t from,
+             uint64_t to,
+             bool vertical) {
+            return ps_ui_canvas_fill_gradient(
+                canvas, x, y, width, height, radius, from, to, vertical);
           });
-  bindOne("ps_ui_canvas_fill_triangle", [](uint64_t canvas, double x1, double y1, double x2, double y2, double x3,
-                                           double y3, uint64_t color) {
-    return ps_ui_canvas_fill_triangle(canvas, x1, y1, x2, y2, x3, y3, color);
-  });
-  bindOne("ps_ui_canvas_text", [](uint64_t canvas, double x, double y, double size, int32_t weight, uint64_t color,
-                                  int32_t align, double tracking, embed::HostTextView value) {
-    return ps_ui_canvas_text(canvas, x, y, size, weight, color, align, tracking, text(value).c_str());
-  });
-  bindOne("ps_ui_canvas_text_width",
-          [](uint64_t canvas, double size, int32_t weight, double tracking, embed::HostTextView value) {
-            return ps_ui_canvas_text_width(canvas, size, weight, tracking, text(value).c_str());
+  bindOne("ps_ui_canvas_shadow",
+          [](uint64_t canvas,
+             double x,
+             double y,
+             double width,
+             double height,
+             double radius,
+             double blur,
+             double offsetY,
+             uint64_t color) {
+            return ps_ui_canvas_shadow(canvas, x, y, width, height, radius, blur, offsetY, color);
           });
-  bindOne("ps_ui_canvas_image", [](uint64_t canvas, uint64_t image, double x, double y, double width, double height,
-                                   double radius, double opacity) {
-    return ps_ui_canvas_image(canvas, image, x, y, width, height, radius, opacity);
-  });
+  bindOne("ps_ui_canvas_fill_circle",
+          [](uint64_t canvas, double cx, double cy, double radius, uint64_t color) {
+            return ps_ui_canvas_fill_circle(canvas, cx, cy, radius, color);
+          });
+  bindOne(
+      "ps_ui_canvas_stroke_circle",
+      [](uint64_t canvas, double cx, double cy, double radius, double lineWidth, uint64_t color) {
+        return ps_ui_canvas_stroke_circle(canvas, cx, cy, radius, lineWidth, color);
+      });
+  bindOne(
+      "ps_ui_canvas_line",
+      [](uint64_t canvas,
+         double x1,
+         double y1,
+         double x2,
+         double y2,
+         double lineWidth,
+         uint64_t color) { return ps_ui_canvas_line(canvas, x1, y1, x2, y2, lineWidth, color); });
+  bindOne("ps_ui_canvas_fill_triangle",
+          [](uint64_t canvas,
+             double x1,
+             double y1,
+             double x2,
+             double y2,
+             double x3,
+             double y3,
+             uint64_t color) {
+            return ps_ui_canvas_fill_triangle(canvas, x1, y1, x2, y2, x3, y3, color);
+          });
+  bindOne("ps_ui_canvas_text",
+          [](uint64_t canvas,
+             double x,
+             double y,
+             double size,
+             int32_t weight,
+             uint64_t color,
+             int32_t align,
+             double tracking,
+             embed::HostTextView value) {
+            return ps_ui_canvas_text(
+                canvas, x, y, size, weight, color, align, tracking, text(value).c_str());
+          });
+  bindOne(
+      "ps_ui_canvas_text_width",
+      [](uint64_t canvas, double size, int32_t weight, double tracking, embed::HostTextView value) {
+        return ps_ui_canvas_text_width(canvas, size, weight, tracking, text(value).c_str());
+      });
+  bindOne("ps_ui_canvas_image",
+          [](uint64_t canvas,
+             uint64_t image,
+             double x,
+             double y,
+             double width,
+             double height,
+             double radius,
+             double opacity) {
+            return ps_ui_canvas_image(canvas, image, x, y, width, height, radius, opacity);
+          });
   bindOne("ps_ui_canvas_push_clip",
           [](uint64_t canvas, double x, double y, double width, double height, double radius) {
             return ps_ui_canvas_push_clip(canvas, x, y, width, height, radius);
@@ -737,13 +808,18 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
     return ps_ui_window_set_content_size(window, width, height);
   });
   bindOne("ps_ui_window_set_size_limits",
-          [](uint64_t window, int32_t minWidth, int32_t minHeight, int32_t maxWidth, int32_t maxHeight) {
+          [](uint64_t window,
+             int32_t minWidth,
+             int32_t minHeight,
+             int32_t maxWidth,
+             int32_t maxHeight) {
             return ps_ui_window_set_size_limits(window, minWidth, minHeight, maxWidth, maxHeight);
           });
   bindOne("ps_ui_timer_start", [](int32_t intervalMs) { return ps_ui_timer_start(intervalMs); });
   bindOne("ps_ui_timer_stop", [](uint64_t timer) { return ps_ui_timer_stop(timer); });
   bindOne("ps_ui_clock_ms", [] { return ps_ui_clock_ms(); });
-  bindOne("ps_ui_image_load", [](embed::HostTextView path) { return ps_ui_image_load(text(path).c_str()); });
+  bindOne("ps_ui_image_load",
+          [](embed::HostTextView path) { return ps_ui_image_load(text(path).c_str()); });
   bindOne("ps_ui_image_free", [](uint64_t image) { return ps_ui_image_free(image); });
   bindOne("ps_ui_image_accent", [](uint64_t image) { return ps_ui_image_accent(image); });
   bindOne("ps_ui_data_folder", [] { return embed::HostText(ps_ui_data_folder()); });
@@ -756,37 +832,45 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_audio_play", [](uint64_t player) { return ps_ui_audio_play(player); });
   bindOne("ps_ui_audio_pause", [](uint64_t player) { return ps_ui_audio_pause(player); });
   bindOne("ps_ui_audio_stop", [](uint64_t player) { return ps_ui_audio_stop(player); });
-  bindOne("ps_ui_audio_seek", [](uint64_t player, double seconds) { return ps_ui_audio_seek(player, seconds); });
+  bindOne("ps_ui_audio_seek",
+          [](uint64_t player, double seconds) { return ps_ui_audio_seek(player, seconds); });
   bindOne("ps_ui_audio_set_volume",
           [](uint64_t player, double volume) { return ps_ui_audio_set_volume(player, volume); });
   bindOne("ps_ui_audio_state", [](uint64_t player) { return ps_ui_audio_state(player); });
   bindOne("ps_ui_audio_position", [](uint64_t player) { return ps_ui_audio_position(player); });
   bindOne("ps_ui_audio_duration", [](uint64_t player) { return ps_ui_audio_duration(player); });
-  bindOne("ps_ui_audio_level",
-          [](uint64_t player, int32_t band, int32_t bands) { return ps_ui_audio_level(player, band, bands); });
-  bindOne("ps_ui_audio_sample",
-          [](uint64_t player, int32_t index, int32_t count) { return ps_ui_audio_sample(player, index, count); });
+  bindOne("ps_ui_audio_level", [](uint64_t player, int32_t band, int32_t bands) {
+    return ps_ui_audio_level(player, band, bands);
+  });
+  bindOne("ps_ui_audio_sample", [](uint64_t player, int32_t index, int32_t count) {
+    return ps_ui_audio_sample(player, index, count);
+  });
   bindOne("ps_ui_waveform_create", [](embed::HostTextView location, int32_t buckets) {
     return ps_ui_waveform_create(text(location).c_str(), buckets);
   });
   bindOne("ps_ui_waveform_value",
           [](uint64_t waveform, int32_t index) { return ps_ui_waveform_value(waveform, index); });
   bindOne("ps_ui_waveform_free", [](uint64_t waveform) { return ps_ui_waveform_free(waveform); });
-  bindOne("ps_ui_media_tags",
-          [](embed::HostTextView path) { return embed::HostText(ps_ui_media_tags(text(path).c_str())); });
+  bindOne("ps_ui_media_tags", [](embed::HostTextView path) {
+    return embed::HostText(ps_ui_media_tags(text(path).c_str()));
+  });
   bindOne("ps_ui_media_artwork", [](embed::HostTextView path, embed::HostTextView imagePath) {
     return ps_ui_media_artwork(text(path).c_str(), text(imagePath).c_str());
   });
-  bindOne("ps_ui_media_scan", [](embed::HostTextView folder) { return ps_ui_media_scan(text(folder).c_str()); });
+  bindOne("ps_ui_media_scan",
+          [](embed::HostTextView folder) { return ps_ui_media_scan(text(folder).c_str()); });
   bindOne("ps_ui_http_get", [](embed::HostTextView url, embed::HostTextView headers) {
     return ps_ui_http_get(text(url).c_str(), text(headers).c_str());
   });
-  bindOne("ps_ui_http_post", [](embed::HostTextView url, embed::HostTextView headers, embed::HostTextView body) {
-    return ps_ui_http_post(text(url).c_str(), text(headers).c_str(), text(body).c_str());
-  });
-  bindOne("ps_ui_http_download", [](embed::HostTextView url, embed::HostTextView headers, embed::HostTextView path) {
-    return ps_ui_http_download(text(url).c_str(), text(headers).c_str(), text(path).c_str());
-  });
+  bindOne("ps_ui_http_post",
+          [](embed::HostTextView url, embed::HostTextView headers, embed::HostTextView body) {
+            return ps_ui_http_post(text(url).c_str(), text(headers).c_str(), text(body).c_str());
+          });
+  bindOne("ps_ui_http_download",
+          [](embed::HostTextView url, embed::HostTextView headers, embed::HostTextView path) {
+            return ps_ui_http_download(
+                text(url).c_str(), text(headers).c_str(), text(path).c_str());
+          });
 }
 
 const char *typeName(embed::HostType type) {

@@ -2038,7 +2038,8 @@ TEST_CASE("a watched text view raises an event when its selection moves, and a g
   CHECK(ps_ui_event_command() == 2);
 }
 
-TEST_CASE("text fields placed on a canvas follow it, tell when the keyboard comes and goes, and leave with the window") {
+TEST_CASE("text fields placed on a canvas follow it, tell when the keyboard comes and goes, and "
+          "leave with the window") {
   startApp();
   CHECK(ps_ui_supports(PS_UI_FEATURE_CANVAS));
   const uint64_t window = ps_ui_window_create("W", 400, 300);
@@ -2100,12 +2101,14 @@ TEST_CASE("a POST ends with an http event as a GET does, and new identifiers dif
   CHECK(ps_ui_http_post("ftp://example.com/pins", "", "") == 0);
   CHECK(ps_ui_http_post(nullptr, "", "") == 0);
   // No fixture answers: the status is that of a missing page.
-  const uint64_t request = ps_ui_http_post("https://example.com/api/pins?strong=true", "Accept: application/json", "");
+  const uint64_t request =
+      ps_ui_http_post("https://example.com/api/pins?strong=true", "Accept: application/json", "");
   REQUIRE(request != 0);
   CHECK(ps_ui_wait_event() == PS_UI_EVENT_HTTP);
   CHECK(ps_ui_event_widget() == request);
   CHECK(ps_ui_event_command() == 404);
-  CHECK(logContains("ps_ui_http_post(\"https://example.com/api/pins?strong=true\") -> " + std::to_string(request)));
+  CHECK(logContains("ps_ui_http_post(\"https://example.com/api/pins?strong=true\") -> " +
+                    std::to_string(request)));
 
   const std::string first = ps_ui_new_uuid();
   const std::string second = ps_ui_new_uuid();
