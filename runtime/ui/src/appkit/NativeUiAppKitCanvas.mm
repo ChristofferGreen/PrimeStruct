@@ -167,6 +167,7 @@ constexpr CGFloat TitlebarStrip = 28;
 @property(nonatomic) uint64_t windowHandle;
 @property(nonatomic) BOOL underTitlebar;
 @property(nonatomic) int32_t cursorKind;
+- (void)endDrag;
 @end
 
 namespace {
@@ -592,6 +593,11 @@ void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &comman
   pending.clickCount = static_cast<int32_t>(event.clickCount);
   _dragging = YES;
   queueCanvasEvent(pending);
+}
+
+// A press that will get no release (a menu opened from it took the pointer): the canvas is not being dragged on.
+- (void)endDrag {
+  _dragging = NO;
 }
 
 - (void)released:(NSEvent *)event {
@@ -1118,6 +1124,22 @@ bool ps_ui_canvas_focus(uint64_t canvas) {
   requireOwnerThread("ps_ui_canvas_focus");
   CanvasRecord *record = canvasRecord(canvas);
   return record != nullptr && [record->view.window makeFirstResponder:record->view];
+}
+
+bool ps_ui_canvas_popup_menu(uint64_t canvas, uint64_t menu, double x, double y) {
+  requireOwnerThread("ps_ui_canvas_popup_menu");
+  CanvasRecord *record = canvasRecord(canvas);
+  NSMenu *popup = record != nullptr ? menuFor(menu) : nil;
+  if (popup == nil || popup.supermenu != nil || std::isnan(x) || std::isnan(y)) {
+    return false;
+  }
+  // The menu tracks the pointer in a loop of its own: the press that opened it is over for the canvas.
+  [record->view endDrag];
+  const double scale = scaleOf(*record);
+  [popup popUpMenuPositioningItem:nil
+                       atLocation:NSMakePoint(x * scale, y * scale)
+                           inView:record->view];
+  return true;
 }
 
 double ps_ui_canvas_scale(uint64_t canvas) {

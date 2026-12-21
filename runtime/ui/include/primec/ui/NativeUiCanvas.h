@@ -186,6 +186,10 @@ bool ps_ui_canvas_pop(uint64_t canvas);
 bool ps_ui_canvas_set_cursor(uint64_t canvas, int32_t cursor);
 /* Gives the canvas the keyboard. */
 bool ps_ui_canvas_focus(uint64_t canvas);
+/* Opens `menu` (a menu made with ps_ui_menu_create that is not in the menu bar) as a context menu with its top left
+ * corner at (x, y) of the canvas, in units, and returns when it has closed; the menu may reach past the window. An
+ * item that was chosen produces PS_UI_EVENT_COMMAND with its command id. False for a bad canvas or menu. */
+bool ps_ui_canvas_popup_menu(uint64_t canvas, uint64_t menu, double x, double y);
 /* The points a unit of the canvas takes: 1 without a design size, else the scale the window has. A second window
  * made `scale` times its design's width opens at the same scale. 0 for a bad handle. */
 double ps_ui_canvas_scale(uint64_t canvas);
@@ -228,6 +232,10 @@ bool ps_ui_timer_stop(uint64_t timer);
 /* Milliseconds from an arbitrary start, for animation; it never goes back. The headless backend counts the
  * intervals of the timer events it delivered. */
 double ps_ui_clock_ms(void);
+/* Seconds since 1970-01-01 00:00:00 UTC on the computer's clock, which jumps when the clock is set: for a time to
+ * tell a service or to store, not for measuring (ps_ui_clock_ms). The headless backend starts at 946684800
+ * (2000-01-01) and counts the timer events it delivered, so a scenario's times are the same on every run. */
+double ps_ui_unix_time(void);
 
 /* Images (with PS_UI_FEATURE_CANVAS) ---------------------------------------- */
 

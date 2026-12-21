@@ -162,7 +162,7 @@ main() {
 
 TEST_CASE("native ui bindings cover every ABI function once") {
   const auto signatures = primec::ui::nativeUiBindingSignatures();
-  CHECK(signatures.size() == 318);
+  CHECK(signatures.size() == 320);
   for (const char *expected :
        {"ps_ui_init(string) -> bool",
         "ps_ui_window_create(string, i32, i32) -> u64",

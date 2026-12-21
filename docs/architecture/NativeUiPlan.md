@@ -1078,7 +1078,7 @@ native controls. Three features of the C ABI serve it (`runtime/ui/include/prime
   C++ emitter's host types have no `u32`. A canvas gets its pointer, wheel and key events without `ps_ui_widget_watch`:
   `MOUSE_DOWN`/`UP` (with the click count), `POINTER_MOVE` (35, coalesced; carries the pressed button while a press lasts),
   `POINTER_LEAVE`, `SCROLL` (36, distances `ps_ui_event_scroll_x`/`_y` in points), `KEY_DOWN`, `CANVAS_RESIZE` (37).
-  Timers (`ps_ui_timer_start`, `PS_UI_EVENT_TIMER` 34, never more than one queued per timer) and `ps_ui_clock_ms` drive
+  Timers (`ps_ui_timer_start`, `PS_UI_EVENT_TIMER` 34, never more than one queued per timer) and `ps_ui_clock_ms` (with `ps_ui_unix_time` for the time of day to tell a service) drive
   animation; `ps_ui_image_load` and `ps_ui_image_accent` (the image's dominant saturated hue) load pictures;
   `ps_ui_window_set_content_size` and `ps_ui_window_set_size_limits` size the window; `ps_ui_data_folder` and
   `ps_ui_music_folder` name the app's and the user's folders (`PS_UI_DATA_DIR` and `PS_UI_MUSIC_DIR` name other ones, on
@@ -1092,6 +1092,12 @@ native controls. Three features of the C ABI serve it (`runtime/ui/include/prime
   the canvas gets lower in units first, down to `minHeight`, and there the scale stops. The window's saved frame carries
   the scale to the next launch, because the scale is the window's width over the design width. It replaces
   `ps_ui_window_set_content_size` and `ps_ui_window_set_size_limits` for that window.
+- **Context menus on a canvas.** `ps_ui_canvas_popup_menu(canvas, menu, x, y)` opens a menu of `ps_ui_menu_create`
+  at a point of the canvas (units) and returns when it has closed; a chosen item is a `PS_UI_EVENT_COMMAND` like any
+  menu item's. The menu is the system's, so it reaches past a small window, and its check marks are those of
+  `ps_ui_menu_set_checked`. A program opens it on a press of `PS_UI_BUTTON_SECONDARY` (or a Control-click); no release
+  follows that press. Headless logs the call, and a script chooses with `command:ID` (a right click is
+  `down:X:Y:1:0:1`).
 - **Text fields on a canvas.** A program that draws its own form still wants real text fields: paste, selection, undo,
   input methods and VoiceOver are the system's. `ps_ui_canvas_place(canvas, field, x, y, width, height)` puts a text
   field nothing else holds on the canvas at a rectangle in units, above the drawing; it follows the canvas's scale, one
@@ -1116,7 +1122,7 @@ native controls. Three features of the C ABI serve it (`runtime/ui/include/prime
   that signs its user in to a service does it in the browser (`ps_ui_open_url`) and asks the service for the outcome,
   so no password comes near it; `ps_ui_new_uuid` gives it a name of its own for the service to know it by.
 - **Headless.** `runtime/ui/src/headless/NativeUiHeadlessCanvas.cpp` keeps each frame as commands and writes it as SVG.
-  `PS_UI_CANVAS_SCRIPT` plays a session against the first canvas (`tick:N`, `down:X:Y[:CLICKS]`, `move:X:Y[:BUTTON]`,
+  `PS_UI_CANVAS_SCRIPT` plays a session against the first canvas (`tick:N`, `down:X:Y[:CLICKS[:MODIFIERS[:BUTTON]]]`, `move:X:Y[:BUTTON]`,
   `wheel:DY:X:Y`, `key:K`, `size:W:H`, `ended`, `snap:NAME`, `quit`) and `PS_UI_CANVAS_SNAPSHOTS` names the folder `snap` writes
   to, so a compiled program's frames can be looked at on a machine without a screen. With a design size, `size:W:H` with
   another width scales the canvas and with the same width changes its height in units; pointer positions of the script

@@ -103,6 +103,10 @@ bool ps_ui_timer_stop(uint64_t timer) {
 
 double ps_ui_clock_ms(void) { return CACurrentMediaTime() * 1000.0; }
 
+double ps_ui_unix_time(void) {
+  return NSDate.date.timeIntervalSince1970;
+}
+
 uint64_t ps_ui_image_load(const char *path) {
   requireOwnerThread("ps_ui_image_load");
   if (!usable() || path == nullptr || *path == '\0') {

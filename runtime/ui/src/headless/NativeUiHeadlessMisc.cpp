@@ -110,6 +110,11 @@ double ps_ui_clock_ms(void) {
   return usable() ? world().clockMs : 0;
 }
 
+double ps_ui_unix_time(void) {
+  // The first day of 2000 and the time the timers have counted: the same on every run.
+  return 946684800.0 + (usable() ? world().clockMs / 1000.0 : 0);
+}
+
 uint64_t ps_ui_image_load(const char *path) {
   const std::string location = path != nullptr ? path : "";
   const std::string call = "ps_ui_image_load(" + quote(path) + ")";

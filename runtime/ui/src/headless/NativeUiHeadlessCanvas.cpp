@@ -670,7 +670,9 @@ bool deliverCanvasAction(const Action &action) {
   input.y = static_cast<int32_t>(std::lround(field(fields, 2) / scale));
   if (key == "down" || key == "up") {
     kind = key == "down" ? PS_UI_EVENT_MOUSE_DOWN : PS_UI_EVENT_MOUSE_UP;
-    input.button = PS_UI_BUTTON_PRIMARY;
+    // The button is the primary one unless a fifth part names another (1 for the secondary, a right click).
+    input.button =
+        fields.size() > 5 ? static_cast<int32_t>(field(fields, 5)) : PS_UI_BUTTON_PRIMARY;
     input.clickCount = static_cast<int32_t>(field(fields, 3, 1));
     input.modifiers = static_cast<int32_t>(field(fields, 4));
   } else if (key == "move") {
@@ -998,6 +1000,15 @@ bool ps_ui_canvas_focus(uint64_t canvas) {
     fieldFocusMoved(before, canvas);
   }
   return loggedFlag("ps_ui_canvas_focus(" + std::to_string(canvas) + ")", ok);
+}
+
+bool ps_ui_canvas_popup_menu(uint64_t canvas, uint64_t menuHandle, double x, double y) {
+  // Nobody is there to choose: the call is logged, and a script chooses with `command:ID`.
+  const bool ok = canvasOf(canvas) != nullptr && menu(menuHandle) != nullptr && !std::isnan(x) &&
+                  !std::isnan(y);
+  return loggedFlag("ps_ui_canvas_popup_menu(" + std::to_string(canvas) + ", " +
+                        std::to_string(menuHandle) + ", " + number(x) + ", " + number(y) + ")",
+                    ok);
 }
 
 double ps_ui_canvas_scale(uint64_t canvas) {

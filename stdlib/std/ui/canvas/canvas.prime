@@ -126,6 +126,10 @@ ps_ui_canvas_set_cursor([u64] canvas, [i32] cursor) {
 ps_ui_canvas_focus([u64] canvas) {
 }
 
+[host return<bool>]
+ps_ui_canvas_popup_menu([u64] canvas, [u64] menu, [f64] x, [f64] y) {
+}
+
 [host return<f64>]
 ps_ui_event_scroll_x() {
 }
@@ -152,6 +156,10 @@ ps_ui_timer_stop([u64] timer) {
 
 [host return<f64>]
 ps_ui_clock_ms() {
+}
+
+[host return<f64>]
+ps_ui_unix_time() {
 }
 
 [host return<u64>]
@@ -622,6 +630,12 @@ Canvas() {
     return(ps_ui_canvas_focus(this.handle))
   }
 
+  // Opens the menu `menu` (a handle of ps_ui_menu_create) as a context menu at (x, y), and returns when it closed.
+  [public bool effects(none)]
+  popupMenu([u64] menu, [f64] x, [f64] y) {
+    return(ps_ui_canvas_popup_menu(this.handle, menu, x, y))
+  }
+
   // The points a unit takes: the scale of the window of a canvas with a design size.
   [public f64 effects(none)]
   scale() {
@@ -677,6 +691,12 @@ set_window_size_limits([u64] window, [i32] minWidth, [i32] minHeight, [i32] maxW
 [public f64 effects(none)]
 clock_ms() {
   return(ps_ui_clock_ms())
+}
+
+// Seconds since 1970-01-01 UTC on the computer's clock: a time to tell a service or to store.
+[public f64 effects(none)]
+unix_time() {
+  return(ps_ui_unix_time())
 }
 
 [public struct]

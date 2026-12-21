@@ -166,6 +166,12 @@ uint64_t ps_ui_waveform_create(const char *location, int32_t buckets) {
   }
   const uint64_t handle = newHandle();
   HeadlessWaveform waveform;
+  if (where.rfind("http://", 0) == 0 || where.rfind("https://", 0) == 0) {
+    // Only a file is read, as on a real backend: a stream has no loudness to show, and the event says so.
+    world().waveforms[handle] = std::move(waveform);
+    raise(PS_UI_EVENT_WAVEFORM, handle, 0);
+    return loggedHandle(call, handle);
+  }
   // A deterministic loudness curve: phrases, a quiet intro and outro, and detail from the name.
   for (int32_t i = 0; i < buckets; ++i) {
     const double x = static_cast<double>(i) / buckets;

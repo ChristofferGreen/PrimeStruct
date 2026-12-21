@@ -2049,6 +2049,16 @@ TEST_CASE("text fields placed on a canvas follow it, tell when the keyboard come
   CHECK(ps_ui_canvas_scale(canvas) == doctest::Approx(2.0));
   CHECK(ps_ui_canvas_scale(9999) == 0);
 
+  // A context menu opens at a point of the canvas; its items are commands like any menu's.
+  const uint64_t popup = ps_ui_menu_create("Look");
+  REQUIRE(popup != 0);
+  CHECK(ps_ui_menu_add_item(popup, "Bars", "", 41));
+  CHECK(ps_ui_canvas_popup_menu(canvas, popup, 20, 30));
+  CHECK(logContains("ps_ui_canvas_popup_menu(" + std::to_string(canvas) + ", " +
+                    std::to_string(popup) + ", 20, 30) -> true"));
+  CHECK_FALSE(ps_ui_canvas_popup_menu(canvas, 9999, 20, 30));
+  CHECK_FALSE(ps_ui_canvas_popup_menu(9999, popup, 20, 30));
+
   const uint64_t address = ps_ui_text_field_create(0, "server", "");
   const uint64_t secret = ps_ui_secure_field_create("token", "abc");
   REQUIRE(address != 0);
@@ -2120,6 +2130,27 @@ TEST_CASE("a POST ends with an http event as a GET does, and new identifiers dif
   CHECK(ps_ui_event_command() == 404);
   CHECK(logContains("ps_ui_http_put(\"https://example.com/rate?key=7&rating=9\") -> " +
                     std::to_string(change)));
+
+  // The time of day starts at the first day of 2000 and never goes back.
+  const double started = ps_ui_unix_time();
+  CHECK(started >= 946684800.0);
+  CHECK(ps_ui_unix_time() >= started);
+
+  // A file's loudness is read; a stream has none, and the event says so.
+  const uint64_t outline = ps_ui_waveform_create("/music/song.flac", 8);
+  REQUIRE(outline != 0);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_WAVEFORM);
+  CHECK(ps_ui_event_widget() == outline);
+  CHECK(ps_ui_event_command() == 1);
+  CHECK(ps_ui_waveform_value(outline, 3) > 0.0);
+  const uint64_t stream = ps_ui_waveform_create("https://example.com/song.flac", 8);
+  REQUIRE(stream != 0);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_WAVEFORM);
+  CHECK(ps_ui_event_widget() == stream);
+  CHECK(ps_ui_event_command() == 0);
+  CHECK(ps_ui_waveform_value(stream, 3) == 0.0);
+  CHECK(ps_ui_waveform_free(outline));
+  CHECK(ps_ui_waveform_free(stream));
 
   const std::string first = ps_ui_new_uuid();
   const std::string second = ps_ui_new_uuid();

@@ -802,6 +802,9 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_canvas_set_cursor",
           [](uint64_t canvas, int32_t cursor) { return ps_ui_canvas_set_cursor(canvas, cursor); });
   bindOne("ps_ui_canvas_focus", [](uint64_t canvas) { return ps_ui_canvas_focus(canvas); });
+  bindOne("ps_ui_canvas_popup_menu", [](uint64_t canvas, uint64_t menu, double x, double y) {
+    return ps_ui_canvas_popup_menu(canvas, menu, x, y);
+  });
   bindOne("ps_ui_event_scroll_x", [] { return ps_ui_event_scroll_x(); });
   bindOne("ps_ui_event_scroll_y", [] { return ps_ui_event_scroll_y(); });
   bindOne("ps_ui_window_set_content_size", [](uint64_t window, int32_t width, int32_t height) {
@@ -818,6 +821,7 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_timer_start", [](int32_t intervalMs) { return ps_ui_timer_start(intervalMs); });
   bindOne("ps_ui_timer_stop", [](uint64_t timer) { return ps_ui_timer_stop(timer); });
   bindOne("ps_ui_clock_ms", [] { return ps_ui_clock_ms(); });
+  bindOne("ps_ui_unix_time", [] { return ps_ui_unix_time(); });
   bindOne("ps_ui_image_load",
           [](embed::HostTextView path) { return ps_ui_image_load(text(path).c_str()); });
   bindOne("ps_ui_image_free", [](uint64_t image) { return ps_ui_image_free(image); });
