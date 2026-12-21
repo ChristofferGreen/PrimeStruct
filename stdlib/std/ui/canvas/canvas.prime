@@ -317,31 +317,31 @@ ui_event_kind([i32] code) {
   if(code == 8) {
     kind = UiEventKind.pointerLeave
   }
-  if(code == 33) {
+  if(code == 35) {
     kind = UiEventKind.pointerMove
   }
-  if(code == 34) {
+  if(code == 36) {
     kind = UiEventKind.scroll
   }
-  if(code == 35) {
+  if(code == 37) {
     kind = UiEventKind.resize
   }
-  if(code == 32) {
+  if(code == 34) {
     kind = UiEventKind.timer
   }
-  if(code == 36) {
+  if(code == 38) {
     kind = UiEventKind.audio
   }
-  if(code == 37) {
+  if(code == 39) {
     kind = UiEventKind.waveform
   }
-  if(code == 38) {
+  if(code == 40) {
     kind = UiEventKind.mediaFound
   }
-  if(code == 39) {
+  if(code == 41) {
     kind = UiEventKind.mediaDone
   }
-  if(code == 40) {
+  if(code == 42) {
     kind = UiEventKind.http
   }
   return(kind)
@@ -633,7 +633,7 @@ Canvas() {
 }
 
 // A text field for a canvas that draws the field's frame itself: no bezel or background, its text `size` high in
-// `color`. `secure` shows a dot for each character. It reports its focus as event code 41 with command 1 or 0.
+// `color`. `secure` shows a dot for each character. It reports its focus as event code 43 with command 1 or 0.
 [public u64 effects(none)]
 plain_text_field([String] placeholder, [String] text, [bool] secure, [f64] size, [u64] color) {
   [u64 mut] field{0u64}

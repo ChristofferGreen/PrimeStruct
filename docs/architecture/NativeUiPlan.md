@@ -1076,9 +1076,9 @@ native controls. Three features of the C ABI serve it (`runtime/ui/include/prime
   transforms (`push_clip`, `push_transform`, `pop`). The backend keeps the frame and redraws it itself, so a resize or
   exposure never waits on the program. Positions are points as doubles; colors are `0xRRGGBBAA` in a `u64`, because the
   C++ emitter's host types have no `u32`. A canvas gets its pointer, wheel and key events without `ps_ui_widget_watch`:
-  `MOUSE_DOWN`/`UP` (with the click count), `POINTER_MOVE` (33, coalesced; carries the pressed button while a press lasts),
-  `POINTER_LEAVE`, `SCROLL` (34, distances `ps_ui_event_scroll_x`/`_y` in points), `KEY_DOWN`, `CANVAS_RESIZE` (35).
-  Timers (`ps_ui_timer_start`, `PS_UI_EVENT_TIMER` 32, never more than one queued per timer) and `ps_ui_clock_ms` drive
+  `MOUSE_DOWN`/`UP` (with the click count), `POINTER_MOVE` (35, coalesced; carries the pressed button while a press lasts),
+  `POINTER_LEAVE`, `SCROLL` (36, distances `ps_ui_event_scroll_x`/`_y` in points), `KEY_DOWN`, `CANVAS_RESIZE` (37).
+  Timers (`ps_ui_timer_start`, `PS_UI_EVENT_TIMER` 34, never more than one queued per timer) and `ps_ui_clock_ms` drive
   animation; `ps_ui_image_load` and `ps_ui_image_accent` (the image's dominant saturated hue) load pictures;
   `ps_ui_window_set_content_size` and `ps_ui_window_set_size_limits` size the window; `ps_ui_data_folder` and
   `ps_ui_music_folder` name the app's and the user's folders (`PS_UI_DATA_DIR` and `PS_UI_MUSIC_DIR` name other ones, on
@@ -1099,18 +1099,18 @@ native controls. Three features of the C ABI serve it (`runtime/ui/include/prime
   off again, and so does closing the window, so a program makes its fields once and places them each time its window
   opens. `ps_ui_text_field_set_plain(field, size, color)` strips the bezel, background and focus ring and sets the
   text's size (in units) and colour, so the program draws the well around the field; such a field reports the keyboard
-  coming and going as `PS_UI_EVENT_TEXT_FIELD_FOCUS` (41, command 1 or 0) for the program to light the well.
+  coming and going as `PS_UI_EVENT_TEXT_FIELD_FOCUS` (43, command 1 or 0) for the program to light the well.
   `ps_ui_secure_field_create` is a field that shows dots (a token, a password); showing the secret is two fields
   swapped on the same rectangle. `ps_ui_canvas_scale` gives the points per unit, so a second window opens at the first
   one's scale, and `ps_ui_open_url` opens an http(s) address in the browser. A window that closes drops its canvas.
 - **Audio (`PS_UI_FEATURE_AUDIO`, 9).** `ps_ui_audio_*` plays one file or http(s) stream at a time (AVPlayer on macOS) and
-  reports state changes as `PS_UI_EVENT_AUDIO` (36). `ps_ui_audio_level(player, band, bands)` gives log-spaced spectrum
+  reports state changes as `PS_UI_EVENT_AUDIO` (38). `ps_ui_audio_level(player, band, bands)` gives log-spaced spectrum
   levels and `ps_ui_audio_sample` the newest samples, from an `MTAudioProcessingTap` and a vDSP FFT. `ps_ui_waveform_create`
-  reads a local file's loudness in the background (`PS_UI_EVENT_WAVEFORM`, 37). `ps_ui_media_tags` reads a file's tags as one
+  reads a local file's loudness in the background (`PS_UI_EVENT_WAVEFORM`, 39). `ps_ui_media_tags` reads a file's tags as one
   0x1F-separated record, `ps_ui_media_artwork` writes its embedded picture, and `ps_ui_media_scan` walks a folder in the
-  background (`PS_UI_EVENT_MEDIA_FOUND` 38 per file, `PS_UI_EVENT_MEDIA_DONE` 39).
+  background (`PS_UI_EVENT_MEDIA_FOUND` 40 per file, `PS_UI_EVENT_MEDIA_DONE` 41).
 - **HTTP (`PS_UI_FEATURE_HTTP`, 10).** `ps_ui_http_get`, `ps_ui_http_post` and `ps_ui_http_download` run on
-  NSURLSession and end with `PS_UI_EVENT_HTTP` (40: status, body or path), so a program talks to a web service (Plex,
+  NSURLSession and end with `PS_UI_EVENT_HTTP` (42: status, body or path), so a program talks to a web service (Plex,
   Jellyfin) without blocking its loop. The status is 0 when nothing answered; `ps_ui_http_set_timeout` sets how long the requests started after it
   wait (30 seconds at first), so a first question to a server that may not be there can give up sooner. A program
   that signs its user in to a service does it in the browser (`ps_ui_open_url`) and asks the service for the outcome,

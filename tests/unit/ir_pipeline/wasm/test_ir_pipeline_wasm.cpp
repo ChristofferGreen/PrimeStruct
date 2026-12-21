@@ -1,4 +1,5 @@
 #include "test_ir_pipeline_wasm_helpers.h"
+#include <cstdlib>
 
 using namespace ir_pipeline_wasm_test;
 
@@ -527,12 +528,11 @@ TEST_CASE("wasm emitter gives an if that yields a value the type of its arms") {
   mainFn.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
 
-  // Three i32 locals; i32.const 1, if, the arm values are stored (the value of an arm is a block parameter, a local of
-  // the type of the arms: i32), else, end, then the local is loaded and returned.
+  // Three i32 locals; i32.const 1, then an `if` that yields an i32: each arm leaves its value on the stack, and the code
+  // after the `if` returns it.
   CHECK(containsByteSequence(bytes, {0x01, 0x03, 0x7f}));
-  CHECK(
-      containsByteSequence(bytes, {0x41, 0x01, 0x04, 0x40, 0x41, 0x07, 0x22, 0x00, 0x21, 0x02, 0x05,
-                                   0x41, 0x09, 0x22, 0x01, 0x21, 0x02, 0x0b, 0x20, 0x02, 0x0f}));
+  CHECK(containsByteSequence(bytes,
+                             {0x41, 0x01, 0x04, 0x7f, 0x41, 0x07, 0x05, 0x41, 0x09, 0x0b, 0x0f}));
 }
 
 TEST_CASE("wasm emitter widens the i32 arm of an if whose other arm is an i64") {
@@ -545,12 +545,10 @@ TEST_CASE("wasm emitter widens the i32 arm of an if whose other arm is an i64") 
   mainFn.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
   const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
 
-  // The join local is an i64 (the declaration has i32 locals, then i64 ones), the i32 arm is widened before it is
-  // stored to it: i32.const 7, local.tee 0, i64.extend_i32_s, local.set 2, else, i64.const 9, local.tee 1,
-  // local.set 2, end, local.get 2, return
-  CHECK(containsByteSequence(bytes, {0x02, 0x01, 0x7f, 0x02, 0x7e}));
-  CHECK(containsByteSequence(bytes, {0x04, 0x40, 0x41, 0x07, 0x22, 0x00, 0xac, 0x21, 0x02, 0x05,
-                                     0x42, 0x09, 0x22, 0x01, 0x21, 0x02, 0x0b, 0x20, 0x02, 0x0f}));
+  // The join is an i64 (the only local left is that i64 one), the
+  // i32 arm is widened before it is yielded: if (i64) { i32.const 7, i64.extend_i32_s } else { i64.const 9 }
+  CHECK(containsByteSequence(bytes, {0x01, 0x01, 0x7e}));
+  CHECK(containsByteSequence(bytes, {0x04, 0x7e, 0x41, 0x07, 0xac, 0x05, 0x42, 0x09, 0x0b, 0x0f}));
 }
 
 TEST_CASE("wasm emitter keeps nested value ifs typed") {
@@ -567,14 +565,49 @@ TEST_CASE("wasm emitter keeps nested value ifs typed") {
   mainFn.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
 
-  // Five i32 locals; the inner if stores its arms to local 2, which the outer arm passes on to local 4, as the else
-  // arm does with 3: if { i32.const 0, if { 1 -> local 2 } else { 2 -> local 2 }, local.get 2, local.set 4 }
-  // else { 3 -> local 4 }, local.get 4, return
+  // Five i32 locals; the outer `if` yields an i32: its first arm makes 0 and runs the inner `if` (whose value the arm
+  // passes on), its else arm yields 3, and the code after it returns the value.
   CHECK(containsByteSequence(bytes, {0x01, 0x05, 0x7f}));
-  CHECK(containsByteSequence(bytes, {0x04, 0x40, 0x41, 0x00, 0x04, 0x40, 0x41, 0x01, 0x22,
-                                     0x00, 0x21, 0x02, 0x05, 0x41, 0x02, 0x22, 0x01, 0x21,
-                                     0x02, 0x0b, 0x20, 0x02, 0x21, 0x04, 0x05, 0x41, 0x03,
-                                     0x22, 0x03, 0x21, 0x04, 0x0b, 0x20, 0x04, 0x0f}));
+  CHECK(containsByteSequence(bytes, {0x04, 0x7f, 0x41, 0x00, 0x04}));
+  CHECK(containsByteSequence(bytes, {0x05, 0x41, 0x03, 0x0b, 0x0f}));
+}
+
+TEST_CASE("wasm emitter reads the local types of a structured function from its SSA form") {
+  // PRIMEC_WASM_CHECK_SSA_TYPES makes the emitter infer each structured function both ways (from the SsaFunction and by
+  // a dry run of the emission) and fail when they differ.
+  setenv("PRIMEC_WASM_CHECK_SSA_TYPES", "1", 1);
+  primec::WasmEmitter emitter;
+  primec::IrModule module;
+  module.entryIndex = 0;
+  primec::IrFunction mainFn;
+  mainFn.name = "/main";
+  // local 0 = 1 (i32); local 1 = if (local 0) { 7 (i32) } else { 9 (i64) } (joined as an i64); call /twice(local 1)
+  mainFn.instructions.push_back({primec::IrOpcode::PushI32, 1});
+  mainFn.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
+  mainFn.instructions.push_back({primec::IrOpcode::LoadLocal, 0});
+  mainFn.instructions.push_back({primec::IrOpcode::JumpIfZero, 6});
+  mainFn.instructions.push_back({primec::IrOpcode::PushI32, 7});
+  mainFn.instructions.push_back({primec::IrOpcode::Jump, 7});
+  mainFn.instructions.push_back({primec::IrOpcode::PushI64, 9});
+  mainFn.instructions.push_back({primec::IrOpcode::StoreLocal, 1});
+  mainFn.instructions.push_back({primec::IrOpcode::LoadLocal, 1});
+  mainFn.instructions.push_back({primec::IrOpcode::Call, 1});
+  mainFn.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
+  module.functions.push_back(std::move(mainFn));
+  primec::IrFunction twice;
+  twice.name = "/twice";
+  twice.parameterCount = 1;
+  twice.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
+  twice.instructions.push_back({primec::IrOpcode::LoadLocal, 0});
+  twice.instructions.push_back({primec::IrOpcode::LoadLocal, 0});
+  twice.instructions.push_back({primec::IrOpcode::AddI64, 0});
+  twice.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
+  module.functions.push_back(std::move(twice));
+  std::vector<uint8_t> bytes;
+  std::string error;
+  const bool emitted = emitter.emitModule(module, bytes, error);
+  unsetenv("PRIMEC_WASM_CHECK_SSA_TYPES");
+  CHECK_MESSAGE(emitted, error);
 }
 
 TEST_CASE("wasm emitter rejects an if whose arms yield an integer and a float") {

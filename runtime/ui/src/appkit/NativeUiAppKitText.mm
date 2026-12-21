@@ -44,6 +44,11 @@ using namespace primec::ui::appkit::detail;
   handleDroppedFiles(urls);
   return YES;
 }
+
+- (void)drawRect:(NSRect)dirtyRect {
+  [super drawRect:dirtyRect];
+  drawTextViewLineAnnotation(self, dirtyRect);
+}
 @end
 
 // The bar of line numbers to the left of a text view: one number per paragraph (the layout fragments
@@ -113,7 +118,7 @@ static NSUInteger countNewlines(NSString *text, NSUInteger from, NSUInteger to) 
   }
   NSFont *font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular];
   const CGFloat digitWidth = [@"0" sizeWithAttributes:@{NSFontAttributeName : font}].width;
-  const CGFloat thickness = std::max<CGFloat>(32, std::ceil(digitWidth * std::max<NSUInteger>(digits, 2) + 18));
+  const CGFloat thickness = std::max<CGFloat>(38, std::ceil(digitWidth * std::max<NSUInteger>(digits, 2) + 24));
   if (thickness != self.ruleThickness) {
     self.ruleThickness = thickness;
   }
@@ -193,7 +198,7 @@ static NSUInteger countNewlines(NSString *text, NSUInteger from, NSUInteger to) 
         withAttributes:attributes];
     if ([self.marks containsObject:@(number)]) {
       [NSColor.systemRedColor setFill];
-      [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(6, y + (height - 8) / 2, 8, 8)] fill];
+      [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(5, y + (height - 8) / 2, 8, 8)] fill];
     }
   };
   // The viewport controller has laid out what is visible; forcing layout from a draw would disturb it.
@@ -298,6 +303,26 @@ NSUInteger utf16Offset(const std::string &utf8, size_t bytes) {
 }
 
 } // namespace
+
+uint64_t windowOfTextView(uint64_t handle) {
+  State &s = state();
+  NSTextView *v = textView(handle);
+  if (v != nil && v.window != nil) {
+    const uint64_t win = handleOf(v.window);
+    if (win != 0) {
+      return win;
+    }
+  }
+  if (const auto parentIt = s.textViewParents.find(handle); parentIt != s.textViewParents.end()) {
+    return windowOfControl(parentIt->second);
+  }
+  for (const auto &entry : s.windowContent) {
+    if (entry.second == handle && liveWindow(entry.first) != nil) {
+      return entry.first;
+    }
+  }
+  return 0;
+}
 
 LineSpot lineSpotAtIndex(NSString *text, NSUInteger index) {
   LineSpot spot;
@@ -472,9 +497,16 @@ uint64_t ps_ui_text_view_create(void) {
                     usingBlock:^(NSNotification *note) {
                       for (const auto &entry : state().textViews) {
                         NSTextView *candidate = entry.second;
-                        if (candidate.undoManager == note.object && candidate.window.firstResponder == candidate) {
+                        const auto umIt = state().undoManagers.find(entry.first);
+                        const bool ownsManager =
+                            (umIt != state().undoManagers.end() && umIt->second == note.object) ||
+                            (candidate.undoManager == note.object &&
+                             candidate.window.firstResponder == candidate);
+                        if (ownsManager) {
                           state().modified[entry.first] = true;
-                          enqueue(PS_UI_EVENT_TEXT_CHANGED, handleOf(candidate.window), entry.first);
+                          enqueue(PS_UI_EVENT_TEXT_CHANGED,
+                                  windowOfTextView(entry.first),
+                                  entry.first);
                         }
                       }
                     }];
@@ -556,6 +588,7 @@ bool ps_ui_text_view_destroy(uint64_t view) {
     s.gutterMarks.erase(view);
     s.watchSelection.erase(view);
     s.selectionPending.erase(view);
+    s.lineAnnotations.erase(view);
     s.markdownEditingViews.erase(view);
     s.diskRecords.erase(view);
   }
@@ -577,7 +610,10 @@ bool ps_ui_text_view_set_text(uint64_t view, const char *text) {
   if (v == nil) {
     return false;
   }
-  v.string = toNSString(text);
+  {
+    const ProgramSelection program;
+    v.string = toNSString(text);
+  }
   state().modified[view] = false;
   [v.undoManager removeAllActions];
   return true;
@@ -609,12 +645,14 @@ bool ps_ui_text_view_set_line_numbers(uint64_t view, bool visible) {
       PSLineNumberRuler *ruler = [[PSLineNumberRuler alloc] initForTextView:v scrollView:scroll];
       ruler.marks = gutterMarkSet(state().gutterMarks[view]);
       ruler.onClick = ^(NSUInteger line) {
-        enqueue(PS_UI_EVENT_GUTTER_CLICKED, handleOf(v.window), view, static_cast<int32_t>(line));
+        enqueue(PS_UI_EVENT_GUTTER_CLICKED, windowOfTextView(view), view, static_cast<int32_t>(line));
       };
       scroll.verticalRulerView = ruler;
       scroll.hasVerticalRuler = YES;
     }
     scroll.rulersVisible = visible;
+    [scroll tile];
+    scroll.needsDisplay = YES;
   }
   return true;
 }
@@ -622,7 +660,7 @@ bool ps_ui_text_view_set_line_numbers(uint64_t view, bool visible) {
 bool ps_ui_text_view_set_gutter_marks(uint64_t view, const char *lines) {
   requireOwnerThread("ps_ui_text_view_set_gutter_marks");
   NSTextView *v = usable() ? textView(view) : nil;
-  if (v == nil) {
+  if (v == nil || lines == nullptr) {
     return false;
   }
   for (const char *c = lines; *c != '\0'; ++c) {
@@ -952,9 +990,9 @@ bool ps_ui_text_view_load_file(uint64_t view, const char *path) {
                     (error != nil ? error.localizedDescription.UTF8String : "not valid UTF-8 text");
       return false;
     }
-    v.string = contents;
     {
       const ProgramSelection program;
+      v.string = contents;
       v.selectedRange = NSMakeRange(0, 0); // a document opens with its cursor at the start
     }
     s.modified[view] = false;

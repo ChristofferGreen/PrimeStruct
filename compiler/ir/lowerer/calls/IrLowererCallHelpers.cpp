@@ -502,7 +502,8 @@ bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
 
   size_t positionalIndex = 0;
   for (size_t i = 0; i < callExpr.args().size(); ++i) {
-    if (isEmptyBraceBlockArgument(callExpr.args()[i])) {
+    const HirExprView argument = callExpr.args()[i];
+    if (isEmptyBraceBlockArgument(argument)) {
       continue;
     }
     if (i < callExpr.argNames().size() && callExpr.argNames()[i].has_value()) {
@@ -526,16 +527,16 @@ bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
         error = "named argument duplicates parameter: " + name;
         return false;
       }
-      ordered[index] = HirExprPtr(callExpr.args()[i]);
+      ordered[index] = HirExprPtr(argument);
       continue;
     }
 
-    if (callExpr.args()[i].isSpread) {
+    if (argument.isSpread) {
       if (packedParamIndex >= params.size()) {
         error = "spread argument requires variadic parameter";
         return false;
       }
-      packedArgs.push_back(HirExprPtr(callExpr.args()[i]));
+      packedArgs.push_back(HirExprPtr(argument));
       continue;
     }
 
@@ -543,14 +544,14 @@ bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
       ++positionalIndex;
     }
     if (packedParamIndex < params.size() && positionalIndex >= packedParamIndex) {
-      packedArgs.push_back(HirExprPtr(callExpr.args()[i]));
+      packedArgs.push_back(HirExprPtr(argument));
       continue;
     }
     if (positionalIndex >= params.size()) {
       error = "argument count mismatch for " + callName;
       return false;
     }
-    ordered[positionalIndex] = HirExprPtr(callExpr.args()[i]);
+    ordered[positionalIndex] = HirExprPtr(argument);
     ++positionalIndex;
   }
 
@@ -738,8 +739,15 @@ bool buildInlineCallParameterList(const HirDefinitionView &callee,
   }
 
   paramsOut.reserve(callee.parameters.size() + 1);
-  paramsOut.pushBuilt(
-      makeStructHelperThisParam(helperParent, definitionHasTransform(callee, "mut")));
+  const bool isMutable = definitionHasTransform(callee, "mut");
+  const HirExprView *thisParam =
+      scopedBuiltView("helper-this|" + helperParent + (isMutable ? "|mut" : "|const"),
+                      [&] { return makeStructHelperThisParam(helperParent, isMutable); });
+  if (thisParam != nullptr) {
+    paramsOut.push_back(*thisParam);
+  } else {
+    paramsOut.pushBuilt(makeStructHelperThisParam(helperParent, isMutable));
+  }
   for (const auto &param : callee.parameters) {
     paramsOut.push_back(param);
   }

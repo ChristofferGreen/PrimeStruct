@@ -16,6 +16,30 @@ struct ContractCheck {
   std::string sourceText;
 };
 
+// What the contract collectors read of a definition: its path and node id, the `require`/`ensure` transforms with their
+// arguments, the names of its parameters and its expression clauses. A caller that has no `Definition` (the lowerer
+// reads the HIR) fills this in.
+struct ContractSource {
+  struct ContractTransform {
+    std::string name;
+    std::vector<std::string> arguments;
+    int sourceLine = 0;
+    int sourceColumn = 0;
+  };
+  std::string fullPath;
+  uint64_t semanticNodeId = 0;
+  std::vector<ContractTransform> transforms;
+  std::vector<std::string> parameterNames;
+  const std::vector<ContractClause> *contractClauses = nullptr;
+};
+ContractSource contractSourceOf(const Definition &definition);
+bool collectRequirementContractChecks(const ContractSource &source,
+                                      std::vector<ContractCheck> &checksOut,
+                                      std::string &error);
+bool collectEnsureContractChecks(const ContractSource &source,
+                                 std::vector<ContractCheck> &checksOut,
+                                 std::string &error);
+
 // Collects the runtime-checkable require(...) contracts on a definition.
 // Compile-time predicates (already discharged by semantic validation) are
 // skipped. Returns false when a contract names a runtime operand this

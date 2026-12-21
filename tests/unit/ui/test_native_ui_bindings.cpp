@@ -162,7 +162,7 @@ main() {
 
 TEST_CASE("native ui bindings cover every ABI function once") {
   const auto signatures = primec::ui::nativeUiBindingSignatures();
-  CHECK(signatures.size() == 308);
+  CHECK(signatures.size() == 317);
   for (const char *expected :
        {"ps_ui_init(string) -> bool",
         "ps_ui_window_create(string, i32, i32) -> u64",
@@ -183,6 +183,7 @@ TEST_CASE("native ui bindings cover every ABI function once") {
         "ps_ui_text_view_set_line_numbers(u64, bool) -> bool",
         "ps_ui_text_view_set_gutter_marks(u64, text) -> bool",
         "ps_ui_text_view_watch_selection(u64, bool) -> bool",
+        "ps_ui_text_view_set_line_annotation(u64, i32, text) -> bool",
         "ps_ui_menu_set_checked(u64, i32, bool) -> bool",
         "ps_ui_menu_set_enabled(u64, i32, bool) -> bool",
         "ps_ui_pref_get_bool(string, bool) -> bool",
@@ -314,6 +315,7 @@ TEST_CASE("native ui bindings cover every ABI function once") {
         "ps_ui_rich_list_create(u64, i32) -> u64",
         "ps_ui_rich_list_clear(u64) -> bool",
         "ps_ui_rich_list_add_item(u64, text, text, text, text, text, text) -> bool",
+        "ps_ui_rich_list_add_tree_item(u64, text, i32, bool, bool, text, text, text, text, text) -> bool",
         "ps_ui_rich_list_selected_id(u64) -> text",
         "ps_ui_rich_list_set_selected_id(u64, text) -> bool",
         "ps_ui_rich_list_set_context_menu(u64, text) -> bool",
@@ -352,11 +354,18 @@ TEST_CASE("native ui bindings cover every ABI function once") {
         "ps_ui_terminal_create(u64) -> u64",
         "ps_ui_terminal_destroy(u64) -> bool",
         "ps_ui_terminal_start(u64, text, text, text) -> bool",
+        "ps_ui_terminal_start_ex(u64, text, text, text, text) -> bool",
         "ps_ui_terminal_write(u64, text) -> bool",
         "ps_ui_terminal_clear(u64) -> bool",
         "ps_ui_terminal_stop(u64) -> bool",
         "ps_ui_terminal_is_running(u64) -> bool",
-        "ps_ui_terminal_get_text(u64) -> text"}) {
+        "ps_ui_terminal_get_text(u64) -> text",
+        "ps_ui_terminal_idle_ms(u64) -> i32",
+        "ps_ui_timer_set(i32, i32) -> bool",
+        "ps_ui_text_view_selected_text(u64) -> text",
+        "ps_ui_text_view_selection_end_line(u64) -> i32",
+        "ps_ui_text_view_find(u64, text, bool, bool, bool) -> i32",
+        "ps_ui_text_view_replace_text(u64, text, text, bool, bool) -> i32"}) {
     CHECK_MESSAGE(std::find(signatures.begin(), signatures.end(), expected) != signatures.end(),
                   expected);
   }

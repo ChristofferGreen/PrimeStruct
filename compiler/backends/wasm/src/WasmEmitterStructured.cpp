@@ -3,6 +3,7 @@
 #include "primec/ir/ssa/SsaFromPsir.h"
 
 #include <algorithm>
+#include <map>
 #include <utility>
 
 namespace primec {
@@ -154,12 +155,34 @@ public:
                     std::string &error)
       : function_(function), layout_(structured.layout), localLayout_(localLayout),
         functionTypes_(functionTypes), runtime_(runtime), out_(out), error_(error) {
+    for (const IrInstruction &instruction : function.instructions) {
+      if (instruction.op == IrOpcode::LoadLocal) {
+        ++loads_[instruction.imm];
+      } else if (instruction.op == IrOpcode::StoreLocal) {
+        ++stores_[instruction.imm];
+      } else if (instruction.op == IrOpcode::FileReadByte) {
+        ++loads_[instruction.imm];
+        ++stores_[instruction.imm];
+      }
+    }
   }
 
   bool emit(const Nodes &nodes) {
-    for (const SsaStructureNode &node : nodes) {
+    for (size_t index = 0; index < nodes.size(); ++index) {
+      const SsaStructureNode &node = nodes[index];
       if (node.edgeFrom != SsaNoBlock && !edge(node.edgeFrom, node.edgeIsTrue)) {
         return false;
+      }
+      following_ = nullptr;
+      for (size_t next = index + 1; next < nodes.size(); ++next) {
+        const SsaStructureNode &candidate = nodes[next];
+        const bool empty = candidate.kind == Kind::Code && candidate.edgeFrom == SsaNoBlock &&
+                           candidate.block != 0 &&
+                           layout_.blockStart[candidate.block] >= layout_.codeEnd[candidate.block];
+        if (!empty) {
+          following_ = &candidate;
+          break;
+        }
       }
       if (!emitNode(node)) {
         return false;
@@ -171,7 +194,14 @@ public:
 private:
   bool range(size_t begin, size_t end) {
     if (begin >= end) {
-      return true;
+      return true; // an empty range: a block with no code starts where its edge does
+    }
+    if (begin == yieldedAt_) {
+      ++begin; // the load of the value the `if` before it yielded: it is on the stack already
+      yieldedAt_ = SIZE_MAX;
+      if (begin >= end) {
+        return true;
+      }
     }
     const size_t start = out_.size();
     if (!emitInstructionRange(
@@ -229,6 +259,22 @@ private:
       if (!consumeWasmCondition(localLayout_, out_, error_, function_.name)) {
         return false;
       }
+      const int64_t yielded = yieldedLocal(node);
+      if (yielded >= 0) {
+        const size_t outSize = out_.size();
+        const WasmTypeState typeState = localLayout_.typeState;
+        const size_t stored = storedAt_;
+        if (emitYieldingIf(node, static_cast<uint32_t>(yielded))) {
+          return true;
+        }
+        if (!error_.empty()) {
+          return false;
+        }
+        out_.resize(outSize);
+        localLayout_.typeState = typeState;
+        storedAt_ = stored;
+        localLayout_.controlDepth = savedDepth_;
+      }
       out_.push_back(WasmOpIf);
       out_.push_back(WasmBlockTypeVoid);
       ++localLayout_.controlDepth;
@@ -263,6 +309,102 @@ private:
     return true;
   }
 
+  // The local that `if` node hands to the code after it, or -1: both arms end by storing to it, the next node is the
+  // code of the block that loads it first, and nothing else reads or writes it. The value then stays on the wasm stack
+  // as the result of the `if`.
+  // The index of the first instruction the node emits, or SIZE_MAX when it emits none or has no fixed start.
+  size_t firstInstruction(const SsaStructureNode &node) const {
+    if (node.edgeFrom != SsaNoBlock) {
+      return SIZE_MAX;
+    }
+    if (node.kind == Kind::Code && node.block != 0) {
+      return layout_.blockStart[node.block] < layout_.codeEnd[node.block]
+                 ? layout_.blockStart[node.block]
+                 : SIZE_MAX;
+    }
+    if (node.kind == Kind::Branch) {
+      const size_t begin =
+          node.trueEdge ? layout_.trueEdgeBegin[node.block] : layout_.falseEdgeBegin[node.block];
+      const size_t end =
+          node.trueEdge ? layout_.trueEdgeEnd[node.block] : layout_.falseEdgeEnd[node.block];
+      return begin < end ? begin : SIZE_MAX;
+    }
+    return SIZE_MAX;
+  }
+
+  int64_t yieldedLocal(const SsaStructureNode &node) const {
+    if (node.elseBody.empty() || following_ == nullptr) {
+      return -1;
+    }
+    const size_t at = firstInstruction(*following_);
+    if (at == SIZE_MAX) {
+      return -1;
+    }
+    const IrInstruction &first = function_.instructions[at];
+    if (first.op != IrOpcode::LoadLocal || first.imm >= 0x80) {
+      return -1;
+    }
+    const auto loads = loads_.find(first.imm);
+    const auto stores = stores_.find(first.imm);
+    if (loads == loads_.end() || stores == stores_.end() || loads->second != 1 ||
+        stores->second != 2) {
+      return -1;
+    }
+    return static_cast<int64_t>(first.imm);
+  }
+
+  // Whether the output ends with the store to local `index` that `range` just emitted.
+  bool endsWithStore(uint32_t index) const {
+    return storedAt_ == out_.size() && out_.size() >= 2 && out_[out_.size() - 2] == 0x21 &&
+           out_[out_.size() - 1] == index;
+  }
+
+  // An `if` whose arms leave the value they stored to local `index` on the stack (`if (result t)`). False, with the
+  // output and state for the caller to restore, when an arm does not end that way or the local's type is not known.
+  bool emitYieldingIf(const SsaStructureNode &node, uint32_t index) {
+    if (index >= localLayout_.localTypes.size() ||
+        localLayout_.localTypes[index] == WasmTypeUnknown) {
+      return false;
+    }
+    const uint8_t type = localLayout_.localTypes[index];
+    const size_t next = firstInstruction(*following_);
+    const std::vector<uint8_t> entry = localLayout_.typeState.stack;
+    savedDepth_ = localLayout_.controlDepth;
+    out_.push_back(WasmOpIf);
+    const size_t typeAt = out_.size();
+    out_.push_back(WasmBlockTypeVoid);
+    ++localLayout_.controlDepth;
+    storedAt_ = SIZE_MAX;
+    const auto arm = [&](const Nodes &body) {
+      if (!emit(body) || !endsWithStore(index) || localLayout_.typeState.stack != entry) {
+        return false;
+      }
+      out_.resize(out_.size() - 2);
+      return true;
+    };
+    if (!arm(node.body)) {
+      return false;
+    }
+    out_.push_back(WasmOpElse);
+    storedAt_ = SIZE_MAX;
+    if (!arm(node.elseBody)) {
+      return false;
+    }
+    --localLayout_.controlDepth;
+    out_.push_back(WasmOpEnd);
+    out_[typeAt] = wasmValueTypeByte(type);
+    localLayout_.typeState.stack = entry;
+    localLayout_.typeState.stack.push_back(type);
+    yieldedAt_ = next;
+    storedAt_ = SIZE_MAX;
+    return true;
+  }
+
+  const SsaStructureNode *following_ = nullptr;
+  size_t yieldedAt_ = SIZE_MAX;
+  uint32_t savedDepth_ = 0;
+  std::map<uint64_t, uint32_t> loads_;
+  std::map<uint64_t, uint32_t> stores_;
   // The output size where the last range ended with a store to a local, else SIZE_MAX.
   size_t storedAt_ = SIZE_MAX;
   const IrFunction &function_;
@@ -293,13 +435,14 @@ void structureWasmModule(IrModule &module,
   options.argumentsInLocals = true;
   for (size_t index = 0; index < module.functions.size(); ++index) {
     const IrFunction &original = module.functions[index];
-    const SsaFunction &function = ssa.functions[index];
+    SsaFunction function = ssa.functions[index];
     if (std::find(names.begin(), names.end(), original.name) == names.end() || original.isImport ||
         function.blocks.empty() || takesLocalAddress(original) || hasEndTerminator(function)) {
       continue;
     }
     WasmStructuredFunction result;
     IrFunction converted;
+    forwardSinglePredecessorParameters(function);
     if (!buildSsaStructure(function, result.structure, error) ||
         !convertSsaFunctionToPsir(function, converted, error, options, &result.layout) ||
         converted.parameterCount != original.parameterCount) {
@@ -307,9 +450,54 @@ void structureWasmModule(IrModule &module,
     }
     dropFramesWithoutExits(result.structure.nodes);
     result.structured = true;
+    result.ssa = std::move(function);
     module.functions[index] = std::move(converted);
     out[index] = std::move(result);
   }
+}
+
+void groupStructuredLocalsByType(IrFunction &function, std::vector<uint8_t> &localTypes) {
+  const size_t first = function.parameterCount;
+  if (localTypes.size() <= first + 1) {
+    return;
+  }
+  const auto rank = [](uint8_t type) {
+    switch (type) {
+    case WasmTypeI64:
+    case WasmTypeSlot:
+      return 0;
+    case WasmTypeF64:
+      return 1;
+    case WasmTypeF32:
+      return 2;
+    default:
+      return 3;
+    }
+  };
+  std::vector<size_t> order;
+  for (size_t index = first; index < localTypes.size(); ++index) {
+    order.push_back(index);
+  }
+  std::stable_sort(order.begin(), order.end(), [&](size_t left, size_t right) {
+    return rank(localTypes[left]) < rank(localTypes[right]);
+  });
+  std::vector<uint64_t> renumbered(localTypes.size());
+  std::vector<uint8_t> types = localTypes;
+  for (size_t index = 0; index < first; ++index) {
+    renumbered[index] = index;
+  }
+  for (size_t position = 0; position < order.size(); ++position) {
+    renumbered[order[position]] = first + position;
+    types[first + position] = localTypes[order[position]];
+  }
+  for (IrInstruction &instruction : function.instructions) {
+    if ((instruction.op == IrOpcode::LoadLocal || instruction.op == IrOpcode::StoreLocal ||
+         instruction.op == IrOpcode::FileReadByte) &&
+        instruction.imm < renumbered.size()) {
+      instruction.imm = renumbered[instruction.imm];
+    }
+  }
+  localTypes = std::move(types);
 }
 
 bool emitStructuredBody(const IrFunction &function,

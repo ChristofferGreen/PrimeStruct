@@ -273,6 +273,12 @@ bool WasmEmitter::emitModuleWith(const IrModule &input,
     return false;
   }
 
+  for (size_t f = 0; f < structuredFunctions.size(); ++f) {
+    if (structuredFunctions[f].structured) {
+      groupStructuredLocalsByType(structuredModule.functions[f], irLocalTypes[f]);
+    }
+  }
+
   std::vector<uint32_t> functionTypeIndexes;
   std::vector<WasmCodeBody> codeBodies;
   types.reserve(types.size() + module.functions.size());

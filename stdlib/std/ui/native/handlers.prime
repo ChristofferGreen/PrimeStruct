@@ -523,6 +523,27 @@ namespace native {
       })
     }
 
+    // Registers the handler of a Command-clicked file[:line[:col]] link in an interactive terminal (`PS_UI_EVENT_TERMINAL_LINK_CLICKED`).
+    [mut effects(heap_alloc)]
+    onTerminalLinkClick([Function<void, Reference<State>, TerminalLinkEvent> move] handler) {
+      this.addEvent(32i32, [mut handler]([Reference<State>] state, [i32] kind) {
+        [TerminalLinkEvent] payload{terminal_link_event()}
+        handler(state, payload)
+      })
+    }
+
+    // Registers the handler of a hierarchical RichList disclosure toggle (`PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED`).
+    [mut effects(heap_alloc)]
+    onListDisclosureToggle([Function<void, Reference<State>, ListDisclosureEvent> move] handler) {
+      this.addEvent(33i32, [mut handler]([Reference<State>] state, [i32] kind) {
+        [ListDisclosureEvent] payload{ListDisclosureEvent{
+          [list] ps_ui_event_widget(),
+          [window] ps_ui_event_window(),
+          [itemId] ps_ui_event_text()}}
+        handler(state, payload)
+      })
+    }
+
     // Adds a handler of the events of kind `kind` that carry a payload (the last one added is called).
     [mut effects(heap_alloc)]
     addEvent([i32] kind, [Function<void, Reference<State>, i32> move] handler) {
@@ -724,7 +745,7 @@ namespace native {
             index = index - 1i32
           }
         }
-        if(kind == 4i32 || kind < 1i32 || kind > 31i32) {
+        if(kind == 4i32 || kind < 1i32 || kind > 33i32) {
           quitting = true
         }
 
@@ -802,7 +823,7 @@ namespace native {
     if(kind >= 14i32 && kind <= 18i32) {
       return(true)
     }
-    return(kind == 6i32 || (kind >= 20i32 && kind <= 31i32))
+    return(kind == 6i32 || (kind >= 20i32 && kind <= 33i32))
   }
 
   // The kind that the handler of the event kind `kind` is registered under: the end of a process (17) is the output's (16).
@@ -938,6 +959,42 @@ namespace native {
       }
     }
     return(TabContextMenuEvent{[bar] ps_ui_event_widget(), [tabId] tabId, [actionId] actionId})
+  }
+
+  // The terminal link event the platform reports now (`ps_ui_event_text()` is "<path>\x1F<line>\x1F<col>").
+  [return<TerminalLinkEvent> effects(heap_alloc)]
+  terminal_link_event() {
+    [/std/text/String] payload{ps_ui_event_text()}
+    [/std/text/String mut] path{stringFrom("")}
+    [i32 mut] line{0i32}
+    [i32 mut] col{0i32}
+    [i32 mut] field{0i32}
+    [i32] total{payload.count()}
+    for([i32 mut] i{0i32}; i < total; ++i) {
+      [u8] b{payload.byteAt(i)}
+      if(b == 31u8 && field < 2i32) {
+        field = field + 1i32
+      } else {
+        if(field == 0i32) {
+          path.pushByte(b)
+        } else {
+          if(b >= 48u8 && b <= 57u8) {
+            [i32] digit{convert<i32>(b) - 48i32}
+            if(field == 1i32) {
+              line = line * 10i32 + digit
+            } else {
+              col = col * 10i32 + digit
+            }
+          }
+        }
+      }
+    }
+    return(TerminalLinkEvent{
+      [terminal] ps_ui_event_widget(),
+      [window] ps_ui_event_window(),
+      [path] path,
+      [line] line,
+      [column] col})
   }
 
   // The key event the platform reports now.

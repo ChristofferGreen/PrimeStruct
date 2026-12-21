@@ -155,8 +155,6 @@ of sync with them.
 | TODO-6306 | Ending and reusing a native string arena costs two system calls | deferred | native-arena-stale-text |
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
-| TODO-7986 | The lowerer copies an expression to an AST `Expr` at 95 sites before it rewrites it | ready | gemini-audit |
-| TODO-7987 | The semantics helpers the lowerer reaches through `toDefinition()` read the HIR transforms | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
@@ -164,8 +162,8 @@ of sync with them.
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
-| TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | ready | ssa-backends |
-| TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
+| TODO-7409 | A structured Wasm function is emitted from its `SsaFunction`, the tracked type stack and the PSIR walk deleted | ready | ssa-backends |
+| TODO-7997 | The ACME-against-Pebble VM test renews once where it expects twice under a loaded gate | ready | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
@@ -183,7 +181,7 @@ of sync with them.
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | deferred | verify-agent-ux |
 | TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | deferred | verify-advanced |
 | TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | deferred | verify-advanced |
-| TODO-7741 | Reject a second live borrow of a place that a `mut` reference is borrowing | deferred | verify-prereq |
+| TODO-7741 | Reject a second live borrow of a place that a `mut` reference is borrowing | ready | verify-prereq |
 
 ### Ready Now
 
@@ -204,7 +202,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
 - Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): ready  (IrLowerer consumes HirModule; the root of the lane) (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain);  last (after 's other children)
-- SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); blocked: TODO-7381 (after TODO-6861) then TODO-7409 then TODO-7410 (Wasm chain) (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after )
+- SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); blocked: TODO-7381 (after TODO-6861) then TODO-7409 then  (Wasm chain) (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after )
 - Native runtime and numeric parity (gemini-audit): ready  (shared C-ABI runtime), TODO-6866 (numeric semantics) (ARM64 allocator ABI); blocked:  then  then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
 - Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs) (snapshot picture memory) (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
@@ -218,7 +216,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture:  (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
+- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); ready TODO-7741 (`mut` reference exclusivity, claimed), deferred Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
 
@@ -725,37 +723,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - progress (lang-a, 2026-12-14): dual counter over the full release suite after TODO-7518: the call-target and definition-map chain behind the HIR answer is reached by 169,168 probes, 169,110 of them Names of lowerer-made locals with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`; answered by the lowerer's locals), 16 `dereference` calls with no node id, and 42 hand-built unit-test expressions; no program expression with a node id reaches it. TODO-7642 reduces the chain accordingly.
   - still_open (lang-b, 2026-12-15): children TODO-7515..7518, 7642 and 7643 are finished, but the acceptance is not met: `IrLowererUninitializedBinding.{h,cpp}` (124 lines), `IrLowererUninitializedSetupBuilders.cpp` (462), `IrLowererUninitializedTypeHelpers.{h,cpp}` (858) and `inference/IrLowererUninitializedStructInference.cpp` (123) still exist, and the 169,110 probes of lowerer-made locals with no node id (see the progress line) still reach the call-target chain. Closing this leaf needs a leaf that gives those locals an HIR type (as TODO-7618 did for the binding adapters) and then deletes the files; not filed yet.
 
-- [~] TODO-7986: The lowerer copies an expression to an AST `Expr` (`toExpr()`) at 95 sites before it rewrites it; rewrite through `HirRewriteChain` or a check-then-copy
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-20
-  - phase: Gemini independent audit, typed HIR boundary, residue of TODO-7969
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7976
-  - scope: `rg -c 'toExpr\(\)' compiler/ir/lowerer` prints 95 sites in `statements/` (9 files), `inline/` (6), `access/` (5), `calls/` (5), `collections/` (4), `core/` (4), `operators/` (3), and one each in `bindings/`, `emit/`, `inference/`, `pipeline/`, `results/`. A site copies the HIR node into an `Expr`, rewrites the copy (a name, a template argument, a label) and reads it again; the copy is the remaining source of AST expression reads. After TODO-7976 hsk1_tutor `--emit=optcpp` still makes 487,417 AST expression views (`PRIMEC_HIR_VIEW_COUNTS=1`, `PRIMEC_HIR_VIEW_SITES=1` names the sites): `SumHelpersContext::resolveSumDefinitionForTypeText` 147,800 (it builds synthetic type expressions to compute paths), `buildOrderedCallArgumentsWithPackedArgs` 71,820, `tryResolveCanonicalStructTypePath` 49,750, `HirExprOverlay::adopt` 38,236, `tryEmitVectorFieldAccessorCall` 32,340, `resolveCanonicalMathBuiltinName` 30,890, `InlineExpansion::writtenAtCallSite` 27,836, `buildInlineCallOrderedArguments` 19,879. Take the sites in that order; a site that only reads after the copy takes the view, a site that renames takes a `HirRewriteChain` that copies when a rewrite fires.
-  - acceptance:
-    - the AST expression view count of hsk1_tutor `--emit=optcpp` drops by at least half again (487,417 to below 250,000), the table of the six apps is in the commit
-    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
-    - the `hsk1_tutor --emit=optcpp` time does not grow by more than 5 percent (3 runs before and after)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the sites named here; a site whose rewrite needs a HIR fact the module lacks gets that fact, not a route back to the AST.
-
-- [ ] TODO-7987: The semantics helpers the lowerer reaches through `HirDefinitionView::toDefinition()` read the HIR transforms instead of a `Definition`
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-20
-  - phase: Gemini independent audit, typed HIR boundary, residue of TODO-7969
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7976
-  - scope: `rg 'toDefinition\(\)' compiler/ir tests/support` lists the readers of a `Definition` that the views still hand out: `semantics::isExternDefinition` and `semantics::externMetadata` (`pipeline/IrLowererLower.cpp:180`, `inline/IrLowererLowerInlineCalls.cpp:80`, `inline/IrLowererInlineForeignCall.cpp:278`), the wrappers `isHostDefinition`, `isIndirectCallDefinition`, `isFunctionAddressDefinition`, `functionAddressTarget`, `isImportedDefinition`, `importedLibraryName`, `collectRequirementContractChecks` and `collectEnsureContractChecks` in `core/IrLowererHirDefinitionView.h`, `buildSyntaxImportAliases(imports, definitions.toVector(), ...)` in `structs/IrLowererStructTypeHelpers.cpp`, and `collectRequirementContractChecks(*entryDefOut, ...)` in `pipeline/IrLowererLowerEntrySetup.cpp`. Each reads only transform names and arguments, the contract clauses, the parameters or a path; give each a form over `HirExprTransforms` / the clause facts (`HirAstContractClause`) so the lowerer no longer names a `Definition` in these calls, then delete `toDefinition()` and the `Definition`-backed table of `core/IrLowererHirDefinitionTable.cpp` if nothing else needs it. The HIR component's own `HirLowerer.cpp` keeps its `Definition` helpers (it reads the AST by design).
-  - acceptance:
-    - `rg 'toDefinition\(\)' compiler/ir/lowerer` prints nothing
-    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
-    - the AST definition view count of the six apps does not grow (hsk1_tutor 4,249)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: these helpers and the definition view; the semantics component's own helpers keep their `Definition` signatures.
-
 - [ ] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
   - owner: ai
   - status: ready
@@ -812,30 +779,35 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: Wasm only.
   - notes: split 2026-12-12 into TODO-7408 (control flow from the SSA CFG), TODO-7409 (scalar, memory and call instructions) and TODO-7410 (helper opcodes, PSIR walk deleted); the emitter is about 15,000 lines of PSIR-opcode translation, so one commit cannot move it. `buildIrCfg` is already absent from `compiler/backends/wasm`. This leaf finishes when they do.
 
-- [~] TODO-7409: Wasm translates the scalar, memory and call instructions of an `SsaFunction`
+- [~] TODO-7409: A structured Wasm function is emitted from its `SsaFunction`, and the tracked type stack and the PSIR walk are deleted for it
   - owner: ai
   - status: ready
   - claimed_by: lang-b, 2026-12-20
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
-  - scope: Second part of TODO-7388. An SSA value becomes a wasm local (a block parameter is assigned on the edge), so the emitter's operand-depth bookkeeping and its stack type inference for these opcodes are replaced by the values' SSA types. About 450 opcode sites in `compiler/backends/wasm/src/`; split by opcode family (arithmetic and conversions, locals and memory, calls) when starting.
+  - scope: Second and third part of TODO-7388, taken whole (TODO-7990, TODO-7991 and TODO-7410 were merged into it on 2026-12-21: the emitter's typed stack, its operand-conversion and scratch-local bookkeeping, and the PSIR walk are one mechanism, so no opcode family can leave it alone; see todo_log.md). For a function the structurer accepts, every opcode (scalar, local, memory, indirect, call, atomic, sync, and the helper opcodes of print, file, heap, text, host) is emitted from the `SsaFunction`: an operand's wasm type is the type of its SSA value (`WasmEmitterSsaTypes.cpp` already derives them), a value lives in a wasm local or on the stack as the plan decides, and a value-yielding `if` or `loop` carries its result as a block result instead of a local. The tracked stack (`WasmLocalLayout` stack, `coerceOperands`, `acquireScratch`) and `emitInstructionRange` are then deleted for those functions. A function the structurer rejects (`End` terminators, address of a local) keeps the old emitter until it is structured.
   - acceptance:
-    - the Wasm tests and the six example apps pass with these instructions emitted from SSA values
-  - stop_rule: the scalar, memory and call opcodes.
+    - the Wasm emitter for structured functions emits every opcode from the `SsaFunction` and its SSA types; the tracked type stack and the PSIR walk are deleted for them
+    - the -O2 benchmark module sum is at or below 60,858 bytes (the jump patterns' sum; 60,873 after TODO-7992); if the finished emitter cannot reach it, the report says why
+    - the differential corpus (`--wasm --wasm-structured`) has 0 differing, the Wasm tests, runtime checks and `./scripts/compile.sh --release` are green
+  - stop_rule: Wasm only; a failed attempt is split along what it showed, with a `todo_log.md` note.
+  - notes_2026_12_21: lang-b attempts it next. Done on the way: TODO-7988 (single-edge block parameters), TODO-7989 (local types from the SSA), TODO-7992 (constant join parameters). The 15 bytes over the jump patterns that remain are `if` results held in locals.
+  - notes_2026_12_21_b: attempted whole by lang-b, split (see todo_log.md). What the attempt landed: TODO-7994 (an `if` that yields a value is an `if (result t)`; -O2 sum 60,873 to 60,861). What it showed: the tracked stack cannot go family by family, and rewriting every helper opcode (print, file, heap, text, host: about 7,000 lines in `WasmEmitter*.cpp` that pop their operands from the tracked stack and use scratch locals) to take explicit operand locals needs a design decision before code: either an emitter that loads every operand from its SSA value's wasm local and peepholes the loads away (bytes must not grow), or a stack scheduler over the SSA values. This leaf stays open for that decision. The byte gap that did not depend on it, TODO-7995, was closed by grouping the structured locals by type (-O2 sum 60,827 against the patterns' 60,858).
 
-- [ ] TODO-7410: Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted
+
+- [~] TODO-7997: The ACME-against-Pebble VM test renews once where it expects twice under a loaded gate
   - owner: ai
-  - status: blocked
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - status: ready
+  - claimed_by: lang-b, 2026-12-21
+  - created_at: 2026-12-21
+  - phase: flaky test found by lang-b in a release gate
   - parallel_track: ssa-backends
-  - blocked_on: TODO-7409
-  - depends_on: TODO-7409
-  - scope: Third part of TODO-7388. The opcodes that call the emitter's runtime helpers (`WasmEmitterIo`, `WasmEmitterHeap`, `WasmEmitterTextHeap`, `WasmEmitterByteHeap`, sync, tasks) read their operands from SSA values; `WasmIrBackend` takes the `SsaModule` (`emitsFromSsa`) and `WasmEmitter::emitModule(const IrModule &)` is deleted.
+  - scope: `PrimeStruct_acme_pebble_vm` (`tests/unit/backend_host/test_acme.cpp:620`, "an ACME server against Pebble on the VM gets, reuses, renews and swaps its certificate") failed once in a full `./scripts/compile.sh --release` on 2026-12-21 09:12 (the other worker's gate shared the machine): `CHECK(server.count("renewed") == 2)` saw 1 and `third.fingerprint != swapped` saw equal fingerprints, 75 s run. It passed in the same tree's earlier gates and in four gates before. A test that fails under load and passes alone is a bug in the test or the server (repo rule: no flaky tests). Find the race (a renewal timer against a wall-clock lifetime, a poll limit, or a Pebble validity period), make it deterministic without raising its timeout.
   - acceptance:
-    - `rg 'IrFunction' compiler/backends/wasm` prints nothing; the Wasm tests, the runtime checks and the six example apps pass
-  - stop_rule: Wasm only.
+    - the test passes 20 times in a row under `nice` load from a parallel build, and the cause is named in the commit
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the test and the ACME renewal timing it exercises.
 
 - [ ] TODO-7391: x86_64 register allocation plans from an `SsaModule`
   - owner: ai
@@ -864,9 +836,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - full release gate green
   - stop_rule: the lowering unit.
 
-- [ ] TODO-7393: The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations
+- [~] TODO-7393: The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
@@ -1128,10 +1101,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `[struct invariant(...)]`, `[type where(...)]`, and `[lemma pure prove]` only.
 
-- [ ] TODO-7741: Reject a second live borrow of a place that a `mut` reference is borrowing
+- [~] TODO-7741: Reject a second live borrow of a place that a `mut` reference is borrowing
   - owner: ai
-  - status: deferred
-  - deferred_reason: needs scoping against the borrow and slice design in `docs/spec/strings-and-views.md` and the alias/exclusivity rules named in `docs/spec/pointers-and-references.md`; prerequisite of TODO-7728 only.
+  - status: ready
+  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
   - created_at: 2026-12-15
   - phase: Formal Verification — prerequisite (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-prereq

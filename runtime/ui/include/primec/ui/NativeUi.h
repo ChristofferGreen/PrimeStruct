@@ -148,7 +148,14 @@ enum {
   PS_UI_EVENT_TAB_CONTEXT_MENU = 30,
   /* The shell or process inside an interactive terminal exited: ps_ui_event_widget() is the terminal,
    * ps_ui_event_window() its window, and ps_ui_event_command() its exit code (0 or more) or minus the signal number. */
-  PS_UI_EVENT_TERMINAL_EXIT = 31
+  PS_UI_EVENT_TERMINAL_EXIT = 31,
+  /* The user held Command and clicked a file[:line[:col]] token in an interactive terminal: ps_ui_event_widget() is
+   * the terminal, ps_ui_event_window() its window, and ps_ui_event_text() is "<path>\x1F<line>\x1F<col>" ("0" when
+   * unspecified). */
+  PS_UI_EVENT_TERMINAL_LINK_CLICKED = 32,
+  /* The user clicked the disclosure chevron (▸ / ▾) or pressed Left/Right on a hierarchical RichList row:
+   * ps_ui_event_widget() is the list, ps_ui_event_window() its window, and ps_ui_event_text() the itemId. */
+  PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED = 33
 };
 
 /* ps_ui_supports() features. */
@@ -282,6 +289,10 @@ void ps_ui_quit(void);
 int32_t ps_ui_platform(void);
 /* Whether this backend has a PS_UI_FEATURE_*. */
 bool ps_ui_supports(int32_t feature);
+/* Sets or cancels the periodic main-thread timer: `intervalMs <= 0` cancels any active timer (returning true);
+ * `intervalMs > 0` clamps to >= 50 ms and repeatedly enqueues PS_UI_EVENT_COMMAND with `commandId`, coalescing ticks
+ * whenever an unconsumed PS_UI_EVENT_COMMAND with `commandId` is already waiting. Cancelled cleanly on ps_ui_quit(). */
+bool ps_ui_timer_set(int32_t intervalMs, int32_t commandId);
 
 /* Events ---------------------------------------------------------------- */
 
@@ -775,6 +786,9 @@ bool ps_ui_text_view_set_line_numbers(uint64_t view, bool visible);
 bool ps_ui_text_view_set_gutter_marks(uint64_t view, const char *lines);
 /* Asks for PS_UI_EVENT_SELECTION_CHANGED of the view (PS_UI_FEATURE_TEXT_MARKS) while `enabled`; views start without. */
 bool ps_ui_text_view_watch_selection(uint64_t view, bool enabled);
+/* Draws `text` as a virtual end-of-line ghost hint after 1-based paragraph `line` without modifying the text buffer,
+ * selection, undo history, or modified flag; `line <= 0` or null/empty `text` clears it. False for a bad view. */
+bool ps_ui_text_view_set_line_annotation(uint64_t view, int32_t line, const char *text);
 /* Wraps long lines at the view's width (the default) or lets them run to the right with a
  * horizontal scroll bar. Presentation only. */
 bool ps_ui_text_view_set_wrapping(uint64_t view, bool wrap);
@@ -782,6 +796,21 @@ bool ps_ui_text_view_set_wrapping(uint64_t view, bool wrap);
  * allows text selection, scrolling and copying. Presentation/mode only: produces no event. */
 bool ps_ui_text_view_set_editable(uint64_t view, bool editable);
 bool ps_ui_text_view_is_editable(uint64_t view);
+/* The UTF-8 substring currently selected in `view` ("" when empty or invalid). See lifetime note above. */
+const char *ps_ui_text_view_selected_text(uint64_t view);
+/* The 1-based line number holding the end of `view`'s selection (equals ps_ui_text_view_cursor_line when empty; a
+ * non-empty selection ending right after line K's '\n' at column 0 of line K+1 reports line K). 0 for a bad view. */
+int32_t ps_ui_text_view_selection_end_line(uint64_t view);
+/* Searches `view` for `query` ("" returns 0) forward from selection end or backward before selection start, optionally
+ * wrapping; selects and scrolls the match into view without marking modified or emitting events, returning its 1-based
+ * start line (0 when not found). */
+int32_t ps_ui_text_view_find(uint64_t view, const char *query, bool forward, bool caseSensitive, bool wrap);
+/* Requires `view` to be valid and editable (0 if read-only, empty `query`, or null `replacement`). When `!replaceAll`,
+ * replaces the current selection as an undoable user edit if it matches `query` (returning 1) and selects the next
+ * forward match (wrapping), or just selects the next match and returns 0. When `replaceAll`, replaces all
+ * non-overlapping matches as one undoable user edit and returns the count replaced. */
+int32_t ps_ui_text_view_replace_text(
+    uint64_t view, const char *query, const char *replacement, bool caseSensitive, bool replaceAll);
 
 /* Styled text ------------------------------------------------------------ */
 
@@ -965,7 +994,7 @@ bool ps_ui_table_add_row(uint64_t table, const char *rowId, const char *cellsUs)
 const char *ps_ui_table_selected_row(uint64_t table);
 /* Selects the row with `rowId` ("" clears selection); produces no event. False for a bad handle or unknown id. */
 bool ps_ui_table_set_selected_row(uint64_t table, const char *rowId);
-/* Configures the right-click context menu on rows: `itemsUs` is 0x1F-delimited `id\tlabel` pairs ("" clears). */
+/* Configures the right-click context menu on rows: `itemsUs` is 0x1F-delimited `id\tlabel` pairs ("-" or "-\t-" inserts a separator; "" clears). */
 bool ps_ui_table_set_context_menu(uint64_t table, const char *itemsUs);
 
 /* Progress indicators ----------------------------------------------------- */
@@ -1013,7 +1042,8 @@ enum {
 };
 
 /* View-based native list emitting PS_UI_EVENT_TABLE_SELECTION_CHANGED (22),
- * PS_UI_EVENT_TABLE_ROW_ACTIVATED (23), and PS_UI_EVENT_TABLE_CONTEXT_MENU (24) with rowId = itemId. */
+ * PS_UI_EVENT_TABLE_ROW_ACTIVATED (23), PS_UI_EVENT_TABLE_CONTEXT_MENU (24), and
+ * PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED (33) with rowId = itemId. */
 uint64_t ps_ui_rich_list_create(uint64_t parent, int32_t style);
 bool ps_ui_rich_list_clear(uint64_t list);
 bool ps_ui_rich_list_add_item(uint64_t list,
@@ -1023,8 +1053,20 @@ bool ps_ui_rich_list_add_item(uint64_t list,
                               const char *meta,
                               const char *badge,
                               const char *colorHex);
+/* Appends a hierarchical row (`depth` clamped to [0, 12]; `hasChildren` shows an `expanded` ▾ / collapsed ▸ chevron). */
+bool ps_ui_rich_list_add_tree_item(uint64_t list,
+                                   const char *itemId,
+                                   int32_t depth,
+                                   bool hasChildren,
+                                   bool expanded,
+                                   const char *title,
+                                   const char *subtitle,
+                                   const char *meta,
+                                   const char *badge,
+                                   const char *colorHex);
 const char *ps_ui_rich_list_selected_id(uint64_t list);
 bool ps_ui_rich_list_set_selected_id(uint64_t list, const char *itemId);
+/* `itemsUs` is 0x1F-delimited `actionId\tlabel` pairs ("-" or "-\t-" inserts a separator; "" clears). */
 bool ps_ui_rich_list_set_context_menu(uint64_t list, const char *itemsUs);
 
 /* Segmented storage bar --------------------------------------------------- */
@@ -1102,7 +1144,7 @@ bool ps_ui_tab_bar_add_tab(uint64_t bar, const char *tabId, const char *title, c
 bool ps_ui_tab_bar_set_tab_dirty(uint64_t bar, const char *tabId, bool dirty);
 bool ps_ui_tab_bar_set_selected_id(uint64_t bar, const char *tabId);
 const char *ps_ui_tab_bar_selected_id(uint64_t bar);
-/* `itemsUs` is 0x1F-delimited `actionId\tlabel` pairs ("" clears). */
+/* `itemsUs` is 0x1F-delimited `actionId\tlabel` pairs ("-" or "-\t-" inserts a separator; "" clears). */
 bool ps_ui_tab_bar_set_context_menu(uint64_t bar, const char *itemsUs);
 
 /* Interactive PTY terminal ------------------------------------------------ */
@@ -1115,12 +1157,21 @@ bool ps_ui_terminal_start(uint64_t terminal,
                           const char *shellProgram,
                           const char *workingFolder,
                           const char *environmentUs);
+/* Starts `program` (path or bare name on merged $PATH; "" uses $SHELL or /bin/zsh) in a PTY with exact 0x1F-delimited `argumentsUs` (no auto "-l" when `program` is non-empty). */
+bool ps_ui_terminal_start_ex(uint64_t terminal,
+                             const char *program,
+                             const char *argumentsUs,
+                             const char *workingFolder,
+                             const char *environmentUs);
 bool ps_ui_terminal_write(uint64_t terminal, const char *data);
 bool ps_ui_terminal_clear(uint64_t terminal);
 bool ps_ui_terminal_stop(uint64_t terminal);
 bool ps_ui_terminal_is_running(uint64_t terminal);
 /* Visible + scrollback plain text (newline-joined, trailing blank columns trimmed). See lifetime note above. */
 const char *ps_ui_terminal_get_text(uint64_t terminal);
+/* Milliseconds elapsed since the last PTY output bytes arrived (or since ps_ui_terminal_start* if none yet), clamped to
+ * [0, INT32_MAX]; -1 if `terminal` is invalid or not running. */
+int32_t ps_ui_terminal_idle_ms(uint64_t terminal);
 
 /* Canvases (PS_UI_FEATURE_CANVAS) ------------------------------------------ */
 
@@ -1142,36 +1193,36 @@ enum {
 enum {
   /* A timer (ps_ui_timer_start) fired: ps_ui_event_widget() is the timer. A timer whose events the program has not
    * taken yet does not queue more: it fires once when the program gets to it. */
-  PS_UI_EVENT_TIMER = 32,
+  PS_UI_EVENT_TIMER = 34,
   /* The pointer moved over a canvas, or anywhere while a press that began on it lasts: the position, the modifiers
    * and the pressed button (PS_UI_BUTTON_NONE when none). Moves that come before the program takes the first make one
    * event. */
-  PS_UI_EVENT_POINTER_MOVE = 33,
+  PS_UI_EVENT_POINTER_MOVE = 35,
   /* The wheel or the trackpad scrolled over a canvas: the position, the modifiers, and the distance in points
    * (ps_ui_event_scroll_x, ps_ui_event_scroll_y; a positive y scrolls the content up, towards its end). */
-  PS_UI_EVENT_SCROLL = 34,
+  PS_UI_EVENT_SCROLL = 36,
   /* A canvas changed size (its window was resized): read the new size with ps_ui_canvas_width and _height. */
-  PS_UI_EVENT_CANVAS_RESIZE = 35,
+  PS_UI_EVENT_CANVAS_RESIZE = 37,
   /* A player (ps_ui_audio_create) changed state: ps_ui_event_widget() is the player, ps_ui_event_command() the new
    * PS_UI_AUDIO_* state. */
-  PS_UI_EVENT_AUDIO = 36,
+  PS_UI_EVENT_AUDIO = 38,
   /* A waveform (ps_ui_waveform_create) is ready: ps_ui_event_widget() is the waveform and ps_ui_event_command() 1 when
    * it was read, 0 when the file could not be read. */
-  PS_UI_EVENT_WAVEFORM = 37,
+  PS_UI_EVENT_WAVEFORM = 39,
   /* A media scan (ps_ui_media_scan) found a playable file: ps_ui_event_widget() is the scan and ps_ui_event_text() the
    * file's record (ps_ui_media_tags). */
-  PS_UI_EVENT_MEDIA_FOUND = 38,
+  PS_UI_EVENT_MEDIA_FOUND = 40,
   /* A media scan ended: ps_ui_event_widget() is the scan and ps_ui_event_command() how many files it found. The handle
    * is invalid after this event. */
-  PS_UI_EVENT_MEDIA_DONE = 39,
+  PS_UI_EVENT_MEDIA_DONE = 41,
   /* An HTTP request (ps_ui_http_get, ps_ui_http_download) ended: ps_ui_event_widget() is the request,
    * ps_ui_event_command() the HTTP status (0 when no answer came), and ps_ui_event_text() the body of a get (the path
    * of a download). The handle is invalid after this event. */
-  PS_UI_EVENT_HTTP = 40,
+  PS_UI_EVENT_HTTP = 42,
   /* A plain text field (ps_ui_text_field_set_plain) got or lost the keyboard: ps_ui_event_widget() is the field and
    * ps_ui_event_command() 1 when it has the keyboard now, 0 when it lost it. A program that draws the field's frame
    * itself shows its focus from this. */
-  PS_UI_EVENT_TEXT_FIELD_FOCUS = 41
+  PS_UI_EVENT_TEXT_FIELD_FOCUS = 43
 };
 
 /* Text alignment for ps_ui_canvas_text. */

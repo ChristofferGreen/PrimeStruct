@@ -801,10 +801,11 @@ bool TailDispatchContext::resolveCanonicalMathBuiltinName(const HirExprView &cal
     return true;
   }
 
-  HirBuiltExpr resolvedCallExpr = callExpr.toExpr();
-  resolvedCallExpr.setName(resolveExprPath(callExpr));
-  resolvedCallExpr.mutableNamespacePrefix().clear();
-  return getMathBuiltinName(resolvedCallExpr, mathBuiltinName);
+  // The math name reads only the kind and the name of a call, so the resolved path stands in for the call.
+  if (callExpr.kind() != HirExprKind::Call) {
+    return false;
+  }
+  return getMathBuiltinName(syntheticNamedCall(resolveExprPath(callExpr)), mathBuiltinName);
 };
 
 std::string TailDispatchContext::resolveSemanticQueryFactTypeText(const SemanticProgramQueryFact &queryFact) {

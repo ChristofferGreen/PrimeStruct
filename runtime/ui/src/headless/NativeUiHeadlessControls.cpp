@@ -130,7 +130,42 @@ Control *textFieldControl(uint64_t field) {
   return c;
 }
 
+void parseContextMenuEntries(const char *itemsUs, std::vector<Control::ContextMenuItem> &out) {
+  out.clear();
+  for (const std::string &entry : splitUs(itemsUs)) {
+    const size_t tab = entry.find('\t');
+    const std::string actionId = tab == std::string::npos ? entry : entry.substr(0, tab);
+    if (actionId == "-") {
+      out.push_back(Control::ContextMenuItem{"-", "-", true});
+      continue;
+    }
+    if (tab == std::string::npos || tab == 0 || tab + 1 >= entry.size()) {
+      continue;
+    }
+    out.push_back(Control::ContextMenuItem{actionId, entry.substr(tab + 1), false});
+  }
+}
+
 } // namespace
+
+namespace primec::ui::headless::detail {
+
+bool deliverRichListDisclosure(const Action &action) {
+  const Control *list = control(action.handle);
+  if (list == nullptr || list->kind != Control::Kind::RichList) {
+    return false;
+  }
+  const bool expandable = std::any_of(
+      list->richListItems.begin(), list->richListItems.end(),
+      [&](const Control::RichListItem &r) { return r.id == action.text && r.hasChildren; });
+  if (!expandable) {
+    return false;
+  }
+  setEvent(PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED, windowOfControl(action.handle), action.handle, 0, action.text);
+  return true;
+}
+
+} // namespace primec::ui::headless::detail
 
 extern "C" {
 
@@ -572,14 +607,7 @@ bool ps_ui_table_set_context_menu(uint64_t table, const char *itemsUs) {
   Control *c = controlOfKind(table, Control::Kind::Table);
   const bool ok = c != nullptr && itemsUs != nullptr;
   if (ok) {
-    c->contextMenu.clear();
-    for (const std::string &entry : splitUs(itemsUs)) {
-      const size_t tab = entry.find('\t');
-      if (tab == std::string::npos || tab == 0 || tab + 1 >= entry.size()) {
-        continue;
-      }
-      c->contextMenu.push_back(Control::ContextMenuItem{entry.substr(0, tab), entry.substr(tab + 1)});
-    }
+    parseContextMenuEntries(itemsUs, c->contextMenu);
   }
   return loggedFlag(call, ok);
 }
@@ -841,6 +869,38 @@ bool ps_ui_rich_list_add_item(uint64_t list,
   return loggedFlag(call, ok);
 }
 
+bool ps_ui_rich_list_add_tree_item(uint64_t list,
+                                   const char *itemId,
+                                   int32_t depth,
+                                   bool hasChildren,
+                                   bool expanded,
+                                   const char *title,
+                                   const char *subtitle,
+                                   const char *meta,
+                                   const char *badge,
+                                   const char *colorHex) {
+  const std::string call = "ps_ui_rich_list_add_tree_item(" + std::to_string(list) + ", " + quote(itemId) + ", " +
+                           std::to_string(depth) + ", " + flag(hasChildren) + ", " + flag(expanded) + ", " +
+                           quote(title) + ", " + quote(subtitle) + ", " + quote(meta) + ", " + quote(badge) + ", " +
+                           quote(colorHex) + ")";
+  Control *c = controlOfKind(list, Control::Kind::RichList);
+  const bool ok = c != nullptr && itemId != nullptr && title != nullptr;
+  if (ok) {
+    Control::RichListItem item;
+    item.id = itemId;
+    item.depth = std::clamp<int32_t>(depth, 0, 12);
+    item.hasChildren = hasChildren;
+    item.expanded = expanded;
+    item.title = title;
+    item.subtitle = subtitle != nullptr ? subtitle : "";
+    item.meta = meta != nullptr ? meta : "";
+    item.badge = badge != nullptr ? badge : "";
+    item.colorHex = colorHex != nullptr ? colorHex : "";
+    c->richListItems.push_back(std::move(item));
+  }
+  return loggedFlag(call, ok);
+}
+
 const char *ps_ui_rich_list_selected_id(uint64_t list) {
   State &s = state();
   const Control *c = controlOfKind(list, Control::Kind::RichList);
@@ -873,14 +933,7 @@ bool ps_ui_rich_list_set_context_menu(uint64_t list, const char *itemsUs) {
   Control *c = controlOfKind(list, Control::Kind::RichList);
   const bool ok = c != nullptr && itemsUs != nullptr;
   if (ok) {
-    c->contextMenu.clear();
-    for (const std::string &entry : splitUs(itemsUs)) {
-      const size_t tab = entry.find('\t');
-      if (tab == std::string::npos || tab == 0 || tab + 1 >= entry.size()) {
-        continue;
-      }
-      c->contextMenu.push_back(Control::ContextMenuItem{entry.substr(0, tab), entry.substr(tab + 1)});
-    }
+    parseContextMenuEntries(itemsUs, c->contextMenu);
   }
   return loggedFlag(call, ok);
 }

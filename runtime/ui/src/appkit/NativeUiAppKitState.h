@@ -199,6 +199,12 @@ struct State {
   std::unordered_map<uint64_t, std::string> gutterMarks;
   std::unordered_map<uint64_t, bool> watchSelection;
   std::unordered_map<uint64_t, bool> selectionPending;
+  struct LineAnnotation {
+    int32_t line = 0;
+    std::string rawText;
+    std::string displayText;
+  };
+  std::unordered_map<uint64_t, LineAnnotation> lineAnnotations;
   int programSelecting = 0;
   bool prefOverridesActive = false;
   std::unordered_map<std::string, int32_t> intOverrides;
@@ -272,6 +278,10 @@ struct State {
   size_t windowsAtFirstFrame = 0;
   std::mutex progressCancelMutex;
   std::unordered_set<uint64_t> cancelledOps;
+  dispatch_source_t appTimer = nil;
+  int32_t appTimerIntervalMs = 0;
+  int32_t appTimerCommandId = 0;
+  uint64_t appTimerGeneration = 0;
 };
 
 // Core runtime state and shared utilities (NativeUiAppKit.mm).
@@ -317,6 +327,7 @@ bool validWidgetParent(uint64_t parent);
 void attachWidgetToParent(uint64_t handle, uint64_t parent);
 
 // Text layout, scroll math, and text-area helpers (NativeUiAppKitText.mm).
+uint64_t windowOfTextView(uint64_t handle);
 LineSpot lineSpotAtIndex(NSString *text, NSUInteger index);
 LineSpot lineSpotOfLine(NSString *text, NSUInteger line);
 double textLineCount(NSTextView *view);
@@ -326,6 +337,7 @@ void setTextScrollFraction(NSScrollView *scroll, double fraction);
 double textScrollLine(NSScrollView *scroll, bool firstLine = false);
 void setTextScrollLine(NSScrollView *scroll, double line);
 void setTextAreaEditable(ControlInfo *info, bool editable);
+void drawTextViewLineAnnotation(NSTextView *view, NSRect dirtyRect);
 
 // Menu, toolbar, and recent-file helpers (NativeUiAppKitMenus.mm).
 void buildApplicationMenu(NSString *appName);

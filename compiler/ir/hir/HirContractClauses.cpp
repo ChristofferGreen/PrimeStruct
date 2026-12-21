@@ -232,13 +232,13 @@ bool extractContractComparison(const std::string &sourceText,
   return true;
 }
 
-const Expr *findDefinitionParameter(const Definition &definition, std::string_view name) {
-  for (const Expr &param : definition.parameters) {
-    if (param.name() == name) {
-      return &param;
+bool hasDefinitionParameter(const ContractSource &definition, std::string_view name) {
+  for (const std::string &parameterName : definition.parameterNames) {
+    if (parameterName == name) {
+      return true;
     }
   }
-  return nullptr;
+  return false;
 }
 
 bool parseContractIntegerLiteral(std::string_view text, Expr &exprOut) {
@@ -297,7 +297,7 @@ enum class ContractOperandKind {
 // whole predicate is skipped at lowering.
 // A postcondition (`ensure`) also reads the returned value, `result`, and has no compile-time discharge: an operand
 // it cannot lower is an error, so a contract never loses its check silently.
-bool classifyContractOperand(const Definition &definition,
+bool classifyContractOperand(const ContractSource &definition,
                              std::string_view operandText,
                              bool postcondition,
                              ContractOperandKind &kindOut,
@@ -313,7 +313,7 @@ bool classifyContractOperand(const Definition &definition,
   }
   if (text.rfind("count(", 0) == 0 && text.size() > 7 && text.back() == ')') {
     const std::string inner = trimContractText(std::string_view(text).substr(6, text.size() - 7));
-    if (isContractSymbolText(inner) && findDefinitionParameter(definition, inner) != nullptr) {
+    if (isContractSymbolText(inner) && hasDefinitionParameter(definition, inner)) {
       Expr argExpr;
       argExpr.setKind(Expr::Kind::Name);
       argExpr.setName(inner);
@@ -335,7 +335,7 @@ bool classifyContractOperand(const Definition &definition,
     return true;
   }
   if (isContractSymbolText(text)) {
-    if (findDefinitionParameter(definition, text) != nullptr) {
+    if (hasDefinitionParameter(definition, text)) {
       exprOut = Expr{};
       exprOut.setKind(Expr::Kind::Name);
       exprOut.setName(text);
@@ -363,13 +363,13 @@ bool classifyContractOperand(const Definition &definition,
 namespace {
 
 // The runtime-checkable predicates of the transforms called `transformName` on a definition.
-bool collectContractChecks(const Definition &definition,
+bool collectContractChecks(const ContractSource &definition,
                            std::string_view transformName,
                            std::vector<ContractCheck> &checksOut,
                            std::string &error) {
   const bool postcondition = transformName == "ensure";
   size_t transformOrdinal = 0;
-  for (const Transform &transform : definition.transforms) {
+  for (const ContractSource::ContractTransform &transform : definition.transforms) {
     if (transform.name != transformName) {
       continue;
     }
@@ -443,7 +443,7 @@ bool collectContractChecks(const Definition &definition,
   }
   // Clauses that are expressions (quantifiers, implications) became check functions in semantics: the check is a call.
   size_t clauseOrdinal = 0;
-  for (const ContractClause &clause : definition.contractClauses) {
+  for (const ContractClause &clause : *definition.contractClauses) {
     if (clause.postcondition != postcondition) {
       continue;
     }
@@ -472,16 +472,45 @@ bool collectContractChecks(const Definition &definition,
 
 } // namespace
 
+ContractSource contractSourceOf(const Definition &definition) {
+  ContractSource source;
+  source.fullPath = definition.fullPath;
+  source.semanticNodeId = definition.semanticNodeId;
+  for (const Transform &transform : definition.transforms) {
+    if (transform.name == "require" || transform.name == "ensure") {
+      source.transforms.push_back(
+          {transform.name, transform.arguments, transform.sourceLine, transform.sourceColumn});
+    }
+  }
+  for (const Expr &param : definition.parameters) {
+    source.parameterNames.push_back(param.name());
+  }
+  source.contractClauses = &definition.contractClauses;
+  return source;
+}
+
+bool collectRequirementContractChecks(const ContractSource &source,
+                                      std::vector<ContractCheck> &checksOut,
+                                      std::string &error) {
+  return collectContractChecks(source, "require", checksOut, error);
+}
+
+bool collectEnsureContractChecks(const ContractSource &source,
+                                 std::vector<ContractCheck> &checksOut,
+                                 std::string &error) {
+  return collectContractChecks(source, "ensure", checksOut, error);
+}
+
 bool collectRequirementContractChecks(const Definition &definition,
                                       std::vector<ContractCheck> &checksOut,
                                       std::string &error) {
-  return collectContractChecks(definition, "require", checksOut, error);
+  return collectRequirementContractChecks(contractSourceOf(definition), checksOut, error);
 }
 
 bool collectEnsureContractChecks(const Definition &definition,
                                  std::vector<ContractCheck> &checksOut,
                                  std::string &error) {
-  return collectContractChecks(definition, "ensure", checksOut, error);
+  return collectEnsureContractChecks(contractSourceOf(definition), checksOut, error);
 }
 
 uint64_t contractOperandNodeId(uint64_t definitionNodeId,

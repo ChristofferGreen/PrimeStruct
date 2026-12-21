@@ -252,12 +252,13 @@ bool InlineExpansion::emitStructDefinitionArguments() {
   return true;
 }
 
-bool InlineExpansion::writtenAtCallSite(HirExprPtr arg) const {
+bool InlineExpansion::writtenAtCallSite(HirExprPtr arg,
+                                        const std::vector<HirExprView> &written) const {
   if (arg == nullptr) {
     return true;
   }
-  for (const HirExprView written : callExpr.args()) {
-    if (arg->sameNode(written)) {
+  for (const HirExprView &candidate : written) {
+    if (arg->sameNode(candidate)) {
       return true;
     }
   }
@@ -266,11 +267,15 @@ bool InlineExpansion::writtenAtCallSite(HirExprPtr arg) const {
 
 void InlineExpansion::claimCallSiteArguments() {
   argumentsFromCallSite = callSetup.insertedInlineStackEntry;
+  std::vector<HirExprView> written;
+  for (const HirExprView candidate : callExpr.args()) {
+    written.push_back(candidate);
+  }
   for (HirExprPtr arg : orderedArgs) {
-    argumentsFromCallSite = argumentsFromCallSite && writtenAtCallSite(arg);
+    argumentsFromCallSite = argumentsFromCallSite && writtenAtCallSite(arg, written);
   }
   for (HirExprPtr arg : packedArgs) {
-    argumentsFromCallSite = argumentsFromCallSite && writtenAtCallSite(arg);
+    argumentsFromCallSite = argumentsFromCallSite && writtenAtCallSite(arg, written);
   }
   if (argumentsFromCallSite) {
     inlineStack.erase(callee.fullPath);

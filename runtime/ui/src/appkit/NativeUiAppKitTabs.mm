@@ -247,6 +247,10 @@ static NSBezierPath *roundedTopCardPath(NSRect rect, CGFloat radius) {
   NSMenu *menu = [[NSMenu alloc] initWithTitle:@""];
   menu.autoenablesItems = NO;
   for (NSArray<NSString *> *pair in self.contextMenuItems) {
+    if (pair.count >= 1 && [pair[0] isEqualToString:@"-"]) {
+      [menu addItem:[NSMenuItem separatorItem]];
+      continue;
+    }
     if (pair.count < 2) {
       continue;
     }
@@ -779,12 +783,15 @@ bool ps_ui_tab_bar_set_context_menu(uint64_t bar, const char *itemsUs) {
   [strip.contextMenuItems removeAllObjects];
   for (const std::string &entry : splitUs(itemsUs)) {
     const size_t tab = entry.find('\t');
+    const std::string actionId = tab == std::string::npos ? entry : entry.substr(0, tab);
+    if (actionId == "-") {
+      [strip.contextMenuItems addObject:@[ @"-" ]];
+      continue;
+    }
     if (tab == std::string::npos || tab == 0 || tab + 1 >= entry.size()) {
       continue;
     }
-    NSString *actionId = toNSString(entry.substr(0, tab).c_str());
-    NSString *label = toNSString(entry.substr(tab + 1).c_str());
-    [strip.contextMenuItems addObject:@[ actionId, label ]];
+    [strip.contextMenuItems addObject:@[ toNSString(actionId.c_str()), toNSString(entry.substr(tab + 1).c_str()) ]];
   }
   return true;
 }

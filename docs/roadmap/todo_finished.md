@@ -3339,6 +3339,7 @@ are left unarchived.
 | TODO-7406 | The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7407 | `--emit=wasm -O1` fails with `unsupported control-flow pattern` for programs that emit at `-O0` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7408 | Wasm derives its structured control flow from the `SsaFunction` CFG | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
+| TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7411 | A `RegAllocFunctionPlan` builder over an `SsaFunction` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7412 | The ARM64 register-allocating emitter walks SSA instructions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7420 | The VM backend's whole-module SSA-to-PSIR conversion costs about 0.5 ms of start-up at -O1/-O2 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
@@ -3565,6 +3566,17 @@ are left unarchived.
 | TODO-7983 | A 17,406-line emitted `main.cpp` is tracked at the repository root | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7984 | A string literal passed to an explicit generic call (`gen<String>("abc")`) is rejected with `argument type... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7985 | A string literal pushed into a builtin `vector<String>` (`v.push("aa")`) is stored as a raw string handle,... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
+| TODO-7986 | The lowerer copies an expression to an AST `Expr` (`toExpr()`) at 95 sites before it rewrites it; rewrite t... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7987 | The semantics helpers the lowerer reaches through `HirDefinitionView::toDefinition()` read the HIR transfor... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7988 | The structured Wasm path copies no block parameter that a single edge feeds, and writes a value made in the... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7989 | The Wasm emitter takes its local layout and local types from the `SsaFunction` instead of scanning PSIR and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7990 | Wasm emits constants, arithmetic, comparisons, conversions and casts from the `SSA` types of the operands | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7991 | Wasm emits local, memory, indirect and call instructions from SSA values | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7992 | The joins of the structured Wasm path copy no argument whose value dies at the edge | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7993 | The lowerer makes 222,412 views of expressions it built itself in hsk1_tutor (`built_expr`); build fewer of... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7994 | A structured Wasm `if` whose arms make one value yields it as the block result | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7995 | A structured Wasm function keeps a value on the stack across a block that does not read it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7996 | The Wasm differential check compares the structured -O0 module with the jump patterns too | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 
 <!-- INDEX-END -->
 

@@ -16,6 +16,8 @@ namespace {
 std::atomic<uint64_t> AstExprViews{0};
 std::atomic<uint64_t> HirExprViews{0};
 std::atomic<uint64_t> AstDefinitionViews{0};
+std::atomic<uint64_t> BuiltExprViews{0};
+std::atomic<uint64_t> RejectedBuiltChildren{0};
 
 bool recordsViewSites() {
   static const bool enabled = std::getenv("PRIMEC_HIR_VIEW_SITES") != nullptr;
@@ -35,13 +37,17 @@ std::unordered_map<const void *, uint64_t> &viewSites() {
 HirViewReadCounts hirViewReadCounts() {
   return {AstExprViews.load(std::memory_order_relaxed),
           HirExprViews.load(std::memory_order_relaxed),
-          AstDefinitionViews.load(std::memory_order_relaxed)};
+          AstDefinitionViews.load(std::memory_order_relaxed),
+          BuiltExprViews.load(std::memory_order_relaxed),
+          RejectedBuiltChildren.load(std::memory_order_relaxed)};
 }
 
 void resetHirViewReadCounts() {
   AstExprViews.store(0, std::memory_order_relaxed);
   HirExprViews.store(0, std::memory_order_relaxed);
   AstDefinitionViews.store(0, std::memory_order_relaxed);
+  BuiltExprViews.store(0, std::memory_order_relaxed);
+  RejectedBuiltChildren.store(0, std::memory_order_relaxed);
 }
 
 std::vector<std::string> hirAstViewSites(size_t limit) {
@@ -145,7 +151,11 @@ void HirExprView::takeFlags(const HirAstNode &node, uint64_t id) noexcept {
 }
 
 HirExprView::HirExprView(const Expr &expr) : built_(&expr) {
-  AstExprViews.fetch_add(1, std::memory_order_relaxed);
+  if (expr.semanticNodeId == 0) {
+    BuiltExprViews.fetch_add(1, std::memory_order_relaxed);
+  } else {
+    AstExprViews.fetch_add(1, std::memory_order_relaxed);
+  }
   if (recordsViewSites()) {
     std::lock_guard<std::mutex> lock(viewSiteMutex());
     ++viewSites()[__builtin_return_address(0)];
@@ -164,6 +174,62 @@ HirExprView HirExprView::of(const Expr &expr) {
     }
   }
   return HirExprView(expr);
+}
+
+// Whether the built child still is the node its id names, all the way down: a view of a node reads everything below
+// it from the HIR, so a rewrite anywhere below that kept the ids on the way down must not go unseen. Every level
+// compares its own fields and the ids of its arguments, then checks each argument the same way.
+bool HirExprView::stillMatchesNode(const Expr &expr) const {
+  if (node_ == nullptr) {
+    return true;
+  }
+  const auto childMatches = [](const Expr &child) {
+    const HirExprView view = of(child);
+    return view.fromHir() && view.stillMatchesNode(child);
+  };
+  if (kind_ != expr.kind() || name() != expr.name() ||
+      namespacePrefix() != expr.namespacePrefix() || argCount() != expr.args().size() ||
+      bodyArgumentCount() != expr.bodyArguments().size() ||
+      templateArgCount() != expr.templateArgs().size() ||
+      transformCount() != expr.transforms().size() || argNameCount() != expr.argNames().size() ||
+      resolvedCallPath() != expr.resolvedCallPath() || sourceName() != expr.sourceName() ||
+      isBinding != expr.isBinding || isMethodCall != expr.isMethodCall ||
+      isFieldAccess != expr.isFieldAccess || isBraceConstructor != expr.isBraceConstructor ||
+      isLambda != expr.isLambda || isSpread != expr.isSpread ||
+      hasBodyArguments != expr.hasBodyArguments || sourceIsMethodCall != expr.sourceIsMethodCall ||
+      intWidth != expr.intWidth || floatWidth != expr.floatWidth || isUnsigned != expr.isUnsigned ||
+      boolValue != expr.boolValue || literalValue_ != expr.literalValue() ||
+      floatValue() != expr.floatValue() || stringValue() != expr.stringValue()) {
+    return false;
+  }
+  for (size_t i = 0; i < templateArgCount(); ++i) {
+    if (templateArg(i) != expr.templateArgs()[i]) {
+      return false;
+    }
+  }
+  for (size_t i = 0; i < expr.args().size(); ++i) {
+    const Expr &child = expr.args()[i];
+    if (child.semanticNodeId != node_->argNodeIds[i] || !childMatches(child)) {
+      return false;
+    }
+  }
+  for (size_t i = 0; i < expr.bodyArguments().size(); ++i) {
+    const Expr &child = expr.bodyArguments()[i];
+    if (child.semanticNodeId != node_->bodyArgumentNodeIds[i] ||
+        !of(child).stillMatchesNode(child)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+HirExprView HirExprView::ofBuiltChild(const Expr &expr) {
+  HirExprView view = of(expr);
+  if (view.fromHir() && !view.stillMatchesNode(expr)) {
+    RejectedBuiltChildren.fetch_add(1, std::memory_order_relaxed);
+    return HirExprView(expr);
+  }
+  return view;
 }
 
 Expr HirExprView::toExpr() const {
@@ -306,8 +372,10 @@ HirExprView HirExprView::child(HirExprChildren which, size_t index) const {
     view.takeFlags(*view.node_, id);
     return view;
   }
-  return HirExprView(which == HirExprChildren::Args ? built_->args()[index]
-                                                    : built_->bodyArguments()[index]);
+  // A child that still carries its semantic node id reads from that node: a copy of a call keeps the ids of its
+  // children, so reading them does not count as a read of the syntax tree.
+  return HirExprView::of(which == HirExprChildren::Args ? built_->args()[index]
+                                                        : built_->bodyArguments()[index]);
 }
 
 size_t HirExprView::argCount() const noexcept {
@@ -324,13 +392,13 @@ HirExprView HirExprView::bodyArgument(size_t index) const {
 }
 HirExprViewRange HirExprView::args() const {
   if (node_ == nullptr) {
-    return HirExprViewRange(built_->args());
+    return HirExprViewRange::ofBuiltChildren(built_->args());
   }
   return HirExprViewRange(*this, HirExprChildren::Args, argCount());
 }
 HirExprViewRange HirExprView::bodyArguments() const {
   if (node_ == nullptr) {
-    return HirExprViewRange(built_->bodyArguments());
+    return HirExprViewRange::ofBuiltChildren(built_->bodyArguments());
   }
   return HirExprViewRange(*this, HirExprChildren::BodyArguments, bodyArgumentCount());
 }

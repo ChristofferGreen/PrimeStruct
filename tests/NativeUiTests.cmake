@@ -87,6 +87,7 @@ if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessProcess.cpp
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessInput.cpp
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessTerminal.cpp
+                                              ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessTextSearch.cpp
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessCanvas.cpp
                                               ${CMAKE_SOURCE_DIR}/stdlib/std/os/os_posix.cpp
                                               ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/headless_log_dump.cpp)

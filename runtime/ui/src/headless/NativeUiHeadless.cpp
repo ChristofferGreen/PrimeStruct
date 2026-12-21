@@ -49,7 +49,10 @@ bool ps_ui_init(const char *appName) {
 void ps_ui_quit(void) {
   const bool ok = usable();
   if (ok) {
-    state().quitting = true;
+    State &s = state();
+    s.quitting = true;
+    s.timerIntervalMs = 0;
+    s.timerCommandId = 0;
     progressBridge().quitting.store(true, std::memory_order_release);
   }
   logged("ps_ui_quit()", 0, ok ? "ok" : "failed");
@@ -523,7 +526,7 @@ bool ps_ui_text_view_set_gutter_marks(uint64_t view, const char *lines) {
   const std::string call =
       "ps_ui_text_view_set_gutter_marks(" + std::to_string(view) + ", " + quote(lines) + ")";
   TextView *v = usable() ? textView(view) : nullptr;
-  bool ok = v != nullptr;
+  bool ok = v != nullptr && lines != nullptr;
   for (const char *c = lines; ok && *c != '\0'; ++c) {
     ok = (*c >= '0' && *c <= '9') || *c == ',';
   }

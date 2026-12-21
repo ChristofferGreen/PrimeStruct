@@ -126,6 +126,10 @@ struct HirViewReadCounts {
   uint64_t astExprViews = 0;
   uint64_t hirExprViews = 0;
   uint64_t astDefinitionViews = 0;
+  // Views of an expression the lowerer made itself (it has no node id, so no node of the program could answer for it).
+  uint64_t builtExprViews = 0;
+  // Children of a built expression whose id named a node the child no longer matched (a rewrite kept the id).
+  uint64_t rejectedBuiltChildren = 0;
 };
 HirViewReadCounts hirViewReadCounts();
 void resetHirViewReadCounts();
@@ -153,6 +157,10 @@ public:
 
   // A view of the node of the program the HIR knows by this expression's id, else of the expression itself.
   static HirExprView of(const Expr &expr);
+  // `of` for a child of a lowerer-built expression: the HIR node when the child still is that node, else the
+  // expression itself (a rewrite changed it but kept its id).
+  static HirExprView ofBuiltChild(const Expr &expr);
+  bool stillMatchesNode(const Expr &expr) const;
 
   bool fromHir() const noexcept {
     return node_ != nullptr;
@@ -360,6 +368,12 @@ public:
   }
   // The expressions of the program itself (the statements and parameters of a definition): each answers from the HIR
   // node the HIR knows it by, as `HirExprView::of` does.
+  // The arguments of a lowerer-built expression: children that still carry a node id answer from the HIR.
+  static HirExprViewRange ofBuiltChildren(const std::vector<Expr> &list) {
+    HirExprViewRange range = ofProgram(list);
+    range.builtChildren_ = true;
+    return range;
+  }
   static HirExprViewRange ofProgram(const std::vector<Expr> &list) {
     HirExprViewRange range(list);
     range.program_ = true;
@@ -408,6 +422,9 @@ public:
       return views_[index];
     }
     if (data_ != nullptr) {
+      if (builtChildren_) {
+        return HirExprView::ofBuiltChild(data_[index]);
+      }
       return program_ ? HirExprView::of(data_[index]) : HirExprView(data_[index]);
     }
     return which_ == HirExprChildren::Args ? parent_->arg(index) : parent_->bodyArgument(index);
@@ -440,6 +457,7 @@ private:
   const HirExprView *views_ = nullptr;
   size_t count_ = 0;
   bool program_ = false;
+  bool builtChildren_ = false;
 };
 
 // A view that may be absent, with the shape of the `const Expr *` it replaces: `->` and `*` read the view, `==` compares
@@ -485,6 +503,36 @@ public:
 private:
   std::optional<HirExprView> view_;
 };
+
+// The view of a name-only call (see `syntheticNamedCall`): reads as a `const HirExprView &` for as long as this value
+// (or, inside a lowering run, the run) lives.
+class SyntheticNamedCall {
+public:
+  SyntheticNamedCall(const HirExprView *view, std::shared_ptr<const void> owner)
+      : view_(view), owner_(std::move(owner)) {
+  }
+  operator const HirExprView &() const noexcept {
+    return *view_;
+  }
+  const HirExprView &view() const noexcept {
+    return *view_;
+  }
+
+private:
+  const HirExprView *view_;
+  std::shared_ptr<const void> owner_;
+};
+
+// A call that only carries a name (and a namespace prefix): what a lowering step asks "does a definition of this
+// name exist" with. It depends on the text alone (no node id, no pointer into a module). Inside a lowering run
+// (`HirLoweringScope`) one is kept per distinct text until the run ends and a lookup makes no new view; with no scope
+// alive the value owns a fresh node.
+SyntheticNamedCall syntheticNamedCall(const std::string &name,
+                                      const std::string &namespacePrefix = {});
+
+// A built expression that depends on a text alone, kept for the lowering run under that key (`make` runs once per
+// key). Null with no `HirLoweringScope` alive: the caller then owns the expression itself.
+const HirExprView *scopedBuiltView(const std::string &key, const std::function<Expr()> &make);
 
 // The AST helpers of the syntax component that read a call or a field, over a view.
 inline std::string normalizedCallName(const HirExprView &expr) {

@@ -67,6 +67,13 @@ struct SsaPsirLayout {
   std::vector<int64_t> valueSlot;
 };
 
+// With `emptyStackBetweenBlocks` an edge copies its arguments to the slots of the target's parameters. A block with a
+// single incoming edge needs none of it: its parameter is the argument. This renames each such parameter to its
+// argument and drops it from the block and the edge (the value table keeps the dropped entries, which nothing reads).
+// `convertSsaFunctionToPsir` with that option does it on a copy; a caller that wants the function the layout describes
+// calls it first.
+void forwardSinglePredecessorParameters(SsaFunction &function);
+
 // The conversion of one function with options; `layout` may be null.
 bool convertSsaFunctionToPsir(const SsaFunction &ssa,
                               IrFunction &out,

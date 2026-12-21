@@ -48,6 +48,10 @@ ps_ui_supports([i32] feature) {
 }
 
 [host return<bool>]
+ps_ui_timer_set([i32] intervalMs, [i32] commandId) {
+}
+
+[host return<bool>]
 ps_ui_widget_watch([u64] widget, [i32] mask) {
 }
 
@@ -149,6 +153,10 @@ ps_ui_text_view_watch_selection([u64] view, [bool] enabled) {
 }
 
 [host return<bool>]
+ps_ui_text_view_set_line_annotation([u64] view, [i32] line, [/std/text/String] text) {
+}
+
+[host return<bool>]
 ps_ui_text_view_set_wrapping([u64] view, [bool] wrap) {
 }
 
@@ -158,6 +166,22 @@ ps_ui_text_view_set_editable([u64] view, [bool] editable) {
 
 [host return<bool>]
 ps_ui_text_view_is_editable([u64] view) {
+}
+
+[host return</std/text/String>]
+ps_ui_text_view_selected_text([u64] view) {
+}
+
+[host return<i32>]
+ps_ui_text_view_selection_end_line([u64] view) {
+}
+
+[host return<i32>]
+ps_ui_text_view_find([u64] view, [/std/text/String] query, [bool] forward, [bool] caseSensitive, [bool] wrap) {
+}
+
+[host return<i32>]
+ps_ui_text_view_replace_text([u64] view, [/std/text/String] query, [/std/text/String] replacement, [bool] caseSensitive, [bool] replaceAll) {
 }
 
 [host return<bool>]
@@ -829,6 +853,10 @@ ps_ui_rich_list_clear([u64] list) {
 ps_ui_rich_list_add_item([u64] list, [/std/text/String] itemId, [/std/text/String] title, [/std/text/String] subtitle, [/std/text/String] meta, [/std/text/String] badge, [/std/text/String] colorHex) {
 }
 
+[host return<bool>]
+ps_ui_rich_list_add_tree_item([u64] list, [/std/text/String] itemId, [i32] depth, [bool] hasChildren, [bool] expanded, [/std/text/String] title, [/std/text/String] subtitle, [/std/text/String] meta, [/std/text/String] badge, [/std/text/String] colorHex) {
+}
+
 [host return</std/text/String>]
 ps_ui_rich_list_selected_id([u64] list) {
 }
@@ -982,6 +1010,10 @@ ps_ui_terminal_start([u64] terminal, [/std/text/String] shellProgram, [/std/text
 }
 
 [host return<bool>]
+ps_ui_terminal_start_ex([u64] terminal, [/std/text/String] program, [/std/text/String] argumentsUs, [/std/text/String] workingFolder, [/std/text/String] environmentUs) {
+}
+
+[host return<bool>]
 ps_ui_terminal_write([u64] terminal, [/std/text/String] data) {
 }
 
@@ -999,6 +1031,10 @@ ps_ui_terminal_is_running([u64] terminal) {
 
 [host return</std/text/String>]
 ps_ui_terminal_get_text([u64] terminal) {
+}
+
+[host return<i32>]
+ps_ui_terminal_idle_ms([u64] terminal) {
 }
 
 namespace std {
@@ -1356,6 +1392,13 @@ TextView() {
     return(ps_ui_text_view_watch_selection(this.handle, enabled))
   }
 
+  // Draws `text` as a virtual end-of-line ghost hint after 1-based paragraph `line` without modifying the buffer,
+  // selection, undo history, or modified flag; `line <= 0` or `""` clears any active annotation.
+  [public return<bool> effects(none)]
+  setLineAnnotation([i32] line, [/std/text/String] text) {
+    return(ps_ui_text_view_set_line_annotation(this.handle, line, text))
+  }
+
   // Wraps long lines at the view's width (the default) or lets them run to the right.
   [public return<bool> effects(none)]
   setWrapping([bool] wrap) {
@@ -1372,6 +1415,30 @@ TextView() {
   [public return<bool> effects(none)]
   isEditable() {
     return(ps_ui_text_view_is_editable(this.handle))
+  }
+
+  // The UTF-8 substring currently selected in the view ("" when empty).
+  [public return</std/text/String> effects(none)]
+  selectedText() {
+    return(ps_ui_text_view_selected_text(this.handle))
+  }
+
+  // The 1-based line number holding the end of the selection (equals cursorLine() when empty).
+  [public return<i32> effects(none)]
+  selectionEndLine() {
+    return(ps_ui_text_view_selection_end_line(this.handle))
+  }
+
+  // Searches for `query`, selects and scrolls to the match without marking modified, and returns its 1-based start line (0 if none).
+  [public return<i32> effects(none)]
+  find([/std/text/String] query, [bool] forward, [bool] caseSensitive, [bool] wrap) {
+    return(ps_ui_text_view_find(this.handle, query, forward, caseSensitive, wrap))
+  }
+
+  // Undoable user find/replace (returns 1 on single replace, 0 when advancing to next match, or replaced count for replaceAll).
+  [public return<i32> effects(none)]
+  replaceText([/std/text/String] query, [/std/text/String] replacement, [bool] caseSensitive, [bool] replaceAll) {
+    return(ps_ui_text_view_replace_text(this.handle, query, replacement, caseSensitive, replaceAll))
   }
 
   [public return<bool> effects(none)]
@@ -2078,6 +2145,11 @@ RichList() {
     return(ps_ui_rich_list_add_item(this.handle, itemId, title, subtitle, meta, badge, colorHex))
   }
 
+  [public return<bool> effects(none)]
+  addTreeItem([/std/text/String] itemId, [i32] depth, [bool] hasChildren, [bool] expanded, [/std/text/String] title, [/std/text/String] subtitle, [/std/text/String] meta, [/std/text/String] badge, [/std/text/String] colorHex) {
+    return(ps_ui_rich_list_add_tree_item(this.handle, itemId, depth, hasChildren, expanded, title, subtitle, meta, badge, colorHex))
+  }
+
   [public return</std/text/String> effects(none)]
   selectedId() {
     return(ps_ui_rich_list_selected_id(this.handle))
@@ -2257,6 +2329,11 @@ Terminal() {
   }
 
   [public return<bool> effects(none)]
+  startEx([/std/text/String] program, [/std/text/String] argumentsUs, [/std/text/String] workingFolder, [/std/text/String] environmentUs) {
+    return(ps_ui_terminal_start_ex(this.handle, program, argumentsUs, workingFolder, environmentUs))
+  }
+
+  [public return<bool> effects(none)]
   write([/std/text/String] data) {
     return(ps_ui_terminal_write(this.handle, data))
   }
@@ -2281,6 +2358,11 @@ Terminal() {
     return(ps_ui_terminal_get_text(this.handle))
   }
 
+  [public return<i32> effects(none)]
+  idleMs() {
+    return(ps_ui_terminal_idle_ms(this.handle))
+  }
+
   [public return<bool> effects(none)]
   destroy() {
     return(ps_ui_terminal_destroy(this.handle))
@@ -2293,6 +2375,16 @@ TerminalExitEvent() {
   [public u64] terminal{0u64}
   [public u64] window{0u64}
   [public i32] status{0i32}
+}
+
+// Event payload for a Command-clicked file[:line[:col]] link in an interactive terminal (`PS_UI_EVENT_TERMINAL_LINK_CLICKED`).
+[public struct]
+TerminalLinkEvent() {
+  [public u64] terminal{0u64}
+  [public u64] window{0u64}
+  [public String] path{stringFrom("")}
+  [public i32] line{0i32}
+  [public i32] column{0i32}
 }
 
 // Event payload for editable text field and search field changes / submissions.
@@ -2321,6 +2413,14 @@ TableRowEvent() {
 TableContextMenuEvent() {
   [public u64] table{0u64}
   [public String] rowId{stringFrom("")}
+  [public String] itemId{stringFrom("")}
+}
+
+// Event payload for hierarchical RichList disclosure chevron / Left-Right toggle (`PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED`).
+[public struct]
+ListDisclosureEvent() {
+  [public u64] list{0u64}
+  [public u64] window{0u64}
   [public String] itemId{stringFrom("")}
 }
 
@@ -2625,6 +2725,23 @@ App() {
   [public return<void> effects(none)]
   quit() {
     ps_ui_quit()
+  }
+
+  // Sets or cancels (`intervalMs <= 0`) the coalesced main-loop periodic timer firing `commandId`.
+  [public return<bool> effects(none)]
+  setTimer([i32] intervalMs, [i32] commandId) {
+    return(ps_ui_timer_set(intervalMs, commandId))
+  }
+
+  // Sets or cancels (`intervalMs <= 0`) the coalesced main-loop periodic timer firing `command`.
+  [public return<bool> effects(none)]
+  setTimerCommand([i32] intervalMs, [Command] command) {
+    return(ps_ui_timer_set(intervalMs, command.id))
+  }
+
+  [public return<bool> effects(none)]
+  cancelTimer() {
+    return(ps_ui_timer_set(0i32, 0i32))
   }
 
   [public return<Window> effects(none)]

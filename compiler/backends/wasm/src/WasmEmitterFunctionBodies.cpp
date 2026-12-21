@@ -1,5 +1,8 @@
 #include "WasmEmitterInternal.h"
+#include "WasmEmitterSsaTypes.h"
 #include "WasmEmitterStructured.h"
+
+#include <cstdlib>
 
 #include <limits>
 #include <utility>
@@ -307,15 +310,46 @@ bool inferWasmLocalTypes(const IrModule &module,
                 " has too few instructions for its parameters";
         return false;
       }
-      if (!emitFunctionBody(function,
-                            start,
-                            structured[f].structured ? &structured[f] : nullptr,
-                            layout,
-                            functionTypes,
-                            runtime,
-                            discarded,
-                            error,
-                            nullptr)) {
+      // A structured function is read from its SsaFunction; the dry run of the emitter stays for the functions whose
+      // instructions the pass does not know, and as a check (PRIMEC_WASM_CHECK_SSA_TYPES) that both agree.
+      bool inferred = false;
+      bool checking = false;
+      WasmLocalLayout shadow;
+      std::vector<std::vector<uint8_t>> shadowObserved;
+      if (structured[f].structured) {
+        shadow = layout;
+        shadowObserved = observed;
+        shadow.typeState.observedParams = &shadowObserved;
+        bool supported = false;
+        if (!inferStructuredLocalTypes(
+                structured[f], shadow, functionTypes, runtime, function.name, error, supported)) {
+          return false;
+        }
+        if (supported) {
+          checking = std::getenv("PRIMEC_WASM_CHECK_SSA_TYPES") != nullptr;
+          inferred = !checking;
+        }
+      }
+      if (inferred) {
+        layout = std::move(shadow);
+        observed = std::move(shadowObserved);
+        layout.typeState.observedParams = &observed;
+      } else if (!emitFunctionBody(function,
+                                   start,
+                                   structured[f].structured ? &structured[f] : nullptr,
+                                   layout,
+                                   functionTypes,
+                                   runtime,
+                                   discarded,
+                                   error,
+                                   nullptr)) {
+        return false;
+      } else if (checking &&
+                 (shadow.localTypes != layout.localTypes || shadowObserved != observed ||
+                  shadow.typeState.changed != layout.typeState.changed)) {
+        error = "wasm emitter type inference from the SSA form differs from the emitter's in "
+                "function: " +
+                function.name;
         return false;
       }
       std::vector<uint8_t> next(layout.localTypes.begin(),

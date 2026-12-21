@@ -470,7 +470,7 @@ TEST_CASE("contract: text fields, tables, sheets and progress indicators reject 
   CHECK_FALSE(ps_ui_table_set_selected_row(table, "missing"));
   CHECK(ps_ui_table_set_selected_row(table, ""));
   CHECK(std::string(ps_ui_table_selected_row(table)).empty());
-  CHECK(ps_ui_table_set_context_menu(table, "open\tOpen\x1F" "del\tDelete"));
+  CHECK(ps_ui_table_set_context_menu(table, "open\tOpen\x1F-\x1F-\t-\x1F" "del\tDelete"));
   CHECK(ps_ui_table_clear(table));
   CHECK_FALSE(ps_ui_table_clear(0));
   CHECK_FALSE(ps_ui_table_add_row(0, "r1", "a"));
@@ -536,12 +536,22 @@ TEST_CASE("contract: text fields, tables, sheets and progress indicators reject 
   const uint64_t rl = ps_ui_rich_list_create(vstack, PS_UI_RICH_LIST_WORKSPACE_2LINE);
   REQUIRE(rl != 0);
   CHECK(ps_ui_rich_list_add_item(rl, "ws-1", "pvs", "main", "/src/pvs", "4.2 GB", "#22D3EE"));
+  CHECK(ps_ui_rich_list_add_tree_item(
+      rl, "ws-1-child", 1, true, true, "subagent-1", "worker", "/src/pvs", "running", "#10B981"));
+  CHECK(ps_ui_rich_list_add_tree_item(rl, "ws-1-leaf", 25, false, false, "leaf", nullptr, nullptr, nullptr, nullptr));
+  CHECK(ps_ui_rich_list_add_tree_item(rl, "ws-neg", -3, false, false, "root-clamped", "", "", "", ""));
+  CHECK_FALSE(ps_ui_rich_list_add_tree_item(0, "bad", 0, false, false, "Title", "", "", "", ""));
+  CHECK_FALSE(ps_ui_rich_list_add_tree_item(table, "bad", 0, false, false, "Title", "", "", "", ""));
+  CHECK_FALSE(ps_ui_rich_list_add_tree_item(rl, nullptr, 0, false, false, "Title", "", "", "", ""));
+  CHECK_FALSE(ps_ui_rich_list_add_tree_item(rl, "bad", 0, false, false, nullptr, "", "", "", ""));
+  CHECK(ps_ui_rich_list_set_selected_id(rl, "ws-1-child"));
+  CHECK(std::string(ps_ui_rich_list_selected_id(rl)) == "ws-1-child");
   CHECK(ps_ui_rich_list_set_selected_id(rl, "ws-1"));
   CHECK(std::string(ps_ui_rich_list_selected_id(rl)) == "ws-1");
   CHECK_FALSE(ps_ui_rich_list_set_selected_id(rl, "missing"));
   CHECK(ps_ui_rich_list_set_selected_id(rl, ""));
   CHECK(std::string(ps_ui_rich_list_selected_id(rl)).empty());
-  CHECK(ps_ui_rich_list_set_context_menu(rl, "open\tOpen"));
+  CHECK(ps_ui_rich_list_set_context_menu(rl, "open\tOpen\x1F-\x1F-\t-\x1F" "del\tDelete"));
   CHECK(ps_ui_rich_list_clear(rl));
   CHECK_FALSE(ps_ui_rich_list_clear(0));
 
@@ -731,7 +741,7 @@ TEST_CASE("contract: tab bar, slot container, and text view destruction validate
   CHECK_FALSE(ps_ui_tab_bar_set_tab_dirty(bar, "", true));
   CHECK_FALSE(ps_ui_tab_bar_set_tab_dirty(0, "t1", true));
 
-  CHECK(ps_ui_tab_bar_set_context_menu(bar, "close\tClose\x1F" "close_others\tClose Others"));
+  CHECK(ps_ui_tab_bar_set_context_menu(bar, "close\tClose\x1F-\x1F-\t-\x1F" "close_others\tClose Others"));
   CHECK(ps_ui_tab_bar_set_context_menu(bar, ""));
   CHECK_FALSE(ps_ui_tab_bar_set_context_menu(bar, nullptr));
   CHECK_FALSE(ps_ui_tab_bar_set_context_menu(0, ""));
@@ -855,7 +865,12 @@ TEST_CASE("contract: interactive terminal, widget focus, and collapsible split p
 
   CHECK_FALSE(ps_ui_terminal_start(0, "", "", ""));
   CHECK_FALSE(ps_ui_terminal_start(tv, "", "", ""));
+  CHECK_FALSE(ps_ui_terminal_start_ex(0, "/bin/sh", "", "", ""));
+  CHECK_FALSE(ps_ui_terminal_start_ex(tv, "/bin/sh", "", "", ""));
   CHECK(ps_ui_terminal_start(term, "/bin/sh", "", "FOO=bar\x1F" "BAZ=1"));
+  CHECK(ps_ui_terminal_is_running(term));
+  CHECK(ps_ui_terminal_start_ex(
+      term, "/bin/sh", "-c\x1F" "echo \"$1\"\x1F" "_\x1F" "hello", "", "FOO=bar\x1F" "BAZ=1"));
   CHECK(ps_ui_terminal_is_running(term));
   CHECK_FALSE(ps_ui_terminal_write(term, nullptr));
   CHECK(ps_ui_terminal_write(term, "echo ready\n"));
@@ -868,6 +883,8 @@ TEST_CASE("contract: interactive terminal, widget focus, and collapsible split p
   // Off-thread calls fault cleanly.
   CHECK(app.backend.callFromSecondThread([term] { (void)ps_ui_widget_focus(term); }) ==
         "ui call off the main thread: ps_ui_widget_focus");
+  CHECK(app.backend.callFromSecondThread([term] { (void)ps_ui_terminal_start_ex(term, "", "", "", ""); }) ==
+        "ui call off the main thread: ps_ui_terminal_start_ex");
   CHECK(app.backend.callFromSecondThread([term] { (void)ps_ui_terminal_is_running(term); }) ==
         "ui call off the main thread: ps_ui_terminal_is_running");
   CHECK(app.backend.callFromSecondThread([term] { (void)ps_ui_terminal_get_text(term); }) ==
@@ -882,6 +899,167 @@ TEST_CASE("contract: interactive terminal, widget focus, and collapsible split p
   CHECK_FALSE(ps_ui_terminal_is_running(term));
   CHECK_FALSE(ps_ui_widget_focus(term));
   CHECK(ps_ui_terminal_destroy(termB));
+}
+
+TEST_CASE("contract: terminal idle telemetry, coalesced timer, TextView selection/find/replace, and embedded gutter marks") {
+  ContractBackend backend;
+  backend.setUp();
+  // Before ps_ui_init, every new call fails safely without aborting.
+  CHECK_FALSE(ps_ui_timer_set(100, 500));
+  CHECK(ps_ui_terminal_idle_ms(1) == -1);
+  CHECK(std::string(ps_ui_text_view_selected_text(1)).empty());
+  CHECK(ps_ui_text_view_selection_end_line(1) == 0);
+  CHECK(ps_ui_text_view_find(1, "x", true, true, true) == 0);
+  CHECK(ps_ui_text_view_replace_text(1, "x", "y", true, false) == 0);
+  CHECK_FALSE(ps_ui_text_view_set_line_annotation(1, 1, "blame"));
+  CHECK_FALSE(ps_ui_rich_list_add_tree_item(1, "id", 1, true, false, "title", "", "", "", ""));
+
+  REQUIRE(ps_ui_init("ContractSearchTimer"));
+
+  const uint64_t win = ps_ui_window_create("Studio", 1024, 720);
+  const uint64_t split = ps_ui_pane_split_create(win, true);
+  const uint64_t leftPane = ps_ui_pane_split_add_pane(split, 180, 300, 250, false);
+  const uint64_t rightPane = ps_ui_pane_split_add_pane(split, 240, 700, 240, false);
+  const uint64_t vstack = ps_ui_vstack_create(rightPane, 0, 0);
+  const uint64_t slot = ps_ui_slot_create(vstack);
+  const uint64_t tv = ps_ui_text_view_create();
+  const uint64_t tvPane = ps_ui_text_view_create();
+  const uint64_t term = ps_ui_terminal_create(0);
+  REQUIRE(win != 0);
+  REQUIRE(slot != 0);
+  REQUIRE(tv != 0);
+  REQUIRE(tvPane != 0);
+  REQUIRE(term != 0);
+  CHECK(ps_ui_slot_set_content(slot, tv));
+  CHECK(ps_ui_container_add(leftPane, tvPane));
+
+  // Embedded TextView gutter marks inside Slot/VStack and Pane work and report window handle on gutter click.
+  CHECK(ps_ui_text_view_set_text(tv, "one\ntwo\nthree\nfour"));
+  CHECK(ps_ui_text_view_set_line_numbers(tv, true));
+  CHECK(ps_ui_text_view_set_gutter_marks(tv, "2,4"));
+  CHECK_FALSE(ps_ui_text_view_set_gutter_marks(tv, nullptr));
+  CHECK_FALSE(ps_ui_text_view_set_gutter_marks(tv, "2;4"));
+  CHECK(headless::gutterMarks(tv) == "2,4");
+  CHECK(ps_ui_text_view_set_line_numbers(tvPane, true));
+  CHECK(ps_ui_text_view_set_gutter_marks(tvPane, "1,3"));
+  CHECK(headless::gutterMarks(tvPane) == "1,3");
+  headless::pushGutterClick(tv, 2);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_GUTTER_CLICKED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == tv);
+  CHECK(ps_ui_event_command() == 2);
+
+  // Embedded TextView selection watch reports window and widget handles, and virtual line annotations do not mutate text/modified.
+  CHECK(ps_ui_text_view_watch_selection(tv, true));
+  CHECK(ps_ui_text_view_watch_selection(tvPane, true));
+  headless::pushSelectText(tv, 4, 7);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_SELECTION_CHANGED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == tv);
+  CHECK(ps_ui_text_view_watch_selection(tv, false));
+  CHECK_FALSE(ps_ui_text_view_set_line_annotation(0, 2, "blame"));
+  CHECK_FALSE(ps_ui_text_view_set_line_annotation(slot, 2, "blame"));
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 2, "chrgre01, 2m ago • Fix edge"));
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 2, "chrgre01, 2m ago • Fix edge")); // idempotent no-op
+  CHECK(headless::textViewAnnotationLine(tv) == 2);
+  CHECK(headless::textViewAnnotationText(tv) == "chrgre01, 2m ago • Fix edge");
+  CHECK(std::string(ps_ui_text_view_get_text(tv)) == "one\ntwo\nthree\nfour");
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "two");
+  CHECK_FALSE(ps_ui_text_view_is_modified(tv));
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 0, "ignored"));
+  CHECK(headless::textViewAnnotationLine(tv) == 0);
+  CHECK(headless::textViewAnnotationText(tv).empty());
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 3, "author • commit"));
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 3, ""));
+  CHECK(headless::textViewAnnotationLine(tv) == 0);
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 1, "author • commit"));
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 1, nullptr));
+  CHECK(headless::textViewAnnotationLine(tv) == 0);
+  const uint64_t tempTv = ps_ui_text_view_create();
+  REQUIRE(tempTv != 0);
+  CHECK(ps_ui_text_view_set_line_annotation(tempTv, 1, "ephemeral blame"));
+  CHECK(headless::textViewAnnotationLine(tempTv) == 1);
+  CHECK(ps_ui_text_view_destroy(tempTv));
+  CHECK(headless::textViewAnnotationLine(tempTv) == 0);
+  CHECK(headless::textViewAnnotationText(tempTv).empty());
+
+  // Terminal idle telemetry returns -1 when invalid/stopped and >= 0 while running.
+  CHECK(ps_ui_terminal_idle_ms(0) == -1);
+  CHECK(ps_ui_terminal_idle_ms(tv) == -1);
+  CHECK(ps_ui_terminal_idle_ms(term) == -1);
+  CHECK(ps_ui_terminal_start(term, "/bin/sh", "", ""));
+  CHECK(ps_ui_terminal_idle_ms(term) >= 0);
+  headless::advanceTerminalIdleMs(term, 3500);
+  CHECK(ps_ui_terminal_idle_ms(term) >= 3500);
+  headless::feedTerminalOutput(term, "ready\r\n");
+  CHECK(ps_ui_terminal_idle_ms(term) < 1000);
+  CHECK(ps_ui_terminal_stop(term));
+  CHECK(ps_ui_terminal_idle_ms(term) == -1);
+
+  // Timer clamping (>= 50ms), coalescing, and cancellation.
+  CHECK(ps_ui_timer_set(10, 901));
+  CHECK(headless::timerIntervalMs() == 50);
+  CHECK(headless::timerCommandId() == 901);
+  CHECK(headless::fireTimerTick());
+  CHECK_FALSE(headless::fireTimerTick()); // coalesced while 901 is unconsumed
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_COMMAND);
+  CHECK(ps_ui_event_command() == 901);
+  CHECK(ps_ui_timer_set(0, 901));
+  CHECK(headless::timerIntervalMs() == 0);
+  CHECK_FALSE(headless::fireTimerTick());
+
+  // Selection inspection, find, and undoable replace validation.
+  CHECK(std::string(ps_ui_text_view_selected_text(0)).empty());
+  CHECK(ps_ui_text_view_selection_end_line(0) == 0);
+  CHECK(ps_ui_text_view_find(0, "two", true, true, true) == 0);
+  CHECK(ps_ui_text_view_find(tv, "", true, true, true) == 0);
+  CHECK(ps_ui_text_view_find(tv, nullptr, true, true, true) == 0);
+  CHECK(ps_ui_text_view_find(tv, "TWO", true, true, true) == 0);
+  CHECK(ps_ui_text_view_find(tv, "TWO", true, false, true) == 2);
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "two");
+  CHECK(ps_ui_text_view_cursor_line(tv) == 2);
+  CHECK(ps_ui_text_view_selection_end_line(tv) == 2);
+  CHECK_FALSE(ps_ui_text_view_is_modified(tv));
+
+  // Read-only view rejects replace_text without modifying text.
+  CHECK(ps_ui_text_view_set_editable(tv, false));
+  CHECK(ps_ui_text_view_replace_text(tv, "two", "TWO", false, false) == 0);
+  CHECK(ps_ui_text_view_replace_text(tv, "two", "TWO", false, true) == 0);
+  CHECK(std::string(ps_ui_text_view_get_text(tv)) == "one\ntwo\nthree\nfour");
+  CHECK(ps_ui_text_view_set_editable(tv, true));
+  CHECK(ps_ui_text_view_replace_text(tv, "", "x", true, false) == 0);
+  CHECK(ps_ui_text_view_replace_text(tv, "two", nullptr, true, false) == 0);
+
+  // Off-thread fault checks for all 6 new ABI entry points.
+  CHECK(backend.callFromSecondThread([] { (void)ps_ui_timer_set(100, 1); }) ==
+        "ui call off the main thread: ps_ui_timer_set");
+  CHECK(backend.callFromSecondThread([term] { (void)ps_ui_terminal_idle_ms(term); }) ==
+        "ui call off the main thread: ps_ui_terminal_idle_ms");
+  CHECK(backend.callFromSecondThread([tv] { (void)ps_ui_text_view_selected_text(tv); }) ==
+        "ui call off the main thread: ps_ui_text_view_selected_text");
+  CHECK(backend.callFromSecondThread([tv] { (void)ps_ui_text_view_selection_end_line(tv); }) ==
+        "ui call off the main thread: ps_ui_text_view_selection_end_line");
+  CHECK(backend.callFromSecondThread([tv] { (void)ps_ui_text_view_find(tv, "a", true, true, true); }) ==
+        "ui call off the main thread: ps_ui_text_view_find");
+  CHECK(backend.callFromSecondThread(
+            [tv] { (void)ps_ui_text_view_replace_text(tv, "a", "b", true, false); }) ==
+        "ui call off the main thread: ps_ui_text_view_replace_text");
+  CHECK(backend.callFromSecondThread(
+            [tv] { (void)ps_ui_text_view_set_line_annotation(tv, 1, "hint"); }) ==
+        "ui call off the main thread: ps_ui_text_view_set_line_annotation");
+  const uint64_t rl = ps_ui_rich_list_create(vstack, PS_UI_RICH_LIST_SIDEBAR_COMPACT);
+  REQUIRE(rl != 0);
+  CHECK(backend.callFromSecondThread(
+            [rl] { (void)ps_ui_rich_list_add_tree_item(rl, "n1", 1, true, false, "Node", "", "", "", ""); }) ==
+        "ui call off the main thread: ps_ui_rich_list_add_tree_item");
+
+  // ps_ui_quit cancels active timer cleanly.
+  CHECK(ps_ui_timer_set(120, 902));
+  CHECK(headless::timerIntervalMs() == 120);
+  ps_ui_quit();
+  CHECK(headless::timerIntervalMs() == 0);
+  CHECK_FALSE(ps_ui_timer_set(120, 902));
+  backend.tearDown();
 }
 
 TEST_SUITE_END();

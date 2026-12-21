@@ -1,6 +1,10 @@
 #include "NativeUiHeadlessState.h"
 
+#include "primec/ui/TerminalLink.h"
+
 #include <algorithm>
+#include <chrono>
+#include <limits>
 #include <string>
 #include <utility>
 
@@ -92,6 +96,11 @@ bool deliverTerminalAction(const Action &action) {
   }
   if (action.kind == Action::Kind::TerminalOutput) {
     it->second.screen.feed(action.text);
+    it->second.lastOutputAt = std::chrono::steady_clock::now();
+    const std::string replies = it->second.screen.takePendingResponses();
+    if (it->second.running && !replies.empty()) {
+      it->second.writtenInput += replies;
+    }
     return false;
   }
   if (action.kind == Action::Kind::TerminalExit) {
@@ -100,6 +109,14 @@ bool deliverTerminalAction(const Action &action) {
     }
     it->second.running = false;
     setEvent(PS_UI_EVENT_TERMINAL_EXIT, windowOfControl(action.handle), action.handle, action.command);
+    return true;
+  }
+  if (action.kind == Action::Kind::TerminalLinkClick) {
+    setEvent(PS_UI_EVENT_TERMINAL_LINK_CLICKED,
+             windowOfControl(action.handle),
+             action.handle,
+             0,
+             action.text);
     return true;
   }
   return false;
@@ -115,6 +132,13 @@ void feedTerminalOutput(uint64_t terminal, const std::string &bytes) {
   auto it = state().terminals.find(terminal);
   if (it != state().terminals.end()) {
     it->second.screen.feed(bytes);
+    if (!bytes.empty()) {
+      it->second.lastOutputAt = std::chrono::steady_clock::now();
+    }
+    const std::string replies = it->second.screen.takePendingResponses();
+    if (it->second.running && !replies.empty()) {
+      it->second.writtenInput += replies;
+    }
   }
 }
 
@@ -136,6 +160,44 @@ void pushTerminalExit(uint64_t terminal, int32_t exitStatus) {
   enqueueAction(std::move(a));
 }
 
+void pushTerminalLinkClick(uint64_t terminal, std::string path, int32_t line, int32_t col) {
+  const int32_t cleanLine = std::max<int32_t>(0, line);
+  const int32_t cleanCol = cleanLine > 0 ? std::max<int32_t>(0, col) : 0;
+  recordScenario("termlink:" + std::to_string(terminal) + ":" + std::to_string(cleanLine) + ":" +
+                 std::to_string(cleanCol) + ":" + encodeScenarioText(path));
+  primec::ui::TerminalFileLink link;
+  link.path = std::move(path);
+  link.line = cleanLine;
+  link.col = cleanCol;
+  Action a;
+  a.kind = Action::Kind::TerminalLinkClick;
+  a.handle = terminal;
+  a.text = primec::ui::formatTerminalFileLinkPayload(link);
+  enqueueAction(std::move(a));
+}
+
+bool pushTerminalLinkClickAt(uint64_t terminal, int visualRow, int cellCol) {
+  const auto it = state().terminals.find(terminal);
+  if (it == state().terminals.end() || visualRow < 0 ||
+      visualRow >= it->second.screen.totalLines()) {
+    return false;
+  }
+  const auto link =
+      primec::ui::extractTerminalFileLink(it->second.screen.visualLine(visualRow), cellCol);
+  if (!link.has_value()) {
+    return false;
+  }
+  pushTerminalLinkClick(terminal, link->path, link->line, link->col);
+  return true;
+}
+
+void advanceTerminalIdleMs(uint64_t terminal, int32_t deltaMs) {
+  auto it = state().terminals.find(terminal);
+  if (it != state().terminals.end() && deltaMs > 0) {
+    it->second.lastOutputAt -= std::chrono::milliseconds(deltaMs);
+  }
+}
+
 std::string terminalInput(uint64_t terminal) {
   const HeadlessTerminal *t = findTerminalAnyThread(terminal);
   return t != nullptr ? t->writtenInput : std::string{};
@@ -144,6 +206,11 @@ std::string terminalInput(uint64_t terminal) {
 std::string terminalShell(uint64_t terminal) {
   const HeadlessTerminal *t = findTerminalAnyThread(terminal);
   return t != nullptr ? t->shellProgram : std::string{};
+}
+
+std::string terminalArguments(uint64_t terminal) {
+  const HeadlessTerminal *t = findTerminalAnyThread(terminal);
+  return t != nullptr ? t->argumentsUs : std::string{};
 }
 
 std::string terminalWorkingFolder(uint64_t terminal) {
@@ -252,9 +319,35 @@ bool ps_ui_terminal_start(uint64_t terminal,
   }
   t->running = true;
   t->shellProgram = shellProgram != nullptr ? shellProgram : "";
+  t->argumentsUs.clear();
   t->workingFolder = workingFolder != nullptr ? workingFolder : "";
   t->environmentUs = environmentUs != nullptr ? environmentUs : "";
   t->writtenInput.clear();
+  t->lastOutputAt = std::chrono::steady_clock::now();
+  (void)t->screen.takePendingResponses();
+  return loggedFlag(call, true);
+}
+
+bool ps_ui_terminal_start_ex(uint64_t terminal,
+                             const char *program,
+                             const char *argumentsUs,
+                             const char *workingFolder,
+                             const char *environmentUs) {
+  const std::string call = "ps_ui_terminal_start_ex(" + std::to_string(terminal) + ", " +
+                           quote(program) + ", " + quote(argumentsUs) + ", " +
+                           quote(workingFolder) + ", " + quote(environmentUs) + ")";
+  HeadlessTerminal *t = findTerminal(terminal);
+  if (t == nullptr) {
+    return loggedFlag(call, false);
+  }
+  t->running = true;
+  t->shellProgram = program != nullptr ? program : "";
+  t->argumentsUs = argumentsUs != nullptr ? argumentsUs : "";
+  t->workingFolder = workingFolder != nullptr ? workingFolder : "";
+  t->environmentUs = environmentUs != nullptr ? environmentUs : "";
+  t->writtenInput.clear();
+  t->lastOutputAt = std::chrono::steady_clock::now();
+  (void)t->screen.takePendingResponses();
   return loggedFlag(call, true);
 }
 
@@ -301,6 +394,21 @@ const char *ps_ui_terminal_get_text(uint64_t terminal) {
   return logged("ps_ui_terminal_get_text(" + std::to_string(terminal) + ")",
                 s.returnedText.c_str(),
                 quote(s.returnedText));
+}
+
+int32_t ps_ui_terminal_idle_ms(uint64_t terminal) {
+  const HeadlessTerminal *t = findTerminal(terminal);
+  int32_t result = -1;
+  if (t != nullptr && t->running) {
+    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                             std::chrono::steady_clock::now() - t->lastOutputAt)
+                             .count();
+    result = static_cast<int32_t>(
+        std::clamp<long long>(elapsed, 0, std::numeric_limits<int32_t>::max()));
+  }
+  return logged("ps_ui_terminal_idle_ms(" + std::to_string(terminal) + ")",
+                result,
+                std::to_string(result));
 }
 
 } // extern "C"

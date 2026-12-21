@@ -25,6 +25,9 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_event_widget", [] { return ps_ui_event_widget(); });
   bindOne("ps_ui_event_command", [] { return ps_ui_event_command(); });
   bindOne("ps_ui_supports", [](int32_t feature) { return ps_ui_supports(feature); });
+  bindOne("ps_ui_timer_set", [](int32_t intervalMs, int32_t commandId) {
+    return ps_ui_timer_set(intervalMs, commandId);
+  });
   bindOne("ps_ui_widget_watch", [](uint64_t widget, int32_t mask) { return ps_ui_widget_watch(widget, mask); });
   bindOne("ps_ui_event_button", [] { return ps_ui_event_button(); });
   bindOne("ps_ui_event_x", [] { return ps_ui_event_x(); });
@@ -176,12 +179,33 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_text_view_watch_selection", [](uint64_t view, bool enabled) {
     return ps_ui_text_view_watch_selection(view, enabled);
   });
+  bindOne("ps_ui_text_view_set_line_annotation",
+          [](uint64_t view, int32_t line, embed::HostTextView annotation) {
+            return ps_ui_text_view_set_line_annotation(view, line, text(annotation).c_str());
+          });
   bindOne("ps_ui_text_view_set_wrapping",
           [](uint64_t view, bool wrap) { return ps_ui_text_view_set_wrapping(view, wrap); });
   bindOne("ps_ui_text_view_set_editable",
           [](uint64_t view, bool editable) { return ps_ui_text_view_set_editable(view, editable); });
   bindOne("ps_ui_text_view_is_editable",
           [](uint64_t view) { return ps_ui_text_view_is_editable(view); });
+  bindOne("ps_ui_text_view_selected_text",
+          [](uint64_t view) { return embed::HostText(ps_ui_text_view_selected_text(view)); });
+  bindOne("ps_ui_text_view_selection_end_line",
+          [](uint64_t view) { return ps_ui_text_view_selection_end_line(view); });
+  bindOne("ps_ui_text_view_find",
+          [](uint64_t view, embed::HostTextView query, bool forward, bool caseSensitive, bool wrap) {
+            return ps_ui_text_view_find(view, text(query).c_str(), forward, caseSensitive, wrap);
+          });
+  bindOne("ps_ui_text_view_replace_text",
+          [](uint64_t view,
+             embed::HostTextView query,
+             embed::HostTextView replacement,
+             bool caseSensitive,
+             bool replaceAll) {
+            return ps_ui_text_view_replace_text(
+                view, text(query).c_str(), text(replacement).c_str(), caseSensitive, replaceAll);
+          });
   bindOne("ps_ui_text_view_is_modified", [](uint64_t view) { return ps_ui_text_view_is_modified(view); });
   bindOne("ps_ui_text_view_changed_on_disk", [](uint64_t view, embed::HostTextView path) {
     return ps_ui_text_view_changed_on_disk(view, text(path).c_str());
@@ -484,6 +508,28 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
                                             text(badge).c_str(),
                                             text(colorHex).c_str());
           });
+  bindOne("ps_ui_rich_list_add_tree_item",
+          [](uint64_t list,
+             embed::HostTextView itemId,
+             int32_t depth,
+             bool hasChildren,
+             bool expanded,
+             embed::HostTextView title,
+             embed::HostTextView subtitle,
+             embed::HostTextView meta,
+             embed::HostTextView badge,
+             embed::HostTextView colorHex) {
+            return ps_ui_rich_list_add_tree_item(list,
+                                                 text(itemId).c_str(),
+                                                 depth,
+                                                 hasChildren,
+                                                 expanded,
+                                                 text(title).c_str(),
+                                                 text(subtitle).c_str(),
+                                                 text(meta).c_str(),
+                                                 text(badge).c_str(),
+                                                 text(colorHex).c_str());
+          });
   bindOne("ps_ui_rich_list_selected_id",
           [](uint64_t list) { return embed::HostText(ps_ui_rich_list_selected_id(list)); });
   bindOne("ps_ui_rich_list_set_selected_id", [](uint64_t list, embed::HostTextView itemId) {
@@ -584,6 +630,18 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
                                         text(workingFolder).c_str(),
                                         text(environmentUs).c_str());
           });
+  bindOne("ps_ui_terminal_start_ex",
+          [](uint64_t terminal,
+             embed::HostTextView program,
+             embed::HostTextView argumentsUs,
+             embed::HostTextView workingFolder,
+             embed::HostTextView environmentUs) {
+            return ps_ui_terminal_start_ex(terminal,
+                                           text(program).c_str(),
+                                           text(argumentsUs).c_str(),
+                                           text(workingFolder).c_str(),
+                                           text(environmentUs).c_str());
+          });
   bindOne("ps_ui_terminal_write", [](uint64_t terminal, embed::HostTextView data) {
     return ps_ui_terminal_write(terminal, text(data).c_str());
   });
@@ -592,6 +650,8 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_terminal_is_running", [](uint64_t terminal) { return ps_ui_terminal_is_running(terminal); });
   bindOne("ps_ui_terminal_get_text",
           [](uint64_t terminal) { return embed::HostText(ps_ui_terminal_get_text(terminal)); });
+  bindOne("ps_ui_terminal_idle_ms",
+          [](uint64_t terminal) { return ps_ui_terminal_idle_ms(terminal); });
 
   // Canvases, timers, images, audio and HTTP (PS_UI_FEATURE_CANVAS, _AUDIO, _HTTP).
   bindOne("ps_ui_canvas_create",

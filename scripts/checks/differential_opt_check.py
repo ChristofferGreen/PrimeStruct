@@ -307,7 +307,8 @@ def main() -> int:
                         help="also compare wasm modules (run under node) with the -O0 module")
     parser.add_argument("--wasm-structured", action="store_true",
                         help="with --wasm: emit the -O0 reference from the jump patterns and every level from the SSA "
-                             "structure of the functions (the reference uses PRIMEC_WASM_PATTERNS)")
+                             "structure of the functions (the reference uses PRIMEC_WASM_PATTERNS); the structured -O0 "
+                             "module is compared with it too")
     parser.add_argument("--wasm-levels", default="1,2,3", help="comma-separated -O levels for --wasm")
     parser.add_argument("--baseline-kernel", default="", choices=["", "step"],
                         help="run the -O0 baseline on the step kernel (PRIMEVM_KERNEL=step) to compare it with the fast kernel")
@@ -329,6 +330,10 @@ def main() -> int:
     wasm_levels = [int(part) for part in args.wasm_levels.split(",") if part] if args.wasm else []
     if args.wasm_structured:
         os.environ["PS_DIFFERENTIAL_WASM_STRUCTURED"] = "1"
+        if wasm_levels and 0 not in wasm_levels:
+            # The structured -O0 module is compared with the jump patterns' too: a bug only the structured emitter has
+            # on an unoptimized program (TODO-7994's empty-block range) shows there first.
+            wasm_levels.insert(0, 0)
     sources = collect_sources(args.root)
     if args.limit > 0:
         sources = sources[: args.limit]

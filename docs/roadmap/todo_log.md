@@ -203,3 +203,39 @@ open-work-only scope rule as `docs/roadmap/todo.md` itself.
 
 - 2026-12-19 (lang-a): attempt. Surveyed `pipeline/` (33 files, 152 `const Expr &` uses, 93 `const Definition`, 65 `defMap`, 106 `LocalMap`), `structs/` (32 files: 298, 259, 163, 143) and `bindings/` (25 files: 131, 55, 60, 53) before changing a line, and found the directories cannot be moved one at a time. 48 `std::function` aliases under `compiler/ir/lowerer` take `const Expr &` (`ExprLocalsValueKindFn` alone is in 54 files, `ExprLocalsPredicateFn`, `BindingKindFn`, `InferStructExprPathWithLocalsFn`, ...), and the `emitExpr`/`inferExprKind`/`resolveDefinitionCall` callbacks appear in 202 files: `pipeline/` builds them from lambdas over the emitters of every other directory and passes them into `structs/` and `bindings/` helpers, so a signature changed in one directory breaks the callers and callbacks of the rest. The per-directory leaves (TODO-7973..TODO-7975) therefore wait for a shared step: TODO-7979 adds an AST-free view of an expression with the read API of `Expr` (and an overlay for the nodes the lowerer builds itself, which carry no `semanticNodeId`), TODO-7980 moves the shared signatures onto it in one mechanical commit, and TODO-7973..TODO-7975 then remove what each directory still reads of `Definition` and `Program`. No code changed for this attempt.
 
+## TODO-7409
+
+- 2026-12-21 (lang-b): attempt. Read the emitter before changing it: a structured function is converted SSA to PSIR (`structureWasmModule`, empty stack between blocks, arguments in locals) and then emitted by the typed-stack walk (`emitTypedInstruction`, `coerceOperands`, `computeLocalLayout`, `inferWasmLocalTypes`), so "instructions from SSA values" is not a swap of one opcode switch: the walk's operand conversions come from a stack of types it tracks while emitting, the wasm type of every local comes from repeated dry-run emission (`typeState.inferring`, up to 64 rounds across the module), and the local layout scans `function.instructions`. A direct translator needs those three replaced together before any opcode family moves, and a block can mix families, so each family also needs the PSIR walk as its fallback until the last one moves. What the attempt delivered instead is the part of the leaf that shrinks bytes: the block-parameter copies at single-predecessor blocks and at a branch's own argument (TODO-7988): -O2 sum 60,912 to 60,886 (the jump patterns: 60,858). The 28 bytes left are copies at joins with several incoming edges, which need a liveness check (a loop re-reading a value defined outside it): TODO-7992. The rest is split by what the attempt found: layout and types (TODO-7989), scalar opcodes (TODO-7990), local/memory/call opcodes (TODO-7991).
+
+## TODO-7990 (2026-12-21, lang-b: released, no code attempt)
+
+Read `emitTypedInstruction`, `coerceOperands` and `opSignature` (`WasmEmitterTypes.cpp`) against the scope. The wasm type
+a scalar opcode wants is already a pure function of the opcode (`opSignature`). The only input from the tracked stack is
+the actual type of each operand, which decides the conversion (wrap, extend, slot conversion) and, for a deep operand,
+the scratch local that holds the values above it. Since TODO-7989 the same actual types exist per SSA value
+(`WasmEmitterSsaTypes.cpp`, cross-checked against the emitter on 884 corpus programs), so the types could be passed in. But
+the tracked stack must stay for every block that has any opcode of TODO-7991 or TODO-7410, which is nearly every block, and
+the positions of deep operands come from the stack shape, not from types. A scalar-only step would therefore add a second
+source for a fact the first still supplies, with no deletion and no byte change. The stack can only go when all three
+leaves move together. Compile time of a Wasm emit of the 7 benchmark modules at -O2 (best of 5, process start included):
+419 ms before TODO-7988/7989, 408 ms after (the dry-run inference of structured functions is gone; startup dominates).
+
+## TODO-7409 (2026-12-21, lang-b: merged TODO-7990, TODO-7991 and TODO-7410 back)
+
+The split into scalar opcodes (7990), local/memory/call opcodes (7991) and helper opcodes (7410) cut across one mechanism:
+the emitter's tracked type stack and the PSIR walk that feeds it. A block with any opcode of the next family still needs
+the stack, so no family could delete anything alone (finding of the TODO-7990 read, above). Decision 2026-12-21: take it
+whole as TODO-7409; 7990, 7991 and 7410 are finished by merge, not done. TODO-7992 left 15 bytes over the jump patterns,
+which are `if` results held in locals; the merged leaf removes them by yielding block results.
+
+## TODO-7409 attempt, 2026-12-21 (lang-b): what failed and what landed
+
+Attempted whole. What worked: TODO-7994 (an `if` whose arms store one local that the next code loads first and nothing
+else touches becomes an `if (result t)`; checked per `if` with rollback, so a case it does not fit is emitted as before).
+It took the -O2 sum from 60,873 to 60,861 and the differential corpus stays at 0 differing. What did not: deleting the
+tracked stack. It is read by every opcode emitter, not only the scalar ones: the helper opcodes of `WasmEmitterIo`,
+`WasmEmitterHeap`, `WasmEmitterByteHeap`, `WasmEmitterTextHeap`, `WasmEmitterTextOps` and the sync and atomic code pop
+their operands from it and take scratch locals (`acquireScratch`) from the emitter state, so no family can be moved
+alone, and moving all of them is a rewrite of about 7,000 lines whose design is open (explicit operand locals plus a
+peephole, or a stack scheduler over SSA values). The byte target stays short by 3 bytes in `vector_sum`; TODO-7995 holds it.
+Slot numbering grouped by type was tried for the local declaration runs and changed no byte, so it was not kept.

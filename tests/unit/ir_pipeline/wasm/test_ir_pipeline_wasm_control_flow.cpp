@@ -188,8 +188,8 @@ TEST_CASE("wasm emitter takes the if nesting of a function from its SSA structur
   REQUIRE(emitsFunctionWith(false, body, patterns, error));
   REQUIRE(emitsFunctionWith(true, body, structured, error));
   CHECK(error.empty());
-  // A void `if` with an `else`, and the code of the function between its `end`s.
-  CHECK(containsByteSequence(structured, {0x04, 0x40}));
+  // An `if` with an `else` that yields the value of `x` on the stack.
+  CHECK(containsByteSequence(structured, {0x04, 0x7f}));
   CHECK(containsByteSequence(structured, {0x05}));
 }
 

@@ -1,6 +1,7 @@
 #include "primec/ir/Ir.h"
 #include "primec/ir/ssa/SsaFromPsir.h"
 #include "primec/ir/ssa/SsaPrinter.h"
+#include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/ir/ssa/SsaVerifier.h"
 
 #include "third_party/doctest.h"
@@ -51,7 +52,73 @@ std::string conversionError(const IrModule &module) {
   return error;
 }
 
+// The function converted back with the operand stack empty between blocks, and how many local loads and stores it has.
+struct EmptyStackCopies {
+  size_t loads = 0;
+  size_t stores = 0;
+};
+
+EmptyStackCopies emptyStackCopies(const IrModule &module) {
+  primec::SsaModule ssa;
+  std::string error;
+  REQUIRE_MESSAGE(primec::convertPsirToSsa(module, ssa, error), error);
+  primec::SsaToPsirOptions options;
+  options.emptyStackBetweenBlocks = true;
+  IrFunction converted;
+  REQUIRE_MESSAGE(
+      primec::convertSsaFunctionToPsir(ssa.functions[0], converted, error, options, nullptr),
+      error);
+  EmptyStackCopies result;
+  for (const IrInstruction &instruction : converted.instructions) {
+    result.loads += instruction.op == IrOpcode::LoadLocal ? 1 : 0;
+    result.stores += instruction.op == IrOpcode::StoreLocal ? 1 : 0;
+  }
+  return result;
+}
+
 } // namespace
+
+TEST_CASE("an if that yields a value makes each arm's value in the join's local") {
+  // Each arm makes its value and the join reads it: one store per arm and one load at the join, no copy between.
+  const IrModule module = makeModule({makeFunction("/main",
+                                                   {{IrOpcode::PushI32, 1},
+                                                    {IrOpcode::JumpIfZero, 4},
+                                                    {IrOpcode::PushI32, 7},
+                                                    {IrOpcode::Jump, 5},
+                                                    {IrOpcode::PushI32, 9},
+                                                    {IrOpcode::ReturnI32, 0}})});
+  const EmptyStackCopies copies = emptyStackCopies(module);
+  CHECK(copies.stores == 2);
+  CHECK(copies.loads == 1);
+}
+
+TEST_CASE("a block with one incoming edge takes the value it is passed without a copy") {
+  // The 5 is on the stack across the branch; the block after the branch has the branch as its only predecessor, so its
+  // parameter is the value itself: one store where it is made and one load where it is read.
+  const IrModule module = makeModule({makeFunction("/main",
+                                                   {{IrOpcode::PushI32, 5},
+                                                    {IrOpcode::PushI32, 1},
+                                                    {IrOpcode::JumpIfZero, 4},
+                                                    {IrOpcode::Trap, 3},
+                                                    {IrOpcode::ReturnI32, 0}})});
+  const EmptyStackCopies copies = emptyStackCopies(module);
+  CHECK(copies.stores == 1);
+  CHECK(copies.loads == 1);
+}
+
+TEST_CASE("a join whose edges all pass the same value takes it without a copy") {
+  // Both arms of the branch fall to the join with the 5 still on the stack, so the join's parameter is the 5: one
+  // store where it is made and one load where it is read, none on the edges.
+  const IrModule module = makeModule({makeFunction("/main",
+                                                   {{IrOpcode::PushI32, 5},
+                                                    {IrOpcode::PushI32, 1},
+                                                    {IrOpcode::JumpIfZero, 4},
+                                                    {IrOpcode::Jump, 4},
+                                                    {IrOpcode::ReturnI32, 0}})});
+  const EmptyStackCopies copies = emptyStackCopies(module);
+  CHECK(copies.stores == 1);
+  CHECK(copies.loads == 1);
+}
 
 TEST_CASE("straight-line code becomes one block of values") {
   const IrModule module = makeModule({makeFunction("/main",

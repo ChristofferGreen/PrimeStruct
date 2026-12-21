@@ -640,7 +640,7 @@ TEST_CASE("ir lowerer flow helpers emit destroy helper calls from ptr locals") {
           bool requireValue) {
         capturedExpr = expr.toExpr();
         capturedLocals = callLocals;
-        capturedCallee = &callee.toDefinition();
+        capturedCallee = callee.definitionAddress();
         capturedRequireValue = requireValue;
         return true;
       },
@@ -704,7 +704,7 @@ TEST_CASE("ir lowerer flow helpers emit move helper calls from ptr locals") {
           bool requireValue) {
         capturedExpr = expr.toExpr();
         capturedLocals = callLocals;
-        capturedCallee = &callee.toDefinition();
+        capturedCallee = callee.definitionAddress();
         capturedRequireValue = requireValue;
         return true;
       },
@@ -763,7 +763,7 @@ TEST_CASE("ir lowerer flow helpers emit vector removed-slot destruction sequence
           bool) {
         capturedExpr = expr.toExpr();
         capturedLocals = callLocals;
-        capturedCallee = &callee.toDefinition();
+        capturedCallee = callee.definitionAddress();
         return true;
       },
       error));

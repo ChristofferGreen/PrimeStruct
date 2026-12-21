@@ -29,6 +29,7 @@ set(PRIMESTRUCT_WASM_SOURCES
   src/WasmEmitterParameterLocals.cpp
   src/WasmEmitterStringBytes.cpp
   src/WasmEmitterStructured.cpp
+  src/WasmEmitterSsaTypes.cpp
   src/WasmEmitterRuntimeContext.cpp
   src/WasmEmitterSections.cpp
   src/WasmEmitterTypes.cpp

@@ -15,6 +15,7 @@
 
 #import <objc/runtime.h>
 
+#include <algorithm>
 #include <ctime>
 #include <cstring>
 #include <limits>
@@ -54,12 +55,23 @@ void reachFirstFrame(bool drawnOnly) {
         noteNewRecentDocumentURL:[NSURL fileURLWithPath:toNSString(path.c_str())]];
   }
   s.recentAfterFirstFrame.clear();
-  if (s.firstFrameWatched && !s.firstFrameDelivered) {
-    s.firstFrameDelivered = true;
-    s.windowsAtFirstFrame = s.windows.size();
-    enqueue(PS_UI_EVENT_FIRST_FRAME, s.firstShown);
-    wakeEventLoop();
+    if (s.firstFrameWatched && !s.firstFrameDelivered) {
+      s.firstFrameDelivered = true;
+      s.windowsAtFirstFrame = s.windows.size();
+      enqueue(PS_UI_EVENT_FIRST_FRAME, s.firstShown);
+      wakeEventLoop();
+    }
+}
+
+void cancelAppTimer() {
+  State &s = state();
+  ++s.appTimerGeneration;
+  if (s.appTimer != nil) {
+    dispatch_source_cancel(s.appTimer);
+    s.appTimer = nil;
   }
+  s.appTimerIntervalMs = 0;
+  s.appTimerCommandId = 0;
 }
 } // namespace
 
@@ -322,9 +334,14 @@ using namespace primec::ui::appkit::detail;
   if (widget == 0 || textView(widget) == nil) {
     return;
   }
-  PS_TRACE(@"textDidChange view=%llu window=%llu", widget, handleOf(view.window));
-  state().modified[widget] = true;
-  enqueue(PS_UI_EVENT_TEXT_CHANGED, handleOf(view.window), widget);
+  const uint64_t win = windowOfTextView(widget);
+  PS_TRACE(@"textDidChange view=%llu window=%llu", widget, win);
+  State &s = state();
+  s.modified[widget] = true;
+  if (s.lineAnnotations.count(widget) != 0) {
+    view.needsDisplay = YES;
+  }
+  enqueue(PS_UI_EVENT_TEXT_CHANGED, win, widget);
 }
 
 - (NSUndoManager *)undoManagerForTextView:(NSTextView *)view {
@@ -342,16 +359,18 @@ using namespace primec::ui::appkit::detail;
     // selection too, and the program's own moves raise none).
     const uint64_t widget = handleOf(view);
     State &s = state();
-    if (widget != 0 && s.programSelecting == 0 && s.watchSelection[widget] && !s.selectionPending[widget]) {
+    if (widget != 0 && textView(widget) == view && s.programSelecting == 0 && s.watchSelection[widget] &&
+        !s.selectionPending[widget]) {
       s.selectionPending[widget] = true;
       dispatch_async(dispatch_get_main_queue(), ^{
         State &later = state();
-        if (textView(widget) == nil) {
+        if (!usable() || later.quitting.load(std::memory_order_relaxed) || textView(widget) == nil) {
           return;
         }
         later.selectionPending[widget] = false;
         if (later.watchSelection[widget]) {
-          enqueue(PS_UI_EVENT_SELECTION_CHANGED, handleOf(view.window), widget);
+          enqueue(PS_UI_EVENT_SELECTION_CHANGED, windowOfTextView(widget), widget);
+          wakeEventLoop();
         }
       });
     }
@@ -437,6 +456,7 @@ void ps_ui_quit(void) {
   requireOwnerThread("ps_ui_quit");
   if (usable()) {
     state().quitting.store(true, std::memory_order_release);
+    cancelAppTimer();
     shutdownAllTerminals();
     state().folderWatches.clear();
     // The children that still run end with the app (the host kills them and joins its threads, which does not wait for them).
@@ -594,6 +614,53 @@ bool ps_ui_supports(int32_t feature) {
          feature == PS_UI_FEATURE_PROCESS || feature == PS_UI_FEATURE_DISPLAY ||
          feature == PS_UI_FEATURE_TEXT_MARKS || feature == PS_UI_FEATURE_CANVAS || feature == PS_UI_FEATURE_AUDIO ||
          feature == PS_UI_FEATURE_HTTP;
+}
+
+bool ps_ui_timer_set(int32_t intervalMs, int32_t commandId) {
+  requireOwnerThread("ps_ui_timer_set");
+  if (!usable()) {
+    return false;
+  }
+  State &s = state();
+  if (intervalMs <= 0) {
+    cancelAppTimer();
+    return true;
+  }
+  if (s.quitting.load(std::memory_order_acquire)) {
+    return false;
+  }
+  cancelAppTimer();
+  const int32_t clampedMs = std::max<int32_t>(50, intervalMs);
+  const uint64_t gen = s.appTimerGeneration;
+  dispatch_source_t timer =
+      dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+  if (timer == nil) {
+    return false;
+  }
+  const uint64_t intervalNs = static_cast<uint64_t>(clampedMs) * NSEC_PER_MSEC;
+  dispatch_source_set_timer(timer,
+                            dispatch_time(DISPATCH_TIME_NOW, static_cast<int64_t>(intervalNs)),
+                            intervalNs,
+                            5 * NSEC_PER_MSEC);
+  dispatch_source_set_event_handler(timer, ^{
+    State &ms = state();
+    if (!usable() || ms.quitting.load(std::memory_order_relaxed) || ms.appTimerGeneration != gen) {
+      return;
+    }
+    const bool alreadyQueued = std::any_of(
+        ms.pending.begin(), ms.pending.end(), [commandId](const PendingEvent &ev) {
+          return ev.kind == PS_UI_EVENT_COMMAND && ev.command == commandId;
+        });
+    if (!alreadyQueued) {
+      enqueue(PS_UI_EVENT_COMMAND, 0, 0, commandId);
+      wakeEventLoop();
+    }
+  });
+  s.appTimer = timer;
+  s.appTimerIntervalMs = clampedMs;
+  s.appTimerCommandId = commandId;
+  dispatch_resume(timer);
+  return true;
 }
 
 bool ps_ui_watch_first_frame(void) {

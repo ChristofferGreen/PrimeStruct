@@ -150,7 +150,9 @@ bool IrLowerer::lower(const HirModule &hirModule,
         primec::support::emitBenchmarkLine(
             "hir_view_counts ast_expr=" + std::to_string(counts.astExprViews) +
             " hir_expr=" + std::to_string(counts.hirExprViews) +
-            " ast_definition=" + std::to_string(counts.astDefinitionViews));
+            " ast_definition=" + std::to_string(counts.astDefinitionViews) +
+            " built_expr=" + std::to_string(counts.builtExprViews) +
+            " rejected_children=" + std::to_string(counts.rejectedBuiltChildren));
         for (const std::string &line : ir_lowerer::hirAstViewSites(60)) {
           primec::support::emitBenchmarkLine("hir_view_site " + line);
         }
@@ -177,8 +179,8 @@ bool IrLowerer::lower(const HirModule &hirModule,
   bool declaresForeignFunctions = false;
   if (validationTarget == IrValidationTarget::Vm) {
     for (const ir_lowerer::HirDefinitionView definition : programView.definitions) {
-      if (semantics::isExternDefinition(definition.toDefinition()) &&
-          semantics::externMetadata(definition.toDefinition()).symbol.rfind("__ps_", 0) != 0) {
+      if (isExternDefinition(definition) &&
+          externMetadata(definition).symbol.rfind("__ps_", 0) != 0) {
         declaresForeignFunctions = true;
         break;
       }

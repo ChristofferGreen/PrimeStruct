@@ -1,3 +1,4 @@
+#include "primec/ui/TerminalLink.h"
 #include "primec/ui/TerminalScreen.h"
 
 #include "third_party/doctest.h"
@@ -12,6 +13,7 @@ using primec::ui::kTerminalStyleItalic;
 using primec::ui::kTerminalStyleNone;
 using primec::ui::kTerminalStyleUnderline;
 using primec::ui::TerminalColor;
+using primec::ui::TerminalCursorShape;
 using primec::ui::TerminalScreen;
 
 TEST_SUITE_BEGIN("primestruct.ui.widgets");
@@ -184,6 +186,229 @@ TEST_CASE("TerminalScreen supports DEC modes, alternate screen ?1049h/?1049l, sc
   // clear(false) wipes everything.
   screen.clear(false);
   CHECK(screen.getText().empty());
+}
+
+TEST_CASE("TerminalScreen replies to TUI queries and tracks sync output, DECSCUSR, mouse, and focus modes") {
+  TerminalScreen screen(24, 80, 100);
+  CHECK(screen.takePendingResponses().empty());
+  CHECK(screen.cursorShape() == TerminalCursorShape::Block);
+  CHECK_FALSE(screen.synchronizedOutput());
+  CHECK_FALSE(screen.mouseTrackingActive());
+  CHECK_FALSE(screen.sgrMouseMode());
+  CHECK(screen.alternateScrollMode());
+  CHECK_FALSE(screen.focusReporting());
+
+  // Cursor Position Report (CSI 6 n), DECXCPR (CSI ? 6 n), and Status Report (CSI 5 n).
+  screen.feed("\x1b[12;35H\x1b[6n\x1b[?6n\x1b[5n");
+  CHECK(screen.takePendingResponses() == "\x1b[12;35R\x1b[?12;35R\x1b[0n");
+  CHECK(screen.takePendingResponses().empty());
+
+  // Primary DA1 (CSI c & CSI 0 c), crossterm keyboard probe (CSI ? u CSI c), and Secondary DA2 (CSI > c & CSI > 0 c).
+  screen.feed("\x1b[c\x1b[0c\x1b[?u\x1b[c\x1b[>c\x1b[>0c");
+  CHECK(screen.takePendingResponses() ==
+        "\x1b[?62;22c\x1b[?62;22c\x1b[?62;22c\x1b[>1;10;0c\x1b[>1;10;0c");
+
+  // OSC 10;? and OSC 11;? foreground/background queries terminated with BEL (\x07) and ST (\x1b\\).
+  screen.feed("\x1b]10;?\x07\x1b]11;?\x07\x1b]10;?\x1b\\\x1b]11;?\x1b\\");
+  CHECK(screen.takePendingResponses() ==
+        std::string("\x1b]10;rgb:e5e5/e9e9/f0f0\x07"
+                    "\x1b]11;rgb:1414/1616/1b1b\x07"
+                    "\x1b]10;rgb:e5e5/e9e9/f0f0\x1b\\"
+                    "\x1b]11;rgb:1414/1616/1b1b\x1b\\"));
+
+  // Synchronized output (?2026h / ?2026l).
+  screen.feed("\x1b[?2026h");
+  CHECK(screen.synchronizedOutput());
+  screen.feed("\x1b[Hframe");
+  CHECK(screen.synchronizedOutput());
+  screen.feed("\x1b[?2026l");
+  CHECK_FALSE(screen.synchronizedOutput());
+  CHECK(screen.getText() == "frame");
+
+  // DECSCUSR cursor shape (CSI <Ps> SP q).
+  screen.feed("\x1b[6 q");
+  CHECK(screen.cursorShape() == TerminalCursorShape::Bar);
+  screen.feed("\x1b[5 q");
+  CHECK(screen.cursorShape() == TerminalCursorShape::Bar);
+  screen.feed("\x1b[3 q");
+  CHECK(screen.cursorShape() == TerminalCursorShape::Underline);
+  screen.feed("\x1b[4 q");
+  CHECK(screen.cursorShape() == TerminalCursorShape::Underline);
+  screen.feed("\x1b[2 q");
+  CHECK(screen.cursorShape() == TerminalCursorShape::Block);
+  screen.feed("\x1b[6 q\x1b[ q");
+  CHECK(screen.cursorShape() == TerminalCursorShape::Block);
+
+  // DEC mouse (?1000, ?1002, ?1003, ?1006, ?1007) and focus (?1004) modes.
+  screen.feed("\x1b[?1000;1002;1006;1004h\x1b[?1007l");
+  CHECK(screen.mouseTrackingNormal());
+  CHECK(screen.mouseTrackingButton());
+  CHECK_FALSE(screen.mouseTrackingAny());
+  CHECK(screen.mouseTrackingActive());
+  CHECK(screen.sgrMouseMode());
+  CHECK(screen.focusReporting());
+  CHECK_FALSE(screen.alternateScrollMode());
+
+  screen.feed("\x1b[?1003h\x1b[?1000;1002l");
+  CHECK(screen.mouseTrackingAny());
+  CHECK(screen.mouseTrackingActive());
+
+  screen.feed("\x1b[?1003;1006;1004l\x1b[?1007h");
+  CHECK_FALSE(screen.mouseTrackingActive());
+  CHECK_FALSE(screen.sgrMouseMode());
+  CHECK_FALSE(screen.focusReporting());
+  CHECK(screen.alternateScrollMode());
+
+  // reset() clears pending responses and restores default TUI modes.
+  screen.feed("\x1b[?1000;1006;2026h\x1b[6 q\x1b[5n");
+  screen.reset();
+  CHECK(screen.takePendingResponses().empty());
+  CHECK_FALSE(screen.synchronizedOutput());
+  CHECK(screen.cursorShape() == TerminalCursorShape::Block);
+  CHECK_FALSE(screen.mouseTrackingActive());
+  CHECK_FALSE(screen.sgrMouseMode());
+  CHECK(screen.alternateScrollMode());
+}
+
+TEST_CASE("extractTerminalFileLink parses compiler, git diff, #L, Python, and paren file links while rejecting URLs") {
+  using primec::ui::extractTerminalFileLink;
+  using primec::ui::formatTerminalFileLinkPayload;
+
+  // Clang / GCC diagnostic `<path>:<line>:<col>:`
+  {
+    const std::string_view diag =
+        "  model/fornjot/model/src/ffe_rast.cpp:142:18: error: undeclared identifier";
+    const auto link = extractTerminalFileLink(diag, static_cast<int>(diag.find("ffe_rast")));
+    REQUIRE(link.has_value());
+    CHECK(link->path == "model/fornjot/model/src/ffe_rast.cpp");
+    CHECK(link->line == 142);
+    CHECK(link->col == 18);
+    CHECK(diag.substr(static_cast<size_t>(link->startCol),
+                      static_cast<size_t>(link->endCol - link->startCol)) ==
+          "model/fornjot/model/src/ffe_rast.cpp:142:18");
+    CHECK(formatTerminalFileLinkPayload(*link) ==
+          std::string("model/fornjot/model/src/ffe_rast.cpp\x1F" "142\x1F" "18"));
+
+    // Clicking on the line/col numbers or trailing ':' also resolves the same link.
+    const auto atCol = extractTerminalFileLink(diag, static_cast<int>(diag.find("18")));
+    REQUIRE(atCol.has_value());
+    CHECK(*atCol == *link);
+  }
+
+  // Git diff `a/` and `b/` prefixes + `<path>:<line>`
+  {
+    const std::string_view diffLine = "--- a/data/graphs.py:88";
+    const auto link = extractTerminalFileLink(diffLine, static_cast<int>(diffLine.find("graphs")));
+    REQUIRE(link.has_value());
+    CHECK(link->path == "data/graphs.py");
+    CHECK(link->line == 88);
+    CHECK(link->col == 0);
+    CHECK(formatTerminalFileLinkPayload(*link) == std::string("data/graphs.py\x1F" "88\x1F" "0"));
+
+    const std::string_view diffHeader = "diff --git a/README.txt b/README.txt";
+    const auto bLink = extractTerminalFileLink(diffHeader, static_cast<int>(diffHeader.rfind("README")));
+    REQUIRE(bLink.has_value());
+    CHECK(bLink->path == "README.txt");
+    CHECK(bLink->line == 0);
+    CHECK(bLink->col == 0);
+    CHECK(formatTerminalFileLinkPayload(*bLink) == std::string("README.txt\x1F" "0\x1F" "0"));
+  }
+
+  // Markdown / GitHub `#L<line>` and `#L<line>-L<end>`
+  {
+    const std::string_view mdRange = "See foo/bar.prime#L12-L20 for details.";
+    const auto link = extractTerminalFileLink(mdRange, static_cast<int>(mdRange.find("bar.prime")));
+    REQUIRE(link.has_value());
+    CHECK(link->path == "foo/bar.prime");
+    CHECK(link->line == 12);
+    CHECK(link->col == 0);
+
+    const std::string_view mdSingle = "data/graphs.py#L88";
+    const auto single = extractTerminalFileLink(mdSingle, 5);
+    REQUIRE(single.has_value());
+    CHECK(single->path == "data/graphs.py");
+    CHECK(single->line == 88);
+    CHECK(single->col == 0);
+  }
+
+  // Python tracebacks (`"tests/test_x.py", line 42` and `"tests/test_x.py", line`) and parens `(data/graphs.py:15)`
+  {
+    const std::string_view pyLine = "  File \"tests/test_x.py\", line 42, in test_case";
+    const auto pyWithNum = extractTerminalFileLink(pyLine, static_cast<int>(pyLine.find("test_x")));
+    REQUIRE(pyWithNum.has_value());
+    CHECK(pyWithNum->path == "tests/test_x.py");
+    CHECK(pyWithNum->line == 42);
+    CHECK(pyWithNum->col == 0);
+
+    const std::string_view pyNoNum = "  File \"tests/test_x.py\", line";
+    const auto pyBare = extractTerminalFileLink(pyNoNum, static_cast<int>(pyNoNum.find("test_x")));
+    REQUIRE(pyBare.has_value());
+    CHECK(pyBare->path == "tests/test_x.py");
+    CHECK(pyBare->line == 0);
+    CHECK(pyBare->col == 0);
+
+    const std::string_view parenWrapped = "at helper (data/graphs.py:15)";
+    const auto wrapped = extractTerminalFileLink(parenWrapped, static_cast<int>(parenWrapped.find("graphs")));
+    REQUIRE(wrapped.has_value());
+    CHECK(wrapped->path == "data/graphs.py");
+    CHECK(wrapped->line == 15);
+    CHECK(wrapped->col == 0);
+    CHECK(parenWrapped.substr(static_cast<size_t>(wrapped->startCol),
+                              static_cast<size_t>(wrapped->endCol - wrapped->startCol)) ==
+          "data/graphs.py:15");
+  }
+
+  // `<path>(<line>)` and `<path>(<line>,<col>)`, `file://`, and known extensionless basenames
+  {
+    const std::string_view tsDiag = "src/view.ts(31,7): error TS2322";
+    const auto onPath = extractTerminalFileLink(tsDiag, 4);
+    const auto onParen = extractTerminalFileLink(tsDiag, static_cast<int>(tsDiag.find("31")));
+    REQUIRE(onPath.has_value());
+    REQUIRE(onParen.has_value());
+    CHECK(*onPath == *onParen);
+    CHECK(onPath->path == "src/view.ts");
+    CHECK(onPath->line == 31);
+    CHECK(onPath->col == 7);
+
+    const std::string_view fileUrl = "file:///Users/dev/pvs/Makefile:19";
+    const auto mk = extractTerminalFileLink(fileUrl, static_cast<int>(fileUrl.find("Makefile")));
+    REQUIRE(mk.has_value());
+    CHECK(mk->path == "/Users/dev/pvs/Makefile");
+    CHECK(mk->line == 19);
+
+    const std::string_view bareKnown = "run ./duct or Makefile or CMakeLists.txt";
+    const auto bareMk = extractTerminalFileLink(bareKnown, static_cast<int>(bareKnown.find("Makefile")));
+    REQUIRE(bareMk.has_value());
+    CHECK(bareMk->path == "Makefile");
+  }
+
+  // Non-links rejected: http/https URLs, plain words, timestamps, IPs, whitespace
+  {
+    const std::string_view url = "fetch https://arm.com:443/foo/bar.py:12 now";
+    CHECK_FALSE(extractTerminalFileLink(url, static_cast<int>(url.find("https"))).has_value());
+    CHECK_FALSE(extractTerminalFileLink(url, static_cast<int>(url.find("arm.com"))).has_value());
+    CHECK_FALSE(extractTerminalFileLink(url, static_cast<int>(url.find("bar.py"))).has_value());
+    CHECK_FALSE(extractTerminalFileLink("http://localhost:8080/index.html", 8).has_value());
+    CHECK_FALSE(extractTerminalFileLink("23:03:04 INFO build complete in 3.14s", 1).has_value());
+    CHECK_FALSE(extractTerminalFileLink("23:03:04 INFO build complete in 3.14s", 33).has_value());
+    CHECK_FALSE(extractTerminalFileLink("listening on 127.0.0.1:8080", 16).has_value());
+    CHECK_FALSE(extractTerminalFileLink("   src/foo.cpp:10   ", 1).has_value());
+  }
+
+  // TerminalLine grid extraction with wide UTF-8 prefix cells preserves exact cell startCol/endCol.
+  {
+    TerminalScreen screen(4, 60, 16);
+    screen.feed("\xF0\x9F\x9A\x80 \x1b[36msrc/ffe_rast.cpp:142:18:\x1b[0m failed");
+    // Rocket emoji takes cells [0, 2), space is cell 2, 'src/ffe_rast.cpp:142:18' occupies cells [3, 26).
+    const auto cellLink = extractTerminalFileLink(screen.visualLine(0), 7);
+    REQUIRE(cellLink.has_value());
+    CHECK(cellLink->path == "src/ffe_rast.cpp");
+    CHECK(cellLink->line == 142);
+    CHECK(cellLink->col == 18);
+    CHECK(cellLink->startCol == 3);
+    CHECK(cellLink->endCol == 26);
+    CHECK_FALSE(extractTerminalFileLink(screen.visualLine(0), 2).has_value());
+  }
 }
 
 TEST_SUITE_END();

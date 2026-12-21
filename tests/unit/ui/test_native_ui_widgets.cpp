@@ -1101,6 +1101,23 @@ TEST_CASE("headless integrated terminal, collapsible PaneSplit pane, and ps_ui_w
   CHECK_FALSE(ps_ui_terminal_is_running(term));
   CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
 
+  // Structured argv start via ps_ui_terminal_start_ex + automatic VT query replies.
+  CHECK(ps_ui_terminal_start_ex(
+      term,
+      "/opt/homebrew/bin/bash",
+      "-c\x1F" "exec codex resume \"$2\"\x1F" "_\x1F" "/workspace/demo\x1F" "sess-42",
+      "/workspace/demo",
+      "CODEX_ENV=1\x1F" "RUST_BACKTRACE=0"));
+  CHECK(ps_ui_terminal_is_running(term));
+  CHECK(headless::terminalShell(term) == "/opt/homebrew/bin/bash");
+  CHECK(headless::terminalArguments(term) ==
+        "-c\x1F" "exec codex resume \"$2\"\x1F" "_\x1F" "/workspace/demo\x1F" "sess-42");
+  CHECK(headless::terminalWorkingFolder(term) == "/workspace/demo");
+  CHECK(headless::terminalEnvironment(term) == "CODEX_ENV=1\x1F" "RUST_BACKTRACE=0");
+  headless::feedTerminalOutput(term, "\x1b[3;7H\x1b[6n\x1b]11;?\x07");
+  CHECK(headless::terminalInput(term) == "\x1b[3;7R\x1b]11;rgb:1414/1616/1b1b\x07");
+  CHECK(ps_ui_terminal_stop(term));
+
   // Hide terminal pane and move focus back to editor TextView; destroy terminal cleanly.
   CHECK(ps_ui_widget_set_visible(termPane, false));
   CHECK(ps_ui_widget_focus(tv));
@@ -1152,8 +1169,12 @@ main() {
   if(bottomPane.widget().setVisible(false) && slot.widget().focus()) {
     score = score + 1i32
   }
+  [String mut] codexArgs{stringFrom("resume")}
+  codexArgs.pushByte(31u8)
+  codexArgs.append("sess-1")
   if(bottomPane.widget().setVisible(true) &&
      term.start(stringFrom(""), stringFrom("/proj"), stringFrom("TERM_TEST=1")) &&
+     term.startEx(stringFrom("codex"), codexArgs, stringFrom("/proj"), stringFrom("TERM_TEST=1")) &&
      term.isRunning() &&
      term.focus()) {
     score = score + 10i32
@@ -1180,6 +1201,455 @@ main() {
   CHECK(result.exitCode == 1111);
   CHECK(headless::focusedWidget() == 6);
   CHECK_FALSE(headless::widgetVisible(4));
+}
+
+TEST_CASE("terminal link clicks, terminal idle telemetry, coalesced timer, and TextView find/replace/selection") {
+  headless::reset();
+  REQUIRE(ps_ui_init("StudioPrimitives"));
+
+  const uint64_t win = ps_ui_window_create("Studio", 1100, 760);
+  const uint64_t split = ps_ui_pane_split_create(win, false);
+  const uint64_t editorPane = ps_ui_pane_split_add_pane(split, 240, 500, 240, false);
+  const uint64_t termPane = ps_ui_pane_split_add_pane(split, 140, 240, 260, false);
+  const uint64_t slot = ps_ui_slot_create(editorPane);
+  const uint64_t tv = ps_ui_text_view_create();
+  const uint64_t term = ps_ui_terminal_create(termPane);
+  REQUIRE(ps_ui_slot_set_content(slot, tv));
+
+  // 1. TextView selection inspection: empty caret, single-line, trailing '\n' (reports line K), and multi-line (K+1).
+  const std::string doc = "alpha Foo\nbeta foo\ngamma FOO\ndelta";
+  REQUIRE(ps_ui_text_view_set_text(tv, doc.c_str()));
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)).empty());
+  CHECK(ps_ui_text_view_cursor_line(tv) == 1);
+  CHECK(ps_ui_text_view_selection_end_line(tv) == 1);
+
+  // Select "alpha Foo\n" (ends right after line 1's '\n' at byte 10) -> reports line 1 (K).
+  headless::pushSelectText(tv, 0, 10);
+  headless::pushQuit();
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "alpha Foo\n");
+  CHECK(ps_ui_text_view_cursor_line(tv) == 1);
+  CHECK(ps_ui_text_view_selection_end_line(tv) == 1);
+
+  // Select "alpha Foo\nb" (includes first char of line 2 at byte 11) -> reports line 2 (K+1).
+  headless::pushSelectText(tv, 0, 11);
+  headless::pushQuit();
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "alpha Foo\nb");
+  CHECK(ps_ui_text_view_cursor_line(tv) == 1);
+  CHECK(ps_ui_text_view_selection_end_line(tv) == 2);
+
+  // 2. Forward/backward case-sensitive & case-insensitive find with/without wrap.
+  headless::pushSelectText(tv, 0, 0);
+  headless::pushQuit();
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+
+  CHECK(ps_ui_text_view_find(tv, "foo", true, true, false) == 2);
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "foo");
+  CHECK(ps_ui_text_view_find(tv, "foo", true, true, false) == 0); // only one lowercase "foo"
+  CHECK(ps_ui_text_view_find(tv, "foo", true, false, false) == 3); // finds "FOO" on line 3
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "FOO");
+  CHECK(ps_ui_text_view_find(tv, "foo", true, false, false) == 0); // no wrap -> 0
+  CHECK(ps_ui_text_view_find(tv, "foo", true, false, true) == 1);  // wraps to "Foo" on line 1
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "Foo");
+  CHECK(ps_ui_text_view_find(tv, "foo", false, false, true) == 3); // backward wraps to "FOO" on line 3
+  CHECK(ps_ui_text_view_find(tv, "foo", false, false, false) == 2); // backward to "foo" on line 2
+  CHECK_FALSE(ps_ui_text_view_is_modified(tv));
+
+  // 3. Single replace (non-matching selection selects first match & returns 0; matching replaces + selects next & returns 1).
+  headless::pushSelectText(tv, 0, 5); // "alpha" does not match "foo"
+  headless::pushQuit();
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+  CHECK(ps_ui_text_view_replace_text(tv, "foo", "BAR", false, false) == 0);
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "Foo");
+  CHECK_FALSE(ps_ui_text_view_is_modified(tv));
+
+  // Now selection matches "Foo" -> replaces with "BAR", emits TEXT_CHANGED, and selects next match "foo" on line 2.
+  CHECK(ps_ui_text_view_replace_text(tv, "foo", "BAR", false, false) == 1);
+  CHECK(ps_ui_text_view_is_modified(tv));
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "foo");
+  CHECK(ps_ui_text_view_cursor_line(tv) == 2);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_CHANGED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == tv);
+
+  // 4. Replace All replaces remaining 2 matches ("foo" and "FOO") as one edit and emits one TEXT_CHANGED.
+  CHECK(ps_ui_text_view_replace_text(tv, "foo", "baz", false, true) == 2);
+  CHECK(std::string(ps_ui_text_view_get_text(tv)) == "alpha BAR\nbeta baz\ngamma baz\ndelta");
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_CHANGED);
+  CHECK(ps_ui_event_widget() == tv);
+  CHECK(ps_ui_text_view_replace_text(tv, "nonexistent", "x", true, true) == 0);
+
+  // 5. Terminal Command-click file:line:col link extraction from TerminalScreen cells + PS_UI_EVENT_TERMINAL_LINK_CLICKED (32).
+  REQUIRE(ps_ui_terminal_start(term, "/bin/zsh", "", ""));
+  headless::feedTerminalOutput(term, "error: data/graphs.py:88:12: invalid leaf\r\n");
+  CHECK_FALSE(headless::pushTerminalLinkClickAt(term, 0, 2)); // "error:" is not a file link
+  CHECK(headless::pushTerminalLinkClickAt(term, 0, 12));      // "data/graphs.py:88:12"
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TERMINAL_LINK_CLICKED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == term);
+  CHECK(std::string(ps_ui_event_text()) == std::string("data/graphs.py\x1F" "88\x1F" "12"));
+
+  ps_ui_quit();
+}
+
+TEST_CASE("stdlib AppHandlers.onTerminalLinkClick, Terminal.idleMs, App.setTimerCommand, and TextView find/replace") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_studio_primitives_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/events/*
+import /std/ui/native/*
+
+[struct]
+StudioState() {
+  [App] app{App{}}
+  [TextView] editor{TextView{}}
+  [Terminal] term{Terminal{}}
+  [i32 mut] ticks{0i32}
+  [i32 mut] score{0i32}
+
+  [mut effects(heap_alloc)]
+  onTick() {
+    this.ticks = this.ticks + 1i32
+    if(this.term.idleMs() >= 0i32 && this.ticks >= 2i32) {
+      this.app.cancelTimer()
+      this.score = this.score + 100i32
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onLink([TerminalLinkEvent] ev) {
+    if(ev.terminal == this.term.handle &&
+       ev.path.equalsText("src/ffe_rast.cpp") &&
+       ev.line == 3i32 &&
+       ev.column == 9i32) {
+      if(this.editor.gotoLine(ev.line) &&
+         this.editor.selectedText().equalsText("gamma target") &&
+         this.editor.selectionEndLine() == 3i32) {
+        this.score = this.score + 1000i32
+      }
+    }
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StudioStdlib")}
+  [Window] win{app.window("Studio", 1024i32, 720i32)}
+  [PaneSplit] split{app.paneSplit(win.handle, false)}
+  [Pane] topPane{split.addPane(200i32, 480i32, 240i32, false)}
+  [Pane] bottomPane{split.addPane(120i32, 220i32, 260i32, false)}
+  [Slot] slot{app.slot(topPane.handle)}
+  [TextView] tv{app.textView()}
+  slot.setContent(tv.widget())
+  tv.setLineNumbers(true)
+  tv.setGutterMarks(stringFrom("1,3"))
+  tv.setText(stringFrom("alpha target\nbeta\ngamma target"))
+
+  [i32 mut] score{0i32}
+  if(tv.find(stringFrom("TARGET"), true, false, true) == 1i32 &&
+     tv.selectedText().equalsText("target") &&
+     tv.replaceText(stringFrom("target"), stringFrom("hit"), true, false) == 1i32 &&
+     tv.selectedText().equalsText("target") &&
+     tv.cursorLine() == 3i32) {
+    score = score + 10i32
+  }
+
+  [Terminal] term{app.terminal(bottomPane.handle)}
+  term.start(stringFrom("/bin/sh"), stringFrom(""), stringFrom(""))
+
+  [AppHandlers<StudioState> mut] handlers{AppHandlers<StudioState>{[state] StudioState{
+    [app] app, [editor] tv, [term] term, [score] score}}}
+  [Command] tickCmd{handlers.command([]([Reference<StudioState>] s, [PointerEvent] ev) { s.onTick() })}
+  app.setTimerCommand(25i32, tickCmd)
+  handlers.onTerminalLinkClick([]([Reference<StudioState>] s, [TerminalLinkEvent] ev) { s.onLink(ev) })
+  app.run(handlers)
+  return(handlers.state.score + handlers.state.ticks)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+
+  headless::reset();
+  // Handles: 1=win, 2=split, 3=topPane, 4=bottomPane, 5=slot, 6=tv, 7=term
+  headless::pushTimerTick();
+  headless::pushTimerTick();
+  headless::pushTimerTick(); // ignored after cancelTimer() on tick 2!
+  headless::pushTerminalLinkClick(7, "src/ffe_rast.cpp", 3, 9);
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 1112);
+}
+
+TEST_CASE("hierarchical RichList tree rows, disclosure toggles, and context menu separators") {
+  headless::reset();
+  REQUIRE(ps_ui_init("HierarchicalRichList"));
+
+  const uint64_t win = ps_ui_window_create("Threads", 1000, 680);
+  const uint64_t vstack = ps_ui_vstack_create(win, 6, 8);
+  const uint64_t list = ps_ui_rich_list_create(vstack, PS_UI_RICH_LIST_WORKSPACE_2LINE);
+  const uint64_t table = ps_ui_table_create(vstack, "Name\x1FState");
+  const uint64_t bar = ps_ui_tab_bar_create(vstack);
+  REQUIRE(win != 0);
+  REQUIRE(list != 0);
+  REQUIRE(table != 0);
+  REQUIRE(bar != 0);
+
+  // Plain add_item behaves identically to depth=0, hasChildren=false, expanded=false.
+  CHECK(ps_ui_rich_list_add_item(list, "flat-0", "Standalone", "main", "/repo", "idle", "#64748B"));
+  CHECK(headless::richListItemDepth(list, "flat-0") == 0);
+  CHECK_FALSE(headless::richListItemHasChildren(list, "flat-0"));
+  CHECK_FALSE(headless::richListItemExpanded(list, "flat-0"));
+
+  // Parent / child / grandchild tree hierarchy + depth clamping to [0, 12].
+  CHECK(ps_ui_rich_list_add_tree_item(
+      list, "thr-root", -4, true, true, "Coordinator", "swarm", "/src/app", "2 active", "#22D3EE"));
+  CHECK(ps_ui_rich_list_add_tree_item(
+      list, "thr-child", 1, true, false, "Subagent A", "worker", "/src/app", "running", "#10B981"));
+  CHECK(ps_ui_rich_list_add_tree_item(
+      list, "thr-grand", 99, false, false, "Verifier", "check", "/src/app", "done", "#A855F7"));
+
+  CHECK(headless::richListItemCount(list) == 4);
+  CHECK(headless::richListItemDepth(list, "thr-root") == 0);
+  CHECK(headless::richListItemHasChildren(list, "thr-root"));
+  CHECK(headless::richListItemExpanded(list, "thr-root"));
+
+  CHECK(headless::richListItemDepth(list, "thr-child") == 1);
+  CHECK(headless::richListItemHasChildren(list, "thr-child"));
+  CHECK_FALSE(headless::richListItemExpanded(list, "thr-child"));
+
+  CHECK(headless::richListItemDepth(list, "thr-grand") == 12);
+  CHECK_FALSE(headless::richListItemHasChildren(list, "thr-grand"));
+  CHECK_FALSE(headless::richListItemExpanded(list, "thr-grand"));
+  CHECK(headless::richListItemDepth(list, "unknown") == -1);
+  CHECK(headless::richListItemDepth(0, "thr-root") == -1);
+
+  // Context menu "-" and "-\t-" separators across RichList, Table, and TabBar.
+  CHECK(ps_ui_rich_list_set_context_menu(
+      list, "open\tOpen Thread\x1F-\x1F" "fork\tFork Subagent\x1F-\t-\x1F" "archive\tArchive"));
+  CHECK(ps_ui_table_set_context_menu(table, "inspect\tInspect\x1F-\x1F" "kill\tTerminate"));
+  CHECK(ps_ui_tab_bar_set_context_menu(bar, "pin\tPin Tab\x1F-\t-\x1F" "close\tClose Tab"));
+  CHECK(ps_ui_table_add_row(table, "r1", "worker-1\x1Frunning"));
+  CHECK(ps_ui_tab_bar_add_tab(bar, "tab-1", "main.prime", "src/main.prime", false));
+
+  CHECK(headless::contextMenuItems(list) ==
+        std::vector<std::string>{"open\tOpen Thread", "-", "fork\tFork Subagent", "-", "archive\tArchive"});
+  CHECK(headless::contextMenuItems(table) == std::vector<std::string>{"inspect\tInspect", "-", "kill\tTerminate"});
+  CHECK(headless::contextMenuItems(bar) == std::vector<std::string>{"pin\tPin Tab", "-", "close\tClose Tab"});
+
+  // Disclosure toggles fire PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED (33) only for expandable rows;
+  // separator "-" entries never fire as selectable context menu actions while items around them do.
+  headless::pushRichListDisclosure(list, "flat-0");    // hasChildren == false -> skipped
+  headless::pushRichListDisclosure(list, "thr-grand"); // hasChildren == false -> skipped
+  headless::pushRichListDisclosure(list, "missing");   // unknown -> skipped
+  headless::pushRichListDisclosure(list, "thr-root");  // emits 33
+  headless::pushRichListDisclosure(list, "thr-child"); // emits 33
+  headless::pushTableContextMenu(list, "thr-child", "-");       // separator -> skipped
+  headless::pushTableContextMenu(list, "thr-child", "archive"); // after 2 separators -> emits 24
+  headless::pushTableContextMenu(table, "r1", "-");             // separator -> skipped
+  headless::pushTableContextMenu(table, "r1", "kill");          // after separator -> emits 24
+  headless::pushTabContextMenu(bar, "tab-1", "-");              // separator -> skipped
+  headless::pushTabContextMenu(bar, "tab-1", "close");          // after separator -> emits 30
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED);
+  CHECK(PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED == 33);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == list);
+  CHECK(std::string(ps_ui_event_text()) == "thr-root");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == list);
+  CHECK(std::string(ps_ui_event_text()) == "thr-child");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TABLE_CONTEXT_MENU);
+  CHECK(ps_ui_event_widget() == list);
+  CHECK(std::string(ps_ui_event_text()) == std::string("thr-child\x1F" "archive"));
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TABLE_CONTEXT_MENU);
+  CHECK(ps_ui_event_widget() == table);
+  CHECK(std::string(ps_ui_event_text()) == std::string("r1\x1F" "kill"));
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TAB_CONTEXT_MENU);
+  CHECK(ps_ui_event_widget() == bar);
+  CHECK(std::string(ps_ui_event_text()) == std::string("tab-1\x1F" "close"));
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+  ps_ui_quit();
+}
+
+TEST_CASE("stdlib RichList.addTreeItem, AppHandlers.onListDisclosureToggle, and context menu separators") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_tree_rich_list_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/native/*
+
+[struct]
+TreeListState() {
+  [Window] win{Window{}}
+  [RichList] list{RichList{}}
+  [bool mut] rootExpanded{true}
+  [i32 mut] toggles{0i32}
+  [i32 mut] menuHits{0i32}
+
+  [mut effects(heap_alloc)]
+  rebuild() {
+    this.list.clear()
+    this.list.addTreeItem(
+      stringFrom("root"), 0i32, true, this.rootExpanded,
+      stringFrom("Parent Thread"), stringFrom("main"), stringFrom("/src"), stringFrom("2"), stringFrom("#22D3EE"))
+    if(this.rootExpanded) {
+      this.list.addTreeItem(
+        stringFrom("child-1"), 1i32, true, true,
+        stringFrom("Child Worker"), stringFrom("sub"), stringFrom("/src"), stringFrom("1"), stringFrom("#10B981"))
+      this.list.addTreeItem(
+        stringFrom("grand-1"), 2i32, false, false,
+        stringFrom("Grandchild Task"), stringFrom("leaf"), stringFrom("/src"), stringFrom("ok"), stringFrom("#A855F7"))
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onToggle([ListDisclosureEvent] ev) {
+    if(ev.list == this.list.handle && ev.window == this.win.handle && ev.itemId.equalsText("root")) {
+      this.rootExpanded = !this.rootExpanded
+      this.toggles = this.toggles + 1i32
+      this.rebuild()
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onCtx([TableContextMenuEvent] ev) {
+    if(ev.table == this.list.handle && ev.rowId.equalsText("root") && ev.itemId.equalsText("delete")) {
+      this.menuHits = this.menuHits + 1i32
+    }
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StdlibTreeRichList")}
+  [Window] win{app.window("Hierarchy", 900i32, 600i32)}
+  [VStack] v{app.vStack(win.handle, 4i32, 8i32)}
+  [RichList] list{app.richList(v.handle, 0i32)}
+  [String mut] menu{stringFrom("open\tOpen")}
+  menu.pushByte(31u8)
+  menu.append("-")
+  menu.pushByte(31u8)
+  menu.append("-\t-")
+  menu.pushByte(31u8)
+  menu.append("delete\tDelete")
+  list.setContextMenu(menu)
+
+  [AppHandlers<TreeListState> mut] handlers{AppHandlers<TreeListState>{[state] TreeListState{
+    [win] win, [list] list}}}
+  handlers.state.rebuild()
+  handlers.onListDisclosureToggle([]([Reference<TreeListState>] s, [ListDisclosureEvent] ev) { s.onToggle(ev) })
+  handlers.onTableContextMenu([]([Reference<TreeListState>] s, [TableContextMenuEvent] ev) { s.onCtx(ev) })
+  app.run(handlers)
+  [i32 mut] expandedBit{0i32}
+  if(handlers.state.rootExpanded) {
+    expandedBit = 1i32
+  }
+  return(handlers.state.toggles * 100i32 + handlers.state.menuHits * 10i32 + expandedBit)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+
+  headless::reset();
+  // Handles: 1=win, 2=v, 3=list. Toggle "root" collapsed -> leaves 1 row; context menu "delete" -> menuHits=1.
+  headless::pushRichListDisclosure(3, "root");
+  headless::pushTableContextMenu(3, "root", "-");
+  headless::pushTableContextMenu(3, "root", "delete");
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 110);
+  CHECK(headless::richListItemCount(3) == 1);
+  CHECK_FALSE(headless::richListItemExpanded(3, "root"));
+}
+
+TEST_CASE("stdlib embedded TextView.watchSelection and TextView.setLineAnnotation drive inline blame hints") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_inline_blame_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/events/*
+import /std/ui/native/*
+
+[struct]
+BlameState() {
+  [TextView] editor{TextView{}}
+  [i32 mut] moves{0i32}
+
+  [mut effects(heap_alloc)]
+  onMove([String] unused) {
+    this.moves = this.moves + 1i32
+    [i32] line{this.editor.cursorLine()}
+    if(line == 2i32) {
+      this.editor.setLineAnnotation(2i32, stringFrom("alice, 3h ago • Add shader core counter"))
+    } else {
+      if(line == 3i32) {
+        this.editor.setLineAnnotation(3i32, stringFrom("bob, yesterday • Wire replay target"))
+      } else {
+        this.editor.setLineAnnotation(0i32, stringFrom(""))
+      }
+    }
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StdlibInlineBlame")}
+  [Window] win{app.window("Studio", 960i32, 640i32)}
+  [PaneSplit] split{app.paneSplit(win.handle, true)}
+  [Pane] editorPane{split.addPane(240i32, 720i32, 240i32, false)}
+  [Slot] slot{app.slot(editorPane.handle)}
+  [TextView] tv{app.textView()}
+  slot.setContent(tv.widget())
+  tv.setLineNumbers(true)
+  tv.setGutterMarks(stringFrom("2,10"))
+  tv.setText(stringFrom("fn main() {\n  let x = 1\n  return x\n}\n"))
+  tv.watchSelection(true)
+  tv.setLineAnnotation(1i32, stringFrom("uncommitted • Initial draft"))
+  tv.setLineAnnotation(1i32, stringFrom("uncommitted • Initial draft"))
+
+  [AppHandlers<BlameState> mut] handlers{AppHandlers<BlameState>{[state] BlameState{[editor] tv}}}
+  handlers.onSelectionChange([]([Reference<BlameState>] s, [String] payload) { s.onMove(payload) })
+  [Command] clearCmd{handlers.command([]([Reference<BlameState>] s, [PointerEvent] ev) {
+    s.editor.watchSelection(false)
+    s.editor.setLineAnnotation(0i32, stringFrom(""))
+  })}
+  app.run(handlers)
+  [i32 mut] cleanBit{0i32}
+  if(!tv.isModified()) {
+    cleanBit = 1i32
+  }
+  return(handlers.state.moves * 10i32 + cleanBit + clearCmd.id * 0i32)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+
+  // First run: move caret to line 2, then line 3, keeping line 3's blame annotation active at exit.
+  headless::reset();
+  // Handles: 1=win, 2=split, 3=editorPane, 4=slot, 5=tv
+  headless::pushSelectText(5, 14, 14); // line 2
+  headless::pushSelectText(5, 26, 26); // line 3
+  const auto res1 = script.run();
+  REQUIRE_MESSAGE(res1.ok, res1.diagnostics);
+  CHECK(res1.exitCode == 21);
+  CHECK(headless::textViewAnnotationLine(5) == 3);
+  CHECK(headless::textViewAnnotationText(5) == "bob, yesterday • Wire replay target");
+
+  // Second run: trigger clearCmd (id 1000000), then move caret after watchSelection(false) -> no extra move, annotation cleared.
+  headless::reset();
+  headless::pushSelectText(5, 14, 14); // line 2 -> moves = 1
+  headless::pushCommand(1000000);      // disables watchSelection & clears annotation
+  headless::pushSelectText(5, 26, 26); // ignored because watchSelection(false)
+  const auto res2 = script.run();
+  REQUIRE_MESSAGE(res2.ok, res2.diagnostics);
+  CHECK(res2.exitCode == 11);
+  CHECK(headless::textViewAnnotationLine(5) == 0);
+  CHECK(headless::textViewAnnotationText(5).empty());
 }
 
 TEST_SUITE_END();

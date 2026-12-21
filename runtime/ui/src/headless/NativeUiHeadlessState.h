@@ -15,6 +15,7 @@
 #include "NativeUiHeadlessCanvas.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <algorithm>
 #include <cstdlib>
@@ -102,9 +103,13 @@ struct Control {
   struct ContextMenuItem {
     std::string id;
     std::string label;
+    bool separator = false;
   };
   struct RichListItem {
     std::string id;
+    int32_t depth = 0;
+    bool hasChildren = false;
+    bool expanded = false;
     std::string title;
     std::string subtitle;
     std::string meta;
@@ -185,6 +190,8 @@ struct TextView {
   bool markdownEditing = false; // ps_ui_text_view_set_markdown_editing
   std::string gutterMarks;      // ps_ui_text_view_set_gutter_marks
   bool watchSelection = false;  // ps_ui_text_view_watch_selection
+  int32_t annotationLine = 0;   // ps_ui_text_view_set_line_annotation
+  std::string annotationText;
   uint64_t window = 0;
   uint64_t parent = 0; // container holding this text view when embedded via ps_ui_container_add
   std::vector<StyleRun> styles;
@@ -290,6 +297,9 @@ struct Action {
     TabContextMenu,
     TerminalOutput,
     TerminalExit,
+    TerminalLinkClick,
+    TimerTick,
+    RichListDisclosure,
     Canvas // a canvas, timer, player or request event, or a `snap` of the canvas script (NativeUiHeadlessCanvas.cpp)
   } kind = Kind::Quit;
   int32_t command =
@@ -320,9 +330,11 @@ struct HeadlessTerminal {
   primec::ui::TerminalScreen screen;
   bool running = false;
   std::string shellProgram;
+  std::string argumentsUs;
   std::string workingFolder;
   std::string environmentUs;
   std::string writtenInput;
+  std::chrono::steady_clock::time_point lastOutputAt{};
 };
 
 struct State {
@@ -351,6 +363,8 @@ struct State {
   std::map<uint64_t, uint64_t> treeParents;                          // embedded tree -> container
   std::map<uint64_t, HeadlessTerminal> terminals;                    // ps_ui_terminal_create
   uint64_t focusedWidget = 0;                                        // ps_ui_widget_focus
+  int32_t timerIntervalMs = 0;                                       // ps_ui_timer_set
+  int32_t timerCommandId = 0;
   std::map<uint64_t, Display> displays;                              // ps_ui_display_create
   CanvasWorld canvas;                                                // ps_ui_canvas_create and the rest of its section
   std::deque<int32_t> alertAnswers;
@@ -601,6 +615,10 @@ inline const char *eventName(int32_t kind) {
     return "tab_context_menu";
   case PS_UI_EVENT_TERMINAL_EXIT:
     return "terminal_exit";
+  case PS_UI_EVENT_TERMINAL_LINK_CLICKED:
+    return "terminal_link_clicked";
+  case PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED:
+    return "list_disclosure_toggled";
   default:
     return "none";
   }
@@ -755,8 +773,12 @@ void applyDiskAction(const Action &action);
 bool deliverScriptEvent();
 // A queued pointer or key action: true when it produced an event (the widget watches it), NativeUiHeadlessInput.cpp.
 bool deliverInputAction(const Action &action);
-// A queued terminal output or exit action: true when it produced PS_UI_EVENT_TERMINAL_EXIT, NativeUiHeadlessTerminal.cpp.
+// A queued terminal output, exit, or Command-click link action: true when it produced an event, NativeUiHeadlessTerminal.cpp.
 bool deliverTerminalAction(const Action &action);
+// A queued periodic timer tick: true when timer is active and no unconsumed matching command is queued, NativeUiHeadlessTextSearch.cpp.
+bool deliverTimerTick();
+// A queued hierarchical RichList disclosure toggle: true when list has an item with `hasChildren`, NativeUiHeadlessControls.cpp.
+bool deliverRichListDisclosure(const Action &action);
 
 inline bool activeWindowHasPreview() {
   const Window *w = liveWindow(state().activeWindow);
@@ -1090,8 +1112,9 @@ inline bool deliverNextEvent() {
                               [&](const Control::TableRow &r) { return r.id == action.text; })
                 : std::any_of(table->richListItems.begin(), table->richListItems.end(),
                               [&](const Control::RichListItem &r) { return r.id == action.text; });
-        const auto itemFound = std::find_if(table->contextMenu.begin(), table->contextMenu.end(),
-                                            [&](const Control::ContextMenuItem &item) { return item.id == action.second; });
+        const auto itemFound = std::find_if(
+            table->contextMenu.begin(), table->contextMenu.end(),
+            [&](const Control::ContextMenuItem &item) { return !item.separator && item.id == action.second; });
         if (rowExists && itemFound != table->contextMenu.end()) {
           setEvent(PS_UI_EVENT_TABLE_CONTEXT_MENU, windowOfControl(action.handle), action.handle, 0,
                    action.text + "\x1F" + action.second);
@@ -1148,7 +1171,7 @@ inline bool deliverNextEvent() {
                                            [&](const Control::TabItem &t) { return t.id == action.text; });
         const bool itemExists = std::any_of(
             bar->contextMenu.begin(), bar->contextMenu.end(),
-            [&](const Control::ContextMenuItem &item) { return item.id == action.second; });
+            [&](const Control::ContextMenuItem &item) { return !item.separator && item.id == action.second; });
         if (tabExists && itemExists) {
           setEvent(PS_UI_EVENT_TAB_CONTEXT_MENU, windowOfControl(action.handle), action.handle, 0,
                    action.text + "\x1F" + action.second);
@@ -1159,7 +1182,18 @@ inline bool deliverNextEvent() {
     }
     case Action::Kind::TerminalOutput:
     case Action::Kind::TerminalExit:
+    case Action::Kind::TerminalLinkClick:
       if (deliverTerminalAction(action)) {
+        return true;
+      }
+      break;
+    case Action::Kind::TimerTick:
+      if (deliverTimerTick()) {
+        return true;
+      }
+      break;
+    case Action::Kind::RichListDisclosure:
+      if (deliverRichListDisclosure(action)) {
         return true;
       }
       break;

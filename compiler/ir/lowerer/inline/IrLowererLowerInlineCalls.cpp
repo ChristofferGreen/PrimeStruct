@@ -77,7 +77,7 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
   if (isHostDefinition(callee)) {
     return emitInlineHostCall(callContext);
   }
-  if (semantics::isExternDefinition(callee.toDefinition())) {
+  if (isExternDefinition(callee)) {
     return emitInlineForeignCall(callContext);
   }
   std::optional<uint64_t> addressAbiCallImm;

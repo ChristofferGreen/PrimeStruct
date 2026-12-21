@@ -392,8 +392,13 @@ std::unordered_map<std::string, std::string>
 buildImportAliasesFromProgram(const std::vector<std::string> &imports,
                               const HirDefinitionViewRange &definitions,
                               const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
-  return primec::buildSyntaxImportAliases(
-      imports, definitions.toVector(), toDefinitionPointerMap(defMap));
+  std::vector<std::string> paths;
+  paths.reserve(definitions.size());
+  for (const HirDefinitionView &def : definitions) {
+    paths.push_back(def.fullPath);
+  }
+  return primec::buildImportAliasesFromPaths(
+      imports, paths, [&](const std::string &path) { return defMap.find(path) != defMap.end(); });
 }
 
 bool resolveStructTypePathFromScope(

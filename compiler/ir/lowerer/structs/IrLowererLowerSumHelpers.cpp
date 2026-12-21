@@ -423,11 +423,24 @@ bool SumHelpersContext::isStdlibResultSumDefinition(const HirDefinitionView &sum
           addCandidate(namespacePrefix + "/" + normalized);
         }
       }
-      HirBuiltExpr syntheticTypeExpr;
-      syntheticTypeExpr.setKind(HirExprKind::Call);
-      syntheticTypeExpr.setName(normalized);
-      syntheticTypeExpr.setNamespacePrefix(namespacePrefix);
-      addCandidate(resolveExprPath(syntheticTypeExpr));
+      if (hasHirPublishedFacts()) {
+        // A synthetic type name has no call target fact, so the path is the
+        // plain scoped spelling; no expression view is needed to compute it.
+        if (normalized.front() == '/') {
+          addCandidate(normalized);
+        } else if (!namespacePrefix.empty()) {
+          addCandidate((namespacePrefix.front() == '/' ? "" : "/") + namespacePrefix + "/" +
+                       normalized);
+        } else {
+          addCandidate("/" + normalized);
+        }
+      } else {
+        HirBuiltExpr syntheticTypeExpr;
+        syntheticTypeExpr.setKind(HirExprKind::Call);
+        syntheticTypeExpr.setName(normalized);
+        syntheticTypeExpr.setNamespacePrefix(namespacePrefix);
+        addCandidate(resolveExprPath(syntheticTypeExpr));
+      }
 
       std::sort(candidatePaths.begin(), candidatePaths.end());
       candidatePaths.erase(std::unique(candidatePaths.begin(), candidatePaths.end()), candidatePaths.end());

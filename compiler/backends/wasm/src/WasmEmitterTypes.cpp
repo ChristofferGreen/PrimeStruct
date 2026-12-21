@@ -375,12 +375,14 @@ bool coerceOperands(WasmLocalLayout &layout,
   return true;
 }
 
+} // namespace
+
 // Records that a value of `type` is stored into local `index` (inference): the local becomes the wider type.
-bool observeLocalStore(WasmLocalLayout &layout,
-                       uint64_t index,
-                       uint8_t type,
-                       std::string &error,
-                       const std::string &fn) {
+bool observeWasmLocalStore(WasmLocalLayout &layout,
+                           uint64_t index,
+                           uint8_t type,
+                           std::string &error,
+                           const std::string &fn) {
   if (type == WasmTypeUnknown || index >= layout.localTypes.size()) {
     return true;
   }
@@ -396,7 +398,13 @@ bool observeLocalStore(WasmLocalLayout &layout,
   return true;
 }
 
-} // namespace
+bool wasmOpSignature(IrOpcode op, std::vector<uint8_t> &operands, uint8_t &result) {
+  OpSignature sig;
+  const bool known = opSignature(op, sig);
+  operands = sig.operands;
+  result = sig.result;
+  return known;
+}
 
 bool mergeWasmTypes(uint8_t current, uint8_t incoming, uint8_t &merged) {
   if (current == WasmTypeUnknown || current == incoming) {
@@ -735,7 +743,7 @@ bool emitTypedInstruction(const IrInstruction &inst,
     }
     const uint8_t valueType = stackType(localLayout, 0);
     if (state.inferring) {
-      if (!observeLocalStore(localLayout, inst.imm, valueType, error, functionName)) {
+      if (!observeWasmLocalStore(localLayout, inst.imm, valueType, error, functionName)) {
         return false;
       }
     } else if (!coerceOperands(localLayout,
@@ -1154,7 +1162,7 @@ bool emitTypedInstruction(const IrInstruction &inst,
         inst, localLayout, functionTypes, runtime, out, error, functionName);
   }
   if (inst.op == IrOpcode::FileReadByte && inst.imm < localLayout.irLocalCount && state.inferring) {
-    if (!observeLocalStore(localLayout, inst.imm, WasmTypeI32, error, functionName)) {
+    if (!observeWasmLocalStore(localLayout, inst.imm, WasmTypeI32, error, functionName)) {
       return false;
     }
   }
