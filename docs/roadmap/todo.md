@@ -138,7 +138,7 @@ of sync with them.
 | TODO-8003 | A bare `min`, `max`, `clamp` or `sin` inside a struct method resolves to a member | ready | lang-method-math |
 | TODO-8004 | Copying a vector element into an inferred local in a loop is an internal compiler error | ready | lang-local-auto |
 | TODO-8005 | A view of a temporary text dangles after the first call on it in a compiled build | ready | lang-temp-view |
-| TODO-8006 | Read the single-type return spelling in a `require`/`ensure` clause with a quantifier | ready | verify-contracts |
+| TODO-8006 | Read the single-type return spelling in a `require`/`ensure` clause with a quantifier | in progress | verify-contracts |
 | TODO-8007 | Support ghost parameters on struct methods, templates and lambdas, and ghost struct fields | ready | verify-contracts |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
@@ -283,9 +283,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the two chained forms give the held form's text on optexe and the VM, in a test that runs both
   - stop_rule: Stop when the temporary lives to the end of the full expression; a wider lifetime rule for views is its own leaf.
 
-- [ ] TODO-8006: Read the single-type return spelling in a `require`/`ensure` clause with a quantifier
+- [~] TODO-8006: Read the single-type return spelling in a `require`/`ensure` clause with a quantifier
   - owner: ai
-  - status: ready
+  - status: in progress
+  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
   - created_at: 2026-12-21
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`), found in TODO-7723
   - parallel_track: verify-contracts
