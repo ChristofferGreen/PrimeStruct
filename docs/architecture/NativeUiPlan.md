@@ -843,8 +843,8 @@ support.**
   extensions that share a content type (txt and text, md and markdown) count once, and the types the application already
   opens are left out; the Files tab sends all selected types in one request. Launch Services' older
   `LSSetDefaultRoleHandlerForContentType` is no way around the questions: tried on a scratch type it returns success
-  and changes nothing. `PRIMESTRUCT_UI_DEFAULT_APP_PLAN=file` is a dry run that writes the content types the system would
-  be asked about to the file.
+  and changes nothing. `PRIMESTRUCT_UI_DEFAULT_APP_PLAN=file` is a dry run that writes the content types of the request
+  (each once, also those the application already opens) to the file.
 - **Opening.** A double click, Open With or a drop on the icon reaches the program as `PS_UI_EVENT_OPEN_FILE`
   (`AppEvent.openFile`, the path from `App.eventText()`).
 - **Drag and drop.** The text views take files dropped on them as open requests (`PSDropTextView`: each dropped file is a

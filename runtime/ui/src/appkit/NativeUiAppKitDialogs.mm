@@ -97,7 +97,9 @@ const char *ps_ui_default_app(const char *extension) {
 // Launch Services call does not change anything any more, it only reports success). So the request is cut down to
 // what the system must be asked: extensions that share a content type (txt and text) count once, and the types the
 // application already is the default of are left out. The answers are awaited with the run loop running.
-// PRIMESTRUCT_UI_DEFAULT_APP_PLAN=file only writes those content types to the file (tests): nothing is changed.
+// PRIMESTRUCT_UI_DEFAULT_APP_PLAN=file only writes the content types of the request to the file (tests): nothing is
+// changed. The file lists every content type of the request, also the ones the application is already the default of
+// (which a real run skips), so the plan does not depend on which app Launch Services currently prefers.
 bool ps_ui_set_default_app(const char *extensions, const char *appPath) {
   requireOwnerThread("ps_ui_set_default_app");
   if (!usable() || extensions == nullptr) {
@@ -134,7 +136,7 @@ bool ps_ui_set_default_app(const char *extensions, const char *appPath) {
     }
     if (const char *plan = std::getenv("PRIMESTRUCT_UI_DEFAULT_APP_PLAN"); plan != nullptr && *plan != '\0') {
       NSMutableString *text = [NSMutableString string];
-      for (UTType *type in changes) {
+      for (UTType *type in types) {
         [text appendFormat:@"%@\n", type.identifier];
       }
       [text writeToFile:toNSString(plan) atomically:YES encoding:NSUTF8StringEncoding error:nil];
