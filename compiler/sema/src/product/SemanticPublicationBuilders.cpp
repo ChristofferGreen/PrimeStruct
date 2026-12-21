@@ -35,6 +35,16 @@ SemanticProgram buildSemanticProgramFromPublicationSurface(
   publishSemanticRoutingFamilies(state, publicationSurface);
   publishSemanticMetadataFamilies(state, publicationSurface);
   publishSemanticScopedFactFamilies(state, publicationSurface);
+  for (const ProofAnnotation &annotation : program.proofAnnotations) {
+    SemanticProgramProofAnnotation fact;
+    fact.kind = annotation.kind;
+    fact.definitionPath = annotation.definitionPath;
+    fact.text = annotation.text;
+    fact.reason = annotation.reason;
+    fact.sourceLine = annotation.sourceLine;
+    fact.sourceColumn = annotation.sourceColumn;
+    state.semanticProgram.proofAnnotations.push_back(std::move(fact));
+  }
   finalizeSemanticModuleArtifacts(state);
   freezeSemanticProgramPublishedStorage(state.semanticProgram);
   return std::move(state.semanticProgram);

@@ -731,6 +731,7 @@ add_executable(PrimeStruct_semantics_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_construction_only_fields.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_read_only_roots.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_mut_reference_exclusivity.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_proof_constructs.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/entry/test_semantics_entry_parameters.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/entry/test_semantics_entry_return_inference.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/entry/test_semantics_entry_resolution.cpp
@@ -789,6 +790,7 @@ add_executable(PrimeStruct_parser_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/parser/test_parser_basic_semantic_transforms_index_template.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/parser/test_parser_basic_semantic_transforms_nested_indexed.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/parser/test_parser_basic_sugar.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/parser/test_parser_proof_transforms.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/parser/test_parser_errors.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/parser/test_parser_errors_more_identifiers.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/parser/test_parser_errors_more_punctuation.cpp

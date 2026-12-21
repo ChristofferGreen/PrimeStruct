@@ -138,6 +138,8 @@ of sync with them.
 | TODO-8003 | A bare `min`, `max`, `clamp` or `sin` inside a struct method resolves to a member | ready | lang-method-math |
 | TODO-8004 | Copying a vector element into an inferred local in a loop is an internal compiler error | ready | lang-local-auto |
 | TODO-8005 | A view of a temporary text dangles after the first call on it in a compiled build | ready | lang-temp-view |
+| TODO-8006 | Read the single-type return spelling in a `require`/`ensure` clause with a quantifier | ready | verify-contracts |
+| TODO-8007 | Support ghost parameters on struct methods, templates and lambdas, and ghost struct fields | ready | verify-contracts |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
@@ -174,7 +176,6 @@ of sync with them.
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
-| TODO-7723 | Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms | ready | verify-smt |
 | TODO-7724 | Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit` | deferred | verify-smt |
 | TODO-7725 | Add automatic vacuity checks, `--prove-strict`, and content-addressed `.ps/proof-cache/` | deferred | verify-smt |
 | TODO-7726 | Add SMT-to-VM counterexample replay and 4-class structured JSON proof diagnostics | deferred | verify-agent-ux |
@@ -215,7 +216,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture:  (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); in progress Phase 3 TODO-7723; deferred Phase 3 TODO-7724, TODO-7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
+- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred Phase 3 TODO-7724, TODO-7725 (Phase 3 TODO-7723, the proof transforms, is done), Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
 
@@ -224,7 +225,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 3. SSA lane: TODO-6861 then TODO-7381; Wasm chain TODO-7388, TODO-7408, TODO-7409, TODO-7410, TODO-7460; x86_64 chain TODO-7391, TODO-7392.
 4. Native runtime lane: TODO-7495 then TODO-7543, TODO-7545, TODO-7546; TODO-7492 on its own.
 5. C/C++ FFI lane (`docs/architecture/FfiPlan.md`): Phase 1 TODO-7631, TODO-7620..7622, TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626..7628; Phase 4 TODO-7629, TODO-7634, TODO-7630, TODO-7635.
-6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 TODO-7721; the rest is deferred (Phase 3 TODO-7723 (in progress) -> TODO-7724 -> TODO-7725; Phase 4 TODO-7726, TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
+6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 TODO-7721; the rest is deferred (Phase 3 TODO-7724 -> TODO-7725, after the proof transforms of TODO-7723 landed; Phase 4 TODO-7726, TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
 7. Waiting on a person: TODO-5603, TODO-6019, TODO-6367, TODO-5545, TODO-5821, the native-speaker reviews (TODO-6563, TODO-6716, TODO-6888, TODO-6612).
 8. Waiting on an x86_64 machine: TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
 9. Waiting on a decision or a trigger: TODO-5533, TODO-6393, TODO-6153, TODO-7334, TODO-6871 (do not start), TODO-6438, TODO-6446, TODO-6256, TODO-7211, the library leaves (TODO-5932, TODO-6276, TODO-6277), TODO-6305, TODO-6356, TODO-6306, TODO-6315 (after TODO-6318), TODO-6359 (idle machine).
@@ -283,6 +284,31 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - the two chained forms give the held form's text on optexe and the VM, in a test that runs both
   - stop_rule: Stop when the temporary lives to the end of the full expression; a wider lifetime rule for views is its own leaf.
+
+- [ ] TODO-8006: Read the single-type return spelling in a `require`/`ensure` clause with a quantifier
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-21
+  - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`), found in TODO-7723
+  - parallel_track: verify-contracts
+  - scope: `[i32 pure ensure(forall(k in 0..3) { result >= 0 })] f() { return(1) }` fails with `ensure clause with a quantifier or `->` needs a return type on /f`, because `returnTypeText` (`compiler/sema/src/rewrites/SemanticsQuantifiers.cpp`) reads only `return<T>` and the contract clause rewrite runs before `single_type_to_return`; the spelling `[return<i32> ...]` works. The plan example in section 3.1 of `docs/architecture/FormalVerificationPlan.md` uses the short spelling. Read the single bare type transform too (the one `single_type_to_return` would take), for a definition and for a template instance.
+  - acceptance:
+    - the repro compiles, the clause is checked on the VM and optexe, and a failing clause exits with code 3
+    - `[return<i32> ...]` and a definition with no return type still behave as before (a missing type is still the named error)
+  - stop_rule: the return type the clause check function takes only; repeating `ensure` stays one `ensure(...)` per definition.
+
+- [ ] TODO-8007: Support ghost parameters on struct methods, templates and lambdas, and ghost struct fields
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-21
+  - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`), follow-up of TODO-7723
+  - parallel_track: verify-contracts
+  - scope: `[ghost]` is accepted on locals and on the parameters of plain functions (`compiler/sema/src/rewrites/SemanticsProofConstructs.cpp`; erasure drops the parameter and the matching argument of each call by `resolvedCallPath`). Struct methods (the receiver shifts the argument index), template instances, lambdas (the closure `call` method) and extern declarations reject a ghost parameter, and a ghost struct field is rejected, with a named diagnostic. Lift the method, template and lambda rejections (an extern declaration keeps its rejection: the foreign function has no ghost argument), make erasure drop a ghost field from the struct layout and from every constructor and copy, and publish the proof annotations of a template instance under the instance path.
+  - acceptance:
+    - a ghost parameter on a method, a template and a lambda runs identically to the program without it on the VM, optexe and arm64 native, and the semantic product lists its `ghost` annotation
+    - a ghost field is absent from the struct layout (`sizeof`-style layout test) and a read of it outside ghost code is rejected
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: ghost parameters and fields in the shapes above only; struct invariants and `[lemma]` are `TODO-7729`.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai
@@ -993,29 +1019,14 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaModule` check erasure pass and differential tests only.
 
-- [~] TODO-7723: Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms
-  - owner: ai
-  - status: ready
-  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
-  - created_at: 2026-12-15
-  - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`)
-  - parallel_track: verify-smt
-  - depends_on: TODO-7719
-  - scope: Add parser and semantic validation for `[prove]`, `[prove(bounded(N))]`, `[namespace pure prove]`, loop-header `[invariant(...)]` and `[decreases(...)]` on `for`/`while`, body `assert(pred)`, `[ghost]` locals/parameters, and `assume("reason", pred)` (requiring a non-empty reason string). Enforce `[pure]` on `[prove]` definitions in v1, validate that `ghost` bindings never flow into non-ghost runtime expressions, publish proof annotations in the semantic product, and erase `[ghost]`/`assert`/`invariant`/`decreases` before VM/native/C++/Wasm codegen.
-  - acceptance:
-    - parser, semantic, and negative diagnostic tests cover all new transforms, ghost-to-runtime leakage rejection, missing `assume` reason string rejection, and non-pure `[prove]` rejection
-    - compile-run tests confirm functions carrying `[ghost]`, `[invariant]`, `[decreases]`, and `assert` execute identically with zero runtime overhead when compiled normally
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: frontend parsing, semantic validation, semantic-product publication, and runtime erasure of proof constructs only; SMT VC generation is `TODO-7724`.
-
 - [ ] TODO-7724: Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit`
   - owner: ai
   - status: deferred
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-smt
-  - depends_on: TODO-7721, TODO-7723
-  - implementation_notes: before writing VC generation, decide whether VCs are built from the HIR/semantic product (where quantifiers, struct meaning and contracts live) or from `SsaModule`, and record the choice in section 5 of the plan.
+  - depends_on: TODO-7721
+  - implementation_notes: the constructs `TODO-7723` landed are erased from the validated AST, so read `Program::proofAnnotations` (semantic product `proofAnnotations`: kind, definition path, canonical-call predicate text, `assume` reason) for `invariant`/`decreases`/`assert`/`assume`, and the `prove` transform on the definition; the text is the printed call form of the predicate, which a VC generator has to parse. Before writing VC generation, decide whether VCs are built from the HIR/semantic product (where quantifiers, struct meaning and contracts live) or from `SsaModule`, and record the choice in section 5 of the plan.
   - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4). Integer overflow is defined wrapping (`docs/spec/type-system.md`), so no overflow VC.
   - scope: Implement Weakest-Precondition / SSA-to-SMT-LIB2 Verification Condition (VC) generation from `SsaModule` for `[pure prove]` and `[prove(bounded(N))]` functions over fixed-width integers, `bool`, enums, structs, sums, and `array`/`vector` (encoding `require`, `ensure`, `invariant`, `decreases`, `assert`, bounded `forall`/`exists`, plus implicit bounds and division-by-zero VCs). Add `primec --prove` driving an optional external Z3/cvc5 solver via SMT-LIB2 with deterministic step budgets (`rlimit`, never wall-clock timeouts) and golden SMT-LIB2 emission tests that run even when no solver binary is installed.
   - acceptance:

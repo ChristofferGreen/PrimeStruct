@@ -248,6 +248,42 @@ bool Parser::tryParseLoopFormAfterName(Expr &out,
     return true;
   }
   expect(TokenKind::RParen, "expected ')' after " + keyword);
+  // Proof transforms sit between the header and the body: `while(c) [invariant(p) decreases(e)] { ... }`. A `[...]`
+  // is such a list only when a `{` follows it; otherwise it is an index on the call and the loop form does not apply.
+  std::vector<Transform> headerTransforms;
+  if ((keyword == "for" || keyword == "while" || keyword == "loop") && match(TokenKind::LBracket)) {
+    size_t scan = pos_;
+    int depth = 0;
+    bool closes = false;
+    for (; scan < tokens_.size(); ++scan) {
+      const TokenKind kind = tokens_[scan].kind;
+      if (kind == TokenKind::LParen || kind == TokenKind::LBracket || kind == TokenKind::LBrace) {
+        ++depth;
+      } else if (kind == TokenKind::RParen || kind == TokenKind::RBracket || kind == TokenKind::RBrace) {
+        --depth;
+        if (depth == 0) {
+          closes = kind == TokenKind::RBracket;
+          break;
+        }
+        if (depth < 0) {
+          break;
+        }
+      } else if (kind == TokenKind::End) {
+        break;
+      }
+    }
+    if (closes) {
+      size_t next = scan + 1;
+      while (next < tokens_.size() && isIgnorableToken(tokens_[next].kind)) {
+        ++next;
+      }
+      if (next < tokens_.size() && tokens_[next].kind == TokenKind::LBrace) {
+        if (!parseTransformList(headerTransforms)) {
+          return false;
+        }
+      }
+    }
+  }
   if (!match(TokenKind::LBrace)) {
     pos_ = savedPos;
     return true;
@@ -275,6 +311,9 @@ bool Parser::tryParseLoopFormAfterName(Expr &out,
     loopCall.sourceColumn = rangeForColumn;
   }
   loopCall.mutableTransforms() = transforms;
+  for (Transform &headerTransform : headerTransforms) {
+    loopCall.mutableTransforms().push_back(std::move(headerTransform));
+  }
   for (size_t i = 0; i < slots.size(); ++i) {
     auto &slot = slots[i];
     loopCall.mutableArgs().push_back(std::move(slot));

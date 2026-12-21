@@ -1,6 +1,6 @@
 # Agent-Native Formal Verification: Plan
 
-Classification: **design direction**. Nothing here is implemented yet beyond the existing `[pure]`, `require(...)`, `ensure(...)`, parameterless `[test]`, `SsaModule`, and `primec --emit=outline` foundations. The phased implementation leaves are tracked as `TODO-7719` through `TODO-7729`, plus the prerequisite `TODO-7741` (`TODO-7740`, the overflow decision, is finished), in `docs/roadmap/todo.md`. Only Phase 1 and the Tier 1 analysis are active; the later phases are deferred until their prerequisites hold (section 7).
+Classification: **design direction**. Implemented so far: the existing `[pure]`, `require(...)`, `ensure(...)`, parameterless `[test]`, `SsaModule`, and `primec --emit=outline` foundations, bounded `forall`/`exists` (`TODO-7719`), parameterized `[test]` properties (`TODO-7720`), and the proof transforms of section 3.1 and 3.4 (`TODO-7723`: `[prove]`, loop `[invariant]`/`[decreases]`, `assert`, `assume`, `[ghost]`; parsed, validated, published as proof annotations in the semantic product and erased before codegen; `docs/spec/host-and-core-library.md`, Proof constructs). Nothing proves anything yet. The phased implementation leaves are tracked as `TODO-7719` through `TODO-7729`, plus the prerequisite `TODO-7741` (`TODO-7740`, the overflow decision, is finished), in `docs/roadmap/todo.md`. Only Phase 1 and the Tier 1 analysis are active; the later phases are deferred until their prerequisites hold (section 7).
 
 ## 1. Goal
 
@@ -50,6 +50,8 @@ index_of_max([vector<i32>] values) {
 - **Loop transform envelopes (`[invariant(...) decreases(...)]`)** attach to `for` and `while`; `decreases(...)` proves termination (including lexicographic tuples) and implicitly requires non-negativity.
 - **Implicit safety obligations:** `[prove]` automatically generates VCs for array/vector/slice bounds, division/modulo by zero, and unreachable trap paths. Integer overflow is not one of them: every integer type wraps two's-complement by definition (`docs/spec/type-system.md`, decided 2026-12-15 in `TODO-7740`), so overflow is an intent check the user writes in `ensure(...)` (for example `ensure(result >= lo)` on a midpoint), and there is no runtime overflow check to erase. Check erasure is the last phase and is opt-in (section 5).
 - **Module-level policy:** `[namespace pure prove]` enforces proof across all definitions in a namespace.
+
+**As implemented (`TODO-7723`):** a definition carries one `ensure(...)` and `return<T>` names its result type (the compiler rejects a second `ensure` and does not read a bare `i32` as the return type when an `ensure` holds a quantifier), so the example above reads `[return<i32> pure prove require(...) ensure(a, b, forall(...) {...})]`. `old(...)`, `modifies(...)`, struct invariants, refinement aliases and `[lemma]` are later phases.
 
 ### 3.2 Parameterized `[test]` and One-Word Promotion to `[test prove]`
 
@@ -154,7 +156,7 @@ When SMT fails to prove a VC, `primec --prove` replays the solver's model on the
 1. **Phase 1, active (`TODO-7719`, `TODO-7720`):** Bounded `forall`/`exists` expressions and the parameterized `[test]` shrinking property runner on the VM. Useful on its own even if no prover is ever built.
 2. **Phase 2, active (`TODO-7721`):** Tier 1 built-in C++ interval/linear analysis on `SsaModule`, publishing discharge facts only (no erasure).
 3. **Prerequisite (`TODO-7741`, done 2026-12-21):** exclusivity of `mut` references is enforced. Integer overflow is decided: defined wrapping (`TODO-7740`).
-4. **Phase 3, deferred (`TODO-7723`, `TODO-7724`, `TODO-7725`):** Proof transforms (`[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, `assume`), Tier 2 SMT-LIB2 VC generation + `primec --prove`, vacuity checks, `--prove-strict`, and `.ps/proof-cache/`.
+4. **Phase 3 (`TODO-7723` done, `TODO-7724` and `TODO-7725` deferred):** Proof transforms (`[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, `assume`; done), Tier 2 SMT-LIB2 VC generation + `primec --prove`, vacuity checks, `--prove-strict`, and `.ps/proof-cache/`.
 5. **Phase 4, deferred (`TODO-7726`, `TODO-7727`):** VM counterexample replay + 4-class JSON diagnostics, plus `proof_status`/`trust_debt` in `primec --emit=outline` and PrimeScroll's Trust Lens.
 6. **Phase 5, deferred (`TODO-7728`, `TODO-7729`):** Framed mutation (`Reference<T> mut`, `old`, `modifies`, after `TODO-7741`), `[test prove]` theorem promotion, `[struct invariant(...)]`, `[type where(...)]`, and `[lemma]`.
 7. **Phase 6, deferred (`TODO-7722`):** Opt-in proved runtime check erasure, last.

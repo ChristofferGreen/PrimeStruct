@@ -26,6 +26,15 @@ const std::vector<SemanticValidationPassManifestEntry> &semanticValidationPassMa
        "transform pass "
        "reads `alias<Type>` as a return type, and turn each opaque handle into the struct it "
        "stands for"},
+      {"proof-constructs",
+       SemanticValidationPassId::ProofConstructs,
+       SemanticValidationPassKind::CoreCanonicalization,
+       SemanticValidationPassOwnership::AstSyntax,
+       SemanticValidationPassOwnership::AstSyntax,
+       SemanticValidationPassAction::MutatesAst,
+       false,
+       "check the syntax of [prove], loop [invariant] and [decreases], assert, assume and [ghost], record them as "
+       "proof annotations, and turn each predicate into a ghost binding the validator type-checks"},
       {"range-for-loops",
        SemanticValidationPassId::RangeForLoops,
        SemanticValidationPassKind::CoreCanonicalization,
@@ -279,6 +288,15 @@ const std::vector<SemanticValidationPassManifestEntry> &semanticValidationPassMa
        SemanticValidationPassAction::ValidatesOnly,
        false,
        "check that every [pure] definition has the purity level pure"},
+      {"proof-erasure",
+       SemanticValidationPassId::ProofErasure,
+       SemanticValidationPassKind::CoreCanonicalization,
+       SemanticValidationPassOwnership::SemanticCanonicalAst,
+       SemanticValidationPassOwnership::SemanticCanonicalAst,
+       SemanticValidationPassAction::MutatesAst,
+       false,
+       "reject ghost values that reach run-time code, then erase ghost bindings, ghost parameters and proof "
+       "predicates so no backend sees them"},
       {"omitted-struct-initializers",
        SemanticValidationPassId::OmittedStructInitializers,
        SemanticValidationPassKind::CoreCanonicalization,

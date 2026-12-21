@@ -188,6 +188,25 @@ Good generic examples follow these conventions:
   Write the plain-literal comparison (`result > 0`) and keep the predicate to
   values the function already shows; a contract that needs a helper call belongs
   in the body as an ordinary check.
+- Use proof constructs only to state what a prover should know; they are erased
+  and cost nothing at run time. Put `[pure prove]` on the function, state the
+  loop's meaning with `[invariant(...)]` and `[decreases(...)]` between the
+  header and the body, mark verification-only values `[ghost]`, and give every
+  `assume` a reason a reviewer can act on. Do not use `assert` or `assume` as a
+  run-time check; `require(...)` and `ensure(...)` are the checked contracts:
+
+  ```prime
+  [return<i32> pure prove]
+  sum_to([i32] n) {
+    [i32 mut] total{0}
+    [i32 mut] i{0}
+    while(i < n) [invariant(0 <= i, i <= n) decreases(n - i)] {
+      total = total + i
+      i = i + 1
+    }
+    return(total)
+  }
+  ```
 - Use `ct_if(...)` only when one branch must disappear before validation or
   lowering. Ordinary runtime `if` is clearer when both branches are valid
   runtime code.

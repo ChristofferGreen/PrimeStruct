@@ -57,6 +57,7 @@ struct SemanticValidationPlan {
 
 enum class SemanticValidationPassId {
   TypeAliases,
+  ProofConstructs,
   RangeForLoops,
   SemanticTransformRules,
   ExperimentalGfxConstructors,
@@ -86,6 +87,7 @@ enum class SemanticValidationPassId {
   ConvertConstructors,
   ValidatorPasses,
   PurityAssertions,
+  ProofErasure,
   OmittedStructInitializers,
   VectorElementPlaces,
   SemanticNodeIdAssignment,

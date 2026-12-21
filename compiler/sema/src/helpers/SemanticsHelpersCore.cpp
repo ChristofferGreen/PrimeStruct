@@ -310,6 +310,15 @@ bool parseBindingInfo(const Expr &expr,
       restrictType = transform.templateArgs.front();
       continue;
     }
+    if (transform.name == "ghost") {
+      // A proof-only binding (docs/architecture/FormalVerificationPlan.md): it has the type of the other transform and
+      // is erased after validation.
+      if (!transform.templateArgs.empty() || !transform.arguments.empty()) {
+        error = "ghost does not accept arguments";
+        return false;
+      }
+      continue;
+    }
     if (isBindingQualifierName(transform.name)) {
       if (transform.name == "static") {
         if (sawStatic) {

@@ -87,6 +87,9 @@ const std::vector<SemanticProgramFactFamilyInfo> &semanticProgramFactFamilyInfos
        SemanticProgramFactOwnership::SemanticProduct,
        "published requirement predicate facts"},
       {"onErrorFacts", SemanticProgramFactOwnership::SemanticProduct, "published on_error facts"},
+      {"proofAnnotations",
+       SemanticProgramFactOwnership::SemanticProduct,
+       "published proof constructs (prove, invariant, decreases, assert, assume, ghost)"},
   };
   return Families;
 }

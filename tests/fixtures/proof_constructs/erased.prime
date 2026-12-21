@@ -1,0 +1,63 @@
+// Proof constructs run as if they were not there: the ghost values, the loop invariants and decreases terms, assert
+// and assume are checked by the compiler and erased before any backend sees them. main returns 0 when every sum is right.
+import /std/collections/*
+
+[namespace pure prove]
+sums {
+  [return<i32>]
+  triangle([i32] n, [ghost i32] bound) {
+    [i32 mut] total{0}
+    [i32 mut] i{0}
+    [ghost i32 mut] steps{0}
+    while(i < n) [invariant(0 <= i, i <= n, steps == i) decreases(n - i)] {
+      total = total + i
+      i = i + 1
+      ++steps
+    }
+    assert(steps == n)
+    assume("the caller passes a bound of at least n", bound >= n)
+    return(total)
+  }
+
+  [return<i64>]
+  scaled([i64] base, [i64] factor) {
+    [i64 mut] total{0i64}
+    [i64 mut] k{0i64}
+    for([i64 mut] step{0i64}; step < factor; ++step) [decreases(factor - step, 1i64)] {
+      total = total + base
+      ++k
+    }
+    assert(k == factor)
+    return(total)
+  }
+}
+
+[return<i32> pure prove(bounded(8))]
+index_of_max([vector<i32>] values) {
+  [i32 mut] best{0}
+  for([i32 mut] i{1}; i < count(values); ++i)
+      [invariant(0 <= best, best < i, i <= count(values))
+       invariant(forall(k in 0..i) { values[best] >= values[k] })
+       decreases(count(values) - i)] {
+    if(values[i] > values[best]) {
+      best = i
+    }
+  }
+  return(best)
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [ghost i32] bound{9}
+  if(/sums/triangle(5, bound) != 10) { return(1) }
+  if(/sums/triangle(0, 0) != 0) { return(2) }
+  if(/sums/scaled(7i64, 3i64) != 21i64) { return(3) }
+  [vector<i32>] values{vector<i32>(3, 9, 4, 9)}
+  if(index_of_max(values) != 1) { return(4) }
+  [i32 mut] counted{0}
+  for([i32] value : values) [invariant(counted >= 0)] {
+    counted = counted + value
+  }
+  if(counted != 25) { return(5) }
+  return(0)
+}

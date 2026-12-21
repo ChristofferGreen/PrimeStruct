@@ -1009,6 +1009,20 @@ struct Execution {
   uint64_t semanticNodeId = 0;
 };
 
+// One proof construct a definition carries (`docs/architecture/FormalVerificationPlan.md`, section 3): `prove`,
+// `bounded` (the `N` of `prove(bounded(N))`), `invariant`, `decreases`, `assert`, `assume` and `ghost`. Semantics
+// records each one when it lowers the proof syntax and erases the construct from the AST before codegen, so this list
+// is what a prover reads; `text` is the predicate or expression in canonical call form (the bound for `bounded`, the
+// binding name for `ghost`) and `reason` the string of an `assume`.
+struct ProofAnnotation {
+  std::string kind;
+  std::string definitionPath;
+  std::string text;
+  std::string reason;
+  int sourceLine = 0;
+  int sourceColumn = 0;
+};
+
 struct Program {
   std::vector<std::string> sourceImports;
   std::vector<std::string> imports;
@@ -1028,6 +1042,9 @@ struct Program {
   // (compiler/sema/src/PurityAnalysis.h): `level` counts 0 pure, 1 allocates, 2 mutates arguments, 3 mutates global state,
   // 4 touches the world. Analysis only, like `inferredEffects`.
   std::map<std::string, DefinitionPurity> purity;
+  // The proof constructs of the program, in definition and source order (compiler/sema/src/rewrites/
+  // SemanticsProofConstructs.h); published in the semantic product as `proofAnnotations`.
+  std::vector<ProofAnnotation> proofAnnotations;
 };
 
 } // namespace primec

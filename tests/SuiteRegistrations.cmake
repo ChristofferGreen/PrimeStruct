@@ -87,6 +87,7 @@ set(PrimeStructSemanticsTestSuites
   primestruct.semantics.construction_only_fields
   primestruct.semantics.read_only_roots
   primestruct.semantics.mut_reference_exclusivity
+  primestruct.semantics.proof_constructs
   primestruct.semantics.maybe
   primestruct.semantics.traits
   primestruct.semantics.move
@@ -137,6 +138,7 @@ set(PrimeStructParserTestSuites
   primestruct.parser.executions
   primestruct.parser.execution.whitespace
   primestruct.parser.basic
+  primestruct.parser.proof_transforms
   primestruct.parser.errors
   primestruct.parser.errors.identifiers
   primestruct.parser.errors.punctuation
@@ -293,6 +295,7 @@ set(PrimeStructCompileRunSuites
   primestruct.compile.run.vm.c_struct_layout
   primestruct.compile.run.vm.foreign_call
   primestruct.compile.run.vm.quantifiers
+  primestruct.compile.run.vm.proof_constructs
   primestruct.compile.run.vm.contract_clauses
   primestruct.compile.run.vm.gpu
   primestruct.compile.run.emitters.cpp

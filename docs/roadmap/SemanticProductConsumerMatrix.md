@@ -40,6 +40,7 @@ Coverage markers:
 | `tryFacts` | Semantic product | Result metadata helpers, `try(...)` emit, uninitialized struct inference. | positive: `ir lowerer semantic-product adapter uses try semantic-id matches without path fallback`; stale/missing: `ir lowerer rejects stale semantic-product try result metadata` | None. |
 | `requirementPredicateFacts` | Semantic product | compile-time evaluation facade and callable CT-eval host. | positive: `compile-time evaluation facade wraps published requirement facts`; stale/missing: `compile-time evaluation rejects stale or missing requirementPredicateFacts` | None. |
 | `onErrorFacts` | Semantic product | on_error setup/lowering helpers, try result metadata validation, return-info helpers. | stale/missing: `ir lowerer rejects missing semantic-product on_error facts`; source-lock: `compile pipeline publishes an initial semantic product shell` | Add a positive on_error consumer test that proves semantic-product facts override stale callable summary text. |
+| `proofAnnotations` | Semantic product | `formatSemanticProgram` (`proof_annotations[...]` lines); proof tooling reads the annotations, no lowering consumer (the constructs are erased before lowering). | source-lock: `proof annotations are published in the semantic product` | None. |
 
 Concrete follow-up candidates from this first matrix:
 - `SPCM-FOLLOWUP-struct-fields`: add a direct stale/missing consumer test for

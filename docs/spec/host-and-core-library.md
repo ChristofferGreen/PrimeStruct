@@ -352,6 +352,79 @@ for(
   `ensure contract failed ...`) and exits with code 3 on every backend, like a comparison clause. On a template the clause stays text
   until monomorphization, and each instance gets its own check function with the template arguments substituted. Other clause shapes are the comparisons `docs/spec/transforms.md`
   lists.
+- **Proof constructs:** `[prove]`, loop `[invariant(...)]` and `[decreases(...)]`, `assert(...)`, `assume("reason", ...)`
+  and `[ghost]` are written for a prover (`docs/architecture/FormalVerificationPlan.md`) and cost nothing at run time:
+  the `proof-constructs` pass of the semantic validation manifest checks and records them before the validator, and the
+  `proof-erasure` pass removes them after it, so no backend sees one and the IR is that of the program without them.
+  - `[prove]` and `[prove(bounded(N))]` (`N` a positive integer literal) go on a function or method and require `[pure]`
+    on the same definition (`prove requires a pure definition: add [pure] to /f`). `[namespace pure prove]` puts
+    `[pure prove]` on every function of the namespace and the namespaces below it (a struct, enum, sum, extern
+    declaration or `[test]` in it is left alone); `[namespace pure]` without `prove` stays an error. `prove` takes no
+    other argument, appears once, and is an error on a struct, enum or sum. The transform stays on the definition (it
+    generates no code); a prover reads it.
+  - `[invariant(p, ...)]` and `[decreases(e, ...)]` sit between the header of a `for` or `while` loop and its body
+    (`while(c) [invariant(0 <= i, i <= n) decreases(n - i)] { ... }`; transforms written before the loop keyword count
+    as well). `invariant` takes one or more `bool` predicates and may repeat; `decreases` takes one or more integer
+    terms (a lexicographic tuple), appears once, and implies each term is non-negative. They see the names visible at
+    the top of the loop body (the loop variable of a `for` included) and are type-checked there; on any other node they
+    are an error (`invariant is only valid on a for or while loop, not on ...`).
+  - `assert(p)` and `assume("reason", p)` are statements. `p` must be a `bool` expression over the names in scope and
+    may hold `forall`, `exists` and `->`; `assume` requires a non-empty string literal reason (`assume requires a
+    non-empty reason string`), the escape hatch that a prover reports as trust debt. A program that defines its own
+    `assert` or `assume` keeps it.
+  - `[ghost]` goes on a local binding or a function parameter (`[ghost i32 mut] steps{0}`). A ghost value may be read
+    only by ghost code: the initializer of a ghost binding, an assignment to a ghost local, a ghost argument of a call,
+    `assert`, `assume`, `invariant` and `decreases`. Any other use is an error (`ghost value g is used in a run-time
+    expression ...`), and so is a ghost parameter in a `require` or `ensure` clause, which is checked at run time. A
+    ghost expression is erased, so it must have no effects: it may not call a definition that mutates arguments or
+    touches the world, or print, or mutate a collection, or assign to a place it does not declare itself. Ghost
+    parameters are supported on functions that are not templates, methods, lambdas or extern declarations; erasure drops
+    the parameter and the argument of every call that passes it (positional or labeled). Ghost fields are not
+    supported yet.
+  - Semantics lowers each predicate to `[ghost bool] __proof_<kind>_N{p}` (and `decreases(e)` to `e >= 0`) before the
+    validator, so the ordinary type check, name resolution and quantifier rewrite apply to it and a diagnostic points
+    at the construct; the erasure pass then drops every ghost binding. Each construct is also recorded in
+    `Program::proofAnnotations` and published in the semantic product as `proofAnnotations` (`kind` one of `prove`,
+    `bounded`, `invariant`, `decreases`, `assert`, `assume`, `ghost`; the predicate in canonical call form; the `reason`
+    of an `assume`). The annotations of a template instance are those of the template. Example:
+    ```
+    [return<i32> pure prove]
+    sum_to([i32] n, [ghost i32] limit) {
+      [i32 mut] total{0}
+      [i32 mut] i{0}
+      [ghost i32 mut] steps{0}
+      while(i < n) [invariant(0 <= i, i <= n) decreases(n - i)] {
+        total = total + i
+        i = i + 1
+        ++steps
+      }
+      assert(steps == n)
+      assume("caller bound", limit >= n)
+      return(total)
+    }
+    [return<int>]
+    main() { return(sum_to(5, 9)) }
+    ```
+    `--dump-stage ast-semantic` shows the program without them:
+    ```
+    [return<i32>, pure, prove] /sum_to([i32] n) {
+      [i32, mut] total{0}
+      [i32, mut] i{0}
+      while(less_than(i, n), do() { assign(total, plus(total, i)), assign(i, plus(i, 1)) })
+      return total
+    }
+    [return<int>] /main() {
+      return sum_to(5)
+    }
+    ```
+    and `--dump-stage semantic-product` lists what a prover reads:
+    ```
+    proof_annotations[0]: kind="prove" definition_path="/sum_to" text="" source="1:19"
+    proof_annotations[3]: kind="invariant" definition_path="/sum_to" text="less_equal(0, i)" source="6:17"
+    proof_annotations[5]: kind="decreases" definition_path="/sum_to" text="minus(n, i)" source="6:43"
+    proof_annotations[7]: kind="assume" definition_path="/sum_to" text="greater_equal(limit, n)" reason="caller bound" source="12:3"
+    ```
+    Nothing here proves anything yet: SMT verification condition generation is `TODO-7724`.
 - **`return(value)`:** explicit return primitive; may appear as a statement inside control-flow blocks. For `void`
   definitions, `return()` is allowed. Implicit `return(void)` fires at end-of-body when omitted. Non-void definitions
   must return on all control paths; fallthrough is a compile-time error. Inside value blocks (binding initializers /

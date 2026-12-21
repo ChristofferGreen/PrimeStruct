@@ -30,7 +30,11 @@
   - **Struct/tag only (definitions):** `struct`, `pod`, `handle`, `gpu_lane`, `align_bytes(n)`, `align_kbytes(n)`,
     `sendable` (asserts that a struct holding a `Pointer` may cross to a task; outside `/std/` it needs `unsafe` on
     the same definition, `[unsafe sendable struct]`; `docs/spec/language-core.md`, Sendable spawn arguments).
-  - **Functions and methods only:** `pure` (asserts the purity level `pure`, below); `test` (marks a test, below).
+  - **Functions and methods only:** `pure` (asserts the purity level `pure`, below); `test` (marks a test, below); `prove`
+    (proof mode, needs `pure`; also valid on a namespace, which hands it to its functions).
+  - **Loops only (`for`, `while`):** `invariant(...)` and `decreases(...)`, written between the loop header and its body.
+  - **Bindings and parameters only:** `ghost` (a proof-only value that is erased before codegen). All four are proof
+    constructs: `docs/spec/host-and-core-library.md`, Proof constructs.
   - **Definitions/bindings:** access/visibility markers (`public`, `private`). `static` is valid on bindings and struct
     helpers (disables implicit `this` on helpers).
   - **Reserved/rejected in v1:** `stack`, `heap`, `buffer` placement transforms (diagnostic).
@@ -86,7 +90,8 @@ or a semicolon if you intended to index.
 - **`pure` transform:** `[pure]` asserts that a function or method has the purity level `pure` (docs/spec/integration-and-tooling.md,
   Program Outline, Purity): it demands no effect, allocates nothing, writes nothing global and writes through none of its
   parameters, and everything it calls has the same level. It takes no arguments, appears once, and is an error on a
-  namespace (a named diagnostic until a rule for a namespace is decided), a struct, an enum or a sum. `[pure]` implies
+  namespace unless the namespace also carries `prove` (`[namespace pure prove]` puts both on its functions; a named
+  diagnostic otherwise), a struct, an enum or a sum. `[pure]` implies
   `effects(none)`, so a body that prints, allocates or calls a definition that does is rejected by the effect check at
   that call; `[pure effects(io_out)]` is an error (`pure conflicts with effects(io_out) on /f`), `[pure effects(none)]`
   is accepted. What the effect check does not see is a write through a parameter: an assignment, increment, decrement or

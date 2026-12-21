@@ -486,6 +486,17 @@ struct SemanticProgramRequirementPredicateFact {
   SymbolId evaluationDiagnosticId = InvalidSymbolId;
 };
 
+// A proof construct of a definition (`Program::proofAnnotations`): `prove`, `bounded`, `invariant`, `decreases`,
+// `assert`, `assume` or `ghost`. Plain text: a prover reads it, the lowerer does not.
+struct SemanticProgramProofAnnotation {
+  std::string kind = {};
+  std::string definitionPath = {};
+  std::string text = {};
+  std::string reason = {};
+  int sourceLine = 0;
+  int sourceColumn = 0;
+};
+
 struct SemanticProgramModuleIdentity {
   std::string moduleKey = {};
   std::size_t stableOrder = 0;
@@ -578,6 +589,7 @@ struct SemanticProgram {
   std::vector<SemanticProgramTryFact> tryFacts = {};
   std::vector<SemanticProgramOnErrorFact> onErrorFacts = {};
   std::vector<SemanticProgramRequirementPredicateFact> requirementPredicateFacts = {};
+  std::vector<SemanticProgramProofAnnotation> proofAnnotations = {};
 };
 
 const std::vector<SemanticProgramFactFamilyInfo> &semanticProgramFactFamilyInfos();

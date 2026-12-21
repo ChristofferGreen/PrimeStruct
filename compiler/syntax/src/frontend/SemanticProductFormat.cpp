@@ -792,6 +792,18 @@ std::string formatSemanticProgram(const SemanticProgram &semanticProgram) {
                                   " provenance_handle=" +
                                   std::to_string(entry.provenanceHandle));
   }
+  for (size_t i = 0; i < semanticProgram.proofAnnotations.size(); ++i) {
+    const auto &entry = semanticProgram.proofAnnotations[i];
+    std::string text = "kind=" + quoteSemanticString(entry.kind) + " definition_path=" +
+                       quoteSemanticString(entry.definitionPath) + " text=" +
+                       quoteSemanticString(entry.text);
+    if (!entry.reason.empty()) {
+      text += " reason=" + quoteSemanticString(entry.reason);
+    }
+    text += " source=" +
+            quoteSemanticString(formatSemanticSourceLocation(entry.sourceLine, entry.sourceColumn));
+    appendSemanticIndexedLine(out, "proof_annotations", i, text);
+  }
   out += "}\n";
   return out;
 }

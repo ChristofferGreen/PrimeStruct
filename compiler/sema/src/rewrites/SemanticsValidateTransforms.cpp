@@ -31,7 +31,8 @@ bool isNonTypeTransformName(const std::string &name) {
          name == "spawn" || name == "ast" || name == "reflect" || name == "generate" ||
          name == "Additive" || name == "Multiplicative" || name == "Comparable" ||
          name == "Indexable" || name == "collection_type" || name == "key_value_type" ||
-         name == "sendable" || name == "summary" || name == "pure" || name == "test" ||
+         name == "sendable" || name == "summary" || name == "pure" ||
+         name == "prove" || name == "ghost" || name == "invariant" || name == "decreases" || name == "test" ||
          name == "extern" || name == "trusted" || name == "thread_safe" ||
          name == "main_thread_only" || name == "layout" || name == "packed" || name == "align";
 }

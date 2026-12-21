@@ -17,6 +17,7 @@
 #include "rewrites/SemanticsValidateExperimentalGfxConstructors.h"
 #include "rewrites/SemanticsValidateLambdaClosures.h"
 #include "rewrites/SemanticsValidateFunctionValues.h"
+#include "rewrites/SemanticsProofConstructs.h"
 #include "rewrites/SemanticsQuantifiers.h"
 #include "rewrites/SemanticsRangeForLoops.h"
 #include "rewrites/SemanticsValidateTypeAliases.h"
@@ -405,6 +406,17 @@ bool runSemanticValidationManifestPass(
         return false;
       }
       return semantics::rewriteTypeAliases(state.program, state.error);
+    case PassId::ProofConstructs: {
+      int errorLine = 0;
+      int errorColumn = 0;
+      if (!semantics::lowerProofConstructs(state.program, state.error, errorLine, errorColumn)) {
+        if (errorLine > 0) {
+          DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
+        }
+        return false;
+      }
+      return true;
+    }
     case PassId::RangeForLoops: {
       int errorLine = 0;
       int errorColumn = 0;
@@ -508,6 +520,24 @@ bool runSemanticValidationManifestPass(
               .capturePrimarySpanIfUnset(violation->line, violation->column);
         }
         return false;
+      }
+      return true;
+    }
+    case PassId::ProofErasure: {
+      if (!state.validatorPassCompleted || state.validator == nullptr) {
+        state.error = "semantic validation manifest reached proof erasure without validator state";
+        return false;
+      }
+      int errorLine = 0;
+      int errorColumn = 0;
+      if (!semantics::eraseProofConstructs(state.program, state.error, errorLine, errorColumn)) {
+        if (errorLine > 0) {
+          DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
+        }
+        return false;
+      }
+      if (!state.program.proofAnnotations.empty()) {
+        state.validator->invalidatePostMutationAstCaches();
       }
       return true;
     }
