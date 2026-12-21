@@ -206,3 +206,16 @@ open-work-only scope rule as `docs/roadmap/todo.md` itself.
 ## TODO-7409
 
 - 2026-12-21 (lang-b): attempt. Read the emitter before changing it: a structured function is converted SSA to PSIR (`structureWasmModule`, empty stack between blocks, arguments in locals) and then emitted by the typed-stack walk (`emitTypedInstruction`, `coerceOperands`, `computeLocalLayout`, `inferWasmLocalTypes`), so "instructions from SSA values" is not a swap of one opcode switch: the walk's operand conversions come from a stack of types it tracks while emitting, the wasm type of every local comes from repeated dry-run emission (`typeState.inferring`, up to 64 rounds across the module), and the local layout scans `function.instructions`. A direct translator needs those three replaced together before any opcode family moves, and a block can mix families, so each family also needs the PSIR walk as its fallback until the last one moves. What the attempt delivered instead is the part of the leaf that shrinks bytes: the block-parameter copies at single-predecessor blocks and at a branch's own argument (TODO-7988): -O2 sum 60,912 to 60,886 (the jump patterns: 60,858). The 28 bytes left are copies at joins with several incoming edges, which need a liveness check (a loop re-reading a value defined outside it): TODO-7992. The rest is split by what the attempt found: layout and types (TODO-7989), scalar opcodes (TODO-7990), local/memory/call opcodes (TODO-7991).
+
+## TODO-7990 (2026-12-21, lang-b: released, no code attempt)
+
+Read `emitTypedInstruction`, `coerceOperands` and `opSignature` (`WasmEmitterTypes.cpp`) against the scope. The wasm type
+a scalar opcode wants is already a pure function of the opcode (`opSignature`). The only input from the tracked stack is
+the actual type of each operand, which decides the conversion (wrap, extend, slot conversion) and, for a deep operand,
+the scratch local that holds the values above it. Since TODO-7989 the same actual types exist per SSA value
+(`WasmEmitterSsaTypes.cpp`, cross-checked against the emitter on 884 corpus programs), so the types could be passed in. But
+the tracked stack must stay for every block that has any opcode of TODO-7991 or TODO-7410, which is nearly every block, and
+the positions of deep operands come from the stack shape, not from types. A scalar-only step would therefore add a second
+source for a fact the first still supplies, with no deletion and no byte change. The stack can only go when all three
+leaves move together. Compile time of a Wasm emit of the 7 benchmark modules at -O2 (best of 5, process start included):
+419 ms before TODO-7988/7989, 408 ms after (the dry-run inference of structured functions is gone; startup dominates).
