@@ -101,6 +101,10 @@ inline void Arm64Emitter::emitHeapRuntime() {
       return native_runtime::Entry::ForeignTestRegion;
     case TextRoutine::ForeignTestRelease:
       return native_runtime::Entry::ForeignTestRelease;
+    case TextRoutine::ForeignView:
+      return native_runtime::Entry::ForeignView;
+    case TextRoutine::ForeignRelease:
+      return native_runtime::Entry::ForeignRelease;
     }
     return native_runtime::Entry::TextSize;
   };

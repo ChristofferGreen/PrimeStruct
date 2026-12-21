@@ -146,6 +146,7 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
   bool usesPointer = false;
   bool usesCppTry = false;
   bool usesCppText = false;
+  bool usesCppView = false;
   for (const IrForeignImport &import : imports) {
     const bool pointers = foreignImportHasPointer(import);
     usesPointer = usesPointer || pointers;
@@ -161,6 +162,7 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
       usesCppTry = usesCppTry || form == CppCallForm::Try || form == CppCallForm::TryValue ||
                    form == CppCallForm::TryText;
       usesCppText = usesCppText || form == CppCallForm::Text || form == CppCallForm::TryText;
+      usesCppView = usesCppView || form == CppCallForm::View;
       continue;
     }
     if (pointers && !import.header.empty()) {
@@ -188,7 +190,7 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
              "const {\n"
              "    return reinterpret_cast<T *>(address);\n  }\n};\n\n";
   }
-  helper += cppHelperSource(usesCppTry, usesCppText);
+  helper += cppHelperSource(usesCppTry, usesCppText, usesCppView);
   return includes + helper + "extern \"C\" {\n" + prototypes + "}\n\n";
 }
 

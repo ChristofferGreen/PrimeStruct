@@ -709,6 +709,17 @@ inline bool callTextHostFunction(VmTextHeap &heap,
   // Test only: a foreign byte region the heap allocates itself (`__pstext_foreign_test_region(length, readOnly)`,
   // byte i holds 'a' + i % 26) and its release (`__pstext_foreign_test_release(address)`), which let a program reach
   // the foreign-region paths of every backend without a C++ owner. Not declared by any stdlib module.
+  // `__pstext_foreign_view(owner, base, length)` -> the address of a read-only region over `length` bytes at the machine
+  // address `base` that the C++ object at `owner` holds, and `__pstext_foreign_release(owner)`, which ends every region of
+  // that object (the Destroy of its handle).
+  if (name == "__pstext_foreign_view") {
+    return core.registerForeignView(args[0], reinterpret_cast<const uint8_t *>(static_cast<uintptr_t>(args[1])), args[2],
+                                    result, error);
+  }
+  if (name == "__pstext_foreign_release") {
+    core.releaseForeignOwner(args[0]);
+    return true;
+  }
   if (name == "__pstext_foreign_test_region") {
     return core.registerForeignTestRegion(args[0], args[1] != 0, result, error);
   }

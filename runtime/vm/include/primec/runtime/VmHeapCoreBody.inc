@@ -579,16 +579,58 @@ public:
                   : "invalid foreign byte region release address: " + std::to_string(address);
       return false;
     }
-    region->live = false;
-    std::vector<uint8_t>().swap(region->owned);
-    region->base = nullptr;
-    region->length = 0;
-    region->generation = (region->generation + 1) & GenerationMask;
-    if (region->generation == 0) {
-      region->generation = 1;
-    }
-    table.free.push_back(static_cast<uint32_t>((address >> ForeignRegionShift) & (ForeignMaxRegions - 1)));
+    releaseRegionLocked(table, *region, static_cast<uint32_t>((address >> ForeignRegionShift) & (ForeignMaxRegions - 1)));
     return true;
+  }
+
+  // The view a C++ object's member returned (`__pstext_foreign_view(owner, base, length)`): a read-only region of the
+  // memory the object `owner` (its address) holds, released with it by releaseForeignOwner. The same view of the same
+  // owner answers one region, so a member called in a loop registers once. A view longer than ForeignViewMaxBytes is a
+  // fault: a StringView counts in i32.
+  static constexpr uint64_t ForeignViewMaxBytes = (uint64_t{1} << 31) - 1;
+  bool registerForeignView(uint64_t owner, const uint8_t *base, uint64_t length, uint64_t & address, std::string & error) {
+    address = 0;
+    if (length > ForeignViewMaxBytes) {
+      error = "foreign byte region is too large";
+      return false;
+    }
+    if (length == 0) {
+      return true;
+    }
+    {
+      ForeignTable &table = foreignTable();
+      const std::lock_guard<std::mutex> guard(table.lock);
+      for (size_t number = 0; number < table.regions.size(); ++number) {
+        const ForeignRegion &region = table.regions[number];
+        if (region.live && region.owner == owner && region.base == base && region.length == length) {
+          address = Tag | ByteRegionBit | ((region.generation & GenerationMask) << GenerationShift) |
+                    (static_cast<uint64_t>(ForeignArena) << ArenaShift) | (static_cast<uint64_t>(number) << ForeignRegionShift);
+          return true;
+        }
+      }
+    }
+    if (!registerForeign(base, length, true, address, error)) {
+      return false;
+    }
+    ForeignTable &table = foreignTable();
+    const std::lock_guard<std::mutex> guard(table.lock);
+    foreignRegionOf(table, address)->owner = owner;
+    return true;
+  }
+
+  // Ends every region registered for the object `owner` (the Destroy of its handle): their addresses fault from now on.
+  void releaseForeignOwner(uint64_t owner) {
+    if (owner == 0) {
+      return;
+    }
+    ForeignTable &table = foreignTable();
+    const std::lock_guard<std::mutex> guard(table.lock);
+    for (size_t number = 0; number < table.regions.size(); ++number) {
+      ForeignRegion &region = table.regions[number];
+      if (region.live && region.owner == owner) {
+        releaseRegionLocked(table, region, static_cast<uint32_t>(number));
+      }
+    }
   }
 
   // Test only (the `__pstext_foreign_test_region` host function, never part of the language surface): registers a
@@ -661,6 +703,7 @@ private:
     uint64_t generation = 1;
     bool readOnly = false;
     bool live = false;
+    uint64_t owner = 0; // the C++ object a view region borrows from (registerForeignView), 0 for none
     std::vector<uint8_t> owned; // the memory of a test region (registerForeignTestRegion); empty for a real one
   };
   // The registry of foreign regions, shared by the arenas of a threaded program (the table of arena 0 answers for all).
@@ -681,6 +724,18 @@ private:
 
   ForeignTable &foreignTable() const {
     return foreign_ != nullptr ? *foreign_ : const_cast<ForeignTable &>(ownForeign_);
+  }
+  static void releaseRegionLocked(ForeignTable &table, ForeignRegion &region, uint32_t number) {
+    region.live = false;
+    std::vector<uint8_t>().swap(region.owned);
+    region.base = nullptr;
+    region.length = 0;
+    region.owner = 0;
+    region.generation = (region.generation + 1) & GenerationMask;
+    if (region.generation == 0) {
+      region.generation = 1;
+    }
+    table.free.push_back(number);
   }
   // The live region a foreign address names with its generation, or null.
   static ForeignRegion *foreignRegionOf(ForeignTable &table, uint64_t address) {

@@ -98,7 +98,10 @@ unresolved call) keeps the view, and the call is rejected with `slice escapes vi
 resolved callee) before the view's last use, and a `Write` view next to any other live view of the same owner (the
 views it was narrowed from excepted; two `Read` views may overlap): `borrowed binding: <root> (root: <root>, sink:
 <view>)`. Overlapping copies inside one owner therefore take their two views as call arguments, not as two
-bindings. A call to a definition with `[returns_borrow<name>]` lends only the argument for that parameter. Not
+bindings. A call to a definition with `[returns_borrow<name>]` lends only the argument for that parameter, in every
+place a view's roots are read (a binding, an assignment to an outer binding or a field, a return); the wrapper of a C++
+member that returns a view of the object's memory carries `[returns_borrow<this>]` (docs/spec/transforms.md, C++
+classes). Not
 checked: a view stored in a global (the language has none).
 
 A struct with a view field (a *carrier*, directly or through another carrier) is itself a loan: `[Request] req{parseRequest(buffer.view())}`

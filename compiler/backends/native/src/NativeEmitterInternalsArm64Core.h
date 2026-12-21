@@ -916,3 +916,20 @@ inline void Arm64Emitter::emitForeignTestRelease() {
   textCalls_.emplace_back(currentWordIndex(), TextRoutine::ForeignTestRelease);
   emit(encodeBl(0));
 }
+
+// `__pstext_foreign_view(owner, base, length)` -> the address of a read-only region over the bytes a C++ object holds;
+// `__pstext_foreign_release(owner)` ends every region of the object.
+inline void Arm64Emitter::emitForeignView() {
+  emitPopReg(2);
+  emitPopReg(1);
+  emitPopReg(0);
+  textCalls_.emplace_back(currentWordIndex(), TextRoutine::ForeignView);
+  emit(encodeBl(0));
+  emitPushReg(0);
+}
+
+inline void Arm64Emitter::emitForeignRelease() {
+  emitPopReg(0);
+  textCalls_.emplace_back(currentWordIndex(), TextRoutine::ForeignRelease);
+  emit(encodeBl(0));
+}

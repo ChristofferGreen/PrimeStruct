@@ -46,6 +46,12 @@ cpplib {
     [extern(cpp_method="label") String effects(heap_alloc)]
     label() {}
 
+    [extern(cpp_method="name") StringView]
+    name() {}
+
+    [extern(cpp_method="nameBytes") ReadSlice<u8>]
+    name_bytes() {}
+
     [extern(cpp_method="checkedLabel") Result<String, CppError> effects(heap_alloc)]
     checked_label([i32] length) {}
 
@@ -113,6 +119,12 @@ check([/cpplib/Counter mut] counter) {
   if(ints[0] != 21 || ints[2] != 63) { return(15) }
   [String] label{counter.label()}
   if(label.view().count() != 7 || counter.count_byte(label.view(), 110) != 1u64) { return(16) }
+  [StringView] name{counter.name()}
+  if(name.count() != 12 || name.byteAt(0i32) != 99u8 || name.byteAt(11i32) != 101u8) { return(30) }
+  if(name.indexOf("-na") != 7 || name.slice(0i32, 7i32).equals("counter") == false) { return(31) }
+  [ReadSlice<u8>] name_bytes{counter.name_bytes()}
+  if(name_bytes.count() != 12 || name_bytes[8i32] != 110u8) { return(32) }
+  if(counter.count_byte(name, 110) != 2u64 || counter.sum_bytes(name_bytes) != 1230) { return(33) }
   if(quotient_or_text(counter.checked_label(3)) != 3) { return(17) }
   if(quotient_or_text(counter.checked_label(-1)) != -1) { return(18) }
   if(/cpplib/clamp_to(50, 0, 10) != 10 || /cpplib/clamp_to(-5, 0, 10) != 0) { return(19) }

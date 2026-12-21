@@ -237,7 +237,8 @@ bool buildNativeImage(const IrModule &module,
     if (kind == NativeTextHost::ArenaBegin || kind == NativeTextHost::ArenaEnd) {
       emitter.setArenas(true);
     }
-    if (kind == NativeTextHost::ForeignTestRegion || kind == NativeTextHost::ForeignTestRelease) {
+    if (kind == NativeTextHost::ForeignTestRegion || kind == NativeTextHost::ForeignTestRelease ||
+        kind == NativeTextHost::ForeignView || kind == NativeTextHost::ForeignRelease) {
       emitter.setForeignRegions(true);
     }
   }

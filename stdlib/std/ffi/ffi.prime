@@ -216,6 +216,37 @@ takeCStr([RawPointer<c_void>] raw) {
   return(text)
 }
 
+// ---- Views of C++-owned memory ------------------------------------------------------------------------------------
+// The result of an `abi="cpp"` member that returns a `std::string_view` (`StringView`) or a `std::span<const unsigned
+// char>` (`ReadSlice<u8>`): the view names the C++ object's own bytes, which are not copied. The runtime registers them as
+// a read-only foreign byte region held for the object `owner` (the address of the C++ object); the Destroy of its handle
+// releases every region of the object, and a view used after that faults `foreign byte region was released`. The
+// borrow rules keep a view from outliving the handle it was made from before that can happen.
+[host return<Pointer<u8>>]
+__pstext_foreign_view([u64] owner, [u64] base, [u64] length) {
+}
+
+[host return<void>]
+__pstext_foreign_release([u64] owner) {
+}
+
+[public unsafe_api return<StringView> effects(ffi)]
+foreignStringView([RawPointer<c_void>] owner, [RawPointer<c_void>] base, [u64] length) {
+  [Pointer<u8>] address{__pstext_foreign_view(owner.address, base.address, length)}
+  return(StringView{[data] address, [fieldLength] convert<i32>(length)})
+}
+
+[public unsafe_api return<ReadSlice<u8>> effects(ffi)]
+foreignByteSlice([RawPointer<c_void>] owner, [RawPointer<c_void>] base, [u64] length) {
+  [Pointer<u8>] address{__pstext_foreign_view(owner.address, base.address, length)}
+  return(readSliceMake<u8>(address, convert<i32>(length)))
+}
+
+[public unsafe_api return<void> effects(ffi)]
+releaseForeignViews([RawPointer<c_void>] owner) {
+  __pstext_foreign_release(owner.address)
+}
+
 // ---- Byte slices --------------------------------------------------------------------------------------------------
 // A `ReadSlice<u8>` or `WriteSlice<u8>` handed to a C function that takes a buffer and its length: the parameter is
 // declared `c_ptr_len` (the pointer, then the length as a `size_t`), `c_len_ptr` (the length first), or with the

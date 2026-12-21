@@ -52,7 +52,10 @@ using ForeignCallbackPointer = std::function<bool(const std::string &signature,
 //                  the status.
 //   `text> expr`   `expr` is text (`std::string_view`, `std::string`, `const char *`): the call returns a pointer to a
 //                  NUL-terminated copy that stays valid until the next such call of the thread.
-enum class CppCallForm : uint8_t { Plain, Try, TryValue, OptionalValue, Text, TryText };
+//   `view> expr`   `expr` is a view of memory the C++ object owns (`std::string_view`, `std::span<const T>`): the call
+//                  returns the address of its first element and stores the element count in the last parameter (a
+//                  pointer to a u64). Nothing is copied.
+enum class CppCallForm : uint8_t { Plain, Try, TryValue, OptionalValue, Text, TryText, View };
 struct CppCallSymbol {
   CppCallForm form = CppCallForm::Plain;
   std::string expression;
@@ -61,8 +64,9 @@ CppCallSymbol parseCppCallSymbol(const std::string &symbol);
 // Whether the form stores its value through the last parameter.
 bool cppCallStoresValue(CppCallForm form);
 
-// The C++ helper definitions the forms need (`ps_cpp_try`, `ps_cpp_text`), each defined once and only when used.
-std::string cppHelperSource(bool usesTry, bool usesText);
+// The C++ helper definitions the forms need (`ps_cpp_try`, `ps_cpp_text`, `ps_cpp_view`), each defined once and only
+// when used.
+std::string cppHelperSource(bool usesTry, bool usesText, bool usesView = false);
 
 // The C++ expression of a call of abi "cpp": `symbol` with each `$N` replaced by argument N (parameter N of the
 // declaration), or `symbol(args...)` when it has no `$N`.

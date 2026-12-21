@@ -1,0 +1,98 @@
+// Views of C++-owned memory: a method that returns a std::string_view or a std::span<const unsigned char> returns a
+// StringView or a ReadSlice<u8> over the object's own bytes (docs/spec/transforms.md, C++ classes).
+import /std/ffi/*
+import /std/result/*
+import /std/text/*
+import /std/text/view/*
+import /std/collections/slice/*
+
+[namespace extern(abi="cpp", header="cpp_lib.h")]
+cpplib {
+  [public extern(cpp_type="cpplib::Counter") struct layout(cpp_opaque) non_copyable]
+  Counter() {
+    [extern(cpp_ctor) Result<Counter, CppError> effects(heap_alloc)]
+    create([i32] start) {}
+
+    [extern(cpp_dtor) void effects(heap_alloc)]
+    Destroy() {}
+
+    [extern(cpp_method="name") StringView]
+    name() {}
+
+    [extern(cpp_method="nameBytes") ReadSlice<u8>]
+    name_bytes() {}
+
+    [extern(cpp_method="blank") StringView]
+    blank() {}
+
+    [extern(cpp_method="countByte") u64]
+    count_byte([StringView] text, [i32] byte) {}
+
+    [extern(cpp_method="sumSpan") i32]
+    sum_bytes([ReadSlice<u8>] bytes) {}
+
+    [extern(cpp_static="cpplib::liveCount") i32]
+    live() {}
+  }
+}
+
+// The bytes of "counter-name" read through the view: its count, first and last byte, a search and a slice.
+[effects(none), return<int>]
+read_name([StringView] name) {
+  if(name.count() != 12 || name.byteAt(0i32) != 99u8 || name.byteAt(11i32) != 101u8) { return(1) }
+  if(name.indexOf("-na") != 7 || name.slice(0i32, 7i32).equals("counter") == false) { return(2) }
+  if(name.startsWith("count") == false || name.equals("counter-name") == false) { return(3) }
+  return(0)
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+check([/cpplib/Counter] counter) {
+  if(read_name(counter.name()) != 0) { return(10 + read_name(counter.name())) }
+  [ReadSlice<u8>] bytes{counter.name_bytes()}
+  if(bytes.count() != 12 || bytes[8i32] != 110u8 || bytes[11i32] != 101u8) { return(20) }
+  // A view goes back into C++: the read-only region is a valid argument, with or without a copy.
+  [StringView] name{counter.name()}
+  if(counter.count_byte(name, 110) != 2u64 || counter.sum_bytes(bytes) != 1230) { return(21) }
+  [String mut] copy{String{}}
+  copy.appendBytes(name.data, name.fieldLength)
+  if(copy.view().equals(name) == false) { return(22) }
+  if(counter.blank().count() != 0) { return(23) }
+  // A member called many times asks for the same region, so the table of regions does not fill up.
+  [i32 mut] index{0i32}
+  while(index < 2000i32) {
+    if(counter.name().count() != 12 || counter.name_bytes().count() != 12) { return(24) }
+    assign(index, index + 1i32)
+  }
+  return(0)
+}
+
+// A second object's views are its own: the first object's view survives the end of the second.
+[unsafe, effects(ffi, heap_alloc), return<int>]
+other_object([/cpplib/Counter] first) {
+  [StringView] first_name{first.name()}
+  [auto] made{/cpplib/Counter/create(2)}
+  pick(made) {
+    ok(second) {
+      [/cpplib/Counter] owned{move(second)}
+      if(owned.name().count() != 12 || /cpplib/Counter/live() != 2) { return(30) }
+    }
+    error(err) { return(31) }
+  }
+  if(/cpplib/Counter/live() != 1) { return(32) }
+  return(read_name(first_name))
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  [auto] made{/cpplib/Counter/create(1)}
+  pick(made) {
+    ok(handle) {
+      [/cpplib/Counter] counter{move(handle)}
+      if(check(counter) != 0) { return(check(counter)) }
+      if(other_object(counter) != 0) { return(40 + other_object(counter)) }
+    }
+    error(err) { return(50) }
+  }
+  if(/cpplib/Counter/live() != 0) { return(51) }
+  return(0)
+}

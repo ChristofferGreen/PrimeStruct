@@ -50,6 +50,7 @@ bool lowerCppImportsToThunks(IrModule &module,
   std::string thunks;
   bool usesTry = false;
   bool usesText = false;
+  bool usesView = false;
   for (size_t index = 0; index < module.foreignImports.size(); ++index) {
     IrForeignImport &import = module.foreignImports[index];
     if (import.abi != "cpp" || (only != nullptr && only->count(index) == 0)) {
@@ -66,6 +67,7 @@ bool lowerCppImportsToThunks(IrModule &module,
     usesTry = usesTry || symbol.form == CppCallForm::Try || symbol.form == CppCallForm::TryValue ||
               symbol.form == CppCallForm::TryText;
     usesText = usesText || symbol.form == CppCallForm::Text || symbol.form == CppCallForm::TryText;
+    usesView = usesView || symbol.form == CppCallForm::View;
     const std::string name = "psx_cpp_" + std::to_string(index);
     std::string parameters;
     std::vector<std::string> arguments;
@@ -118,6 +120,9 @@ bool lowerCppImportsToThunks(IrModule &module,
     case CppCallForm::TryText:
       statement = "return ps_cpp_try([&] { " + store + " = ps_cpp_text(" + expression + "); });";
       break;
+    case CppCallForm::View:
+      statement = "return (" + thunkType(import.returnKind) + ")ps_cpp_view(" + expression + ", &(" + store + "));";
+      break;
     case CppCallForm::Text:
       statement = "return (" + thunkType(import.returnKind) + ")ps_cpp_text(" + expression + ");";
       break;
@@ -132,7 +137,7 @@ bool lowerCppImportsToThunks(IrModule &module,
     return true;
   }
   source = "#include <cstdint>\n#include <exception>\n#include <vector>\n" + headers;
-  source += "namespace {\n" + cppHelperSource(usesTry, usesText) + "}\n";
+  source += "namespace {\n" + cppHelperSource(usesTry, usesText, usesView) + "}\n";
   source += thunks;
   return true;
 }

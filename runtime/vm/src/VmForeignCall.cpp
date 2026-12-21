@@ -115,6 +115,10 @@ bool callForeignThroughBridge(const VmForeignBridge &bridge,
     auto &self = *static_cast<Access *>(context);
     return self.heap->byteSpan(address, length, true);
   };
+  view.readBytes = [](void *context, uint64_t address, uint64_t length) -> const uint8_t * {
+    auto &self = *static_cast<Access *>(context);
+    return self.heap->byteSpan(address, length, false);
+  };
   view.slot = [](void *context, uint64_t address) -> uint64_t * {
     auto &self = *static_cast<Access *>(context);
     std::vector<uint64_t> *locals = nullptr;

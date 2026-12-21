@@ -412,6 +412,15 @@ struct Checker {
     if (resultCannotBorrow(expr)) {
       return {};
     }
+    // A callee that names the parameter its view result borrows from (`[returns_borrow<name>]`, as the wrapper of a C++
+    // member that returns a view of the object's memory does) lends that argument's roots, whatever its name.
+    if (const Definition *callee = calleeOf(expr)) {
+      for (const Transform &transform : callee->transforms) {
+        if (transform.name == "returns_borrow" && transform.templateArgs.size() == 1) {
+          return rootsOf(expr);
+        }
+      }
+    }
     static constexpr std::array<std::string_view, 15> Makers = {"view",
                                                                 "slice",
                                                                 "sliceMut",

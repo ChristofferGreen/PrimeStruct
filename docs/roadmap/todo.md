@@ -170,7 +170,7 @@ of sync with them.
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-7951 | Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members | ready | ffi-cpp |
+| TODO-8008 | A view of an owner bound by `pick` (`ok(owner)`) assigned to an outer binding is not rejected as an escape | ready | sema-borrow |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
@@ -189,12 +189,14 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
 - TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
+- TODO-8008 (sema-borrow): A view of an owner bound by `pick` (`ok(owner)`) assigned to an outer binding is not rejected as an escape
 
 ### Immediate Next 10
 
 1. TODO-6861
 2. TODO-6862
 3. TODO-6866
+4. TODO-8008
 
 ### Priority Lanes
 
@@ -210,6 +212,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - HTTPS: ready TODO-6359 (benchmark on an idle machine), TODO-6367 (real Let's Encrypt staging certificate, a person on a public machine)
 - HSK 1 tutor (hsk1-tutor): deferred, each waits on a person or a device: TODO-6563, TODO-6716, TODO-6888 (native speaker reviews), TODO-6612 (sentence tags read by a person), TODO-6438 (audio playback and a microphone), TODO-6446 (speech synthesis listening items)
 - x86_64 machine needed (deferred): TODO-6059 (float to integer saturation), TODO-6051 (ELF division by zero), TODO-6142 (recursion depth), TODO-6067 (FMA3), TODO-5752 (real-call address ABI)
+- Slice loans (sema-borrow): ready TODO-8008 (a view of a `pick`-bound owner escapes to an outer binding)
 - Test stability (deferred): TODO-6393 (ctest abort, waits for a second occurrence), TODO-6153 (twelve gate tests hit the hard cap together)
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
@@ -227,6 +230,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 TODO-7721; the rest is deferred (Phase 3 TODO-7724 -> TODO-7725, after the proof transforms of TODO-7723 landed; Phase 4 TODO-7726, TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
 7. Waiting on a person: TODO-5603, TODO-6019, TODO-6367, TODO-5545, TODO-5821, the native-speaker reviews (TODO-6563, TODO-6716, TODO-6888, TODO-6612).
 8. Waiting on an x86_64 machine: TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
+9a. Slice-loan lane: TODO-8008.
 9. Waiting on a decision or a trigger: TODO-5533, TODO-6393, TODO-6153, TODO-7334, TODO-6871 (do not start), TODO-6438, TODO-6446, TODO-6256, TODO-7211, the library leaves (TODO-5932, TODO-6276, TODO-6277), TODO-6305, TODO-6356, TODO-6306, TODO-6315 (after TODO-6318), TODO-6359 (idle machine).
 
 ### Task Blocks
@@ -927,19 +931,18 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
 
 
-- [~] TODO-7951: Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members
+- [ ] TODO-8008: A view of an owner bound by `pick` (`ok(owner)`) assigned to an outer binding is not rejected as an escape
   - owner: ai
   - status: ready
-  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
-  - created_at: 2026-12-18
-  - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`), follow-up of TODO-7945
-  - parallel_track: ffi-cpp
-  - scope: TODO-7945 returns a `std::string_view` as an owned `String` copy and rejects a `StringView`/`ReadSlice` result. Repro: `[extern(cpp_method="label") StringView] label() {}` on `cpplib::Counter` fails with "a view into C++ memory is not a result type". With foreign byte regions (TODO-7952) let the wrapper register the returned span and return a `StringView` or `ReadSlice<u8>` over it, with the borrow rules tying it to the class handle.
+  - created_at: 2026-12-21
+  - phase: slice loans (`docs/spec/strings-and-views.md`, Borrowing), found while taking TODO-7951
+  - parallel_track: sema-borrow
+  - scope: `validateSliceLoans` rejects `assign(outer, s.view())` when `s` is a local of an inner block (`slice escapes via outer binding outer (root: s)`), but not when `s` is the binding of a `pick` arm. Repro: `[StringView mut] outer{"x"}  [auto] made{make()}  pick(made) { ok(s) { assign(outer, s.view()) } error(err) { return(8) } }  return(outer.count())` with `make()` returning `Result<String, i32>` compiles, and the view is read after `s` is gone. The same holds for the handle of a `layout(cpp_opaque)` class bound by `ok(counter)` (a view of `counter.name()`); moving the handle into a typed local first is rejected. Make the names a `pick` arm binds count as declared in the arm's block (`scopes.back()`), so the outer-binding, field and return checks see them as inner owners.
+  - implementation_notes: compiler/sema/src/ownership/SemanticsValidateSliceLoans.cpp (`checkEscapes`, `declaredInOuterScope`, the block walk in `checkBlock`); `pick` arms are the `ok(name) { ... }` blocks of a `pick` statement.
   - acceptance:
-    - `label()` returning `StringView` over the C++ string passes on the VM, optexe and arm64 native
-    - the view cannot outlive the handle it came from
-  - implementation_notes: TODO-7952 landed the foreign byte regions; the registration API is `VmHeapCore::registerForeign(const uint8_t *base, uint64_t length, bool readOnly, uint64_t &address, std::string &error)` and `releaseForeign(address, error)` (runtime/vm/include/primec/runtime/VmHeapCoreBody.inc; the VM and `optexe` share it, `rt.heap` in the generated program). The address it answers is a normal `Pointer<u8>` value (`StringView{[data] address, [fieldLength] n}`, `readSliceMake<u8>(address, n)`); `address + i` names byte i. Release the region when the handle the view borrows from is destroyed, and a view used after that faults `foreign byte region was released` (the borrow rules still have to stop it at compile time). A `std::string_view` result registers read-only (`readOnly` true; a store faults), a length is at most 2^32 - 1 and 512 regions are live at once. On arm64 native the registry is the runtime blob's table: add a routine next to `rt_foreign_test_region` / `rt_foreign_test_release` in compiler/backends/native/src/runtime/PrimeRt.c (`foreignRegister(base, length, flags)` is the static helper; regenerate the blob with `python3 scripts/codegen/generate_native_runtime_blob.py`) and mark the module `setForeignRegions(true)` (NativeEmitterEmit.cpp) so its byte accesses resolve the tagged address. The test-only hosts `__pstext_foreign_test_region(length, readOnly)` / `__pstext_foreign_test_release(address)` (a region of 'a' + i % 26) are the model for tests: tests/unit/program_matrix/test_program_matrix_foreign_regions.cpp. A `Pointer<u8>` host/C++ parameter counts as a store, so a read-only region refused there.
-  - stop_rule: the result bridge of the `abi="cpp"` surface; no change to ordinary `StringView` storage.
+    - the repro above is rejected with `slice escapes via outer binding outer (root: s)`; a view used inside the arm still compiles
+    - a negative and a positive test next to the existing slice-loan tests, and the release gate passes
+  - stop_rule: the names a `pick` arm binds in the escape checks of `validateSliceLoans`; no change to the other loan rules.
 
 - [ ] TODO-7630: Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs
   - owner: ai

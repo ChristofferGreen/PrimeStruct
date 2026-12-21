@@ -117,7 +117,8 @@ CppCallSymbol parseCppCallSymbol(const std::string &symbol) {
       {"try> ", CppCallForm::TryValue},
       {"try ", CppCallForm::Try},
       {"opt> ", CppCallForm::OptionalValue},
-      {"text> ", CppCallForm::Text}};
+      {"text> ", CppCallForm::Text},
+      {"view> ", CppCallForm::View}};
   for (const auto &entry : forms) {
     const std::string marker = entry.first;
     if (symbol.compare(0, marker.size(), marker) == 0) {
@@ -129,10 +130,10 @@ CppCallSymbol parseCppCallSymbol(const std::string &symbol) {
 
 bool cppCallStoresValue(CppCallForm form) {
   return form == CppCallForm::TryValue || form == CppCallForm::OptionalValue ||
-         form == CppCallForm::TryText;
+         form == CppCallForm::TryText || form == CppCallForm::View;
 }
 
-std::string cppHelperSource(bool usesTry, bool usesText) {
+std::string cppHelperSource(bool usesTry, bool usesText, bool usesView) {
   std::string source;
   if (usesTry) {
     // The one place a C++ exception becomes a status: 0, 1 for a std::exception, -1 for anything else thrown.
@@ -148,6 +149,13 @@ std::string cppHelperSource(bool usesTry, bool usesText) {
               "inline void *ps_cpp_text(std::string_view text) {\n"
               "  static thread_local std::string buffer;\n  buffer.assign(text);\n  return "
               "buffer.data();\n}\n\n";
+  }
+  if (usesView) {
+    // The address of the first element of a view the C++ object owns, and its element count through `size`.
+    source += "#include <cstdint>\n"
+              "template <typename V> void *ps_cpp_view(const V &view, uint64_t *size) {\n"
+              "  *size = static_cast<uint64_t>(view.size());\n"
+              "  return const_cast<void *>(static_cast<const void *>(view.data()));\n}\n\n";
   }
   return source;
 }
@@ -225,8 +233,8 @@ bool buildForeignCall(const IrForeignImport &import,
       const std::string address = "psb" + std::to_string(i);
       out.declarations += "const uint64_t " + address + " = " + a[i] + ";";
       args.push_back(std::string("PsForeignPointer{") + address +
-                     " != 0 ? static_cast<void *>(ps_host_bytes(rt, " + address +
-                     ", 1)) : nullptr}");
+                     " != 0 ? const_cast<void *>(static_cast<const void *>(ps_host_read_bytes(rt, " + address +
+                     ", 1))) : nullptr}");
       continue;
     }
     if (!pointee.empty() && pointee.front() == '^') {
@@ -306,6 +314,9 @@ bool buildForeignCall(const IrForeignImport &import,
       break;
     case CppCallForm::TryText:
       call = "ps_cpp_try([&] { " + outStorage + " = ps_cpp_text(" + call + "); })";
+      break;
+    case CppCallForm::View:
+      call = "ps_cpp_view(" + call + ", &" + outStorage + ")";
       break;
     }
   } else {

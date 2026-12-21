@@ -61,7 +61,7 @@
    generation << 48 | ByteRegionBit (bit 47) | arena 63 << 41 | region number << 32 | byte offset. A byte access whose
    address has bit 63 set goes through rt_foreign_resolve, which answers the machine address or stops the program. */
 #define PRT_FOREIGN_MAX_REGIONS 512
-#define PRT_FOREIGN_ENTRY_BYTES 32
+#define PRT_FOREIGN_ENTRY_BYTES 40
 #define PRT_FOREIGN_TABLE_BYTES (PRT_FOREIGN_MAX_REGIONS * PRT_FOREIGN_ENTRY_BYTES)
 
 /* The regions of a string arena: the standard size, and the header every region starts with. A text block above the

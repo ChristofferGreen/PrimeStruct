@@ -339,6 +339,7 @@ bool emitNativeFunctions(const IrModule &module,
             break;
           case NativeTextHost::ForeignTestRegion: emitter.emitForeignTestRegion(); break;
           case NativeTextHost::ForeignTestRelease: emitter.emitForeignTestRelease(); break;
+          case NativeTextHost::ForeignView: emitter.emitForeignView(); break; case NativeTextHost::ForeignRelease: emitter.emitForeignRelease(); break;
           case NativeTextHost::Literal:
             stringTableFixups.push_back(emitter.emitTextLiteral(stringTableOffsetDelta));
             break;

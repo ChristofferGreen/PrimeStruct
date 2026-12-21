@@ -371,6 +371,18 @@ inline uint8_t *ps_host_bytes(Rt &rt, uint64_t address, uint64_t length) {
   return first;
 }
 
+// The same for a pointer C only reads (a text, a view): a read-only foreign byte region answers it.
+inline const uint8_t *ps_host_read_bytes(Rt &rt, uint64_t address, uint64_t length) {
+  if (address == 0 && length == 0) {
+    return nullptr;
+  }
+  const uint8_t *first = rt.heap.byteSpan(address, length, false);
+  if (first == nullptr) {
+    ps_fault("invalid byte pointer passed to host function");
+  }
+  return first;
+}
+
 // A Text result: the returned text copied into a fresh string-heap block the program owns (0 for empty).
 inline uint64_t ps_host_text_result(Rt &rt, const char *text) {
   const size_t size = text == nullptr ? 0 : std::strlen(text);

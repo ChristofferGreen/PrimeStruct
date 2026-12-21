@@ -27,9 +27,12 @@ None.
 ## Current Failures
 
 <!-- compile.sh:failing-tests:start -->
-- Last updated: `2026-12-21T14:05:31Z`
+- Last updated: `2026-12-21T14:51:26Z`
 - Build type: `Release`
 - Build dir: `build-release`
 - Command: `ctest --test-dir build-release --output-on-failure --parallel 16`
-- Result: no failing CTest cases.
+- Result: `ctest` failed with status `8`.
+- Failing CTest cases:
+  - `3698`: `PrimeStruct_source_file_sizes`
+  - `3699`: `PrimeStruct_source_file_sizes_self_test`
 <!-- compile.sh:failing-tests:end -->

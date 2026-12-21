@@ -463,8 +463,18 @@ or a semicolon if you intended to index.
   char *` the call returns; it ends at the first NUL byte) or `Result<R, CppError>` / `Result<CppError>` with a scalar
   or `String` payload: only a `Result` member runs inside the shared `ps_cpp_try` helper and the generated wrapper
   builds the `Result` (error code 1 for a `std::exception`, -1 for anything else); every other member is a direct call
-  with no `try`. A `StringView` or slice result is rejected: PrimeStruct memory and C++ memory are different address
-  spaces on the VM, so a view of C++-owned memory has no valid form. The call arguments are evaluated before the
+  with no `try`. A method of the class may also return a `StringView` (a `std::string_view`) or a `ReadSlice<u8>` (a
+  `std::span<const unsigned char>`) over memory the C++ object owns: the call (symbol form `view> expr`) returns the
+  address of the first element and stores the count in the last parameter, nothing is copied, and the wrapper registers
+  the bytes as a read-only foreign byte region held for the object (docs/spec/vm-design.md), so the VM, `optexe` and arm64
+  native read them through the same `StringView` or `ReadSlice<u8>` they use for their own memory. The view borrows the
+  handle it came from (`[StringView] name{counter.name()}` is a loan on `counter`): the borrow rules of
+  docs/spec/strings-and-views.md reject moving or passing `counter` to a `mut` parameter, and a view that outlives it,
+  before the view's last use. The destroy of the handle releases every region of its object, so a view that got past
+  those rules (a view stored through a path the checker cannot see) faults `foreign byte region was released` on its
+  next read. A store through the view faults too (`store to a read-only foreign byte region`), but a pointer the call passes to C or C++ as a text or a `c_ptr_len` pointer only reads, so a view goes back into a C++ member as a `StringView` or `ReadSlice<u8>` argument on every backend (arm64 native resolves the foreign address to the machine one first). Only a method can return a
+  view (a static member or free function has no handle to borrow from), a count above 2^31 - 1 is a fault, and a
+  `Result<StringView, CppError>` is not supported. The call arguments are evaluated before the
   `try`, so a fault while converting one stays a fault. The class becomes an `[opaque handle]` whose destroy function is
   the generated `delete` expression, so scope exit, early return and `move(...)` free it once. `[extern(cpp_copy)
   Result<T, CppError>] duplicate()` (a method that makes a new handle with `new T(*this)`) and `[extern(cpp_move)

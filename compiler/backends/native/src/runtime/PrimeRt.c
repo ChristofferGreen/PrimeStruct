@@ -265,6 +265,7 @@ typedef struct ForeignRegion {
   u64 length;
   u64 generation;
   u64 flags; /* 1 live, 2 read-only, 4 the runtime owns the memory (a test region: unmapped on release) */
+  u64 owner; /* the C++ object a view region borrows from (rt_foreign_view), 0 for none */
 } ForeignRegion;
 
 _Static_assert(sizeof(ForeignRegion) == PRT_FOREIGN_ENTRY_BYTES, "foreign table entry size");
@@ -386,6 +387,59 @@ EXPORT u64 rt_foreign_test_region(u64 length, u64 readOnly) {
   return foreignRegister((u64)memory, length, FOREIGN_OWNED | (readOnly != 0 ? FOREIGN_READ_ONLY : 0));
 }
 
+/* The view a C++ object's member returned: a read-only region over `length` bytes at `base` that the object at `owner`
+   holds. The same view of the same owner answers one region. A view past the i32 count of a StringView is a fault. */
+EXPORT u64 rt_foreign_view(u64 owner, u64 base, u64 length) {
+  if (length > 0x7FFFFFFFull) {
+    FAULT("VM error: foreign byte region is too large\n");
+  }
+  if (length == 0) {
+    return 0;
+  }
+  ForeignRegion *table = foreignTable();
+  if (table != 0) {
+    for (u64 number = 0; number < PRT_FOREIGN_MAX_REGIONS; ++number) {
+      ForeignRegion *region = table + number;
+      if ((region->flags & FOREIGN_LIVE) != 0 && region->owner == owner && region->base == base &&
+          region->length == length) {
+        return (1ull << 63) | (region->generation << 48) | (1ull << 47) | FOREIGN_ARENA_BITS | (number << 32);
+      }
+    }
+  }
+  const u64 address = foreignRegister(base, length, FOREIGN_READ_ONLY);
+  foreignRegionOf(address)->owner = owner;
+  return address;
+}
+
+static void foreignEndRegion(ForeignRegion *region) {
+  if ((region->flags & FOREIGN_OWNED) != 0) {
+    munmap((void *)region->base, region->length);
+  }
+  region->flags = 0;
+  region->base = 0;
+  region->length = 0;
+  region->owner = 0;
+  region->generation = (region->generation + 1) & 0x7FFF;
+  if (region->generation == 0) {
+    region->generation = 1;
+  }
+}
+
+/* Ends every region of the C++ object at `owner` (the Destroy of its handle): their addresses fault from now on. */
+EXPORT u64 rt_foreign_release(u64 owner) {
+  ForeignRegion *table = foreignTable();
+  if (table == 0 || owner == 0) {
+    return 0;
+  }
+  for (u64 number = 0; number < PRT_FOREIGN_MAX_REGIONS; ++number) {
+    ForeignRegion *region = table + number;
+    if ((region->flags & FOREIGN_LIVE) != 0 && region->owner == owner) {
+      foreignEndRegion(region);
+    }
+  }
+  return 0;
+}
+
 /* Ends a region: its addresses fault from now on. Address 0 does nothing. */
 EXPORT u64 rt_foreign_test_release(u64 address) {
   if (address == 0) {
@@ -398,16 +452,7 @@ EXPORT u64 rt_foreign_test_release(u64 address) {
   if ((address & 0xFFFFFFFFull) != 0) {
     FAULT("VM error: invalid foreign byte region release address\n");
   }
-  if ((region->flags & FOREIGN_OWNED) != 0) {
-    munmap((void *)region->base, region->length);
-  }
-  region->flags = 0;
-  region->base = 0;
-  region->length = 0;
-  region->generation = (region->generation + 1) & 0x7FFF;
-  if (region->generation == 0) {
-    region->generation = 1;
-  }
+  foreignEndRegion(region);
   return 0;
 }
 

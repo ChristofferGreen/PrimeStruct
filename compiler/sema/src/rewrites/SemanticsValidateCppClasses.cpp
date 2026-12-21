@@ -332,6 +332,8 @@ struct ClassText {
   std::string methods;
   // The element types of the std::vector helpers the slice wrappers call (see appendSliceMember).
   std::set<std::string> vectorElements;
+  // A member returns a view of the object's memory: the handle's destroy releases the regions those views name.
+  bool hasView = false;
 };
 
 std::string vectorHelperName(const std::string &ownerNamespace,
@@ -486,6 +488,15 @@ bool appendMember(const Member &member,
   const bool handleResult = isResult && producesHandle(member.role);
   const std::string maybeElement = templateArgument(member.returnType, "Maybe");
   const bool textResult = member.returnType == "String";
+  // A StringView or ReadSlice<u8> result is a view of the object's own memory (a read-only foreign byte region held for
+  // the handle), so only a method, which has a handle to borrow from, may return one.
+  const bool stringViewResult = member.returnType == "StringView";
+  const bool viewResult = stringViewResult || member.returnType == "ReadSlice<u8>";
+  if (viewResult && member.role != "method") {
+    error = "a C++ member that returns a view of C++ memory is a method of the class that owns it: " +
+            member.returnType + " in " + classPath + "/" + member.name;
+    return false;
+  }
   const std::string expression = callExpression(member, cppType);
   // The extern declaration: the C++ call expression as its symbol.
   // A symbol without a `$N` is called with the arguments, so a call without parameters drops its `()`.
@@ -522,13 +533,19 @@ bool appendMember(const Member &member,
   } else if (textResult) {
     externReturn = "RawPointer<c_void>";
     symbol = "text> " + expression;
+  } else if (viewResult) {
+    // The call returns the address of the first element and stores the count through the last parameter.
+    externReturn = "RawPointer<c_void>";
+    valueType = "u64";
+    symbol = "view> " + expression;
+    out.hasView = true;
   } else if (isScalarType(maybeElement)) {
     externReturn = "i32";
     valueType = maybeElement;
     symbol = "opt> " + expression;
   } else {
-    error = "a C++ member returns a scalar, void, String (a copy of the text), Maybe<scalar> or "
-            "Result<T, CppError>; a view into C++ memory is not a result type: " +
+    error = "a C++ member returns a scalar, void, String (a copy of the text), StringView or ReadSlice<u8> "
+            "(a view of the object's memory), Maybe<scalar> or Result<T, CppError>: " +
             member.returnType + " in " + classPath + "/" + member.name;
     return false;
   }
@@ -567,7 +584,8 @@ bool appendMember(const Member &member,
   std::string callPassed = callArguments;
   std::string head =
       std::string("[") + (member.mutating && usesThis(member.role) ? "mut " : "") +
-      (member.role == "ctor" || member.role == "static" ? "static " : "") + "unsafe effects(" +
+      (member.role == "ctor" || member.role == "static" ? "static " : "") + (viewResult ? "returns_borrow<this> " : "") +
+      "unsafe effects(" +
       effectList(member, textResult || payload == "String") + ") return<" +
       (producesHandle(member.role) ? (isResult ? "Result<" + classPath + ", CppError>" : classPath)
                                    : member.returnType) +
@@ -577,6 +595,9 @@ bool appendMember(const Member &member,
   const std::string callText = externPath + "(" + callPassed + ")";
   if (textResult) {
     body = "  return(takeCStr(" + callText + "))\n";
+  } else if (viewResult) {
+    body = "  [u64 mut] value{0u64}\n  [RawPointer<c_void>] base{" + callText + "}\n  return(/std/ffi/" +
+           (stringViewResult ? "foreignStringView" : "foreignByteSlice") + "(this.raw(), base, value))\n";
   } else if (isScalarType(maybeElement) && !isResult) {
     body = "  [" + maybeElement + " mut] value{" + defaultValue(maybeElement) +
            "}\n  [i32] found{" + callText +
@@ -786,6 +807,15 @@ bool rewriteClass(Program &program,
       return false;
     }
   }
+  // A class with a member that returns a view destroys through a function that first releases the regions of its views,
+  // so a view that escaped the borrow rules faults by name instead of reading freed memory.
+  std::string destroyName = deleteName;
+  if (text.hasView) {
+    destroyName = "__cpp_" + leaf + "_destroy";
+    text.externs += "[unsafe return<void> effects(ffi)]\n" + destroyName +
+                    "([RawPointer<c_void>] self) {\n  /std/ffi/releaseForeignViews(self)\n  " + deleteName +
+                    "(self)\n}\n";
+  }
   const std::string helpers = vectorHelperText(text, parent, externArguments, emittedHelpers);
   if (!parseGenerated(helpers + text.externs + "[struct]\n" + leaf + "() {\n" + text.methods +
                           "}\n",
@@ -808,7 +838,7 @@ bool rewriteClass(Program &program,
   kept.push_back(std::move(opaque));
   Transform destroy;
   destroy.name = "destroy";
-  destroy.arguments.push_back(parent + "/" + deleteName);
+  destroy.arguments.push_back(parent + "/" + destroyName);
   kept.push_back(std::move(destroy));
   def.transforms = std::move(kept);
   return true;

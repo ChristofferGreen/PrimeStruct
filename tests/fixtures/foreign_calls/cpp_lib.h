@@ -6,7 +6,9 @@
 #include <optional>
 #include <span>
 #include <stdexcept>
+#include <string>
 #include <string_view>
+#include <utility>
 
 namespace cpplib {
 
@@ -17,7 +19,7 @@ class Counter {
 public:
   explicit Counter(int start) : value_(start) { ++liveCounters; }
   Counter(const Counter &) = delete;
-  Counter(Counter &&other) noexcept : value_(other.value_) {
+  Counter(Counter &&other) noexcept : name_(std::move(other.name_)), value_(other.value_) {
     other.value_ = 0;
     ++liveCounters;
   }
@@ -55,6 +57,12 @@ public:
   std::string_view label() const noexcept {
     return "counter";
   }
+  // Views of memory the object owns: they stay valid until it is destroyed.
+  std::string_view name() const noexcept { return name_; }
+  std::string_view blank() const noexcept { return {}; }
+  std::span<const unsigned char> nameBytes() const noexcept {
+    return std::span<const unsigned char>(reinterpret_cast<const unsigned char *>(name_.data()), name_.size());
+  }
   std::string_view checkedLabel(int length) const {
     if (length < 0) {
       throw std::runtime_error("negative length");
@@ -63,6 +71,7 @@ public:
   }
 
 private:
+  std::string name_ = "counter-name";
   int value_;
 };
 

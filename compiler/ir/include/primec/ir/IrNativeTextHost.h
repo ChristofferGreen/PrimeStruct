@@ -27,6 +27,8 @@ enum class NativeTextHost {
   ArenaEnd,    // __pstext_arena_end(): the innermost arena's blocks are free at once
   ForeignTestRegion,  // __pstext_foreign_test_region(u64 length, u64 readOnly) -> Pointer<u8> (test only)
   ForeignTestRelease, // __pstext_foreign_test_release(Pointer<u8>) (test only)
+  ForeignView,        // __pstext_foreign_view(u64 owner, u64 base, u64 length) -> Pointer<u8>
+  ForeignRelease,     // __pstext_foreign_release(u64 owner)
   Unsupported, // a `__pstext_*` function the native backend does not answer yet
 };
 
@@ -91,6 +93,12 @@ inline NativeTextHost nativeTextHost(std::string_view importName) {
   }
   if (leaf == "__pstext_foreign_test_release") {
     return NativeTextHost::ForeignTestRelease;
+  }
+  if (leaf == "__pstext_foreign_view") {
+    return NativeTextHost::ForeignView;
+  }
+  if (leaf == "__pstext_foreign_release") {
+    return NativeTextHost::ForeignRelease;
   }
   return NativeTextHost::Unsupported;
 }

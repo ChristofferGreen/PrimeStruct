@@ -357,6 +357,31 @@ inline bool Arm64Emitter::emitForeignCall(const ForeignCallSite &site, std::stri
           !callback.empty() && callback.front() == '^') {
         emitCallbackPointer(reg, callback.substr(1));
       }
+      if (foreignRegions_ && i < import.parameterPointees.size() && import.parameterPointees[i] == "$") {
+        // A text or view pointer may name a foreign byte region (a view of C++ memory): C reads machine memory, so
+        // the address resolves first (a fault by name when it is released or its count passes the end). The count is
+        // the next argument's when it is the length of a pointer-and-length pair, else one byte is checked.
+        const bool lengthFollows = i + 1 < parameters.size() && i + 1 < import.parameterPointees.size() &&
+                                   import.parameterPointees[i + 1] == "#";
+        emit(0xD37FFC00u | (static_cast<uint32_t>(reg) << 5) | 15u); // LSR x15, x<reg>, #63
+        const size_t jumpPlain = currentWordIndex();
+        emit(encodeCbz(15, 0));
+        for (uint8_t pair = 0; pair < 8; pair += 2) {
+          emit(0xA9BF0000u | (static_cast<uint32_t>(pair + 1) << 10) | (31u << 5) | pair); // STP x<pair>, x<pair+1>, [sp, #-16]!
+        }
+        emitMovReg(12, reg);
+        if (lengthFollows) {
+          emitMovReg(13, plan[i + 1].reg);
+        } else {
+          emitMovImm64(13, 1);
+        }
+        emitForeignResolveReg(12, 13, false);
+        for (uint8_t pair = 8; pair > 0; pair -= 2) {
+          emit(0xA8C10000u | (static_cast<uint32_t>(pair - 1) << 10) | (31u << 5) | (pair - 2u)); // LDP x<pair-2>, x<pair-1>, [sp], #16
+        }
+        emitMovReg(reg, 12);
+        patchWord(jumpPlain, encodeCbz(15, static_cast<int32_t>(currentWordIndex() - jumpPlain)));
+      }
       if (argument.plan == Plan::SignedPointee) {
         emit(0xF81F0C00u | (31u << 5) | reg); // STR x<reg>, [sp, #-16]!
         held.push_back({Held::Widen, argument.pointee, 0});

@@ -81,6 +81,7 @@ namespace {
 struct PsAccess {
   void *context;
   uint8_t *(*bytes)(void *context, uint64_t address, uint64_t length);
+  const uint8_t *(*readBytes)(void *context, uint64_t address, uint64_t length);
   uint64_t *(*slot)(void *context, uint64_t address);
   bool (*call)(void *context, uint64_t functionIndex, const uint64_t *arguments, size_t count, bool returnsValue,
                uint64_t *result, const char **fault);
@@ -101,6 +102,17 @@ inline uint8_t *ps_host_bytes(Rt &rt, uint64_t address, uint64_t length) {
     return nullptr;
   }
   uint8_t *first = rt.bytes(rt.context, address, length);
+  if (first == nullptr) {
+    ps_fault("invalid byte pointer passed to foreign function");
+  }
+  return first;
+}
+// The same for a pointer C only reads: a read-only foreign byte region answers it.
+inline const uint8_t *ps_host_read_bytes(Rt &rt, uint64_t address, uint64_t length) {
+  if (address == 0 && length == 0) {
+    return nullptr;
+  }
+  const uint8_t *first = rt.readBytes(rt.context, address, length);
   if (first == nullptr) {
     ps_fault("invalid byte pointer passed to foreign function");
   }

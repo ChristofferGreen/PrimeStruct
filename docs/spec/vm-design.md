@@ -797,7 +797,12 @@
   or answer 0 as for any non-block. The runtimes answer two test-only host functions that need no C++ owner:
   `__pstext_foreign_test_region(length, readOnly)` registers a region of `length` bytes the runtime allocates (byte `i`
   is `'a' + i % 26`) and `__pstext_foreign_test_release(address)` ends it; no stdlib module declares them, and the
-  `abi="cpp"` surface does not change. Wasm, GLSL and x86_64 native do not answer them.
+  `abi="cpp"` surface does not change. Wasm, GLSL and x86_64 native do not answer them. The `abi="cpp"` result bridge
+  uses two more host functions, declared by `/std/ffi`: `__pstext_foreign_view(owner, base, length)` registers a read-only
+  region over `length` bytes (at most 2^31 - 1) at the machine address `base` that the C++ object at address `owner`
+  holds, and answers one region for the same view of the same owner (`registerForeignView`, `rt_foreign_view`);
+  `__pstext_foreign_release(owner)` ends every region of the object (`releaseForeignOwner`, `rt_foreign_release`), which the
+  Destroy of the class handle calls (docs/spec/transforms.md, C++ classes).
 - **Native execution tier:** on Linux x86_64, `primevm` at `-O2` (its default) runs a module as native code in its own
   process (`compiler/backends/native/include/primec/backend/NativeJit.h`) with the VM's observable behavior. Integer, f64 and f32
   arithmetic (f32 results zero-extended as in the VM), comparisons, branches, calls, returns, prints of numbers and module strings, argc, string bytes and lengths, and

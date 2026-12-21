@@ -14,6 +14,8 @@ namespace primec {
 struct VmForeignAccess {
   void *context = nullptr;
   uint8_t *(*bytes)(void *context, uint64_t address, uint64_t length) = nullptr;
+  // The same for a pointer C only reads (a text or a view): a read-only foreign byte region answers it.
+  const uint8_t *(*readBytes)(void *context, uint64_t address, uint64_t length) = nullptr;
   uint64_t *(*slot)(void *context, uint64_t address) = nullptr;
   // Runs VM function `functionIndex` with `count` parameter slots for a C callback and stores its result slot (when
   // `returnsValue`); false with `fault` set when the function faults or ends the program.
