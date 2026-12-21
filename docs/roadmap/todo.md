@@ -260,9 +260,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the inferred form compiles and behaves as the typed one
   - stop_rule: Stop when the repro compiles.
 
-- [ ] TODO-8005: A view of a temporary text dangles after the first call on it in a compiled build
+- [~] TODO-8005: A view of a temporary text dangles after the first call on it in a compiled build
   - owner: ai
   - status: ready
+  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
   - created_at: 2026-12-21
   - parallel_track: lang-temp-view
   - scope: With `make_text()` returning a `String` too long for the small buffer, `make_text().view().trim().toOwned()` and `owned_of(make_text().view().trim())` give wrong text on `--emit=optexe` (macOS arm64), while `--emit=vm` is right. One call on the view is right on both (`make_text().view().toOwned()`, `.view().toAsciiUpper()`, `.view().equals(...)`), and so is holding the text in a local first (`[String] held{make_text()}`, then `held.view().trim().toOwned()`). The temporary seems to be released after the first call made on its view, though a second view (the one `trim` returns) still points into it. Found in Lur's settings window, where `ps_ui_text_field_get_text(field).view().trim().toOwned()` saved damaged server addresses; Lur holds each text in a local now. Repro: a `main` that counts the forms above that differ from the held one and returns the count (0 on the VM, 3 on optexe).
