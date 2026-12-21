@@ -82,6 +82,10 @@ case "$BACKEND" in
     LINK+=("--link-arg" "-framework" "--link-arg" "AppKit")
     LINK+=("--link-arg" "-framework" "--link-arg" "Foundation")
     LINK+=("--link-arg" "-framework" "--link-arg" "UniformTypeIdentifiers")
+    # The canvas, audio and HTTP sections of the backend (runtime/ui/CMakeLists.txt, PRIMESTRUCT_UI_APPKIT_MEDIA_FRAMEWORKS).
+    for framework in AVFoundation CoreMedia MediaToolbox AudioToolbox Accelerate QuartzCore; do
+      LINK+=("--link-arg" "-framework" "--link-arg" "$framework")
+    done
     ;;
   headless)
     require "$BUILD_DIR/libprimec_ui_headless_lib.a" primec_ui_headless_lib
