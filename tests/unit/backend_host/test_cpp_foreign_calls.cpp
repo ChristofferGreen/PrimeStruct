@@ -453,7 +453,14 @@ TEST_CASE("a typed RawPointer cannot be built from an address") {
 TEST_CASE("a header that disagrees with the declaration fails at C++ compile time") {
   const CompileResult compiled = compile("optexe", fixture("bad.prime"), scratch("bad_header"));
   CHECK(compiled.status != 0);
-  CHECK(compiled.diagnostics.find("conflicting types for 'c_add'") != std::string::npos);
+  // The wording is the host C++ compiler's: GCC says "conflicting declaration" or "conflicting types", Clang says
+  // that functions differing only in their return type cannot be overloaded. Each names the one declaration.
+  const std::string &text = compiled.diagnostics;
+  const bool named = text.find("c_add") != std::string::npos;
+  const bool conflict = text.find("conflicting") != std::string::npos ||
+                        text.find("differ only in their return type") != std::string::npos;
+  CHECK(named);
+  CHECK(conflict);
 }
 
 #ifdef PRIMESTRUCT_FOREIGN_MYLIB_DYLIB
