@@ -185,6 +185,8 @@ struct TextView {
   bool markdownEditing = false; // ps_ui_text_view_set_markdown_editing
   std::string gutterMarks;      // ps_ui_text_view_set_gutter_marks
   bool watchSelection = false;  // ps_ui_text_view_watch_selection
+  int32_t annotationLine = 0;   // ps_ui_text_view_set_line_annotation
+  std::string annotationText;
   uint64_t window = 0;
   uint64_t parent = 0; // container holding this text view when embedded via ps_ui_container_add
   std::vector<StyleRun> styles;

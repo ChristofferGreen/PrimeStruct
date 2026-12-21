@@ -321,7 +321,11 @@ using namespace primec::ui::appkit::detail;
   }
   const uint64_t win = windowOfTextView(widget);
   PS_TRACE(@"textDidChange view=%llu window=%llu", widget, win);
-  state().modified[widget] = true;
+  State &s = state();
+  s.modified[widget] = true;
+  if (s.lineAnnotations.count(widget) != 0) {
+    view.needsDisplay = YES;
+  }
   enqueue(PS_UI_EVENT_TEXT_CHANGED, win, widget);
 }
 
@@ -340,16 +344,18 @@ using namespace primec::ui::appkit::detail;
     // selection too, and the program's own moves raise none).
     const uint64_t widget = handleOf(view);
     State &s = state();
-    if (widget != 0 && s.programSelecting == 0 && s.watchSelection[widget] && !s.selectionPending[widget]) {
+    if (widget != 0 && textView(widget) == view && s.programSelecting == 0 && s.watchSelection[widget] &&
+        !s.selectionPending[widget]) {
       s.selectionPending[widget] = true;
       dispatch_async(dispatch_get_main_queue(), ^{
         State &later = state();
-        if (textView(widget) == nil) {
+        if (!usable() || later.quitting.load(std::memory_order_relaxed) || textView(widget) == nil) {
           return;
         }
         later.selectionPending[widget] = false;
         if (later.watchSelection[widget]) {
           enqueue(PS_UI_EVENT_SELECTION_CHANGED, windowOfTextView(widget), widget);
+          wakeEventLoop();
         }
       });
     }

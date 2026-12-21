@@ -179,6 +179,10 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_text_view_watch_selection", [](uint64_t view, bool enabled) {
     return ps_ui_text_view_watch_selection(view, enabled);
   });
+  bindOne("ps_ui_text_view_set_line_annotation",
+          [](uint64_t view, int32_t line, embed::HostTextView annotation) {
+            return ps_ui_text_view_set_line_annotation(view, line, text(annotation).c_str());
+          });
   bindOne("ps_ui_text_view_set_wrapping",
           [](uint64_t view, bool wrap) { return ps_ui_text_view_set_wrapping(view, wrap); });
   bindOne("ps_ui_text_view_set_editable",

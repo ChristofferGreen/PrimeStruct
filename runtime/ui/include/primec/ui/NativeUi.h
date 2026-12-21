@@ -786,6 +786,9 @@ bool ps_ui_text_view_set_line_numbers(uint64_t view, bool visible);
 bool ps_ui_text_view_set_gutter_marks(uint64_t view, const char *lines);
 /* Asks for PS_UI_EVENT_SELECTION_CHANGED of the view (PS_UI_FEATURE_TEXT_MARKS) while `enabled`; views start without. */
 bool ps_ui_text_view_watch_selection(uint64_t view, bool enabled);
+/* Draws `text` as a virtual end-of-line ghost hint after 1-based paragraph `line` without modifying the text buffer,
+ * selection, undo history, or modified flag; `line <= 0` or null/empty `text` clears it. False for a bad view. */
+bool ps_ui_text_view_set_line_annotation(uint64_t view, int32_t line, const char *text);
 /* Wraps long lines at the view's width (the default) or lets them run to the right with a
  * horizontal scroll bar. Presentation only. */
 bool ps_ui_text_view_set_wrapping(uint64_t view, bool wrap);

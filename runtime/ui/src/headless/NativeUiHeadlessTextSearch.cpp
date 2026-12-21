@@ -179,6 +179,16 @@ void pushTimerTick() {
   enqueueAction(std::move(a));
 }
 
+int32_t textViewAnnotationLine(uint64_t view) {
+  const TextView *v = state().initialized ? textView(view) : nullptr;
+  return v != nullptr ? v->annotationLine : 0;
+}
+
+std::string textViewAnnotationText(uint64_t view) {
+  const TextView *v = state().initialized ? textView(view) : nullptr;
+  return v != nullptr ? v->annotationText : std::string();
+}
+
 } // namespace primec::ui::headless
 
 extern "C" {
@@ -326,6 +336,26 @@ int32_t ps_ui_text_view_replace_text(uint64_t view,
   const int32_t replacedCount = static_cast<int32_t>(
       std::min<size_t>(matches.size(), static_cast<size_t>(std::numeric_limits<int32_t>::max())));
   return logged(call, replacedCount, std::to_string(replacedCount));
+}
+
+bool ps_ui_text_view_set_line_annotation(uint64_t view, int32_t line, const char *text) {
+  const std::string call = "ps_ui_text_view_set_line_annotation(" + std::to_string(view) + ", " +
+                           std::to_string(line) + ", " + quote(text) + ")";
+  TextView *v = usable() ? textView(view) : nullptr;
+  if (v == nullptr) {
+    return loggedFlag(call, false);
+  }
+  if (line <= 0 || text == nullptr || *text == '\0') {
+    v->annotationLine = 0;
+    v->annotationText.clear();
+    return loggedFlag(call, true);
+  }
+  if (v->annotationLine == line && v->annotationText == text) {
+    return loggedFlag(call, true);
+  }
+  v->annotationLine = line;
+  v->annotationText = text;
+  return loggedFlag(call, true);
 }
 
 } // extern "C"
