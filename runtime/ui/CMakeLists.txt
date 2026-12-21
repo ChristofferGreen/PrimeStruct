@@ -35,7 +35,10 @@ add_library(primec_ui_headless_lib ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/Nati
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessInput.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessTerminal.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessTextSearch.cpp
-                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessCanvas.cpp)
+                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessCanvas.cpp
+                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessMisc.cpp
+                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessAudio.cpp
+                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessHttp.cpp)
 target_include_directories(primec_ui_headless_lib PUBLIC
   ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
 target_link_libraries(primec_ui_headless_lib PUBLIC primec_ui_highlight_lib)
@@ -77,6 +80,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitTree.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitWindows.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitCanvas.mm
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitCanvasMisc.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitAudio.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitMedia.mm)
   # The canvas, audio and HTTP sections (PS_UI_FEATURE_CANVAS, _AUDIO, _HTTP) use these besides AppKit.

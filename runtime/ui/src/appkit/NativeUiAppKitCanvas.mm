@@ -3,6 +3,7 @@
 // so a resize or a window coming forward never waits on the program. Text is drawn with the system font at monospaced
 // digits (SF Pro on macOS); images are NSImages drawn to fill their rectangle.
 
+#include "NativeUiAppKitCanvasMisc.h"
 #include "NativeUiAppKitState.h"
 
 #import <QuartzCore/QuartzCore.h>
@@ -706,6 +707,10 @@ extern "C" {
 
 namespace primec::ui::appkit::detail {
 
+std::unordered_map<uint64_t, NSTimer *> &canvasTimers() { return world().timers; }
+std::unordered_map<uint64_t, NSImage *> &canvasImages() { return world().images; }
+std::unordered_map<uint64_t, uint32_t> &canvasAccents() { return world().accents; }
+
 // The mouse is this near the left or right edge of the window when a resize that scales starts: the corners and the
 // sides. A resize from the middle of the top or bottom edge changes the height in units instead.
 constexpr CGFloat ScalingEdgeBand = 24;
@@ -1159,231 +1164,6 @@ bool ps_ui_canvas_place(uint64_t canvas, uint64_t widget, double x, double y, do
   }
   layoutPlaced(*record);
   return true;
-}
-
-bool ps_ui_open_url(const char *url) {
-  requireOwnerThread("ps_ui_open_url");
-  NSURL *target = usable() && url != nullptr ? [NSURL URLWithString:toNSString(url)] : nil;
-  if (target == nil || !([target.scheme isEqualToString:@"http"] || [target.scheme isEqualToString:@"https"])) {
-    return false;
-  }
-  return [NSWorkspace.sharedWorkspace openURL:target];
-}
-
-double ps_ui_event_scroll_x(void) {
-  requireOwnerThread("ps_ui_event_scroll_x");
-  const State &s = state();
-  return usable() && s.current.kind == PS_UI_EVENT_SCROLL ? s.current.scrollX : 0;
-}
-
-double ps_ui_event_scroll_y(void) {
-  requireOwnerThread("ps_ui_event_scroll_y");
-  const State &s = state();
-  return usable() && s.current.kind == PS_UI_EVENT_SCROLL ? s.current.scrollY : 0;
-}
-
-bool ps_ui_window_set_content_size(uint64_t window, int32_t width, int32_t height) {
-  requireOwnerThread("ps_ui_window_set_content_size");
-  NSWindow *w = usable() ? liveWindow(window) : nil;
-  if (w == nil || width < 0 || height < 0) {
-    return false;
-  }
-  const NSRect frame = w.frame;
-  NSRect content = [w contentRectForFrameRect:frame];
-  content.size = NSMakeSize(width, height);
-  NSRect next = [w frameRectForContentRect:content];
-  next.origin.x = frame.origin.x;
-  next.origin.y = NSMaxY(frame) - next.size.height;
-  [w setFrame:next display:YES animate:w.visible];
-  return true;
-}
-
-bool ps_ui_window_set_size_limits(uint64_t window, int32_t minWidth, int32_t minHeight, int32_t maxWidth,
-                                  int32_t maxHeight) {
-  requireOwnerThread("ps_ui_window_set_size_limits");
-  NSWindow *w = usable() ? liveWindow(window) : nil;
-  if (w == nil || minWidth < 0 || minHeight < 0 || maxWidth < minWidth || maxHeight < minHeight) {
-    return false;
-  }
-  w.contentMinSize = NSMakeSize(minWidth, minHeight);
-  w.contentMaxSize = NSMakeSize(maxWidth, maxHeight);
-  return true;
-}
-
-uint64_t ps_ui_timer_start(int32_t intervalMs) {
-  requireOwnerThread("ps_ui_timer_start");
-  if (!usable() || intervalMs < 1) {
-    return 0;
-  }
-  const uint64_t handle = state().nextHandle++;
-  NSTimer *timer = [NSTimer timerWithTimeInterval:intervalMs / 1000.0
-                                          repeats:YES
-                                            block:^(NSTimer *) {
-                                              State &s = state();
-                                              for (const PendingEvent &event : s.pending) {
-                                                if (event.kind == PS_UI_EVENT_TIMER && event.widget == handle) {
-                                                  return;
-                                                }
-                                              }
-                                              PendingEvent event;
-                                              event.kind = PS_UI_EVENT_TIMER;
-                                              event.widget = handle;
-                                              s.pending.push_back(event);
-                                              wakeEventLoop();
-                                            }];
-  timer.tolerance = intervalMs / 10000.0;
-  [NSRunLoop.mainRunLoop addTimer:timer forMode:NSDefaultRunLoopMode];
-  world().timers[handle] = timer;
-  return handle;
-}
-
-bool ps_ui_timer_stop(uint64_t timer) {
-  requireOwnerThread("ps_ui_timer_stop");
-  auto it = world().timers.find(timer);
-  if (!usable() || it == world().timers.end()) {
-    return false;
-  }
-  [it->second invalidate];
-  world().timers.erase(it);
-  return true;
-}
-
-double ps_ui_clock_ms(void) { return CACurrentMediaTime() * 1000.0; }
-
-uint64_t ps_ui_image_load(const char *path) {
-  requireOwnerThread("ps_ui_image_load");
-  if (!usable() || path == nullptr || *path == '\0') {
-    return 0;
-  }
-  NSImage *image = [[NSImage alloc] initWithContentsOfFile:toNSString(path)];
-  if (image == nil || !image.valid) {
-    return 0;
-  }
-  const uint64_t handle = state().nextHandle++;
-  world().images[handle] = image;
-  return handle;
-}
-
-bool ps_ui_image_free(uint64_t image) {
-  requireOwnerThread("ps_ui_image_free");
-  world().accents.erase(image);
-  return usable() && world().images.erase(image) > 0;
-}
-
-uint64_t ps_ui_image_accent(uint64_t image) {
-  requireOwnerThread("ps_ui_image_accent");
-  auto it = world().images.find(image);
-  if (!usable() || it == world().images.end()) {
-    return 0;
-  }
-  auto known = world().accents.find(image);
-  if (known != world().accents.end()) {
-    return known->second;
-  }
-  // Draw the image small and keep the hue most of its saturated, bright pixels share; the accent is their average.
-  constexpr int Side = 24;
-  NSBitmapImageRep *bitmap = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nullptr
-                                                                     pixelsWide:Side
-                                                                     pixelsHigh:Side
-                                                                  bitsPerSample:8
-                                                                samplesPerPixel:4
-                                                                       hasAlpha:YES
-                                                                       isPlanar:NO
-                                                                 colorSpaceName:NSDeviceRGBColorSpace
-                                                                    bytesPerRow:Side * 4
-                                                                   bitsPerPixel:32];
-  [NSGraphicsContext saveGraphicsState];
-  NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:bitmap];
-  [it->second drawInRect:NSMakeRect(0, 0, Side, Side)];
-  [NSGraphicsContext restoreGraphicsState];
-  double weight[12] = {0};
-  double sum[12][3] = {{0}};
-  double allWeight = 0;
-  double all[3] = {0, 0, 0};
-  const unsigned char *pixels = bitmap.bitmapData;
-  for (int i = 0; i < Side * Side; ++i) {
-    const double r = pixels[i * 4] / 255.0, g = pixels[i * 4 + 1] / 255.0, b = pixels[i * 4 + 2] / 255.0;
-    const double maxC = std::max({r, g, b}), minC = std::min({r, g, b});
-    const double saturation = maxC > 0 ? (maxC - minC) / maxC : 0;
-    double hue = 0;
-    if (maxC > minC) {
-      if (maxC == r) {
-        hue = std::fmod((g - b) / (maxC - minC), 6.0);
-      } else if (maxC == g) {
-        hue = (b - r) / (maxC - minC) + 2;
-      } else {
-        hue = (r - g) / (maxC - minC) + 4;
-      }
-      if (hue < 0) {
-        hue += 6;
-      }
-    }
-    const int bucket = std::clamp(static_cast<int>(hue * 2), 0, 11);
-    const double w = saturation * saturation * maxC + 0.001;
-    weight[bucket] += w;
-    sum[bucket][0] += r * w, sum[bucket][1] += g * w, sum[bucket][2] += b * w;
-    allWeight += 1;
-    all[0] += r, all[1] += g, all[2] += b;
-  }
-  int best = 0;
-  for (int i = 1; i < 12; ++i) {
-    if (weight[i] > weight[best]) {
-      best = i;
-    }
-  }
-  double r = 0.5, g = 0.5, b = 0.5;
-  if (weight[best] > 0.05 * Side * Side * 0.1) {
-    r = sum[best][0] / weight[best], g = sum[best][1] / weight[best], b = sum[best][2] / weight[best];
-  } else if (allWeight > 0) {
-    r = all[0] / allWeight, g = all[1] / allWeight, b = all[2] / allWeight;
-  }
-  auto channel = [](double v) { return static_cast<uint32_t>(std::clamp(v, 0.0, 1.0) * 255.0 + 0.5); };
-  const uint32_t accent = (channel(r) << 24) | (channel(g) << 16) | (channel(b) << 8) | 0xff;
-  world().accents[image] = accent;
-  return accent;
-}
-
-const char *ps_ui_data_folder(void) {
-  requireOwnerThread("ps_ui_data_folder");
-  State &s = state();
-  s.returnedText.clear();
-  if (!usable()) {
-    return s.returnedText.c_str();
-  }
-  // PS_UI_DATA_DIR names the folder instead, as on the headless backend, so a test run leaves the user's data alone.
-  if (const char *folder = std::getenv("PS_UI_DATA_DIR"); folder != nullptr && *folder != '\0') {
-    [NSFileManager.defaultManager createDirectoryAtPath:toNSString(folder)
-                            withIntermediateDirectories:YES
-                                             attributes:nil
-                                                  error:nil];
-    s.returnedText = folder;
-    return s.returnedText.c_str();
-  }
-  NSString *name = NSBundle.mainBundle.infoDictionary[@"CFBundleName"];
-  if (name.length == 0) {
-    name = NSProcessInfo.processInfo.processName;
-  }
-  NSURL *support = [NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory
-                                                        inDomains:NSUserDomainMask].firstObject;
-  if (support == nil) {
-    return s.returnedText.c_str();
-  }
-  NSURL *folder = [support URLByAppendingPathComponent:name isDirectory:YES];
-  [NSFileManager.defaultManager createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:nil];
-  s.returnedText = folder.path.UTF8String;
-  return s.returnedText.c_str();
-}
-
-const char *ps_ui_music_folder(void) {
-  requireOwnerThread("ps_ui_music_folder");
-  State &s = state();
-  if (const char *folder = std::getenv("PS_UI_MUSIC_DIR"); usable() && folder != nullptr && *folder != '\0') {
-    s.returnedText = folder;
-    return s.returnedText.c_str();
-  }
-  NSURL *music = [NSFileManager.defaultManager URLsForDirectory:NSMusicDirectory inDomains:NSUserDomainMask].firstObject;
-  s.returnedText = usable() && music != nil ? music.path.UTF8String : "";
-  return s.returnedText.c_str();
 }
 
 } // extern "C"
