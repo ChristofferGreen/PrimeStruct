@@ -799,9 +799,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: these opcode families; helper opcodes are TODO-7410.
 
-- [ ] TODO-7992: The joins of the structured Wasm path copy no argument whose value dies at the edge
+- [~] TODO-7992: The joins of the structured Wasm path copy no argument whose value dies at the edge
   - owner: ai
   - status: ready
+  - claimed_by: lang-b, 2026-12-21
   - created_at: 2026-12-21
   - phase: Gemini independent audit, typed SSA IR, residue of TODO-7988
   - parallel_track: ssa-backends
