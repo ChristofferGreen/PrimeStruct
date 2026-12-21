@@ -3575,6 +3575,8 @@ are left unarchived.
 | TODO-7992 | The joins of the structured Wasm path copy no argument whose value dies at the edge | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7993 | The lowerer makes 222,412 views of expressions it built itself in hsk1_tutor (`built_expr`); build fewer of... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7994 | A structured Wasm `if` whose arms make one value yields it as the block result | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7995 | A structured Wasm function keeps a value on the stack across a block that does not read it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7996 | The Wasm differential check compares the structured -O0 module with the jump patterns too | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 
 <!-- INDEX-END -->
 

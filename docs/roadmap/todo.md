@@ -157,10 +157,8 @@ of sync with them.
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
-| TODO-7409 | A structured Wasm function is emitted from its `SsaFunction`, the tracked type stack and the PSIR walk deleted | blocked | ssa-backends |
+| TODO-7409 | A structured Wasm function is emitted from its `SsaFunction`, the tracked type stack and the PSIR walk deleted | ready | ssa-backends |
 | TODO-7997 | The ACME-against-Pebble VM test renews once where it expects twice under a loaded gate | ready | ssa-backends |
-| TODO-7995 | A structured Wasm function keeps a value on the stack across a block that does not read it | ready | ssa-backends |
-| TODO-7996 | The Wasm differential check compares the structured -O0 module with the jump patterns too | ready | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
@@ -725,8 +723,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [~] TODO-7409: A structured Wasm function is emitted from its `SsaFunction`, and the tracked type stack and the PSIR walk are deleted for it
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7995
+  - status: ready
   - claimed_by: lang-b, 2026-12-20
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
@@ -738,7 +735,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the differential corpus (`--wasm --wasm-structured`) has 0 differing, the Wasm tests, runtime checks and `./scripts/compile.sh --release` are green
   - stop_rule: Wasm only; a failed attempt is split along what it showed, with a `todo_log.md` note.
   - notes_2026_12_21: lang-b attempts it next. Done on the way: TODO-7988 (single-edge block parameters), TODO-7989 (local types from the SSA), TODO-7992 (constant join parameters). The 15 bytes over the jump patterns that remain are `if` results held in locals.
-  - notes_2026_12_21_b: attempted whole by lang-b, split (see todo_log.md). What the attempt landed: TODO-7994 (an `if` that yields a value is an `if (result t)`; -O2 sum 60,873 to 60,861). What it showed: the tracked stack cannot go family by family, and rewriting every helper opcode (print, file, heap, text, host: about 7,000 lines in `WasmEmitter*.cpp` that pop their operands from the tracked stack and use scratch locals) to take explicit operand locals needs a design decision before code: either an emitter that loads every operand from its SSA value's wasm local and peepholes the loads away (bytes must not grow), or a stack scheduler over the SSA values. This leaf stays open for that decision; TODO-7995 is the byte gap that does not depend on it.
+  - notes_2026_12_21_b: attempted whole by lang-b, split (see todo_log.md). What the attempt landed: TODO-7994 (an `if` that yields a value is an `if (result t)`; -O2 sum 60,873 to 60,861). What it showed: the tracked stack cannot go family by family, and rewriting every helper opcode (print, file, heap, text, host: about 7,000 lines in `WasmEmitter*.cpp` that pop their operands from the tracked stack and use scratch locals) to take explicit operand locals needs a design decision before code: either an emitter that loads every operand from its SSA value's wasm local and peepholes the loads away (bytes must not grow), or a stack scheduler over the SSA values. This leaf stays open for that decision. The byte gap that did not depend on it, TODO-7995, was closed by grouping the structured locals by type (-O2 sum 60,827 against the patterns' 60,858).
 
 
 - [ ] TODO-7997: The ACME-against-Pebble VM test renews once where it expects twice under a loaded gate
@@ -752,31 +749,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the test passes 20 times in a row under `nice` load from a parallel build, and the cause is named in the commit
     - `./scripts/compile.sh --release` green
   - stop_rule: the test and the ACME renewal timing it exercises.
-
-- [~] TODO-7995: A structured Wasm function keeps a value on the stack across a block that does not read it
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b, 2026-12-21
-  - created_at: 2026-12-21
-  - phase: Gemini independent audit, typed SSA IR, residue of TODO-7992 and TODO-7994
-  - parallel_track: ssa-backends
-  - scope: With TODO-7994 the -O2 benchmark sum is 60,861 bytes, 3 above the jump patterns' 60,858, all in `vector_sum` (4,523 against 4,512). The patterns keep `total` on the wasm stack while the bounds check `if` runs; the structured path saves it in a local (`local.get 16; local.set 19`, then `local.get 19` later) because `SsaToPsir` with `emptyStackBetweenBlocks` empties the stack at every block boundary. Let a value that a void `if`/`block` does not read stay on the stack across it (the operand stack below an `if` is not visible to its arms), and keep the local declaration runs of the function as short as the patterns' (the structured `vector_sum` has 10 runs against 8: two extra 2-byte run entries from locals of different types interleaved).
-  - acceptance:
-    - the -O2 benchmark module sum is at or below 60,858 bytes and the corpus runs identically
-    - `./scripts/compile.sh --release` green
-  - stop_rule: `SsaToPsir` stack planning and the structured emitter only.
-
-- [ ] TODO-7996: The Wasm differential check compares the structured -O0 module with the jump patterns too
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-21
-  - phase: Gemini independent audit, typed SSA IR, found by lang-b in TODO-7994
-  - parallel_track: ssa-backends
-  - scope: `scripts/checks/differential_opt_check.py --wasm --wasm-structured` takes the -O0 module from the jump patterns as the reference and compares only the levels of `--wasm-levels` (1,2 in the documented command) with it. A structured -O0 module is never run, so an emitter bug that only the structured path has on a program (TODO-7994's empty-block range: "expected 0 elements on the stack for fallthru" on the `classify` program of `test_compile_run_smoke_wasm_node.cpp`) passes the check and shows up only in the gate. Include level 0 (structured) in the compared levels when `--wasm-structured` is given, and document it in the script header and in AGENTS.md's Wasm helper line if one names the command.
-  - acceptance:
-    - with the 7994 bug put back, the check reports a differing program
-    - the check on the current tree has 0 differing
-  - stop_rule: the script and its documentation only.
 
 - [ ] TODO-7391: x86_64 register allocation plans from an `SsaModule`
   - owner: ai

@@ -456,6 +456,50 @@ void structureWasmModule(IrModule &module,
   }
 }
 
+void groupStructuredLocalsByType(IrFunction &function, std::vector<uint8_t> &localTypes) {
+  const size_t first = function.parameterCount;
+  if (localTypes.size() <= first + 1) {
+    return;
+  }
+  const auto rank = [](uint8_t type) {
+    switch (type) {
+    case WasmTypeI64:
+    case WasmTypeSlot:
+      return 0;
+    case WasmTypeF64:
+      return 1;
+    case WasmTypeF32:
+      return 2;
+    default:
+      return 3;
+    }
+  };
+  std::vector<size_t> order;
+  for (size_t index = first; index < localTypes.size(); ++index) {
+    order.push_back(index);
+  }
+  std::stable_sort(order.begin(), order.end(), [&](size_t left, size_t right) {
+    return rank(localTypes[left]) < rank(localTypes[right]);
+  });
+  std::vector<uint64_t> renumbered(localTypes.size());
+  std::vector<uint8_t> types = localTypes;
+  for (size_t index = 0; index < first; ++index) {
+    renumbered[index] = index;
+  }
+  for (size_t position = 0; position < order.size(); ++position) {
+    renumbered[order[position]] = first + position;
+    types[first + position] = localTypes[order[position]];
+  }
+  for (IrInstruction &instruction : function.instructions) {
+    if ((instruction.op == IrOpcode::LoadLocal || instruction.op == IrOpcode::StoreLocal ||
+         instruction.op == IrOpcode::FileReadByte) &&
+        instruction.imm < renumbered.size()) {
+      instruction.imm = renumbered[instruction.imm];
+    }
+  }
+  localTypes = std::move(types);
+}
+
 bool emitStructuredBody(const IrFunction &function,
                         const WasmStructuredFunction &structured,
                         WasmLocalLayout &localLayout,

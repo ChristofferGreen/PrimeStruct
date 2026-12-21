@@ -545,9 +545,9 @@ TEST_CASE("wasm emitter widens the i32 arm of an if whose other arm is an i64") 
   mainFn.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
   const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
 
-  // The join local is an i64 (the declaration has i32 locals, then i64 ones), the i32 arm is widened before it is
-  // stored to it: i32.const 7, i64.extend_i32_s, local.set 2, else, i64.const 9, local.set 2, end, local.get 2, return
-  CHECK(containsByteSequence(bytes, {0x02, 0x02, 0x7f, 0x01, 0x7e}));
+  // The join is an i64 (the only local left is that i64 one), the
+  // i32 arm is widened before it is yielded: if (i64) { i32.const 7, i64.extend_i32_s } else { i64.const 9 }
+  CHECK(containsByteSequence(bytes, {0x01, 0x01, 0x7e}));
   CHECK(containsByteSequence(bytes, {0x04, 0x7e, 0x41, 0x07, 0xac, 0x05, 0x42, 0x09, 0x0b, 0x0f}));
 }
 

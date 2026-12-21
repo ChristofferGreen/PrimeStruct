@@ -31,6 +31,12 @@ void structureWasmModule(IrModule &module,
                          const std::vector<std::string> &names,
                          std::vector<WasmStructuredFunction> &out);
 
+// Renumbers the IR locals after the parameters of a structured function so that those of one wasm type are next to
+// each other, 64-bit ones first (the locals the emitter appends begin with `i32`, so the last run joins them): the
+// declarations of the function need fewer runs. `localTypes` is renumbered with them. A structured function takes no
+// address of a local, so no code depends on the order of its locals.
+void groupStructuredLocalsByType(IrFunction &function, std::vector<uint8_t> &localTypes);
+
 // Emits the body of a structured function (everything after the prologue that binds the parameters): a block's code
 // through the instruction emission, `block`/`loop`/`if`/`br` from the nesting of the structure. `endsInReturn` is set
 // when the last thing the body does is end the function.
