@@ -235,11 +235,14 @@ std::optional<bool> tryEmitVectorFieldAccessorCall(const InlineCallContext &cont
   const bool requireValue = context.requireValue;
   auto &function = context.function;
   auto &resolveStructSlotLayout = context.resolveStructSlotLayout;
-  if (callExpr.args().size() == 1 && callExpr.args().front().kind() == HirExprKind::Name) {
+  const std::optional<HirExprView> soleArgument =
+      callExpr.args().size() == 1 ? std::optional<HirExprView>(callExpr.args().front())
+                                  : std::nullopt;
+  if (soleArgument.has_value() && soleArgument->kind() == HirExprKind::Name) {
     // `field_count` and `field_capacity` of a `Vector` read one field of the receiver record, which a local
     // of this frame holds by address: load that field instead of expanding the accessor body.
     const std::string_view accessorField = vectorFieldAccessorField(callee);
-    const auto receiverIt = callerLocals.find(callExpr.args().front().name());
+    const auto receiverIt = callerLocals.find(soleArgument->name());
     StructSlotLayoutInfo accessorLayout;
     const size_t ownerEnd = callee.fullPath.find_last_of('/');
     if (!accessorField.empty() && receiverIt != callerLocals.end() &&

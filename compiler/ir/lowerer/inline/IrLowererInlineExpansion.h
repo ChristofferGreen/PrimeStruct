@@ -60,7 +60,7 @@ private:
   // value.
   bool emitStructDefinitionArguments();
   // Whether `arg` is one of the arguments written at the call site (or a default of the callee).
-  bool writtenAtCallSite(HirExprPtr arg) const;
+  bool writtenAtCallSite(HirExprPtr arg, const std::vector<HirExprView> &written) const;
   // The arguments written at the call site are evaluated in the caller, before the callee starts,
   // so one of them may call this same definition: `twice(twice(x))` is not recursion. A default
   // argument belongs to the callee and stays guarded.

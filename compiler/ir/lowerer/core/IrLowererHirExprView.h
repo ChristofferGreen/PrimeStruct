@@ -530,6 +530,10 @@ private:
 SyntheticNamedCall syntheticNamedCall(const std::string &name,
                                       const std::string &namespacePrefix = {});
 
+// A built expression that depends on a text alone, kept for the lowering run under that key (`make` runs once per
+// key). Null with no `HirLoweringScope` alive: the caller then owns the expression itself.
+const HirExprView *scopedBuiltView(const std::string &key, const std::function<Expr()> &make);
+
 // The AST helpers of the syntax component that read a call or a field, over a view.
 inline std::string normalizedCallName(const HirExprView &expr) {
   std::string normalized = expr.name();
