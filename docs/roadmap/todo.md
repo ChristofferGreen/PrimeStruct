@@ -174,7 +174,7 @@ of sync with them.
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
-| TODO-7723 | Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms | deferred | verify-smt |
+| TODO-7723 | Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms | ready | verify-smt |
 | TODO-7724 | Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit` | deferred | verify-smt |
 | TODO-7725 | Add automatic vacuity checks, `--prove-strict`, and content-addressed `.ps/proof-cache/` | deferred | verify-smt |
 | TODO-7726 | Add SMT-to-VM counterexample replay and 4-class structured JSON proof diagnostics | deferred | verify-agent-ux |
@@ -215,7 +215,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture:  (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
+- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); in progress Phase 3 TODO-7723; deferred Phase 3 TODO-7724, TODO-7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
 
@@ -224,7 +224,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 3. SSA lane: TODO-6861 then TODO-7381; Wasm chain TODO-7388, TODO-7408, TODO-7409, TODO-7410, TODO-7460; x86_64 chain TODO-7391, TODO-7392.
 4. Native runtime lane: TODO-7495 then TODO-7543, TODO-7545, TODO-7546; TODO-7492 on its own.
 5. C/C++ FFI lane (`docs/architecture/FfiPlan.md`): Phase 1 TODO-7631, TODO-7620..7622, TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626..7628; Phase 4 TODO-7629, TODO-7634, TODO-7630, TODO-7635.
-6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 TODO-7721; the rest is deferred (Phase 3 TODO-7723 -> TODO-7724 -> TODO-7725; Phase 4 TODO-7726, TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
+6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 TODO-7721; the rest is deferred (Phase 3 TODO-7723 (in progress) -> TODO-7724 -> TODO-7725; Phase 4 TODO-7726, TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
 7. Waiting on a person: TODO-5603, TODO-6019, TODO-6367, TODO-5545, TODO-5821, the native-speaker reviews (TODO-6563, TODO-6716, TODO-6888, TODO-6612).
 8. Waiting on an x86_64 machine: TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
 9. Waiting on a decision or a trigger: TODO-5533, TODO-6393, TODO-6153, TODO-7334, TODO-6871 (do not start), TODO-6438, TODO-6446, TODO-6256, TODO-7211, the library leaves (TODO-5932, TODO-6276, TODO-6277), TODO-6305, TODO-6356, TODO-6306, TODO-6315 (after TODO-6318), TODO-6359 (idle machine).
@@ -993,14 +993,14 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaModule` check erasure pass and differential tests only.
 
-- [ ] TODO-7723: Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms
+- [~] TODO-7723: Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms
   - owner: ai
-  - status: deferred
+  - status: ready
+  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-smt
   - depends_on: TODO-7719
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4).
   - scope: Add parser and semantic validation for `[prove]`, `[prove(bounded(N))]`, `[namespace pure prove]`, loop-header `[invariant(...)]` and `[decreases(...)]` on `for`/`while`, body `assert(pred)`, `[ghost]` locals/parameters, and `assume("reason", pred)` (requiring a non-empty reason string). Enforce `[pure]` on `[prove]` definitions in v1, validate that `ghost` bindings never flow into non-ghost runtime expressions, publish proof annotations in the semantic product, and erase `[ghost]`/`assert`/`invariant`/`decreases` before VM/native/C++/Wasm codegen.
   - acceptance:
     - parser, semantic, and negative diagnostic tests cover all new transforms, ghost-to-runtime leakage rejection, missing `assume` reason string rejection, and non-pure `[prove]` rejection
