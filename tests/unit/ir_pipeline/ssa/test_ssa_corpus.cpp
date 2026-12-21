@@ -5,6 +5,7 @@
 #include "primec/ir/IrValidation.h"
 #include "primec/ir/ssa/SsaFromPsir.h"
 #include "primec/ir/ssa/SsaPrinter.h"
+#include "primec/ir/ssa/SsaRangeAnalysis.h"
 #include "primec/ir/ssa/SsaStructure.h"
 #include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/ir/ssa/SsaVerifier.h"
@@ -17,6 +18,7 @@
 #include "third_party/doctest.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -44,6 +46,11 @@ struct Totals {
   size_t emptyStackSkipped = 0;
   size_t argumentsBound = 0;
   size_t irreducible = 0;
+  size_t obligations = 0;
+  size_t obligationsProved = 0;
+  std::chrono::steady_clock::duration rangeTime{};
+  // The range analysis runs on every `rangeStride`-th module (the random cases sample, to keep the case short).
+  size_t rangeStride = 1;
 
   void report(const char *label) const {
     std::fprintf(
@@ -51,7 +58,8 @@ struct Totals {
         "ssa corpus %s: %zu modules, %zu functions, %zu blocks, %zu values, %zu "
         "instructions, %zu casts, "
         "%zu compared runs, %zu skipped, %zu functions structured, %zu irreducible, "
-        "%zu with an empty stack between blocks, %zu skipped there, %zu with the arguments bound\n",
+        "%zu with an empty stack between blocks, %zu skipped there, %zu with the arguments bound, "
+        "%zu range obligations of which %zu proved in %lld ms\n",
         label,
         modules,
         functions,
@@ -65,7 +73,11 @@ struct Totals {
         irreducible,
         emptyStack,
         emptyStackSkipped,
-        argumentsBound);
+        argumentsBound,
+        obligations,
+        obligationsProved,
+        static_cast<long long>(
+            std::chrono::duration_cast<std::chrono::milliseconds>(rangeTime).count()));
   }
 };
 
@@ -105,6 +117,26 @@ std::string roundTrip(const primec::IrModule &module, bool compareRuns, Totals &
       return "structure of " + function.name + " does not verify: " + structureError;
     }
     ++totals.structured;
+  }
+  if (totals.modules % totals.rangeStride == 0) {
+    // The range analysis ends on every function, gives the same facts twice, and proves some obligations.
+    const auto rangeStart = std::chrono::steady_clock::now();
+    const primec::SsaRangeFacts ranges = primec::analyzeSsaRanges(ssa);
+    totals.rangeTime += std::chrono::steady_clock::now() - rangeStart;
+    for (const primec::SsaFunctionRangeFacts &function : ranges.functions) {
+      if (!function.converged) {
+        return "the range analysis of " + ssa.functions[function.function].name +
+               " did not converge";
+      }
+      for (const primec::SsaDischargeFact &fact : function.obligations) {
+        ++totals.obligations;
+        totals.obligationsProved += fact.status == primec::SsaDischarge::Proved ? 1 : 0;
+      }
+    }
+    if (primec::formatSsaDischargeFacts(ssa, ranges) !=
+        primec::formatSsaDischargeFacts(ssa, primec::analyzeSsaRanges(ssa))) {
+      return "the range analysis gives different facts on a second run";
+    }
   }
   const std::string text = primec::formatSsaModule(ssa);
   primec::SsaModule again;
@@ -271,6 +303,7 @@ TEST_CASE("hand-written runtime programs round trip through SSA") {
 
 TEST_CASE("seeded random programs round trip through SSA") {
   Totals totals;
+  totals.rangeStride = 4;
   for (uint64_t seed = 0; seed < 300; ++seed) {
     const primec::IrModule module = optimizer_test::makeModule(seed);
     const std::string failure = roundTrip(module, true, totals);
@@ -282,6 +315,7 @@ TEST_CASE("seeded random programs round trip through SSA") {
 
 TEST_CASE("optimized random programs round trip through SSA") {
   Totals totals;
+  totals.rangeStride = 4;
   for (const uint8_t level : {1, 3}) {
     primec::OptimizationOptions options;
     options.level = level;

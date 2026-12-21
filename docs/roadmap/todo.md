@@ -170,7 +170,6 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
-| TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | ready | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
 | TODO-7724 | Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit` | deferred | verify-smt |
 | TODO-7725 | Add automatic vacuity checks, `--prove-strict`, and content-addressed `.ps/proof-cache/` | deferred | verify-smt |
@@ -212,7 +211,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture:  (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner); claimed Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred Phase 3 TODO-7724, TODO-7725 (Phase 3 TODO-7723, the proof transforms, is done), Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
+- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner); Phase 2 (Tier 1 SSA interval analysis, facts only) is done; deferred Phase 3 TODO-7724, TODO-7725 (Phase 3 TODO-7723, the proof transforms, is done), Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
 
@@ -221,7 +220,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 3. SSA lane: TODO-6861 then TODO-7381; Wasm chain TODO-7388, TODO-7408, TODO-7409, TODO-7410, TODO-7460; x86_64 chain TODO-7391, TODO-7392.
 4. Native runtime lane: TODO-7495 then TODO-7543, TODO-7545, TODO-7546; TODO-7492 on its own.
 5. C/C++ FFI lane (`docs/architecture/FfiPlan.md`): Phase 1 TODO-7631, TODO-7620..7622, TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626..7628; Phase 4 TODO-7629, TODO-7634, TODO-7630, TODO-7635.
-6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 TODO-7721; the rest is deferred (Phase 3 TODO-7724 -> TODO-7725, after the proof transforms of TODO-7723 landed; Phase 4 TODO-7726, TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
+6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 (TODO-7721, done); the rest is deferred (Phase 3 TODO-7724 -> TODO-7725, after the proof transforms of TODO-7723 landed; Phase 4 TODO-7726, TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
 7. Waiting on a person: TODO-5603, TODO-6019, TODO-6367, TODO-5545, TODO-5821, the native-speaker reviews (TODO-6563, TODO-6716, TODO-6888, TODO-6612).
 8. Waiting on an x86_64 machine: TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
 9. Waiting on a decision or a trigger: TODO-5533, TODO-6393, TODO-6153, TODO-7334, TODO-6871 (do not start), TODO-6438, TODO-6446, TODO-6256, TODO-7211, the library leaves (TODO-5932, TODO-6276, TODO-6277), TODO-6305, TODO-6356, TODO-6306, TODO-6315 (after TODO-6318), TODO-6359 (idle machine).
@@ -931,29 +930,13 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 
 
-- [~] TODO-7721: Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule`
-  - owner: ai
-  - status: ready
-  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
-  - created_at: 2026-12-15
-  - phase: Formal Verification — Phase 2 (`docs/architecture/FormalVerificationPlan.md`)
-  - parallel_track: verify-ssa
-  - dependency_note: satisfied in substance: `SsaModule`, `SsaDominators`, `SsaVerifier` and the SSA pass manager have landed; TODO-6861/TODO-7381 only move the optimizer off `buildIrCfg`, which this analysis does not use.
-  - scope: Implement a fast, zero-dependency C++ abstract-interpretation pass over `SsaModule` tracking integer intervals, non-negativity, non-zero divisors, and simple linear relations (`0 <= i < count(v)`, `count(dst) == count(src)`) derived from `require(...)` assumptions, branch conditions, and loop headers. Publish per-instruction discharge facts so simple `require(...)`, `ensure(...)`, bounds, and divisor obligations are proved statically without spawning an external SMT solver.
-  - implementation_notes: place the pass under `compiler/ir/src/ssa/` alongside `SsaDominators` and `SsaVerifier`.
-  - acceptance:
-    - unit tests on `SsaModule` confirm static discharge of loop-index bounds checks (`0 <= i < count(v)`), `count(dst) == count(src)` copy loops, and non-zero divisor checks
-    - negative tests confirm unproved bounds/divisors remain marked unproved
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: Tier 1 `SsaModule` interval/linear analysis and discharge metadata only; check erasure is `TODO-7722`.
-
 - [ ] TODO-7722: Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule`
   - owner: ai
   - status: deferred
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 6 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-ssa
-  - depends_on: TODO-7721, TODO-7725
+  - depends_on: TODO-7725
   - deferred_reason: moved to the last phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15): a bug in the analysis would turn a trap into silent memory corruption, so erasure waits until the proof pipeline is trusted.
   - scope: Consume Tier 1 (and later Tier 2) proof discharge facts in an `SsaModule` optimization pass that erases statically proved bounds checks, division-by-zero traps, and redundant `require`/`ensure` runtime checks while preserving exact trapping behavior on all unproved checks. Erasure is opt-in behind an explicit flag and off by default.
   - acceptance:
@@ -970,9 +953,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-smt
-  - depends_on: TODO-7721
   - implementation_notes: the constructs `TODO-7723` landed are erased from the validated AST, so read `Program::proofAnnotations` (semantic product `proofAnnotations`: kind, definition path, canonical-call predicate text, `assume` reason) for `invariant`/`decreases`/`assert`/`assume`, and the `prove` transform on the definition; the text is the printed call form of the predicate, which a VC generator has to parse. Before writing VC generation, decide whether VCs are built from the HIR/semantic product (where quantifiers, struct meaning and contracts live) or from `SsaModule`, and record the choice in section 5 of the plan.
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4). Integer overflow is defined wrapping (`docs/spec/type-system.md`), so no overflow VC.
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites (the Tier 1 facts of section 5.1 exist: `analyzeSsaRanges`), then implemented whole (split only if that attempt fails, Operating Rule 4). Integer overflow is defined wrapping (`docs/spec/type-system.md`), so no overflow VC.
   - scope: Implement Weakest-Precondition / SSA-to-SMT-LIB2 Verification Condition (VC) generation from `SsaModule` for `[pure prove]` and `[prove(bounded(N))]` functions over fixed-width integers, `bool`, enums, structs, sums, and `array`/`vector` (encoding `require`, `ensure`, `invariant`, `decreases`, `assert`, bounded `forall`/`exists`, plus implicit bounds and division-by-zero VCs). Add `primec --prove` driving an optional external Z3/cvc5 solver via SMT-LIB2 with deterministic step budgets (`rlimit`, never wall-clock timeouts) and golden SMT-LIB2 emission tests that run even when no solver binary is installed.
   - acceptance:
     - deterministic SMT-LIB2 golden tests verify exact VC output for `index_of_max` and `binary_search` without requiring an external solver

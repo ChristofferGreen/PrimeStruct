@@ -40,6 +40,9 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaModule.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaOpSignature.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaPrinter.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaRangeAnalysis.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaRangeState.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaRangeTransfer.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaStackPlan.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaToPsir.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaTypeTable.cpp

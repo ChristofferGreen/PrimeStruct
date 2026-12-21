@@ -34,6 +34,7 @@ leaves untyped; the lowerer typing its slots (`TODO-6859`) is what removes them.
 | `SsaOpSignature` | operand and result types per opcode |
 | `SsaPrinter` | deterministic text (`formatSsaModule`), golden-tested |
 | `SsaDominators`, `SsaVerifier` | dominator tree; rules `module-entry` to `condition-type`, one function each |
+| `SsaRangeAnalysis` | Tier 1 interval and difference-constraint analysis that publishes per-check discharge facts; no rewrite (`docs/architecture/FormalVerificationPlan.md`, section 5.1) |
 | `SsaFromPsir` (+ `SsaFunctionConverter`, `SsaTypeTable`) | PSIR to SSA |
 | `SsaToPsir` | SSA to PSIR: a slot per value, loads and stores around each opcode |
 
