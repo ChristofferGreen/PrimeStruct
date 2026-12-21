@@ -153,6 +153,10 @@ ps_ui_text_view_watch_selection([u64] view, [bool] enabled) {
 }
 
 [host return<bool>]
+ps_ui_text_view_set_line_annotation([u64] view, [i32] line, [/std/text/String] text) {
+}
+
+[host return<bool>]
 ps_ui_text_view_set_wrapping([u64] view, [bool] wrap) {
 }
 
@@ -1386,6 +1390,13 @@ TextView() {
   [public return<bool> effects(none)]
   watchSelection([bool] enabled) {
     return(ps_ui_text_view_watch_selection(this.handle, enabled))
+  }
+
+  // Draws `text` as a virtual end-of-line ghost hint after 1-based paragraph `line` without modifying the buffer,
+  // selection, undo history, or modified flag; `line <= 0` or `""` clears any active annotation.
+  [public return<bool> effects(none)]
+  setLineAnnotation([i32] line, [/std/text/String] text) {
+    return(ps_ui_text_view_set_line_annotation(this.handle, line, text))
   }
 
   // Wraps long lines at the view's width (the default) or lets them run to the right.

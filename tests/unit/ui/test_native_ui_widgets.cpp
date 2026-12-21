@@ -1568,4 +1568,88 @@ main() {
   CHECK_FALSE(headless::richListItemExpanded(3, "root"));
 }
 
+TEST_CASE("stdlib embedded TextView.watchSelection and TextView.setLineAnnotation drive inline blame hints") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_inline_blame_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/events/*
+import /std/ui/native/*
+
+[struct]
+BlameState() {
+  [TextView] editor{TextView{}}
+  [i32 mut] moves{0i32}
+
+  [mut effects(heap_alloc)]
+  onMove([String] unused) {
+    this.moves = this.moves + 1i32
+    [i32] line{this.editor.cursorLine()}
+    if(line == 2i32) {
+      this.editor.setLineAnnotation(2i32, stringFrom("alice, 3h ago • Add shader core counter"))
+    } else {
+      if(line == 3i32) {
+        this.editor.setLineAnnotation(3i32, stringFrom("bob, yesterday • Wire replay target"))
+      } else {
+        this.editor.setLineAnnotation(0i32, stringFrom(""))
+      }
+    }
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StdlibInlineBlame")}
+  [Window] win{app.window("Studio", 960i32, 640i32)}
+  [PaneSplit] split{app.paneSplit(win.handle, true)}
+  [Pane] editorPane{split.addPane(240i32, 720i32, 240i32, false)}
+  [Slot] slot{app.slot(editorPane.handle)}
+  [TextView] tv{app.textView()}
+  slot.setContent(tv.widget())
+  tv.setLineNumbers(true)
+  tv.setGutterMarks(stringFrom("2,10"))
+  tv.setText(stringFrom("fn main() {\n  let x = 1\n  return x\n}\n"))
+  tv.watchSelection(true)
+  tv.setLineAnnotation(1i32, stringFrom("uncommitted • Initial draft"))
+  tv.setLineAnnotation(1i32, stringFrom("uncommitted • Initial draft"))
+
+  [AppHandlers<BlameState> mut] handlers{AppHandlers<BlameState>{[state] BlameState{[editor] tv}}}
+  handlers.onSelectionChange([]([Reference<BlameState>] s, [String] payload) { s.onMove(payload) })
+  [Command] clearCmd{handlers.command([]([Reference<BlameState>] s, [PointerEvent] ev) {
+    s.editor.watchSelection(false)
+    s.editor.setLineAnnotation(0i32, stringFrom(""))
+  })}
+  app.run(handlers)
+  [i32 mut] cleanBit{0i32}
+  if(!tv.isModified()) {
+    cleanBit = 1i32
+  }
+  return(handlers.state.moves * 10i32 + cleanBit + clearCmd.id * 0i32)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+
+  // First run: move caret to line 2, then line 3, keeping line 3's blame annotation active at exit.
+  headless::reset();
+  // Handles: 1=win, 2=split, 3=editorPane, 4=slot, 5=tv
+  headless::pushSelectText(5, 14, 14); // line 2
+  headless::pushSelectText(5, 26, 26); // line 3
+  const auto res1 = script.run();
+  REQUIRE_MESSAGE(res1.ok, res1.diagnostics);
+  CHECK(res1.exitCode == 21);
+  CHECK(headless::textViewAnnotationLine(5) == 3);
+  CHECK(headless::textViewAnnotationText(5) == "bob, yesterday • Wire replay target");
+
+  // Second run: trigger clearCmd (id 1000000), then move caret after watchSelection(false) -> no extra move, annotation cleared.
+  headless::reset();
+  headless::pushSelectText(5, 14, 14); // line 2 -> moves = 1
+  headless::pushCommand(1000000);      // disables watchSelection & clears annotation
+  headless::pushSelectText(5, 26, 26); // ignored because watchSelection(false)
+  const auto res2 = script.run();
+  REQUIRE_MESSAGE(res2.ok, res2.diagnostics);
+  CHECK(res2.exitCode == 11);
+  CHECK(headless::textViewAnnotationLine(5) == 0);
+  CHECK(headless::textViewAnnotationText(5).empty());
+}
+
 TEST_SUITE_END();

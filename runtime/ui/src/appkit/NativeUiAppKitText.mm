@@ -44,6 +44,11 @@ using namespace primec::ui::appkit::detail;
   handleDroppedFiles(urls);
   return YES;
 }
+
+- (void)drawRect:(NSRect)dirtyRect {
+  [super drawRect:dirtyRect];
+  drawTextViewLineAnnotation(self, dirtyRect);
+}
 @end
 
 // The bar of line numbers to the left of a text view: one number per paragraph (the layout fragments
@@ -113,7 +118,7 @@ static NSUInteger countNewlines(NSString *text, NSUInteger from, NSUInteger to) 
   }
   NSFont *font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular];
   const CGFloat digitWidth = [@"0" sizeWithAttributes:@{NSFontAttributeName : font}].width;
-  const CGFloat thickness = std::max<CGFloat>(32, std::ceil(digitWidth * std::max<NSUInteger>(digits, 2) + 18));
+  const CGFloat thickness = std::max<CGFloat>(38, std::ceil(digitWidth * std::max<NSUInteger>(digits, 2) + 24));
   if (thickness != self.ruleThickness) {
     self.ruleThickness = thickness;
   }
@@ -193,7 +198,7 @@ static NSUInteger countNewlines(NSString *text, NSUInteger from, NSUInteger to) 
         withAttributes:attributes];
     if ([self.marks containsObject:@(number)]) {
       [NSColor.systemRedColor setFill];
-      [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(6, y + (height - 8) / 2, 8, 8)] fill];
+      [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(5, y + (height - 8) / 2, 8, 8)] fill];
     }
   };
   // The viewport controller has laid out what is visible; forcing layout from a draw would disturb it.
@@ -583,6 +588,7 @@ bool ps_ui_text_view_destroy(uint64_t view) {
     s.gutterMarks.erase(view);
     s.watchSelection.erase(view);
     s.selectionPending.erase(view);
+    s.lineAnnotations.erase(view);
     s.markdownEditingViews.erase(view);
     s.diskRecords.erase(view);
   }
@@ -604,7 +610,10 @@ bool ps_ui_text_view_set_text(uint64_t view, const char *text) {
   if (v == nil) {
     return false;
   }
-  v.string = toNSString(text);
+  {
+    const ProgramSelection program;
+    v.string = toNSString(text);
+  }
   state().modified[view] = false;
   [v.undoManager removeAllActions];
   return true;
@@ -981,9 +990,9 @@ bool ps_ui_text_view_load_file(uint64_t view, const char *path) {
                     (error != nil ? error.localizedDescription.UTF8String : "not valid UTF-8 text");
       return false;
     }
-    v.string = contents;
     {
       const ProgramSelection program;
+      v.string = contents;
       v.selectedRange = NSMakeRange(0, 0); // a document opens with its cursor at the start
     }
     s.modified[view] = false;

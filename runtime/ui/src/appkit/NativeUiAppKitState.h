@@ -197,6 +197,12 @@ struct State {
   std::unordered_map<uint64_t, std::string> gutterMarks;
   std::unordered_map<uint64_t, bool> watchSelection;
   std::unordered_map<uint64_t, bool> selectionPending;
+  struct LineAnnotation {
+    int32_t line = 0;
+    std::string rawText;
+    std::string displayText;
+  };
+  std::unordered_map<uint64_t, LineAnnotation> lineAnnotations;
   int programSelecting = 0;
   bool prefOverridesActive = false;
   std::unordered_map<std::string, int32_t> intOverrides;
@@ -329,6 +335,7 @@ void setTextScrollFraction(NSScrollView *scroll, double fraction);
 double textScrollLine(NSScrollView *scroll, bool firstLine = false);
 void setTextScrollLine(NSScrollView *scroll, double line);
 void setTextAreaEditable(ControlInfo *info, bool editable);
+void drawTextViewLineAnnotation(NSTextView *view, NSRect dirtyRect);
 
 // Menu, toolbar, and recent-file helpers (NativeUiAppKitMenus.mm).
 void buildApplicationMenu(NSString *appName);

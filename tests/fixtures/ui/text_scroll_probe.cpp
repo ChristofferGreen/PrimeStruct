@@ -57,6 +57,12 @@ int main(int argc, char **) {
   const std::string shortFile = (root / "short.txt").string();
   std::ofstream(longFile) << numberedLines("line ", 400);
   std::ofstream(shortFile) << numberedLines("short ", 8);
+  const std::string fallbackSnap = (root / "probe_snapshot.png").string();
+  setenv("PRIMESTRUCT_UI_SNAPSHOT", fallbackSnap.c_str(), 0);
+  setenv("PRIMESTRUCT_UI_SELECT", "12:12", 1);
+  const char *snapEnv = std::getenv("PRIMESTRUCT_UI_SNAPSHOT");
+  const fs::path snapPath = snapEnv != nullptr ? fs::path(snapEnv) : fs::path(fallbackSnap);
+  fs::remove(snapPath, error);
 
   check(ps_ui_init("TextScrollProbe"), "ps_ui_init");
   check(ps_ui_text_view_first_line(12345) == 0, "a bad view has no first line");
@@ -133,10 +139,11 @@ int main(int argc, char **) {
   check(ps_ui_timer_set(0, 777), "cancel timer");
 
   // Verify AppKit RichList hierarchical tree rows and "-" context menu separators across RichList, Table, and TabBar.
-  const uint64_t rl = ps_ui_rich_list_create(pane, PS_UI_RICH_LIST_WORKSPACE_2LINE);
-  const uint64_t tbl = ps_ui_table_create(pane, "Name\x1FState");
-  const uint64_t tbar = ps_ui_tab_bar_create(pane);
-  check(rl != 0 && tbl != 0 && tbar != 0, "create AppKit rich_list, table, and tab_bar");
+  const uint64_t sidePane = ps_ui_pane_split_add_pane(split, 120, 180, 220, true);
+  const uint64_t rl = ps_ui_rich_list_create(sidePane, PS_UI_RICH_LIST_WORKSPACE_2LINE);
+  const uint64_t tbl = ps_ui_table_create(sidePane, "Name\x1FState");
+  const uint64_t tbar = ps_ui_tab_bar_create(sidePane);
+  check(sidePane != 0 && rl != 0 && tbl != 0 && tbar != 0, "create AppKit rich_list, table, and tab_bar");
   check(ps_ui_rich_list_add_tree_item(rl, "root", 0, true, true, "Root", "main", "/src", "2", "#22D3EE"), "tree root");
   check(ps_ui_rich_list_add_tree_item(rl, "child", 1, true, false, "Child", "sub", "/src", "1", "#10B981"), "tree child");
   check(ps_ui_rich_list_add_tree_item(rl, "leaf", 2, false, false, "Leaf", "done", "/src", "ok", "#A855F7"), "tree leaf");
@@ -145,6 +152,50 @@ int main(int argc, char **) {
   check(ps_ui_rich_list_set_context_menu(rl, "open\tOpen\x1F-\x1F-\t-\x1F" "del\tDelete"), "rich_list menu separators");
   check(ps_ui_table_set_context_menu(tbl, "open\tOpen\x1F-\x1F" "del\tDelete"), "table menu separators");
   check(ps_ui_tab_bar_set_context_menu(tbar, "pin\tPin\x1F-\t-\x1F" "close\tClose"), "tab_bar menu separators");
+
+  // Verify virtual end-of-line ghost annotations and selection watch on embedded AppKit TextView (plus 2-digit gutter dots).
+  check(!ps_ui_text_view_set_line_annotation(0, 1, "bad"), "invalid handle rejected by set_line_annotation");
+  check(!ps_ui_text_view_set_line_annotation(slot, 1, "bad"), "non-textview handle rejected by set_line_annotation");
+  const std::string blameDoc =
+      "alpha BAR\nbeta baz\n\ndelta\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\n";
+  check(ps_ui_text_view_set_text(embedded, blameDoc.c_str()), "set multi-line blame document");
+  check(ps_ui_text_view_set_gutter_marks(embedded, "2,10,12"), "set 1-digit and 2-digit gutter marks");
+  check(ps_ui_text_view_set_line_annotation(embedded, 3, "empty middle line hint"), "annotate empty middle line");
+  check(ps_ui_text_view_set_line_annotation(embedded, 13, "empty trailing line hint"), "annotate empty trailing line");
+  check(ps_ui_text_view_set_line_annotation(embedded, 99, "past EOF line hint"), "annotate past-EOF line safely");
+  check(ps_ui_text_view_set_line_annotation(embedded, 0, "clear"), "clear annotation via line 0");
+  check(ps_ui_text_view_set_line_annotation(embedded, 2, ""), "clear annotation via empty text");
+  check(ps_ui_text_view_set_line_annotation(embedded, 2, nullptr), "clear annotation via null text");
+  check(ps_ui_text_view_set_line_annotation(embedded, 2, "chrgre01, 2m ago\n• Inline git blame"),
+        "set active blame annotation on line 2");
+  check(ps_ui_text_view_set_line_annotation(embedded, 2, "chrgre01, 2m ago\n• Inline git blame"),
+        "idempotent repeat set_line_annotation");
+  check(std::string(ps_ui_text_view_get_text(embedded)) == blameDoc, "annotation never mutates text buffer");
+  check(!ps_ui_text_view_is_modified(embedded), "annotation never marks text view modified");
+
+  // Destroy the earlier standalone view so `embedded` is the first live TextView selected by PRIMESTRUCT_UI_SELECT,
+  // then run the offscreen snapshot capture to exercise PSDropTextView::drawRect:, PSLineNumberRuler, and watch_selection.
+  check(ps_ui_text_view_destroy(view), "destroy standalone view");
+  check(ps_ui_text_view_watch_selection(embedded, true), "watch selection on embedded textview");
+  check(ps_ui_window_show(window), "show offscreen window in snapshot mode");
+  bool sawEmbeddedSelectionEvent = false;
+  for (int guard = 0; guard < 64; ++guard) {
+    const int32_t kind = ps_ui_wait_event();
+    if (kind == PS_UI_EVENT_SELECTION_CHANGED) {
+      if (ps_ui_event_window() == window && ps_ui_event_widget() == embedded) {
+        sawEmbeddedSelectionEvent = true;
+      }
+      continue;
+    }
+    if (kind == PS_UI_EVENT_QUIT_REQUESTED) {
+      break;
+    }
+  }
+  check(sawEmbeddedSelectionEvent, "embedded textview delivered PS_UI_EVENT_SELECTION_CHANGED with window handle");
+  check(ps_ui_text_view_cursor_line(embedded) == 2, "PRIMESTRUCT_UI_SELECT moved embedded caret to line 2");
+  check(!ps_ui_text_view_is_modified(embedded), "selection + ghost hint rendering left modified=false");
+  check(fs::exists(snapPath, error) && fs::file_size(snapPath, error) > 0,
+        "offscreen snapshot rendered ghost annotation and gutter marks");
 
   check(ps_ui_window_close(window), "the window closes");
   ps_ui_quit();

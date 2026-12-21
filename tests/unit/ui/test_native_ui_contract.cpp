@@ -911,6 +911,7 @@ TEST_CASE("contract: terminal idle telemetry, coalesced timer, TextView selectio
   CHECK(ps_ui_text_view_selection_end_line(1) == 0);
   CHECK(ps_ui_text_view_find(1, "x", true, true, true) == 0);
   CHECK(ps_ui_text_view_replace_text(1, "x", "y", true, false) == 0);
+  CHECK_FALSE(ps_ui_text_view_set_line_annotation(1, 1, "blame"));
   CHECK_FALSE(ps_ui_rich_list_add_tree_item(1, "id", 1, true, false, "title", "", "", "", ""));
 
   REQUIRE(ps_ui_init("ContractSearchTimer"));
@@ -947,6 +948,40 @@ TEST_CASE("contract: terminal idle telemetry, coalesced timer, TextView selectio
   CHECK(ps_ui_event_window() == win);
   CHECK(ps_ui_event_widget() == tv);
   CHECK(ps_ui_event_command() == 2);
+
+  // Embedded TextView selection watch reports window and widget handles, and virtual line annotations do not mutate text/modified.
+  CHECK(ps_ui_text_view_watch_selection(tv, true));
+  CHECK(ps_ui_text_view_watch_selection(tvPane, true));
+  headless::pushSelectText(tv, 4, 7);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_SELECTION_CHANGED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == tv);
+  CHECK(ps_ui_text_view_watch_selection(tv, false));
+  CHECK_FALSE(ps_ui_text_view_set_line_annotation(0, 2, "blame"));
+  CHECK_FALSE(ps_ui_text_view_set_line_annotation(slot, 2, "blame"));
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 2, "chrgre01, 2m ago • Fix edge"));
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 2, "chrgre01, 2m ago • Fix edge")); // idempotent no-op
+  CHECK(headless::textViewAnnotationLine(tv) == 2);
+  CHECK(headless::textViewAnnotationText(tv) == "chrgre01, 2m ago • Fix edge");
+  CHECK(std::string(ps_ui_text_view_get_text(tv)) == "one\ntwo\nthree\nfour");
+  CHECK(std::string(ps_ui_text_view_selected_text(tv)) == "two");
+  CHECK_FALSE(ps_ui_text_view_is_modified(tv));
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 0, "ignored"));
+  CHECK(headless::textViewAnnotationLine(tv) == 0);
+  CHECK(headless::textViewAnnotationText(tv).empty());
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 3, "author • commit"));
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 3, ""));
+  CHECK(headless::textViewAnnotationLine(tv) == 0);
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 1, "author • commit"));
+  CHECK(ps_ui_text_view_set_line_annotation(tv, 1, nullptr));
+  CHECK(headless::textViewAnnotationLine(tv) == 0);
+  const uint64_t tempTv = ps_ui_text_view_create();
+  REQUIRE(tempTv != 0);
+  CHECK(ps_ui_text_view_set_line_annotation(tempTv, 1, "ephemeral blame"));
+  CHECK(headless::textViewAnnotationLine(tempTv) == 1);
+  CHECK(ps_ui_text_view_destroy(tempTv));
+  CHECK(headless::textViewAnnotationLine(tempTv) == 0);
+  CHECK(headless::textViewAnnotationText(tempTv).empty());
 
   // Terminal idle telemetry returns -1 when invalid/stopped and >= 0 while running.
   CHECK(ps_ui_terminal_idle_ms(0) == -1);
@@ -1009,6 +1044,9 @@ TEST_CASE("contract: terminal idle telemetry, coalesced timer, TextView selectio
   CHECK(backend.callFromSecondThread(
             [tv] { (void)ps_ui_text_view_replace_text(tv, "a", "b", true, false); }) ==
         "ui call off the main thread: ps_ui_text_view_replace_text");
+  CHECK(backend.callFromSecondThread(
+            [tv] { (void)ps_ui_text_view_set_line_annotation(tv, 1, "hint"); }) ==
+        "ui call off the main thread: ps_ui_text_view_set_line_annotation");
   const uint64_t rl = ps_ui_rich_list_create(vstack, PS_UI_RICH_LIST_SIDEBAR_COMPACT);
   REQUIRE(rl != 0);
   CHECK(backend.callFromSecondThread(

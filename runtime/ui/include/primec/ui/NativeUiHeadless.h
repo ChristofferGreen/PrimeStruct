@@ -205,6 +205,8 @@ bool isMonospace(uint64_t textView);
 // True when the line number bar of the text view is shown.
 bool lineNumbersVisible(uint64_t textView);
 std::string gutterMarks(uint64_t textView);
+int32_t textViewAnnotationLine(uint64_t view);
+std::string textViewAnnotationText(uint64_t view);
 // True when the text view wraps long lines (the default).
 bool lineWrapping(uint64_t textView);
 // The point size set with ps_ui_text_view_set_font_size (0 when never set).
