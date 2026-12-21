@@ -168,6 +168,45 @@ main() {
                 outcome.output);
 }
 
+TEST_CASE("a view of a pick-bound handle cannot reach an outer binding or be returned") {
+  const std::string outer = writeProgram("views_pick_outer", declaration() + R"(
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  [StringView mut] outer{"x"}
+  [auto] made{/cpplib/Counter/create(10)}
+  pick(made) {
+    ok(counter) { assign(outer, counter.name()) }
+    error(err) { return(8) }
+  }
+  return(outer.count())
+}
+)");
+  const Outcome escaped = execute("vm", outer, "views_pick_outer");
+  CHECK(escaped.status != 0);
+  CHECK_MESSAGE(escaped.output.find("slice escapes via outer binding outer (root: counter)") != std::string::npos,
+                escaped.output);
+
+  const std::string returned = writeProgram("views_pick_return", declaration() + R"(
+[unsafe, effects(ffi, heap_alloc), return<StringView>]
+leak() {
+  [auto] made{/cpplib/Counter/create(10)}
+  pick(made) {
+    ok(counter) { return(counter.name()) }
+    error(err) { return("") }
+  }
+  return("")
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  return(leak().count())
+}
+)");
+  const Outcome leaked = execute("vm", returned, "views_pick_return");
+  CHECK(leaked.status != 0);
+  CHECK_MESSAGE(leaked.output.find("slice escapes via return (root: counter)") != std::string::npos, leaked.output);
+}
+
 TEST_CASE("a view of a local handle cannot be returned") {
   const std::string source = writeProgram("views_return", declaration() + R"(
 [unsafe, effects(ffi, heap_alloc), return<StringView>]

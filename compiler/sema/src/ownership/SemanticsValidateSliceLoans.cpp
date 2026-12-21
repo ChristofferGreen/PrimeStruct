@@ -476,8 +476,11 @@ struct Checker {
            sliceLoanTypeLeafName(initializer.name()) == "Channel";
   }
 
-  bool checkBlock(const std::vector<Expr> &statements) {
+  bool checkBlock(const std::vector<Expr> &statements, const std::string &armBinder = std::string()) {
     scopes.emplace_back();
+    if (!armBinder.empty()) {
+      scopes.back().insert(armBinder);
+    }
     blockPosition.push_back(0);
     const bool ok = checkStatements(statements);
     blockPosition.pop_back();
@@ -601,8 +604,34 @@ struct Checker {
     return true;
   }
 
+  // A `pick` arm (`ok(owner) { ... }`) binds its payload for its own body, so the payload is an inner owner there.
+  static bool isPickStatement(const Expr &statement) {
+    return statement.kind() == Expr::Kind::Call && !statement.isBinding && !statement.isMethodCall &&
+           statement.args().size() == 1 && sliceLoanLeafName(statement.name()) == "pick";
+  }
+
+  bool checkPickArms(const Expr &pick) {
+    for (const Expr &arm : pick.bodyArguments()) {
+      const bool binds = arm.kind() == Expr::Kind::Call && !arm.isBinding && !arm.isMethodCall &&
+                         arm.args().size() == 1 && arm.args().front().kind() == Expr::Kind::Name &&
+                         !arm.bodyArguments().empty();
+      if (binds) {
+        if (!checkBlock(arm.bodyArguments(), arm.args().front().name())) {
+          return false;
+        }
+      } else if (!checkNested(arm)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   bool checkNested(const Expr &statement) {
-    if (!statement.bodyArguments().empty() && !checkBlock(statement.bodyArguments())) {
+    if (isPickStatement(statement) && !statement.bodyArguments().empty()) {
+      if (!checkPickArms(statement)) {
+        return false;
+      }
+    } else if (!statement.bodyArguments().empty() && !checkBlock(statement.bodyArguments())) {
       return false;
     }
     for (const Expr &arg : statement.args()) {

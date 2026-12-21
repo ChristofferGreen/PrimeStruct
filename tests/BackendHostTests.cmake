@@ -71,7 +71,7 @@ primestructAddDoctestShards(PrimeStruct_cpp_host_calls PrimeStruct_cpp_host_call
 primestructAddDoctestShards(PrimeStruct_cpp_foreign_calls PrimeStruct_cpp_host_call_tests 67 2 600
                             "--test-suite=primestruct.backend.cpp_foreign_calls")
 # Views of C++-owned memory returned by a `layout(cpp_opaque)` member (tests/unit/backend_host/test_cpp_foreign_views.cpp).
-primestructAddDoctestShards(PrimeStruct_cpp_foreign_views PrimeStruct_cpp_host_call_tests 8 1 600
+primestructAddDoctestShards(PrimeStruct_cpp_foreign_views PrimeStruct_cpp_host_call_tests 9 1 600
                             "--test-suite=primestruct.backend.cpp_foreign_views")
 # `primec bind` and the header-driven foreign libraries (tests/unit/backend_host/test_bindgen.cpp): each end-to-end case
 # runs the VM bridge or the host C++ compiler, so each is an entry of its own.

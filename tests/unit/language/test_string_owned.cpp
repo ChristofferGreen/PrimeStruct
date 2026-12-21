@@ -818,3 +818,27 @@ TEST_CASE("String append has no per-byte loop over its literal") {
   }
   CHECK(hostCalls >= 2);
 }
+
+namespace {
+const std::string MakeResultString =
+    "import /std/result/*\n[return<Result<String, i32>> effects(heap_alloc)]\n"
+    "make() {\n  return(ok<String, i32>(/std/text/stringFrom(\"abc\")))\n}\n";
+} // namespace
+
+TEST_CASE("a view of a pick-bound String cannot reach an outer binding") {
+  const Outcome escaped = runViews("  [StringView mut] outer{\"x\"}\n  [auto] made{make()}\n"
+                                  "  pick(made) {\n    ok(s) {\n      assign(outer, s.view())\n    }\n"
+                                  "    error(err) {\n      return(8i32)\n    }\n  }\n"
+                                  "  return(outer.count())",
+                                  MakeResultString);
+  CHECK_FALSE(escaped.compiled);
+  CHECK(escaped.diagnostics.find("slice escapes via outer binding outer (root: s)") != std::string::npos);
+}
+
+TEST_CASE("a view of a pick-bound String used inside its arm still compiles") {
+  const Outcome inside = runViews("  [auto] made{make()}\n  pick(made) {\n    ok(s) {\n      [StringView] v{s.view()}\n"
+               "      return(v.count())\n    }\n    error(err) {\n      return(8i32)\n    }\n  }\n  return(9i32)",
+               MakeResultString);
+  CHECK(inside.compiled);
+  CHECK(inside.exitCode == 3);
+}
