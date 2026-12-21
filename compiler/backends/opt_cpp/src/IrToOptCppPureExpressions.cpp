@@ -29,20 +29,32 @@ bool pureExpression(IrOpcode op, const std::string &a, const std::string &b, std
   const auto f64bin = [&](const char *oper) {
     expr = "ps_slot_f64(ps_f64(" + a + ") " + oper + " ps_f64(" + b + "))";
   };
+  // The canonical slot of an i32: the low 32 bits sign-extended.
+  const auto i32 = [](const std::string &value) {
+    return "static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(" + value + ")))";
+  };
   switch (op) {
   case IrOpcode::AddI32:
+    expr = i32(a + " + " + b);
+    return true;
   case IrOpcode::AddI64:
     expr = "(" + a + " + " + b + ")";
     return true;
   case IrOpcode::SubI32:
+    expr = i32(a + " - " + b);
+    return true;
   case IrOpcode::SubI64:
     expr = "(" + a + " - " + b + ")";
     return true;
   case IrOpcode::MulI32:
+    expr = i32(a + " * " + b);
+    return true;
   case IrOpcode::MulI64:
     expr = "(" + a + " * " + b + ")";
     return true;
   case IrOpcode::DivI32:
+    expr = i32("ps_div_s64(" + a + ", " + b + ")");
+    return true;
   case IrOpcode::DivI64:
     expr = "ps_div_s64(" + a + ", " + b + ")";
     return true;
@@ -50,13 +62,15 @@ bool pureExpression(IrOpcode op, const std::string &a, const std::string &b, std
     expr = "ps_div_u64(" + a + ", " + b + ")";
     return true;
   case IrOpcode::NegI32:
+    expr = i32("uint64_t{0} - " + a);
+    return true;
   case IrOpcode::NegI64:
     expr = "(uint64_t{0} - " + a + ")";
     return true;
-  case IrOpcode::SextI32:
+  case IrOpcode::ConvertI64ToI32:
     expr = "static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(" + a + ")))";
     return true;
-  case IrOpcode::ZextU8:
+  case IrOpcode::ConvertI64ToU8:
     expr = "(" + a + " & UINT64_C(0xff))";
     return true;
   case IrOpcode::AndI32:

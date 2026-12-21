@@ -17,14 +17,11 @@ namespace primec {
 // the C++ emitters) must call it too, so every execution form agrees bit for
 // bit.
 //
-// Operands are raw 64-bit stack slots. Integer slots hold sign-extended values;
-// the I32 and I64 forms of an opcode compute identically on the full slot (an
-// I32 add of two sign-extended values is a 64-bit add and is not truncated;
-// lowering relies on that for address arithmetic). The source language's i32
-// wraps at 32 bits: lowering follows user-level i32 add/sub/mul/div/negate with
-// SextI32, which sign-extends the low 32 bits back into canonical form. u8 values are
-// zero-extended slots (0..255); lowering follows u8 arithmetic with ZextU8.
-// Floats are IEEE bit patterns (f32 in the low 32 bits).
+// Operands are raw 64-bit stack slots. An I32 operation (add, sub, mul, div, negate, shifts) computes on the low 32
+// bits and produces the canonical i32 slot: the low 32 bits sign-extended, so the source language's i32 wraps at 32
+// bits. The I64 forms compute on the full slot (lowering uses them for address arithmetic). u8 values are
+// zero-extended slots (0..255); a conversion from i64 to u8 (`ConvertI64ToU8`) keeps the low 8 bits, as
+// `ConvertI64ToI32` keeps the low 32. Floats are IEEE bit patterns (f32 in the low 32 bits).
 
 enum class IrPureEval : uint8_t {
   Ok,
@@ -37,8 +34,8 @@ enum class IrPureEval : uint8_t {
 // is not a pure numeric opcode. Every pure opcode produces exactly one value.
 constexpr int irPureOpcodeArity(IrOpcode op) {
   switch (op) {
-  case IrOpcode::SextI32:
-  case IrOpcode::ZextU8:
+  case IrOpcode::ConvertI64ToI32:
+  case IrOpcode::ConvertI64ToU8:
   case IrOpcode::NegI32:
   case IrOpcode::NegI64:
   case IrOpcode::NegF32:
@@ -152,6 +149,11 @@ inline int64_t asSigned(uint64_t raw) {
   return static_cast<int64_t>(raw);
 }
 
+// The canonical slot of an i32: the low 32 bits sign-extended.
+inline uint64_t canonicalI32(uint64_t raw) {
+  return static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(raw)));
+}
+
 // The float to integer conversion every backend implements (docs/spec/type-system.md, Numeric Conversions): truncate
 // toward zero; a value beyond the target's range, and an infinity, becomes the nearest limit; NaN becomes 0. A float
 // below zero converts to 0 for an unsigned target. The casts run only for a value strictly inside the range, where C++
@@ -186,14 +188,20 @@ inline IrPureEval evalPureOpcode(IrOpcode op, uint64_t lhs, uint64_t rhs, uint64
   using namespace ir_pure_detail;
   switch (op) {
   case IrOpcode::AddI32:
+    result = ir_pure_detail::canonicalI32(lhs + rhs);
+    return IrPureEval::Ok;
   case IrOpcode::AddI64:
     result = lhs + rhs;
     return IrPureEval::Ok;
   case IrOpcode::SubI32:
+    result = ir_pure_detail::canonicalI32(lhs - rhs);
+    return IrPureEval::Ok;
   case IrOpcode::SubI64:
     result = lhs - rhs;
     return IrPureEval::Ok;
   case IrOpcode::MulI32:
+    result = ir_pure_detail::canonicalI32(lhs * rhs);
+    return IrPureEval::Ok;
   case IrOpcode::MulI64:
     result = lhs * rhs;
     return IrPureEval::Ok;
@@ -206,9 +214,15 @@ inline IrPureEval evalPureOpcode(IrOpcode op, uint64_t lhs, uint64_t rhs, uint64
     if (divisor == -1) {
       // INT64_MIN / -1 overflows; wrap like every other integer operation.
       result = uint64_t{0} - lhs;
+      if (op == IrOpcode::DivI32) {
+        result = ir_pure_detail::canonicalI32(result);
+      }
       return IrPureEval::Ok;
     }
     result = static_cast<uint64_t>(asSigned(lhs) / divisor);
+    if (op == IrOpcode::DivI32) {
+      result = ir_pure_detail::canonicalI32(result);
+    }
     return IrPureEval::Ok;
   }
   case IrOpcode::DivU64:
@@ -218,13 +232,15 @@ inline IrPureEval evalPureOpcode(IrOpcode op, uint64_t lhs, uint64_t rhs, uint64
     result = lhs / rhs;
     return IrPureEval::Ok;
   case IrOpcode::NegI32:
+    result = ir_pure_detail::canonicalI32(uint64_t{0} - lhs);
+    return IrPureEval::Ok;
   case IrOpcode::NegI64:
     result = uint64_t{0} - lhs;
     return IrPureEval::Ok;
-  case IrOpcode::SextI32:
-    result = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(lhs)));
+  case IrOpcode::ConvertI64ToI32:
+    result = ir_pure_detail::canonicalI32(lhs);
     return IrPureEval::Ok;
-  case IrOpcode::ZextU8:
+  case IrOpcode::ConvertI64ToU8:
     result = lhs & 0xFFull;
     return IrPureEval::Ok;
 

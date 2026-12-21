@@ -394,7 +394,7 @@ bool emitNativeFunctions(const IrModule &module,
       case IrOpcode::HeapAllocBytes:
       case IrOpcode::LoadU8:
       case IrOpcode::StoreU8:
-      case IrOpcode::ZextU8:
+      case IrOpcode::ConvertI64ToU8:
         if constexpr (kIsArm64) {
           if (inst.op == IrOpcode::HeapAllocBytes) {
             emitter.emitHeapAllocBytes();
@@ -403,7 +403,7 @@ bool emitNativeFunctions(const IrModule &module,
           } else if (inst.op == IrOpcode::StoreU8) {
             emitter.emitStoreU8();
           } else {
-            emitter.emitZextU8();
+            emitter.emitConvertI64ToU8();
           }
           break;
         } else {
@@ -431,8 +431,8 @@ bool emitNativeFunctions(const IrModule &module,
       case IrOpcode::NegI32:
         emitter.emitNeg();
         break;
-      case IrOpcode::SextI32:
-        emitter.emitSextI32();
+      case IrOpcode::ConvertI64ToI32:
+        emitter.emitConvertI64ToI32();
         break;
       case IrOpcode::AddI64:
         emitter.emitAdd();
@@ -1085,8 +1085,8 @@ bool emitNativeFunctions(const IrModule &module,
               !branchTargets[index + 1] && !branchTargets[index + 2] && !branchTargets[index + 3]) {
             const IrInstruction &operand = fn.instructions[index + 1];
             const IrInstruction &arithmetic = fn.instructions[index + 2];
-            // An i32 operation is followed by SextI32 before the store.
-            const bool sext = fn.instructions[index + 3].op == IrOpcode::SextI32 &&
+            // An i32 operation is followed by ConvertI64ToI32 before the store.
+            const bool sext = fn.instructions[index + 3].op == IrOpcode::ConvertI64ToI32 &&
                               index + 4 < fn.instructions.size() && !branchTargets[index + 4];
             const IrInstruction &store = fn.instructions[index + (sext ? 4 : 3)];
             int kind = -1;

@@ -256,7 +256,8 @@ TEST_CASE("i32 slots print and return as 32-bit values, as in the VM") {
 }
 #endif
 
-TEST_CASE("SextI32 wraps i32 results in registers, deferred operands and promoted updates") {
+TEST_CASE(
+    "ConvertI64ToI32 wraps i32 results in registers, deferred operands and promoted updates") {
   // The loop body updates two locals with `local = local OP constant; sext`, the
   // pattern the native emitter fuses into one instruction on a promoted register.
   primec::IrModule module = optimizer_test::moduleOf(optimizer_test::assemble({"PushI64 2147483000",
@@ -268,12 +269,12 @@ TEST_CASE("SextI32 wraps i32 results in registers, deferred operands and promote
                                                                                "LoadLocal 0",
                                                                                "PushI32 1",
                                                                                "AddI32",
-                                                                               "SextI32",
+                                                                               "ConvertI64ToI32",
                                                                                "StoreLocal 0",
                                                                                "LoadLocal 1",
                                                                                "PushI32 1",
                                                                                "SubI32",
-                                                                               "SextI32",
+                                                                               "ConvertI64ToI32",
                                                                                "StoreLocal 1",
                                                                                "LoadLocal 0",
                                                                                "Pop",
@@ -283,15 +284,15 @@ TEST_CASE("SextI32 wraps i32 results in registers, deferred operands and promote
                                                                                "LoadLocal 0",
                                                                                "LoadLocal 0",
                                                                                "MulI32",
-                                                                               "SextI32",
+                                                                               "ConvertI64ToI32",
                                                                                "PrintI32 1",
                                                                                "PushI64 4294967297",
-                                                                               "SextI32",
+                                                                               "ConvertI64ToI32",
                                                                                "PrintI32 1",
                                                                                "LoadLocal 0",
                                                                                "LoadLocal 0",
                                                                                "AddI32",
-                                                                               "SextI32",
+                                                                               "ConvertI64ToI32",
                                                                                "PrintI64 1",
                                                                                "PushI32 0",
                                                                                "ReturnI32"}));
@@ -1482,7 +1483,7 @@ TEST_CASE("arm64 native constants and immediate operands match the VM") {
         body.push_back({IrOpcode::PushI32, static_cast<uint64_t>(static_cast<uint32_t>(left))});
         body.push_back({IrOpcode::PushI32, static_cast<uint64_t>(static_cast<uint32_t>(constant))});
         body.push_back({op, 0});
-        body.push_back({IrOpcode::SextI32, 0});
+        body.push_back({IrOpcode::ConvertI64ToI32, 0});
         body.push_back({IrOpcode::PrintI64, 1});
       }
     }
@@ -1525,11 +1526,12 @@ TEST_CASE("arm64 fused multiply-add emits FMADD") {
   CHECK(std::find(f32.begin(), f32.end(), 0x1E212800u) == f32.end());
 }
 
-// TODO-5483: the arm64 backend cannot run here, so its encodings are pinned. SextI32 is SXTW x0,
+// TODO-5483: the arm64 backend cannot run here, so its encodings are pinned. ConvertI64ToI32 is SXTW x0,
 // w0 (SBFM x0, x0, #0, #31). Float comparisons branch on the fcmp flags with the conditions that
 // are false for an unordered pair: EQ, NE (true), MI for <, LS for <=, GT and GE.
 TEST_CASE("arm64 SXTW and float comparison results keep their encodings") {
-  const std::vector<uint32_t> sext = primec::testing::arm64TemplateWords(primec::IrOpcode::SextI32);
+  const std::vector<uint32_t> sext =
+      primec::testing::arm64TemplateWords(primec::IrOpcode::ConvertI64ToI32);
   CHECK(std::find(sext.begin(), sext.end(), 0x93407C00u) != sext.end());
 
   // The condition of the comparison's CSET (CSINC x0, xzr, xzr with the inverted condition).

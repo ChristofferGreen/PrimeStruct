@@ -271,9 +271,9 @@ class X64Emitter {
   // Replaces the top operand by its low 32 bits sign-extended, which is how the VM
   // reads an i32 slot for printing, file writes and returns.
   void emitSignExtendTop32();
-  // The SextI32 opcode: the same on the top operand, but it works on the deferred
+  // The ConvertI64ToI32 opcode: the same on the top operand, but it works on the deferred
   // operand list, so wrapped i32 arithmetic keeps its operands in registers.
-  void emitSextI32();
+  void emitConvertI64ToI32();
   void emitMovsxdRegReg(uint8_t rd, uint8_t rs); // rd = sign-extended low 32 bits of rs
   void emitAddF32();
   void emitSubF32();

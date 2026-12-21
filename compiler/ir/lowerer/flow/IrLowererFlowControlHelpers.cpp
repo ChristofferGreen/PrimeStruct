@@ -382,7 +382,7 @@ bool emitBuiltinVectorCopyAtDepth(
     emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dataLocal));
     emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
     emit(IrOpcode::PushI32, static_cast<uint64_t>(strideSlots * IrSlotBytesI32));
-    emit(IrOpcode::MulI32, 0);
+    emit(IrOpcode::MulI64, 0);
     emit(IrOpcode::AddI64, 0);
   };
   // for (index = 0; index < limit; ++index) body()
@@ -401,7 +401,7 @@ bool emitBuiltinVectorCopyAtDepth(
         }
         emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
         emit(IrOpcode::PushI32, 1);
-        emit(IrOpcode::AddI32, 0);
+        emit(IrOpcode::AddI64, 0);
         emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
         emit(IrOpcode::Jump, static_cast<uint64_t>(loopStart));
         instructions[loopExit].imm = static_cast<uint64_t>(instructions.size());
@@ -425,11 +425,11 @@ bool emitBuiltinVectorCopyAtDepth(
   emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
   emit(IrOpcode::PushI32, 0);
   emit(IrOpcode::CmpEqI32, 0);
-  emit(IrOpcode::AddI32, 0);
+  emit(IrOpcode::AddI64, 0);
   emit(IrOpcode::StoreLocal, static_cast<uint64_t>(capacityLocal));
   emit(IrOpcode::LoadLocal, static_cast<uint64_t>(capacityLocal));
   emit(IrOpcode::PushI32, static_cast<uint64_t>(elementSlots));
-  emit(IrOpcode::MulI32, 0);
+  emit(IrOpcode::MulI64, 0);
   emit(IrOpcode::HeapAlloc, 0);
   emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destDataLocal));
   emit(IrOpcode::PushI32, 1);
@@ -440,7 +440,7 @@ bool emitBuiltinVectorCopyAtDepth(
   // Copy the element slots, then run each element's copy helpers on its copy.
   emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
   emit(IrOpcode::PushI32, static_cast<uint64_t>(elementSlots));
-  emit(IrOpcode::MulI32, 0);
+  emit(IrOpcode::MulI64, 0);
   emit(IrOpcode::StoreLocal, static_cast<uint64_t>(slotTotalLocal));
   if (!emitCountedLoop(indexLocal, slotTotalLocal, [&]() {
         pushSlotAddress(destDataLocal, indexLocal, 1);
@@ -712,7 +712,7 @@ bool emitBuiltinVectorDestroyAtDepth(
     emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dataLocal));
     emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
     emit(IrOpcode::PushI32, static_cast<uint64_t>(elementSlots * IrSlotBytesI32));
-    emit(IrOpcode::MulI32, 0);
+    emit(IrOpcode::MulI64, 0);
     emit(IrOpcode::AddI64, 0);
     emit(IrOpcode::StoreLocal, static_cast<uint64_t>(elementPtrLocal));
     if (!emitStructDestroyHelpersAtDepth(elementPtrLocal,
@@ -729,7 +729,7 @@ bool emitBuiltinVectorDestroyAtDepth(
     }
     emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
     emit(IrOpcode::PushI32, 1);
-    emit(IrOpcode::AddI32, 0);
+    emit(IrOpcode::AddI64, 0);
     emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
     emit(IrOpcode::Jump, static_cast<uint64_t>(loopStart));
     instructions[loopExit].imm = static_cast<uint64_t>(instructions.size());

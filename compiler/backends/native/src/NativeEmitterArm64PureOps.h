@@ -183,12 +183,12 @@ inline uint32_t floatToFloatWord(IrOpcode op, uint8_t rd, uint8_t rn) {
   return (op == IrOpcode::ConvertF32ToF64 ? 0x1E22C000u : 0x1E624000u) | registerFields(rd, rn, 0);
 }
 
-// SXTW rd, wn: the slot form of an i32 (SextI32).
+// SXTW rd, wn: the slot form of an i32 (ConvertI64ToI32).
 inline uint32_t sextWord(uint8_t rd, uint8_t rn) {
   return 0x93407C00u | registerFields(rd, rn, 0);
 }
 
-// UXTB wd, wn: the slot form of a u8 (ZextU8).
+// UXTB wd, wn: the slot form of a u8 (ConvertI64ToU8).
 inline uint32_t zextByteWord(uint8_t rd, uint8_t rn) {
   return 0x53001C00u | registerFields(rd, rn, 0);
 }

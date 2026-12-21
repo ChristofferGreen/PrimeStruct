@@ -56,7 +56,7 @@ constexpr size_t InitialStackSlots = 4096;
 // Every FastOp and IrOpcode value is below this, so the dispatch table needs no bounds check.
 constexpr size_t VmFastDispatchSlots = 0x200;
 static_assert(FastOpEnd <= VmFastDispatchSlots, "dispatch table too small for the fused opcodes");
-static_assert(static_cast<size_t>(IrOpcode::SextI32) < 0x100,
+static_assert(static_cast<size_t>(IrOpcode::ConvertI64ToI32) < 0x100,
               "IR opcodes must stay below the fused range");
 
 // Float arithmetic with the shared pure semantics; the opcode is a constant at every use, so the
@@ -230,9 +230,6 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
   FAST_STORE_FORMS(FAST_TABLE_ENTRY)
 #undef FAST_TABLE_ENTRY
   table[FastOpSwitchLocal] = &&lbl_FastOpSwitchLocal;
-  table[FastOpAddSext] = &&lbl_FastOpAddSext;
-  table[FastOpSubSext] = &&lbl_FastOpSubSext;
-  table[FastOpMulSext] = &&lbl_FastOpMulSext;
   table[FastOpPushLocalAddLocalF64] = &&lbl_FastOpPushLocalAddLocalF64;
   table[FastOpPushLocalSubLocalF64] = &&lbl_FastOpPushLocalSubLocalF64;
   table[FastOpPushLocalMulLocalF64] = &&lbl_FastOpPushLocalMulLocalF64;
@@ -249,7 +246,7 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
   table[OP(MulI64)] = &&lbl_MulI64;
   table[OP(NegI32)] = &&lbl_NegI32;
   table[OP(NegI64)] = &&lbl_NegI64;
-  table[OP(SextI32)] = &&lbl_SextI32;
+  table[OP(ConvertI64ToI32)] = &&lbl_ConvertI64ToI32;
   table[OP(CmpEqI32)] = &&lbl_CmpEqI32;
   table[OP(CmpEqI64)] = &&lbl_CmpEqI64;
   table[OP(CmpNeI32)] = &&lbl_CmpNeI32;
@@ -488,42 +485,42 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
     case FastOpPushLocalAddImmSext:
     lbl_FastOpPushLocalAddImmSext:
       *sp++ = sext32(locals[inst.a] + inst.imm);
-      ip += 4;
+      ip += 3;
       DISPATCH();
     case FastOpPushLocalSubImmSext:
     lbl_FastOpPushLocalSubImmSext:
       *sp++ = sext32(locals[inst.a] - inst.imm);
-      ip += 4;
+      ip += 3;
       DISPATCH();
     case FastOpPushLocalMulImmSext:
     lbl_FastOpPushLocalMulImmSext:
       *sp++ = sext32(locals[inst.a] * inst.imm);
-      ip += 4;
+      ip += 3;
       DISPATCH();
     case FastOpPushLocalAddLocalSext:
     lbl_FastOpPushLocalAddLocalSext:
       *sp++ = sext32(locals[inst.a] + locals[inst.b]);
-      ip += 4;
+      ip += 3;
       DISPATCH();
     case FastOpPushLocalSubLocalSext:
     lbl_FastOpPushLocalSubLocalSext:
       *sp++ = sext32(locals[inst.a] - locals[inst.b]);
-      ip += 4;
+      ip += 3;
       DISPATCH();
     case FastOpPushLocalMulLocalSext:
     lbl_FastOpPushLocalMulLocalSext:
       *sp++ = sext32(locals[inst.a] * locals[inst.b]);
-      ip += 4;
+      ip += 3;
       DISPATCH();
     case FastOpLocalAddImmStoreSext:
     lbl_FastOpLocalAddImmStoreSext:
       locals[inst.b] = sext32(locals[inst.a] + inst.imm);
-      ip += 5;
+      ip += 4;
       DISPATCH();
     case FastOpLocalSubImmStoreSext:
     lbl_FastOpLocalSubImmStoreSext:
       locals[inst.b] = sext32(locals[inst.a] - inst.imm);
-      ip += 5;
+      ip += 4;
       DISPATCH();
     case FastOpLocalStringByteStore:
     lbl_FastOpLocalStringByteStore:
@@ -586,6 +583,10 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
 
     case OP(AddI32):
     lbl_AddI32:
+      sp[-2] = sext32(sp[-2] + sp[-1]);
+      --sp;
+      ++ip;
+      DISPATCH();
     case OP(AddI64):
     lbl_AddI64:
       sp[-2] += sp[-1];
@@ -594,6 +595,10 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
       DISPATCH();
     case OP(SubI32):
     lbl_SubI32:
+      sp[-2] = sext32(sp[-2] - sp[-1]);
+      --sp;
+      ++ip;
+      DISPATCH();
     case OP(SubI64):
     lbl_SubI64:
       sp[-2] -= sp[-1];
@@ -602,6 +607,10 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
       DISPATCH();
     case OP(MulI32):
     lbl_MulI32:
+      sp[-2] = sext32(sp[-2] * sp[-1]);
+      --sp;
+      ++ip;
+      DISPATCH();
     case OP(MulI64):
     lbl_MulI64:
       sp[-2] *= sp[-1];
@@ -610,13 +619,16 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
       DISPATCH();
     case OP(NegI32):
     lbl_NegI32:
+      sp[-1] = sext32(uint64_t{0} - sp[-1]);
+      ++ip;
+      DISPATCH();
     case OP(NegI64):
     lbl_NegI64:
       sp[-1] = uint64_t{0} - sp[-1];
       ++ip;
       DISPATCH();
-    case OP(SextI32):
-    lbl_SextI32:
+    case OP(ConvertI64ToI32):
+    lbl_ConvertI64ToI32:
       sp[-1] = sext32(sp[-1]);
       ++ip;
       DISPATCH();
@@ -633,9 +645,9 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
       FAST_LOCAL_LOCAL_STORE(FastOpLocalAddLocalStore, lhs + rhs, 4)
       FAST_LOCAL_LOCAL_STORE(FastOpLocalSubLocalStore, lhs - rhs, 4)
       FAST_LOCAL_LOCAL_STORE(FastOpLocalMulLocalStore, lhs * rhs, 4)
-      FAST_LOCAL_LOCAL_STORE(FastOpLocalAddLocalSextStore, sext32(lhs + rhs), 5)
-      FAST_LOCAL_LOCAL_STORE(FastOpLocalSubLocalSextStore, sext32(lhs - rhs), 5)
-      FAST_LOCAL_LOCAL_STORE(FastOpLocalMulLocalSextStore, sext32(lhs * rhs), 5)
+      FAST_LOCAL_LOCAL_STORE(FastOpLocalAddLocalSextStore, sext32(lhs + rhs), 4)
+      FAST_LOCAL_LOCAL_STORE(FastOpLocalSubLocalSextStore, sext32(lhs - rhs), 4)
+      FAST_LOCAL_LOCAL_STORE(FastOpLocalMulLocalSextStore, sext32(lhs * rhs), 4)
       FAST_LOCAL_LOCAL_STORE(FastOpLocalAddLocalStoreF64, pureF64(IrOpcode::AddF64, lhs, rhs), 4)
       FAST_LOCAL_LOCAL_STORE(FastOpLocalSubLocalStoreF64, pureF64(IrOpcode::SubF64, lhs, rhs), 4)
       FAST_LOCAL_LOCAL_STORE(FastOpLocalMulLocalStoreF64, pureF64(IrOpcode::MulF64, lhs, rhs), 4)
@@ -664,9 +676,9 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
       FAST_STACK_STORE(FastOpAddStore, lhs + rhs, 2)
       FAST_STACK_STORE(FastOpSubStore, lhs - rhs, 2)
       FAST_STACK_STORE(FastOpMulStore, lhs * rhs, 2)
-      FAST_STACK_STORE(FastOpAddSextStore, sext32(lhs + rhs), 3)
-      FAST_STACK_STORE(FastOpSubSextStore, sext32(lhs - rhs), 3)
-      FAST_STACK_STORE(FastOpMulSextStore, sext32(lhs * rhs), 3)
+      FAST_STACK_STORE(FastOpAddSextStore, sext32(lhs + rhs), 2)
+      FAST_STACK_STORE(FastOpSubSextStore, sext32(lhs - rhs), 2)
+      FAST_STACK_STORE(FastOpMulSextStore, sext32(lhs * rhs), 2)
       FAST_STACK_STORE(FastOpAddStoreF64, pureF64(IrOpcode::AddF64, lhs, rhs), 2)
       FAST_STACK_STORE(FastOpSubStoreF64, pureF64(IrOpcode::SubF64, lhs, rhs), 2)
       FAST_STACK_STORE(FastOpMulStoreF64, pureF64(IrOpcode::MulF64, lhs, rhs), 2)
@@ -687,24 +699,6 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
                                           : chain.otherwise));
     }
 
-    case FastOpAddSext:
-    lbl_FastOpAddSext:
-      sp[-2] = sext32(sp[-2] + sp[-1]);
-      --sp;
-      ip += 2;
-      DISPATCH();
-    case FastOpSubSext:
-    lbl_FastOpSubSext:
-      sp[-2] = sext32(sp[-2] - sp[-1]);
-      --sp;
-      ip += 2;
-      DISPATCH();
-    case FastOpMulSext:
-    lbl_FastOpMulSext:
-      sp[-2] = sext32(sp[-2] * sp[-1]);
-      --sp;
-      ip += 2;
-      DISPATCH();
     case OP(CmpEqI32):
     lbl_CmpEqI32:
     case OP(CmpEqI64):

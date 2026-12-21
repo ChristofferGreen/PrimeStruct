@@ -57,7 +57,7 @@ bool emitBuiltinVectorDropEntry(const LowerSetupStageState::DropEntry &entry,
     instructions.push_back(
         {IrOpcode::PushI32,
          static_cast<uint64_t>(entry.builtinVectorElementSlots * IrSlotBytesI32)});
-    instructions.push_back({IrOpcode::MulI32, 0});
+    instructions.push_back({IrOpcode::MulI64, 0});
     instructions.push_back({IrOpcode::AddI64, 0});
     instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(elementPtrLocal)});
     if (!ir_lowerer::emitStructDestroyHelpersFromPtr(
@@ -78,7 +78,7 @@ bool emitBuiltinVectorDropEntry(const LowerSetupStageState::DropEntry &entry,
     }
     function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
     function.instructions.push_back({IrOpcode::PushI32, 1});
-    function.instructions.push_back({IrOpcode::AddI32, 0});
+    function.instructions.push_back({IrOpcode::AddI64, 0});
     function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
     function.instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(loopStart)});
     function.instructions[loopExitJump].imm = static_cast<uint64_t>(function.instructions.size());

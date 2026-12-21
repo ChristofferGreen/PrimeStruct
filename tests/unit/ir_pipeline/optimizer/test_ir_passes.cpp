@@ -1254,30 +1254,33 @@ TEST_CASE("validateIrModule still finds an own-frame address returned from a wid
   CHECK_MESSAGE(error.find("returns an address of its own frame") != std::string::npos, error);
 }
 
-TEST_CASE("SextI32 is folded on constants and dropped after canonical values") {
+TEST_CASE("ConvertI64ToI32 is folded on constants and dropped after canonical values") {
   expectGolden("const-fold",
                {"a constant is wrapped at fold time",
-                assemble({"PushI64 4294967297", "SextI32", "ReturnI32"}),
+                assemble({"PushI64 4294967297", "ConvertI64ToI32", "ReturnI32"}),
                 assemble({"PushI32 1", "ReturnI32"})});
-  expectGolden("const-fold",
-               {"an overflowing i32 add stays for run time and its sext is kept",
-                assemble({"PushI32 2147483647", "PushI32 1", "AddI32", "SextI32", "ReturnI32"}),
-                assemble({"PushI32 2147483647", "PushI32 1", "AddI32", "SextI32", "ReturnI32"})});
-  expectGolden("peephole",
-               {"a comparison result needs no sext",
-                assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtI32", "SextI32", "ReturnI32"}),
-                assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtI32", "ReturnI32"})});
+  expectGolden(
+      "const-fold",
+      {"an overflowing i32 add folds to the wrapped i32",
+       assemble({"PushI32 2147483647", "PushI32 1", "AddI32", "ReturnI32"}),
+       assemble({"PushI32 -2147483648", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"a comparison result needs no sext",
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtI32", "ConvertI64ToI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtI32", "ReturnI32"})});
   expectGolden("peephole",
                {"a second sext is redundant",
-                assemble({"LoadLocal 0", "SextI32", "SextI32", "ReturnI32"}),
-                assemble({"LoadLocal 0", "SextI32", "ReturnI32"})});
-  expectGolden("peephole",
-               {"a sext of an add is needed",
-                assemble({"LoadLocal 0", "LoadLocal 1", "AddI32", "SextI32", "ReturnI32"}),
-                assemble({"LoadLocal 0", "LoadLocal 1", "AddI32", "SextI32", "ReturnI32"})});
+                assemble({"LoadLocal 0", "ConvertI64ToI32", "ConvertI64ToI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "ConvertI64ToI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"a conversion after an i32 add is redundant",
+       assemble({"LoadLocal 0", "LoadLocal 1", "AddI32", "ConvertI64ToI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "AddI32", "ReturnI32"})});
   expectGolden("peephole",
                {"a discarded sext is dropped with its value",
-                assemble({"LoadLocal 0", "SextI32", "Pop", "PushI32 0", "ReturnI32"}),
+                assemble({"LoadLocal 0", "ConvertI64ToI32", "Pop", "PushI32 0", "ReturnI32"}),
                 assemble({"PushI32 0", "ReturnI32"})});
 }
 
@@ -1293,7 +1296,7 @@ TEST_CASE("loop-rotate moves a counting loop's test to its back edge") {
                           "LoadLocal 0",
                           "PushI32 1",
                           "SubI32",
-                          "SextI32",
+                          "ConvertI64ToI32",
                           "StoreLocal 0",
                           "Jump 2",
                           "PushI32 0",
@@ -1307,7 +1310,7 @@ TEST_CASE("loop-rotate moves a counting loop's test to its back edge") {
                           "LoadLocal 0",
                           "PushI32 1",
                           "SubI32",
-                          "SextI32",
+                          "ConvertI64ToI32",
                           "StoreLocal 0",
                           "LoadLocal 0",
                           "PushI32 0",
@@ -1331,7 +1334,7 @@ TEST_CASE("loop-rotate leaves other loop shapes alone") {
                           "LoadLocal 0",
                           "PushI32 1",
                           "SubI32",
-                          "SextI32",
+                          "ConvertI64ToI32",
                           "StoreLocal 0",
                           "Jump 2",
                           "PushI32 5",
@@ -1347,7 +1350,7 @@ TEST_CASE("loop-rotate leaves other loop shapes alone") {
                           "LoadLocal 0",
                           "PushI32 1",
                           "SubI32",
-                          "SextI32",
+                          "ConvertI64ToI32",
                           "StoreLocal 0",
                           "Jump 2",
                           "PushI32 5",
@@ -1370,7 +1373,7 @@ TEST_CASE("loop-rotate leaves other loop shapes alone") {
                           "LoadLocal 0",
                           "PushI32 1",
                           "SubI32",
-                          "SextI32",
+                          "ConvertI64ToI32",
                           "StoreLocal 0",
                           "Jump 2",
                           "PushI32 0",
@@ -1386,7 +1389,7 @@ TEST_CASE("loop-rotate leaves other loop shapes alone") {
                           "LoadLocal 0",
                           "PushI32 1",
                           "SubI32",
-                          "SextI32",
+                          "ConvertI64ToI32",
                           "StoreLocal 0",
                           "Jump 2",
                           "PushI32 0",

@@ -59,9 +59,9 @@ void emitArrayElementsCopyInPlace(std::vector<IrInstruction> &instructions,
   emit(IrOpcode::LoadLocal, srcPtrLocal);
   emit(IrOpcode::LoadIndirect, 0);
   emit(IrOpcode::PushI32, elementSlots);
-  emit(IrOpcode::MulI32, 0);
+  emit(IrOpcode::MulI64, 0);
   emit(IrOpcode::PushI32, 1);
-  emit(IrOpcode::AddI32, 0);
+  emit(IrOpcode::AddI64, 0);
   emit(IrOpcode::StoreLocal, totalLocal);
   emit(IrOpcode::PushI32, 0);
   emit(IrOpcode::StoreLocal, indexLocal);
@@ -69,7 +69,7 @@ void emitArrayElementsCopyInPlace(std::vector<IrInstruction> &instructions,
     emit(IrOpcode::LoadLocal, baseLocal);
     emit(IrOpcode::LoadLocal, indexLocal);
     emit(IrOpcode::PushI32, IrSlotBytesI32);
-    emit(IrOpcode::MulI32, 0);
+    emit(IrOpcode::MulI64, 0);
     emit(IrOpcode::AddI64, 0);
   };
   const size_t loopStart = instructions.size();
@@ -85,7 +85,7 @@ void emitArrayElementsCopyInPlace(std::vector<IrInstruction> &instructions,
   emit(IrOpcode::Pop, 0);
   emit(IrOpcode::LoadLocal, indexLocal);
   emit(IrOpcode::PushI32, 1);
-  emit(IrOpcode::AddI32, 0);
+  emit(IrOpcode::AddI64, 0);
   emit(IrOpcode::StoreLocal, indexLocal);
   emit(IrOpcode::Jump, static_cast<int64_t>(loopStart));
   instructions[loopExit].imm = static_cast<uint64_t>(instructions.size());

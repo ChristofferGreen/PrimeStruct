@@ -123,7 +123,7 @@ void emitCountedLoopIterationStep(const CountedLoopControl &control,
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(control.counterLocal));
   if (control.countKind == LocalInfo::ValueKind::Int32) {
     emitInstruction(IrOpcode::PushI32, 1);
-    emitInstruction(IrOpcode::SubI32, 0);
+    emitInstruction(IrOpcode::SubI64, 0);
   } else {
     emitInstruction(IrOpcode::PushI64, 1);
     emitInstruction(IrOpcode::SubI64, 0);

@@ -31,7 +31,7 @@ inline bool nativeJitRunsOpcodeInline(IrOpcode op) {
   case IrOpcode::DivI64:
   case IrOpcode::DivU64:
   case IrOpcode::NegI64:
-  case IrOpcode::SextI32:
+  case IrOpcode::ConvertI64ToI32:
   case IrOpcode::CmpEqI32:
   case IrOpcode::CmpNeI32:
   case IrOpcode::CmpLtI32:

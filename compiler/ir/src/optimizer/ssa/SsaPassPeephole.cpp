@@ -52,12 +52,17 @@ bool isDivision(IrOpcode op) {
   return op == IrOpcode::DivI32 || op == IrOpcode::DivI64 || op == IrOpcode::DivU64;
 }
 
-// True when the opcode leaves a value that is already a sign-extended 32-bit integer, so a following SextI32 changes
+// True when the opcode leaves a value that is already a sign-extended 32-bit integer, so a following ConvertI64ToI32 changes
 // nothing.
 bool producesCanonicalI32(IrOpcode op) {
   switch (op) {
   case IrOpcode::PushI32:
-  case IrOpcode::SextI32:
+  case IrOpcode::ConvertI64ToI32:
+  case IrOpcode::AddI32:
+  case IrOpcode::SubI32:
+  case IrOpcode::MulI32:
+  case IrOpcode::DivI32:
+  case IrOpcode::NegI32:
   case IrOpcode::ShlI32:
   case IrOpcode::ShrI32:
   case IrOpcode::ConvertF32ToI32:
@@ -115,7 +120,7 @@ SsaValueId identityValue(const SsaFunction &function,
   }
   const auto operand = [&](size_t index) { return editor.resolve(instruction.operands[index]); };
   const IrOpcode op = instruction.op;
-  if (op == IrOpcode::SextI32) {
+  if (op == IrOpcode::ConvertI64ToI32) {
     const SsaInstruction *definition = ssaDefinition(function, operand(0), true);
     if (definition != nullptr && definition->kind == SsaInstructionKind::Op &&
         producesCanonicalI32(definition->op)) {

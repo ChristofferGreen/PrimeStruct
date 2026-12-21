@@ -22,8 +22,8 @@ std::vector<uint32_t> arm64Words(const native_emitter::Arm64Emitter &emitter) {
 std::vector<uint32_t> arm64TemplateWords(IrOpcode op) {
   native_emitter::Arm64Emitter emitter;
   switch (op) {
-  case IrOpcode::SextI32:
-    emitter.emitSextI32();
+  case IrOpcode::ConvertI64ToI32:
+    emitter.emitConvertI64ToI32();
     break;
   case IrOpcode::CmpEqF32:
     emitter.emitCmpEqF32();

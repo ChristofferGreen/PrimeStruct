@@ -180,10 +180,10 @@ bool emitSimpleInstructionImpl(const IrInstruction &inst,
       appendS32Leb(-1, out);
       out.push_back(WasmOpI32Mul);
       return true;
-    case IrOpcode::SextI32:
+    case IrOpcode::ConvertI64ToI32:
       // i32 values already wrap in wasm; nothing to emit.
       return true;
-    case IrOpcode::ZextU8:
+    case IrOpcode::ConvertI64ToU8:
       out.push_back(WasmOpI64Const);
       appendS64Leb(0xff, out);
       out.push_back(WasmOpI64And);

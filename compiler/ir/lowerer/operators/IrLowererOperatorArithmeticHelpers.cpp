@@ -283,7 +283,7 @@ bool rewriteMathArithmeticCall(const HirExprView &expr,
 }
 
 // `bit_and`, `bit_or`, `bit_xor`, `bit_not`, `shl` and `shr` on integer operands of one type
-// (docs/spec/host-and-core-library.md). The I32 forms keep an i32 canonical, so no SextI32 follows; a u8 shift
+// (docs/spec/host-and-core-library.md). The I32 forms keep an i32 canonical, so no conversion follows; a u8 shift
 // takes its count modulo 8 and a left shift drops the bits above the byte.
 OperatorArithmeticEmitResult emitBitwiseOperatorExpr(const std::string &builtin,
                                                      const HirExprView &expr,
@@ -344,7 +344,7 @@ OperatorArithmeticEmitResult emitBitwiseOperatorExpr(const std::string &builtin,
       emitInstruction(kind == Kind::Int64 ? IrOpcode::ShrI64 : IrOpcode::ShrU64, 0);
     }
     if (isU8 && isLeft) {
-      emitInstruction(IrOpcode::ZextU8, 0);
+      emitInstruction(IrOpcode::ConvertI64ToU8, 0);
     }
   }
   return OperatorArithmeticEmitResult::Handled;
@@ -396,10 +396,6 @@ emitArithmeticOperatorExpr(const HirExprView &expr,
       negOp = IrOpcode::NegF32;
     }
     emitInstruction(negOp, 0);
-    if (negOp == IrOpcode::NegI32) {
-      // i32 wraps at 32 bits (see IrPureSemantics.h).
-      emitInstruction(IrOpcode::SextI32, 0);
-    }
     return OperatorArithmeticEmitResult::Handled;
   }
 
@@ -599,14 +595,9 @@ emitArithmeticOperatorExpr(const HirExprView &expr,
     }
   }
   emitInstruction(op, 0);
-  if (op == IrOpcode::AddI32 || op == IrOpcode::SubI32 || op == IrOpcode::MulI32 ||
-      op == IrOpcode::DivI32) {
-    // i32 wraps at 32 bits (see IrPureSemantics.h).
-    emitInstruction(IrOpcode::SextI32, 0);
-  }
   if (numericKind == LocalInfo::ValueKind::UInt8 && (builtin == "plus" || builtin == "minus" || builtin == "multiply")) {
     // u8 wraps at 8 bits: the 64-bit result is truncated back into range.
-    emitInstruction(IrOpcode::ZextU8, 0);
+    emitInstruction(IrOpcode::ConvertI64ToU8, 0);
   }
   return OperatorArithmeticEmitResult::Handled;
 }

@@ -85,8 +85,8 @@ bool computeIrStackEffect(const IrInstruction &instruction,
   case IrOpcode::HeapAlloc:
   case IrOpcode::HeapAllocBytes:
   case IrOpcode::LoadU8:
-  case IrOpcode::SextI32:
-  case IrOpcode::ZextU8:
+  case IrOpcode::ConvertI64ToI32:
+  case IrOpcode::ConvertI64ToU8:
   case IrOpcode::NegI32:
   case IrOpcode::NegI64:
   case IrOpcode::NegF32:

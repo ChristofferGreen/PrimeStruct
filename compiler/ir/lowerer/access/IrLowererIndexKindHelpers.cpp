@@ -34,11 +34,11 @@ IrOpcode pushOneForIndex(LocalInfo::ValueKind kind) {
 }
 
 IrOpcode addForIndex(LocalInfo::ValueKind kind) {
-  return (kind == LocalInfo::ValueKind::Int32) ? IrOpcode::AddI32 : IrOpcode::AddI64;
+  return (kind == LocalInfo::ValueKind::Int32) ? IrOpcode::AddI64 : IrOpcode::AddI64;
 }
 
 IrOpcode mulForIndex(LocalInfo::ValueKind kind) {
-  return (kind == LocalInfo::ValueKind::Int32) ? IrOpcode::MulI32 : IrOpcode::MulI64;
+  return (kind == LocalInfo::ValueKind::Int32) ? IrOpcode::MulI64 : IrOpcode::MulI64;
 }
 
 } // namespace primec::ir_lowerer

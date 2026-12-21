@@ -32,7 +32,7 @@ bool emitVectorDestroySlot(
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
   if (indexKind == LocalInfo::ValueKind::Int32) {
     instructions.push_back({IrOpcode::PushI32, IrSlotBytesI32});
-    instructions.push_back({IrOpcode::MulI32, 0});
+    instructions.push_back({IrOpcode::MulI64, 0});
   } else {
     instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
     instructions.push_back({IrOpcode::MulI64, 0});
@@ -71,7 +71,7 @@ bool emitVectorMoveSlot(std::vector<IrInstruction> &instructions,
     instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
     if (indexKind == LocalInfo::ValueKind::Int32) {
       instructions.push_back({IrOpcode::PushI32, IrSlotBytesI32});
-      instructions.push_back({IrOpcode::MulI32, 0});
+      instructions.push_back({IrOpcode::MulI64, 0});
     } else {
       instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
       instructions.push_back({IrOpcode::MulI64, 0});

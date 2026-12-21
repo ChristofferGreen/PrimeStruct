@@ -2,6 +2,7 @@
 #include "NativeEmitterEmitInternal.h"
 #include "NativeEmitterInternals.h"
 #include "primec/ir/IrFmaExpansion.h"
+#include "primec/ir/IrInt32Expansion.h"
 #include "primec/ir/IrNativeTextHost.h"
 
 #include <algorithm>
@@ -108,7 +109,7 @@ namespace {
 
 // Emits `module` into an executable image (Mach-O or ELF), or, with `jit`, into an in-process
 // image (x86_64 only).
-bool buildNativeImage(const IrModule &module,
+bool buildNativeImage(const IrModule &moduleIn,
                       const NativeEmitterOptions &options,
                       NativeEmitterInstrumentation *instrumentation,
                       NativeJitImage *jit,
@@ -119,7 +120,7 @@ bool buildNativeImage(const IrModule &module,
   }
 #if !(defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))) && \
     !(defined(__linux__) && defined(__x86_64__))
-  (void)module;
+  (void)moduleIn;
   (void)options;
   (void)jit;
   (void)imageOut;
@@ -132,6 +133,16 @@ bool buildNativeImage(const IrModule &module,
     return false;
   }
 #endif
+  // The emitters compute the I32 arithmetic opcodes on the whole 64-bit slot: they get each as the I64 form followed
+  // by the conversion that keeps the low 32 bits (primec/ir/IrInt32Expansion.h).
+  IrModule expandedModule;
+  const IrModule *effectiveModule = &moduleIn;
+  if (irModuleHasInt32Arithmetic(moduleIn)) {
+    expandedModule = moduleIn;
+    expandInt32Arithmetic(expandedModule);
+    effectiveModule = &expandedModule;
+  }
+  const IrModule &module = *effectiveModule;
   if (module.entryIndex < 0 || static_cast<size_t>(module.entryIndex) >= module.functions.size()) {
     error = "invalid IR entry index";
     return false;

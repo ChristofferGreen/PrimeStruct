@@ -140,7 +140,7 @@ bool emitStringEqualityComparison(const HirExprView &expr,
   instructions[jumpToContinue].imm = static_cast<uint64_t>(continueIndex);
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
   instructions.push_back({IrOpcode::PushI32, 1});
-  instructions.push_back({IrOpcode::AddI32, 0});
+  instructions.push_back({IrOpcode::AddI64, 0});
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
   instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(loopStart)});
 

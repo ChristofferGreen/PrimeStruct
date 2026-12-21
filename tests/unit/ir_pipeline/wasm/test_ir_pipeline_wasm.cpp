@@ -407,7 +407,7 @@ TEST_CASE("wasm emitter lowers fused multiply-add to a call of a helper function
 }
 
 // IR locals carry no type: the emitter infers the wasm type of every local and parameter from the values stored and
-// passed, and converts an integer operand to the width an instruction wants (WasmEmitterTypes.cpp). SextI32 of an i64
+// passed, and converts an integer operand to the width an instruction wants (WasmEmitterTypes.cpp). ConvertI64ToI32 of an i64
 // narrows it modulo 2^32 (`i32.wrap_i64`) and an i32 used as an i64 sign-extends (`i64.extend_i32_s`).
 namespace {
 std::vector<uint8_t> emitSingleFunctionModule(primec::IrFunction mainFn) {
@@ -429,7 +429,7 @@ TEST_CASE("wasm emitter wraps a narrowed i64 and extends a widened i32") {
   mainFn.instructions.push_back({primec::IrOpcode::PushI64, 4294967297ull});
   mainFn.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
   mainFn.instructions.push_back({primec::IrOpcode::LoadLocal, 0});
-  mainFn.instructions.push_back({primec::IrOpcode::SextI32, 0});
+  mainFn.instructions.push_back({primec::IrOpcode::ConvertI64ToI32, 0});
   mainFn.instructions.push_back({primec::IrOpcode::StoreLocal, 1});
   mainFn.instructions.push_back({primec::IrOpcode::LoadLocal, 1});
   mainFn.instructions.push_back({primec::IrOpcode::ReturnI64, 0});

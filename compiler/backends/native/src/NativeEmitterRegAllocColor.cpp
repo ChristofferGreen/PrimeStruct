@@ -125,7 +125,7 @@ void markRegisterClassAccess(IrOpcode op,
   case IrOpcode::MulI64:
   case IrOpcode::NegI32:
   case IrOpcode::NegI64:
-  case IrOpcode::SextI32:
+  case IrOpcode::ConvertI64ToI32:
   case IrOpcode::LoadStringByte:
   case IrOpcode::JumpIfZero:
     mark(instruction.uses, integerAccess);
@@ -263,7 +263,7 @@ void allocateRegisters(const IrFunction &opStream,
   // that read or write it (NativeEmitterPromotion.h), so the hot values win the registers.
   const std::vector<uint64_t> frequency = estimateInstructionFrequency(opStream);
   std::vector<double> weight(valueCount, 0.0);
-  // Two-address preferences: the result of `a OP b` (and of Neg/SextI32) is best computed in a's
+  // Two-address preferences: the result of `a OP b` (and of Neg/ConvertI64ToI32) is best computed in a's
   // register when a dies there.
   std::vector<std::vector<uint32_t>> preferred(valueCount);
   // Which values float operations and inline integer operations touch: a class that only float
@@ -288,7 +288,7 @@ void allocateRegisters(const IrFunction &opStream,
                               op == IrOpcode::SubI32 || op == IrOpcode::SubI64 ||
                               op == IrOpcode::MulI32 || op == IrOpcode::MulI64 ||
                               op == IrOpcode::NegI32 || op == IrOpcode::NegI64 ||
-                              op == IrOpcode::SextI32 || isFloatOperation(op);
+                              op == IrOpcode::ConvertI64ToI32 || isFloatOperation(op);
       if (twoAddress && instruction.defs.size() == 1) {
         // Add and multiply commute, so either operand's register will do.
         const bool commutes = op == IrOpcode::AddI32 || op == IrOpcode::AddI64 ||

@@ -114,14 +114,14 @@ enum FastOp : uint16_t {
   FastOpPushLocalMulLocal,     // LoadLocal a; LoadLocal b; Mul
   FastOpLocalAddImmStore,      // LoadLocal a; Push c; Add; StoreLocal b
   FastOpLocalSubImmStore,      // LoadLocal a; Push c; Sub; StoreLocal b
-  FastOpPushLocalAddImmSext,   // LoadLocal a; Push c; Add; SextI32
-  FastOpPushLocalSubImmSext,   // LoadLocal a; Push c; Sub; SextI32
-  FastOpPushLocalMulImmSext,   // LoadLocal a; Push c; Mul; SextI32
-  FastOpPushLocalAddLocalSext, // LoadLocal a; LoadLocal b; Add; SextI32
-  FastOpPushLocalSubLocalSext, // LoadLocal a; LoadLocal b; Sub; SextI32
-  FastOpPushLocalMulLocalSext, // LoadLocal a; LoadLocal b; Mul; SextI32
-  FastOpLocalAddImmStoreSext,  // LoadLocal a; Push c; Add; SextI32; StoreLocal b
-  FastOpLocalSubImmStoreSext,  // LoadLocal a; Push c; Sub; SextI32; StoreLocal b
+  FastOpPushLocalAddImmSext,   // LoadLocal a; Push c; Add (I32 form)
+  FastOpPushLocalSubImmSext,   // LoadLocal a; Push c; Sub (I32 form)
+  FastOpPushLocalMulImmSext,   // LoadLocal a; Push c; Mul (I32 form)
+  FastOpPushLocalAddLocalSext, // LoadLocal a; LoadLocal b; Add (I32 form)
+  FastOpPushLocalSubLocalSext, // LoadLocal a; LoadLocal b; Sub (I32 form)
+  FastOpPushLocalMulLocalSext, // LoadLocal a; LoadLocal b; Mul (I32 form)
+  FastOpLocalAddImmStoreSext,  // LoadLocal a; Push c; Add (I32 form); StoreLocal b
+  FastOpLocalSubImmStoreSext,  // LoadLocal a; Push c; Sub (I32 form); StoreLocal b
   FastOpLocalStringByteStore,  // LoadLocal a; LoadStringByte #imm; StoreLocal b
   FastOpPushLocalStringByte,   // LoadLocal a; LoadStringByte #imm
   FastOpPushLocalAddLocalF64,  // LoadLocal a; LoadLocal b; AddF64
@@ -132,23 +132,20 @@ enum FastOp : uint16_t {
   FastOpPushLocalSubImmF64,    // LoadLocal a; PushF64 c; SubF64
   FastOpPushLocalMulImmF64,    // LoadLocal a; PushF64 c; MulF64
   FastOpPushLocalDivImmF64,    // LoadLocal a; PushF64 c; DivF64
-  FastOpAddSext,               // AddI32; SextI32
-  FastOpSubSext,               // SubI32; SextI32
-  FastOpMulSext,               // MulI32; SextI32
   // Three-address forms: the result goes straight into a local instead of through a separate
   // StoreLocal dispatch.
   FastOpLocalAddLocalStore,     // LoadLocal a; LoadLocal b; Add; StoreLocal imm
   FastOpLocalSubLocalStore,     // LoadLocal a; LoadLocal b; Sub; StoreLocal imm
   FastOpLocalMulLocalStore,     // LoadLocal a; LoadLocal b; Mul; StoreLocal imm
-  FastOpLocalAddLocalSextStore, // LoadLocal a; LoadLocal b; Add; SextI32; StoreLocal imm
-  FastOpLocalSubLocalSextStore, // LoadLocal a; LoadLocal b; Sub; SextI32; StoreLocal imm
-  FastOpLocalMulLocalSextStore, // LoadLocal a; LoadLocal b; Mul; SextI32; StoreLocal imm
+  FastOpLocalAddLocalSextStore, // LoadLocal a; LoadLocal b; Add (I32 form); StoreLocal imm
+  FastOpLocalSubLocalSextStore, // LoadLocal a; LoadLocal b; Sub (I32 form); StoreLocal imm
+  FastOpLocalMulLocalSextStore, // LoadLocal a; LoadLocal b; Mul (I32 form); StoreLocal imm
   FastOpAddStore,               // Add; StoreLocal a
   FastOpSubStore,               // Sub; StoreLocal a
   FastOpMulStore,               // Mul; StoreLocal a
-  FastOpAddSextStore,           // AddI32; SextI32; StoreLocal a
-  FastOpSubSextStore,           // SubI32; SextI32; StoreLocal a
-  FastOpMulSextStore,           // MulI32; SextI32; StoreLocal a
+  FastOpAddSextStore,           // AddI32; StoreLocal a
+  FastOpSubSextStore,           // SubI32; StoreLocal a
+  FastOpMulSextStore,           // MulI32; StoreLocal a
   FastOpLocalAddLocalStoreF64,  // LoadLocal a; LoadLocal b; AddF64; StoreLocal imm
   FastOpLocalSubLocalStoreF64,  // LoadLocal a; LoadLocal b; SubF64; StoreLocal imm
   FastOpLocalMulLocalStoreF64,  // LoadLocal a; LoadLocal b; MulF64; StoreLocal imm
@@ -211,7 +208,7 @@ struct FastFunction {
   std::vector<FastSwitch> switches;
 };
 
-// The slot value SextI32 produces: the low 32 bits sign-extended.
+// The slot value ConvertI64ToI32 produces: the low 32 bits sign-extended.
 inline uint64_t sext32(uint64_t value) {
   return static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(value)));
 }

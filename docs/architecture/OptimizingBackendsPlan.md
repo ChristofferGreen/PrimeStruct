@@ -494,7 +494,7 @@ fused like their integer counterparts (0.39 s).
 
 Calls (call_fib, 7 million calls): a callgrind profile showed about 170 loop instructions per call. Locals are now
 cleared with inline stores for up to four slots (the `memset` call cost more than the clearing), each return opcode
-has its own handler instead of a switch on the opcode, `AddI32; SextI32` (and Sub/Mul) is fused, and call targets are
+has its own handler instead of a switch on the opcode, `AddI32` (and Sub/Mul), which wraps at 32 bits, is fused with its store, and call targets are
 checked once when the module is prepared (a module calling a missing function runs on the step kernel, which faults
 when the call executes). call_fib on primevm: 0.13 s to 0.105 s.
 
@@ -502,7 +502,7 @@ Dispatch counts (2026-10-04, instrumented loop): aggregate 45M dispatches (9 per
 them `local == constant` tests), json_parse 60M, call_fib 42M, float_series 220M (11 per iteration); `StoreLocal` after
 an arithmetic result was 17-27% of all dispatches in the arithmetic loops. Two changes followed:
 
-- Three-address forms: `LoadLocal; LoadLocal; op; StoreLocal` (add/sub/mul, their `SextI32` variants, and F64
+- Three-address forms: `LoadLocal; LoadLocal; op; StoreLocal` (add/sub/mul, their wrapping I32 variants, and F64
   add/sub/mul/div), `LoadLocal; PushF64; opF64; StoreLocal`, `op; StoreLocal` on the stack top and
   `LoadLocal; NegF64; StoreLocal` store their result straight into the local.
 - Compare chains: a fused `local == c` test that, when it fails, jumps to another such test of the same local is the
@@ -1061,7 +1061,7 @@ memoizing the name classifiers and indexing query facts by source position in th
 
 Resolved (TODO-5477): the backends used to disagree on i32 overflow. For `total = 2147483647i32; total = total + 1i32`
 the VM kept the 64-bit slot (so `total < 0` was false), `exe` wrapped in `int32_t`, and `native` printed 2147483648.
-The language rule is now wrapping i32: lowering emits the pure `SextI32` opcode (schema v27) after user-level i32
+The language rule is now wrapping i32: lowering emitted the pure `SextI32` opcode (schema v27; the I32 opcodes wrap themselves from v49) after user-level i32
 add/sub/mul/div/negate (and increment, decrement, abs, pow), and every backend implements it, so the reproducer prints
 `-2147483648 1 0 1 -2147483648 -2147483648` on vm, native, optexe and exe (program-matrix cases `i32_wrap_*`).
 

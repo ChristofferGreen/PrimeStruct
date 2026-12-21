@@ -476,7 +476,7 @@ class Arm64Emitter {
     emit(0x53001C00u); // UXTB w0, w0
     emitPushReg(0);
   }
-  void emitZextU8() {
+  void emitConvertI64ToU8() {
     emitPopReg(0);
     emit(0x53001C00u); // UXTB w0, w0
     emitPushReg(0);
@@ -491,7 +491,7 @@ class Arm64Emitter {
   void emitDivU();
   void emitDivisorCheck(uint8_t reg);
   void emitNeg();
-  void emitSextI32(); // low 32 bits of the top operand, sign-extended (SXTW)
+  void emitConvertI64ToI32();    // low 32 bits of the top operand, sign-extended (SXTW)
   void emitBitwise(IrOpcode op); // AndI32 .. ShrU64: the two top operands combined
   void emitAddF32();
   void emitSubF32();

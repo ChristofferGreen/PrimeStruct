@@ -1,4 +1,6 @@
 #include "primec/ir/IrSerializer.h"
+
+#include "primec/ir/IrInt32Expansion.h"
 #include "primec/ir/IrOpcodeTable.h"
 
 #include <cstring>
@@ -743,6 +745,10 @@ bool deserializeIr(const std::vector<uint8_t> &data, IrModule &out, std::string 
         return false;
       }
       inst.op = static_cast<IrOpcode>(opcodeValue);
+      if (version < 49u) {
+        // v49: the I32 arithmetic opcodes wrap at 32 bits. An older module computed them on the whole slot.
+        inst.op = irInt32ArithmeticWideForm(inst.op);
+      }
       offset += 1;
       if (!readU64(data, offset, inst.imm)) {
         error = "truncated IR instruction data";

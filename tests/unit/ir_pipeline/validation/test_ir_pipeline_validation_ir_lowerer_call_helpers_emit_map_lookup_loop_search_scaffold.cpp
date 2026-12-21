@@ -41,13 +41,19 @@ TEST_CASE("ir lowerer call helpers emit map lookup loop search scaffold") {
   CHECK(instructions[10].imm == 41);
   CHECK(instructions[11].op == primec::IrOpcode::PushI32);
   CHECK(instructions[11].imm == 2);
-  CHECK(instructions[12].op == primec::IrOpcode::MulI32);
+  // Index scaling and counting run on the whole 64-bit slot (MulI64, AddI64), not the wrapping I32 forms.
+  for (const primec::IrInstruction &instruction : instructions) {
+    CHECK(instruction.op != primec::IrOpcode::AddI32);
+    CHECK(instruction.op != primec::IrOpcode::SubI32);
+    CHECK(instruction.op != primec::IrOpcode::MulI32);
+  }
+  CHECK(instructions[12].op == primec::IrOpcode::MulI64);
   CHECK(instructions[13].op == primec::IrOpcode::PushI32);
   CHECK(instructions[13].imm == 1);
-  CHECK(instructions[14].op == primec::IrOpcode::AddI32);
+  CHECK(instructions[14].op == primec::IrOpcode::AddI64);
   CHECK(instructions[15].op == primec::IrOpcode::PushI32);
   CHECK(instructions[15].imm == primec::IrSlotBytesI32);
-  CHECK(instructions[16].op == primec::IrOpcode::MulI32);
+  CHECK(instructions[16].op == primec::IrOpcode::MulI64);
   CHECK(instructions[17].op == primec::IrOpcode::AddI64);
   CHECK(instructions[18].op == primec::IrOpcode::LoadIndirect);
   CHECK(instructions[19].op == primec::IrOpcode::LoadLocal);
@@ -61,7 +67,7 @@ TEST_CASE("ir lowerer call helpers emit map lookup loop search scaffold") {
   CHECK(instructions[23].imm == 41);
   CHECK(instructions[24].op == primec::IrOpcode::PushI32);
   CHECK(instructions[24].imm == 1);
-  CHECK(instructions[25].op == primec::IrOpcode::AddI32);
+  CHECK(instructions[25].op == primec::IrOpcode::AddI64);
   CHECK(instructions[26].op == primec::IrOpcode::StoreLocal);
   CHECK(instructions[26].imm == 41);
   CHECK(instructions[27].op == primec::IrOpcode::Jump);

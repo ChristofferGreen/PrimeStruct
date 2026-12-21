@@ -39,11 +39,26 @@ int comparisonKind(IrOpcode op) {
   }
 }
 
-// 0 add, 1 sub, 2 mul; -1 otherwise. The I32 and I64 forms share semantics.
+// 0 add, 1 sub, 2 mul of the I64 forms, which keep the full 64-bit slot; -1 otherwise.
 int arithmeticKind(IrOpcode op) {
-  const IrOpResult result = irOpcodeResult(op);
-  if (irOpcodeCategory(op) != IrOpCategory::IntArith ||
-      (result != IrOpResult::I32 && result != IrOpResult::I64)) {
+  if (irOpcodeCategory(op) != IrOpCategory::IntArith || irOpcodeResult(op) != IrOpResult::I64) {
+    return -1;
+  }
+  switch (irOpcodeArith(op)) {
+  case IrOpArith::Add:
+    return 0;
+  case IrOpArith::Sub:
+    return 1;
+  case IrOpArith::Mul:
+    return 2;
+  default:
+    return -1;
+  }
+}
+
+// The same kinds of the I32 forms, whose result is the low 32 bits sign-extended (docs/spec/vm-design.md).
+int wrappedArithmeticKind(IrOpcode op) {
+  if (irOpcodeCategory(op) != IrOpCategory::IntArith || irOpcodeResult(op) != IrOpResult::I32) {
     return -1;
   }
   switch (irOpcodeArith(op)) {
@@ -123,14 +138,14 @@ void fuseInstructions(const IrFunction &function, const IrCfg &cfg, FastFunction
       const uint32_t first = static_cast<uint32_t>(imm(i));
       const bool secondLocal =
           window(i, 2) && op(i + 1) == IrOpcode::LoadLocal && fitsIndex(imm(i + 1));
-      if (secondLocal && window(i, 5) && arithmeticKind(op(i + 2)) >= 0 &&
-          op(i + 3) == IrOpcode::SextI32 && op(i + 4) == IrOpcode::StoreLocal &&
-          fitsIndex(imm(i + 4))) {
-        slot.op = static_cast<uint16_t>(FastOpLocalAddLocalSextStore + arithmeticKind(op(i + 2)));
+      if (secondLocal && window(i, 4) && wrappedArithmeticKind(op(i + 2)) >= 0 &&
+          op(i + 3) == IrOpcode::StoreLocal && fitsIndex(imm(i + 3))) {
+        slot.op =
+            static_cast<uint16_t>(FastOpLocalAddLocalSextStore + wrappedArithmeticKind(op(i + 2)));
         slot.a = first;
         slot.b = static_cast<uint32_t>(imm(i + 1));
-        slot.imm = imm(i + 4);
-        length = 5;
+        slot.imm = imm(i + 3);
+        length = 4;
       } else if (secondLocal && window(i, 4) && arithmeticKind(op(i + 2)) >= 0 &&
                  op(i + 3) == IrOpcode::StoreLocal && fitsIndex(imm(i + 3))) {
         slot.op = static_cast<uint16_t>(FastOpLocalAddLocalStore + arithmeticKind(op(i + 2)));
@@ -159,27 +174,29 @@ void fuseInstructions(const IrFunction &function, const IrCfg &cfg, FastFunction
         slot.a = first;
         slot.b = static_cast<uint32_t>(imm(i + 2));
         length = 3;
-      } else if (window(i, 5) && isConstantPush(op(i + 1)) && arithmeticKind(op(i + 2)) >= 0 &&
-                 arithmeticKind(op(i + 2)) <= 1 && op(i + 3) == IrOpcode::SextI32 &&
-                 op(i + 4) == IrOpcode::StoreLocal && fitsIndex(imm(i + 4))) {
-        slot.op = arithmeticKind(op(i + 2)) == 0 ? FastOpLocalAddImmStoreSext
-                                                 : FastOpLocalSubImmStoreSext;
+      } else if (window(i, 4) && isConstantPush(op(i + 1)) &&
+                 wrappedArithmeticKind(op(i + 2)) >= 0 && wrappedArithmeticKind(op(i + 2)) <= 1 &&
+                 op(i + 3) == IrOpcode::StoreLocal && fitsIndex(imm(i + 3))) {
+        slot.op = wrappedArithmeticKind(op(i + 2)) == 0 ? FastOpLocalAddImmStoreSext
+                                                        : FastOpLocalSubImmStoreSext;
         slot.a = first;
         slot.imm = constantOf(function.instructions[i + 1]);
-        slot.b = static_cast<uint32_t>(imm(i + 4));
-        length = 5;
-      } else if (window(i, 4) && isConstantPush(op(i + 1)) && arithmeticKind(op(i + 2)) >= 0 &&
-                 op(i + 3) == IrOpcode::SextI32) {
-        slot.op = static_cast<uint16_t>(FastOpPushLocalAddImmSext + arithmeticKind(op(i + 2)));
-        slot.a = first;
-        slot.imm = constantOf(function.instructions[i + 1]);
+        slot.b = static_cast<uint32_t>(imm(i + 3));
         length = 4;
-      } else if (window(i, 4) && op(i + 1) == IrOpcode::LoadLocal && fitsIndex(imm(i + 1)) &&
-                 arithmeticKind(op(i + 2)) >= 0 && op(i + 3) == IrOpcode::SextI32) {
-        slot.op = static_cast<uint16_t>(FastOpPushLocalAddLocalSext + arithmeticKind(op(i + 2)));
+      } else if (window(i, 3) && isConstantPush(op(i + 1)) &&
+                 wrappedArithmeticKind(op(i + 2)) >= 0) {
+        slot.op =
+            static_cast<uint16_t>(FastOpPushLocalAddImmSext + wrappedArithmeticKind(op(i + 2)));
+        slot.a = first;
+        slot.imm = constantOf(function.instructions[i + 1]);
+        length = 3;
+      } else if (window(i, 3) && op(i + 1) == IrOpcode::LoadLocal && fitsIndex(imm(i + 1)) &&
+                 wrappedArithmeticKind(op(i + 2)) >= 0) {
+        slot.op =
+            static_cast<uint16_t>(FastOpPushLocalAddLocalSext + wrappedArithmeticKind(op(i + 2)));
         slot.a = first;
         slot.b = static_cast<uint32_t>(imm(i + 1));
-        length = 4;
+        length = 3;
       } else if (window(i, 4) && isConstantPush(op(i + 1)) && comparisonKind(op(i + 2)) >= 0 &&
                  op(i + 3) == IrOpcode::JumpIfZero && fitsIndex(imm(i + 3))) {
         slot.op = static_cast<uint16_t>(FastOpJmpCmpLocalImmEq + comparisonKind(op(i + 2)));
@@ -273,17 +290,10 @@ void fuseInstructions(const IrFunction &function, const IrCfg &cfg, FastFunction
       slot.op = FastOpStoreLocalDupPop;
       slot.a = static_cast<uint32_t>(imm(i + 1));
       length = 3;
-    } else if ((op(i) == IrOpcode::AddI32 || op(i) == IrOpcode::SubI32 ||
-                op(i) == IrOpcode::MulI32) &&
-               window(i, 3) && op(i + 1) == IrOpcode::SextI32 &&
-               op(i + 2) == IrOpcode::StoreLocal && fitsIndex(imm(i + 2))) {
-      slot.op = static_cast<uint16_t>(FastOpAddSextStore + arithmeticKind(op(i)));
-      slot.a = static_cast<uint32_t>(imm(i + 2));
-      length = 3;
-    } else if ((op(i) == IrOpcode::AddI32 || op(i) == IrOpcode::SubI32 ||
-                op(i) == IrOpcode::MulI32) &&
-               window(i, 2) && op(i + 1) == IrOpcode::SextI32) {
-      slot.op = static_cast<uint16_t>(FastOpAddSext + arithmeticKind(op(i)));
+    } else if (wrappedArithmeticKind(op(i)) >= 0 && window(i, 2) &&
+               op(i + 1) == IrOpcode::StoreLocal && fitsIndex(imm(i + 1))) {
+      slot.op = static_cast<uint16_t>(FastOpAddSextStore + wrappedArithmeticKind(op(i)));
+      slot.a = static_cast<uint32_t>(imm(i + 1));
       length = 2;
     } else if (arithmeticKind(op(i)) >= 0 && window(i, 2) && op(i + 1) == IrOpcode::StoreLocal &&
                fitsIndex(imm(i + 1))) {

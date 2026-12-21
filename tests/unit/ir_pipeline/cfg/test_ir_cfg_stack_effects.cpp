@@ -160,7 +160,7 @@ std::vector<EffectCase> buildCases() {
     add(op, 0, {pushI32(5), pushI32(2)});
   }
   add(IrOpcode::NegI32, 0, {pushI32(5)});
-  add(IrOpcode::SextI32, 0, {{IrOpcode::PushI64, 0x100000005ull}});
+  add(IrOpcode::ConvertI64ToI32, 0, {{IrOpcode::PushI64, 0x100000005ull}});
   add(IrOpcode::NegI64, 0, {pushI32(5)});
 
   // Float arithmetic and comparisons.
@@ -239,7 +239,7 @@ std::vector<EffectCase> buildCases() {
   add(IrOpcode::HeapAllocBytes, 0, {pushI32(8)});
   add(IrOpcode::LoadU8, 0, {pushI32(8), {IrOpcode::HeapAllocBytes, 0}});
   add(IrOpcode::StoreU8, 0, {pushI32(8), {IrOpcode::HeapAllocBytes, 0}, pushI32(5)});
-  add(IrOpcode::ZextU8, 0, {pushI32(300)});
+  add(IrOpcode::ConvertI64ToU8, 0, {pushI32(300)});
 
   // Atomics, on a local's slot: imm is the width. Local 1 holds 0, which differs from its address, so the previous
   // value an operation pushes is not mistaken for the address left in place.

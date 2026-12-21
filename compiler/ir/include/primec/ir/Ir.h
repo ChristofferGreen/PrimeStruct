@@ -7,7 +7,7 @@
 namespace primec {
 
 constexpr uint32_t IrSchemaMagic = 0x50534952u; // "PSIR"
-constexpr uint32_t IrSchemaVersion = 48u;
+constexpr uint32_t IrSchemaVersion = 49u;
 // v34 only appends TaskSpawn and TaskWait, v35 only the Atomic* opcodes, v36 only MutexLock and MutexUnlock and v37
 // only ConditionWait and ConditionNotify, so a v33 to v36 module loads unchanged (it cannot hold the opcodes added
 // after it). v38 appends a section after the host imports (the functions that are imports of a library) and
@@ -44,6 +44,12 @@ constexpr uint32_t IrSchemaVersion = 48u;
 // Migration: none; the format of a module is otherwise the same as v46.
 // v48 appends a threading byte to each foreign import (IrForeignImport::threading) after its result kind; a v44 to v47
 // module loads with every import serialized (the default). Migration: a writer always writes v48.
+// v49 changes what the I32 arithmetic opcodes (AddI32, SubI32, MulI32, DivI32, NegI32) compute: the canonical i32, the
+// low 32 bits sign-extended (they computed on the whole 64-bit slot before), and it replaces the opcodes SextI32 and
+// ZextU8, which followed them, by the conversions ConvertI64ToI32 and ConvertI64ToU8 (the same opcode bytes). The
+// format of a module is the same as v48. Migration: a loader reads a v33 to v48 module with each I32 arithmetic opcode
+// as its I64 form, which computes the whole slot as the older opcode did, so the module runs unchanged; a writer
+// always writes v49.
 // The opcode bytes of a marked PushI32 and PushI64 in a serialized module (v39); no opcode may take these values, and
 // lowering uses them for the same pushes until it resolves them into IrInstruction::isStringLiteral.
 constexpr uint8_t IrStringPushI32Code = 0xFEu;
@@ -174,7 +180,7 @@ enum class IrOpcode : uint8_t {
   // emits it after user-level i32 add/sub/mul/div/negate so that i32 values wrap
   // at 32 bits on every backend; the I32 arithmetic opcodes themselves compute on
   // the full 64-bit slot because lowering also uses them for address math.
-  SextI32,
+  ConvertI64ToI32,
   // Byte memory (docs/spec/vm-design.md, Byte regions). Pops a byte count and pushes the
   // address of a zeroed byte region of that size (0 for a count of 0); `address + i` names
   // byte i. HeapFree and HeapRealloc accept byte regions (a realloc counts bytes).
@@ -185,8 +191,8 @@ enum class IrOpcode : uint8_t {
   // pushes the stored byte, zero-extended (like StoreIndirect, which pushes its value).
   StoreU8,
   // Pops one value and pushes its low 8 bits zero-extended: the wrap step after u8
-  // arithmetic, the way SextI32 is for i32.
-  ZextU8,
+  // arithmetic, the way ConvertI64ToI32 is for i32.
+  ConvertI64ToU8,
   // Ends the whole program with exit code imm, from any frame (docs/spec/vm-design.md, Real calls): a runtime error
   // (a failed bounds check, `panic`) inside a function the lowering calls instead of inlining, where a return would
   // only leave that function. The VM, serialized bytecode and the optimized C++ emitter run it. Added in PSIR v33.

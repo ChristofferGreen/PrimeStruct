@@ -544,21 +544,21 @@ bool emitBuiltinCanonicalMapInsertOverwriteOrGrow(
 
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
     emitInstruction(IrOpcode::PushI32, 1);
-    emitInstruction(IrOpcode::AddI32, 0);
+    emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericNewCountLocal));
 
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericNewCountLocal));
     emitInstruction(IrOpcode::PushI32, 2);
-    emitInstruction(IrOpcode::MulI32, 0);
+    emitInstruction(IrOpcode::MulI64, 0);
     emitInstruction(IrOpcode::PushI32, 1);
-    emitInstruction(IrOpcode::AddI32, 0);
+    emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericNewSlotCountLocal));
 
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
     emitInstruction(IrOpcode::PushI32, 2);
-    emitInstruction(IrOpcode::MulI32, 0);
+    emitInstruction(IrOpcode::MulI64, 0);
     emitInstruction(IrOpcode::PushI32, 1);
-    emitInstruction(IrOpcode::AddI32, 0);
+    emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericOldSlotCountLocal));
 
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
@@ -602,14 +602,14 @@ bool emitBuiltinCanonicalMapInsertOverwriteOrGrow(
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyIndexLocal));
     emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-    emitInstruction(IrOpcode::MulI32, 0);
+    emitInstruction(IrOpcode::MulI64, 0);
     emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericSrcPtrLocal));
 
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericGrownPtrLocal));
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyIndexLocal));
     emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-    emitInstruction(IrOpcode::MulI32, 0);
+    emitInstruction(IrOpcode::MulI64, 0);
     emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericDestPtrLocal));
 
@@ -624,7 +624,7 @@ bool emitBuiltinCanonicalMapInsertOverwriteOrGrow(
 
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyIndexLocal));
     emitInstruction(IrOpcode::PushI32, 1);
-    emitInstruction(IrOpcode::AddI32, 0);
+    emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericCopyIndexLocal));
     emitInstruction(IrOpcode::Jump, static_cast<uint64_t>(genericCopyLoopStart));
 
@@ -640,11 +640,11 @@ bool emitBuiltinCanonicalMapInsertOverwriteOrGrow(
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericGrownPtrLocal));
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
     emitInstruction(IrOpcode::PushI32, 2);
-    emitInstruction(IrOpcode::MulI32, 0);
+    emitInstruction(IrOpcode::MulI64, 0);
     emitInstruction(IrOpcode::PushI32, 1);
-    emitInstruction(IrOpcode::AddI32, 0);
+    emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-    emitInstruction(IrOpcode::MulI32, 0);
+    emitInstruction(IrOpcode::MulI64, 0);
     emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(keyLocal));
     emitInstruction(IrOpcode::StoreIndirect, 0);
@@ -653,11 +653,11 @@ bool emitBuiltinCanonicalMapInsertOverwriteOrGrow(
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericGrownPtrLocal));
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
     emitInstruction(IrOpcode::PushI32, 2);
-    emitInstruction(IrOpcode::MulI32, 0);
+    emitInstruction(IrOpcode::MulI64, 0);
     emitInstruction(IrOpcode::PushI32, 2);
-    emitInstruction(IrOpcode::AddI32, 0);
+    emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-    emitInstruction(IrOpcode::MulI32, 0);
+    emitInstruction(IrOpcode::MulI64, 0);
     emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal));
     emitInstruction(IrOpcode::StoreIndirect, 0);
@@ -681,11 +681,11 @@ bool emitBuiltinCanonicalMapInsertOverwriteOrGrow(
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.indexLocal));
   emitInstruction(IrOpcode::PushI32, 2);
-  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::MulI64, 0);
   emitInstruction(IrOpcode::PushI32, 2);
-  emitInstruction(IrOpcode::AddI32, 0);
+  emitInstruction(IrOpcode::AddI64, 0);
   emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::MulI64, 0);
   emitInstruction(IrOpcode::AddI64, 0);
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal));
   emitInstruction(IrOpcode::StoreIndirect, 0);
@@ -861,11 +861,11 @@ KeyValueLookupLoopMatchAnchors emitKeyValueLookupLoopMatchCheck(
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
   emitInstruction(IrOpcode::PushI32, 2);
-  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::MulI64, 0);
   emitInstruction(IrOpcode::PushI32, 1);
-  emitInstruction(IrOpcode::AddI32, 0);
+  emitInstruction(IrOpcode::AddI64, 0);
   emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::MulI64, 0);
   emitInstruction(IrOpcode::AddI64, 0);
   emitInstruction(IrOpcode::LoadIndirect, 0);
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(keyLocal));
@@ -892,7 +892,7 @@ void emitKeyValueLookupLoopAdvanceAndPatch(
   patchInstructionImm(jumpNotMatch, static_cast<uint64_t>(notMatchIndex));
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
   emitInstruction(IrOpcode::PushI32, 1);
-  emitInstruction(IrOpcode::AddI32, 0);
+  emitInstruction(IrOpcode::AddI64, 0);
   emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
   emitInstruction(IrOpcode::Jump, static_cast<uint64_t>(loopStart));
 
@@ -925,11 +925,11 @@ void emitKeyValueLookupValueLoad(
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
   emitInstruction(IrOpcode::PushI32, 2);
-  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::MulI64, 0);
   emitInstruction(IrOpcode::PushI32, 2);
-  emitInstruction(IrOpcode::AddI32, 0);
+  emitInstruction(IrOpcode::AddI64, 0);
   emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::MulI64, 0);
   emitInstruction(IrOpcode::AddI64, 0);
   emitInstruction(IrOpcode::LoadIndirect, 0);
 }

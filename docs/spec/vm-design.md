@@ -69,7 +69,7 @@
   `TaskWait` (see Tasks) and is the first version
   that also loads the previous one: a v33 module has the same layout and cannot hold the task opcodes, which the
   loader refuses in it; v33 appends `Trap` and numbers local addresses across all live frames (see
-  Frames & stack); v32 appends the `bytes` host value kind (`Pointer<u8>` host parameters); v31 retires run-time string indices (a host function can no longer return `string`; same module layout); v30 appends the `text` host value kind; v29 appends the `u8` host value kind; v28 adds `HeapAllocBytes`, `LoadU8`, `StoreU8` and `ZextU8`). Before that, PSIR v23 (adds a per-function `parameter_count` field on top of v22’s
+  Frames & stack); v32 appends the `bytes` host value kind (`Pointer<u8>` host parameters); v31 retires run-time string indices (a host function can no longer return `string`; same module layout); v30 appends the `text` host value kind; v29 appends the `u8` host value kind; v28 adds `HeapAllocBytes`, `LoadU8`, `StoreU8` and `ConvertI64ToU8`). Before that, PSIR v23 (adds a per-function `parameter_count` field on top of v22’s
   source-unit/file identity in source-map metadata, v21’s `HeapRealloc`, v20’s `FileReadByte` and
   `HeapFree`, v19’s per-instruction source-map metadata keyed by debug ID, v18’s instruction debug IDs, v17’s local
   debug slots, v16’s function-call opcodes `Call`/`CallVoid`, v15’s execution metadata, v14’s float return opcodes,
@@ -337,10 +337,10 @@
   (immediate 0, no fault). They are pure opcodes of `IrPureSemantics.h`, so the VM kernels, constant folding and the
   C++ emitters share one definition. `And`, `Or` and `Xor` work on the full slot; the shifts take the count modulo the
   width: the I32 shifts use its low 5 bits, shift the low 32 bits of the left operand and push the result
-  sign-extended (so no `SextI32` follows them), the 64-bit shifts use its low 6 bits. `ShrI32` and `ShrI64` shift in
+  sign-extended (so no `ConvertI64ToI32` follows them), the 64-bit shifts use its low 6 bits. `ShrI32` and `ShrI64` shift in
   copies of the sign bit and `ShrU64` shifts in zeros. Lowering (docs/spec/host-and-core-library.md, `bit_and`) picks
   the I32 forms for `i32` and the 64-bit forms for `i64`, `u64` and `u8`; `bit_not` is an `Xor` with all bits set
-  (255 for `u8`), and a `u8` shift masks its count with `7` first, and a `u8` `shl` is followed by `ZextU8`. Each
+  (255 for `u8`), and a `u8` shift masks its count with `7` first, and a `u8` `shl` is followed by `ConvertI64ToU8`. Each
   backend gets the semantics from its own instructions: wasm `i32.shl`/`i64.shr_s` and friends (which mask the count
   the same way), arm64 `AND`/`ORR`/`EOR` and `LSLV`/`ASRV`/`LSRV` (the W form plus `SXTW` for the I32 shifts), x86_64
   `and`/`or`/`xor` and `shl`/`sar`/`shr` by `cl` (32-bit plus `movsxd` for the I32 shifts), and GLSL `&`, `|`, `^`,
@@ -762,8 +762,10 @@
 - **Byte regions (PSIR v28):** `HeapAllocBytes` pops a byte count and pushes the address of a zeroed region of that many
   bytes (0 for a count of 0); `LoadU8` pops an address and pushes the byte there, zero-extended; `StoreU8` pops a value
   and then an address, stores the value's low 8 bits and pushes the stored byte (as `StoreIndirect` pushes its value);
-  `ZextU8` pushes the low 8 bits of a slot zero-extended, the wrap step after `u8` arithmetic as `SextI32` is for
-  `i32`. A byte address is `bit 63 | generation << 48 | bit 47 | byte offset`: the offset counts bytes into one byte
+  `ConvertI64ToU8` pushes the low 8 bits of a slot zero-extended: the conversion from `i64` to `u8` that follows `u8`
+  arithmetic (which runs on the 64-bit forms), as `ConvertI64ToI32` is the conversion from `i64` to `i32`. The I32
+  arithmetic opcodes (`AddI32`, `SubI32`, `MulI32`, `DivI32`, `NegI32`) compute on the low 32 bits and produce the
+  canonical i32 (the result sign-extended), so no conversion follows an `i32` operation (schema v49). A byte address is `bit 63 | generation << 48 | bit 47 | byte offset`: the offset counts bytes into one byte
   arena, so `address + i` names byte `i`, and bit 47 puts the offset far beyond any slot index, which is why a slot
   access to a byte address (`slot access to a byte region`) and a byte access to a slot, frame or unknown address
   (`byte access to a slot region`, `invalid byte address`) fault instead of reading the wrong memory. A region is
@@ -773,7 +775,7 @@
   Regions are reused best fit and merged like slot runs, and a reuse takes a new generation, so an address from before
   a free faults. `HeapFree` accepts both kinds;
   `HeapRealloc` of a byte region counts bytes and copies the leading bytes, while a realloc of address 0 still
-  allocates slots (a byte container starts with `HeapAllocBytes`). Byte memory and `ZextU8` run on both kernels (the flat loop
+  allocates slots (a byte container starts with `HeapAllocBytes`). Byte memory and `ConvertI64ToU8` run on both kernels (the flat loop
   since TODO-5793); the native JIT and the native, wasm and GLSL
   backends do not support them yet (the validator says so). The C++ emitters run them: `optcpp` and `optexe` always, and
   `cpp` and `exe` for a module that uses them (the optimized emitter writes it). The optimized emitters their generated runtime pastes `VmHeapCore` (`VmHeapCoreSource`) and the string heap

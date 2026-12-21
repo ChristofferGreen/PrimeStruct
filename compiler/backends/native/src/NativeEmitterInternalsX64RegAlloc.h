@@ -588,7 +588,7 @@ inline bool X64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
         storeValue(d, target);
         break;
       }
-      case IrOpcode::SextI32: {
+      case IrOpcode::ConvertI64ToI32: {
         const uint32_t d = instruction.defs[0];
         const uint8_t target = targetReg(d, -1);
         const uint8_t source = valueReg(instruction.uses[0], Rcx);

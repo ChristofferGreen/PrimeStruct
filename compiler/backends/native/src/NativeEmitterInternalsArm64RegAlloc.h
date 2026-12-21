@@ -622,7 +622,7 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
       case IrOpcode::DivI32:
       case IrOpcode::DivI64:
       case IrOpcode::DivU64: {
-        // 64-bit, as the templates compute; i32 results are sign-extended by a SextI32 after.
+        // 64-bit, as the templates compute; i32 results are sign-extended by a ConvertI64ToI32 after.
         uint32_t a = instruction.uses[0];
         uint32_t b = instruction.uses[1];
         const uint32_t d = instruction.defs[0];
@@ -688,7 +688,7 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
         storeValue(d, target);
         break;
       }
-      case IrOpcode::SextI32: {
+      case IrOpcode::ConvertI64ToI32: {
         const uint32_t d = instruction.defs[0];
         const uint8_t target = targetReg(d);
         const uint8_t source = valueReg(instruction.uses[0], X0);
@@ -696,7 +696,7 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
         storeValue(d, target);
         break;
       }
-      case IrOpcode::ZextU8: {
+      case IrOpcode::ConvertI64ToU8: {
         const uint32_t d = instruction.defs[0];
         const uint8_t target = targetReg(d);
         const uint8_t source = valueReg(instruction.uses[0], X0);

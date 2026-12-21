@@ -105,7 +105,7 @@ const char *atomicRejectingBackendName(IrValidationTarget target) {
 // optimized emitter) and the arm64 native emitter run them; the other backends reject them.
 bool isByteOpcode(IrOpcode op) {
   return op == IrOpcode::HeapAllocBytes || op == IrOpcode::LoadU8 || op == IrOpcode::StoreU8 ||
-         op == IrOpcode::ZextU8;
+         op == IrOpcode::ConvertI64ToU8;
 }
 
 // Whether `op` is refused by the target as a byte-memory opcode. The Wasm targets lower all four (byte regions, the u8

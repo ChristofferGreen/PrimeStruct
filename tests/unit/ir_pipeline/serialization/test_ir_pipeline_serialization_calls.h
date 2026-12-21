@@ -666,7 +666,7 @@ main() {
   CHECK(inst[0].op == primec::IrOpcode::PushI32);
   CHECK(inst[1].op == primec::IrOpcode::PushI32);
   CHECK(inst[2].op == primec::IrOpcode::AddI32);
-  CHECK(inst[3].op == primec::IrOpcode::SextI32);
+  CHECK(inst[3].op == primec::IrOpcode::ConvertI64ToI32);
   CHECK(inst[4].op == primec::IrOpcode::Pop);
   CHECK(inst[5].op == primec::IrOpcode::PushI32);
   CHECK(inst[6].op == primec::IrOpcode::ReturnI32);

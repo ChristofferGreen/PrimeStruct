@@ -390,7 +390,7 @@ main() {
 }
 
 // i32 wraps at 32 bits on every backend (TODO-5477): lowering follows i32
-// add/sub/mul/div/negate with SextI32, so comparisons and widening conversions
+// add/sub/mul/div/negate with ConvertI64ToI32, so comparisons and widening conversions
 // after an overflow see the wrapped value, as in the C++ emitter (`exe`).
 TEST_CASE("i32 arithmetic wraps and compares after overflow") {
   program_matrix::ProgramCase program;

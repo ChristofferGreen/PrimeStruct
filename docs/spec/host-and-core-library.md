@@ -198,10 +198,11 @@ main() {
   Integer overflow wraps: `i32` `plus`/`minus`/`multiply`/`divide`/`negate` produce the result modulo 2^32 (two's
   complement, so `plus(2147483647i32, 1i32)` is `-2147483648i32` and compares less than zero) and `i64`/`u64` wrap
   modulo 2^64, identically on the VM, native, `optexe`, wasm, GLSL and `--emit=exe` (TODO-5477). Lowering implements the
-  `i32` rule with the `SextI32` IR opcode after each `i32` operation. `i32` division of `-2147483648` by `-1` wraps to
+  `i32` rule in the I32 arithmetic IR opcodes, which produce the low 32 bits sign-extended (`ConvertI64ToI32` is the
+  explicit narrowing from `i64`). `i32` division of `-2147483648` by `-1` wraps to
   `-2147483648` on the VM, native, and C++ (`exe`, `optexe`) backends. `increment`, `decrement`, `abs`
   and `pow` wrap the same way, and `lerp`, `clamp`, `min`, `max` and `sign` agree at the `i32` limits on every backend
-  (the arm64 emitter's `SextI32` is unverified: TODO-5483).
+  (the arm64 emitter's `ConvertI64ToI32` is unverified: TODO-5483).
 - **`bit_and`, `bit_or`, `bit_xor`, `bit_not`, `shl`, `shr`:** the bitwise wrappers the operators `&`, `|`, `^`, `~`,
   `<<` and `>>` desugar to (see transforms.md for the precedence). The operands are integers (`i32`, `i64`, `u64`,
   `u8`) of one type, and the result has that type: as for arithmetic, a plain literal operand takes the other

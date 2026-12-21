@@ -92,7 +92,7 @@ an allocation past that, or one the host's memory refuses, is the overflow fault
 shadow stack included) instead of the 576 of the old fixed capacity.
 An array index error and `panic` (which is an index of an empty array) are the same runtime error: `array index out of bounds` on stderr and exit code 3 under the WASI profile, a trap in the browser profile.
 
-`u8` arithmetic and conversions run on Wasm: `ZextU8` cuts a slot to its low byte, and `LoadU8` and `StoreU8` of a local or
+`u8` arithmetic and conversions run on Wasm: `ConvertI64ToU8` cuts a slot to its low byte, and `LoadU8` and `StoreU8` of a local or
 slot address read the slot's low byte and write the byte as the whole slot, with the VM's address faults.
 
 Byte regions run on Wasm too (`HeapAllocBytes`, `HeapFree` and `HeapRealloc` of a byte-region address, `LoadU8` and `StoreU8`
@@ -114,7 +114,7 @@ the native backend or `optexe`, and a host function of the program has no Wasm i
 The WASI profile runs tasks single-threaded: a spawned call runs inline at its `spawn`, atomics are plain memory
 operations, and a program that would have one task wait for another (a `Channel` receive from an empty queue, a lock
 another task holds) ends with exit code 3 and a message that begins `wasm:` (docs/spec/vm-design.md, Tasks, Wasm). `u8` values, `convert<u8>` and the byte opcodes run on Wasm (the byte regions of the
-string heap and `ZextU8`). The browser profile also refuses console
+string heap and `ConvertI64ToU8`). The browser profile also refuses console
 and file output, program arguments and the bytes of a string literal (they need `--wasm-profile wasi`). Under the WASI
 profile a byte of a string literal read by a computed index (`text[i]`) runs from the module's string table; a position
 past the end is `string index out of bounds` on stderr and exit code 3, as on the VM.

@@ -259,9 +259,9 @@ ssaOpSignature(const SsaModule &module, IrOpcode op, uint64_t imm, SsaOpSignatur
   case IrOpcode::ShlI32:
   case IrOpcode::ShrI32:
     return build.fixed({MaskI32, Int}, SsaType::I32);
-  case IrOpcode::SextI32:
+  case IrOpcode::ConvertI64ToI32:
     return build.fixed({Int}, SsaType::I32);
-  case IrOpcode::ZextU8:
+  case IrOpcode::ConvertI64ToU8:
     return build.fixed({Int}, SsaType::U8);
 
   // 64-bit integer arithmetic.

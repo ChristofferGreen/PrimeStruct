@@ -20,8 +20,6 @@ enum class IrOpCategory : uint8_t {
   FloatArith, // float add, sub, mul, div, neg
   Compare,
   Convert,
-  SignExtend,
-  ZeroExtend,
   Jump,   // Jump, JumpIfZero
   Return, // returns from the function
   Trap,   // ends the program
@@ -38,7 +36,7 @@ enum class IrOpArith : uint8_t { None, Add, Sub, Mul, Div, Neg };
 
 // The kind of the value an opcode pushes, where the name fixes it; None when it pushes nothing
 // or an untyped slot.
-enum class IrOpResult : uint8_t { None, Bool, I32, I64, U64, F32, F64 };
+enum class IrOpResult : uint8_t { None, Bool, I32, I64, U8, U64, F32, F64 };
 
 // Single table of IR opcodes. One row per IrOpcode enumerator, in
 // enum order: X(Name, category, arith, result, glsl, wasm, wasmBrowser). The category,
@@ -164,11 +162,11 @@ enum class IrOpResult : uint8_t { None, Bool, I32, I64, U64, F32, F64 };
   X(FileWriteStringDynamic, Io, None, None, 1, 1, 0)                                               \
   X(CallHost, Call, None, None, 0, 0, 0)                                                           \
   X(LoadStringByteDynamic, Memory, None, None, 0, 0, 0)                                            \
-  X(SextI32, SignExtend, None, None, 1, 1, 1)                                                      \
+  X(ConvertI64ToI32, Convert, None, I32, 1, 1, 1)                                                  \
   X(HeapAllocBytes, Heap, None, None, 0, 1, 1)                                                     \
   X(LoadU8, Memory, None, None, 0, 1, 1)                                                           \
   X(StoreU8, Memory, None, None, 0, 1, 1)                                                          \
-  X(ZextU8, ZeroExtend, None, None, 0, 1, 1)                                                       \
+  X(ConvertI64ToU8, Convert, None, U8, 0, 1, 1)                                                    \
   X(Trap, Trap, None, None, 0, 1, 1)                                                               \
   X(TaskSpawn, Sync, None, None, 0, 0, 0)                                                          \
   X(TaskWait, Sync, None, None, 0, 0, 0)                                                           \

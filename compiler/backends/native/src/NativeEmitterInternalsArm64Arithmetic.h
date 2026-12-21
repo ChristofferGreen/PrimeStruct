@@ -54,7 +54,7 @@ inline void Arm64Emitter::emitNeg() {
   emitPushReg(0);
 }
 
-inline void Arm64Emitter::emitSextI32() {
+inline void Arm64Emitter::emitConvertI64ToI32() {
   emitPopReg(0);
   emit(arm64_pure::sextWord(0, 0));
   emitPushReg(0);
@@ -79,11 +79,11 @@ inline void Arm64Emitter::emitBitwise(IrOpcode op) {
     return;
   case IrOpcode::ShlI32:
     emitBinaryOp(0x1AC02000u | Operands); // LSLV w0, w1, w0
-    emitSextI32();
+    emitConvertI64ToI32();
     return;
   case IrOpcode::ShrI32:
     emitBinaryOp(0x1AC02800u | Operands); // ASRV w0, w1, w0
-    emitSextI32();
+    emitConvertI64ToI32();
     return;
   case IrOpcode::ShlI64:
     emitBinaryOp(0x9AC02000u | Operands); // LSLV x0, x1, x0

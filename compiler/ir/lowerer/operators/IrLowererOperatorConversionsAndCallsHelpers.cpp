@@ -147,7 +147,7 @@ bool emitConversionsAndCallsOperatorExpr(
     }
     IrOpcode convertOp = IrOpcode::ConvertI32ToF32;
     bool needsConvert = true;
-    bool needsSextI32 = false;
+    bool needsConvertI64ToI32 = false;
     if (targetKind == LocalInfo::ValueKind::Float32) {
       if (argKind == LocalInfo::ValueKind::Int32) {
         convertOp = IrOpcode::ConvertI32ToF32;
@@ -184,7 +184,7 @@ bool emitConversionsAndCallsOperatorExpr(
       } else {
         needsConvert = false;
         // Narrowing wraps modulo 2^32: the slot form of an i32 is its low 32 bits sign-extended.
-        needsSextI32 =
+        needsConvertI64ToI32 =
             argKind == LocalInfo::ValueKind::Int64 || argKind == LocalInfo::ValueKind::UInt64;
       }
     } else if (targetKind == LocalInfo::ValueKind::Int64) {
@@ -211,7 +211,7 @@ bool emitConversionsAndCallsOperatorExpr(
       convertOp = argKind == LocalInfo::ValueKind::Float32 ? IrOpcode::ConvertF32ToI64
                                                            : IrOpcode::ConvertF64ToI64;
       needsConvert = true;
-      needsSextI32 = false;
+      needsConvertI64ToI32 = false;
     }
     if (needsConvert) {
       instructions.push_back({convertOp, 0});
@@ -242,8 +242,8 @@ bool emitConversionsAndCallsOperatorExpr(
       instructions[jumpEndLow].imm = static_cast<int32_t>(instructions.size());
       instructions[jumpEndHigh].imm = static_cast<int32_t>(instructions.size());
     }
-    if (needsSextI32) {
-      instructions.push_back({IrOpcode::SextI32, 0});
+    if (needsConvertI64ToI32) {
+      instructions.push_back({IrOpcode::ConvertI64ToI32, 0});
     }
     const bool floatToByte =
         targetKind == LocalInfo::ValueKind::UInt8 &&
@@ -266,7 +266,7 @@ bool emitConversionsAndCallsOperatorExpr(
       instructions[jumpEnd].imm = static_cast<int32_t>(instructions.size());
     }
     if (targetKind == LocalInfo::ValueKind::UInt8) {
-      instructions.push_back({IrOpcode::ZextU8, 0});
+      instructions.push_back({IrOpcode::ConvertI64ToU8, 0});
     }
     emitNarrowCut();
     return true;

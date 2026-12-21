@@ -179,7 +179,7 @@ bool emitInstruction(const IrInstruction &instruction,
       out << "        pc = " << nextIndex << ";\n";
       out << "        break;\n";
       return true;
-    case IrOpcode::SextI32:
+    case IrOpcode::ConvertI64ToI32:
       // GLSL ints are already 32-bit and wrap.
       out << "        pc = " << nextIndex << ";\n";
       out << "        break;\n";

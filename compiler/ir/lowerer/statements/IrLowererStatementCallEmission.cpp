@@ -569,7 +569,7 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
 
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(xLocal)});
   instructions.push_back({IrOpcode::PushI32, 1});
-  instructions.push_back({IrOpcode::AddI32, 0});
+  instructions.push_back({IrOpcode::AddI64, 0});
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(xLocal)});
   instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(xCheck)});
   const size_t xEnd = instructions.size();
@@ -577,7 +577,7 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
 
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(yLocal)});
   instructions.push_back({IrOpcode::PushI32, 1});
-  instructions.push_back({IrOpcode::AddI32, 0});
+  instructions.push_back({IrOpcode::AddI64, 0});
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(yLocal)});
   instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(yCheck)});
   const size_t yEnd = instructions.size();
@@ -585,7 +585,7 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
 
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(zLocal)});
   instructions.push_back({IrOpcode::PushI32, 1});
-  instructions.push_back({IrOpcode::AddI32, 0});
+  instructions.push_back({IrOpcode::AddI64, 0});
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(zLocal)});
   instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(zCheck)});
   const size_t zEnd = instructions.size();

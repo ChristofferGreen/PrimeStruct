@@ -34,7 +34,7 @@ void runConversionRows(const std::string &name,
   program.exitCode = 0;
   program.stdoutText = expected;
   program.skipConfigs = skipConfigs;
-  // Wasm runs the rows of these programs, the u8 rows included (`ZextU8` cuts the byte).
+  // Wasm runs the rows of these programs, the u8 rows included (`ConvertI64ToU8` cuts the byte).
   program.extraConfigs = {"wasm-wasi"};
   program_matrix::runProgramMatrix(program);
 }

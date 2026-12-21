@@ -150,11 +150,11 @@ enum class IrOperandClass : uint8_t {
   X(FileWriteStringDynamic, None)                                                                  \
   X(CallHost, HostImport)                                                                          \
   X(LoadStringByteDynamic, None)                                                                   \
-  X(SextI32, None)                                                                                 \
+  X(ConvertI64ToI32, None)                                                                         \
   X(HeapAllocBytes, None)                                                                          \
   X(LoadU8, None)                                                                                  \
   X(StoreU8, None)                                                                                 \
-  X(ZextU8, None)                                                                                  \
+  X(ConvertI64ToU8, None)                                                                          \
   X(Trap, ExitCode)                                                                                \
   X(TaskSpawn, Function)                                                                           \
   X(TaskWait, None)                                                                                \

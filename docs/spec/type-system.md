@@ -591,7 +591,7 @@ result and fix a result where C++ leaves it undefined.
   rest, prefix `0xfc`), which have exactly this rule; the emitter test checks the bytes and a compile-run suite runs the output under Node and compares it with the VM. GLSL is the narrowed profile (32-bit integers and `f32` payloads) and already clamps and maps NaN to 0 at the
   32-bit limits, so a `u64` saturates at 2147483647 there. Gap: x86_64 native float to integer keeps the CPU's result for NaN
   and out of range values (TODO-6059, deferred). Wasm types every local and parameter by the values it holds (an IR local carries no type), narrows an `i64`
-  with `i32.wrap_i64` (modulo 2^32, like the VM's `SextI32`) and widens an `i32` with `i64.extend_i32_s`; `u8` is not
+  with `i32.wrap_i64` (modulo 2^32, like the VM's `ConvertI64ToI32`) and widens an `i32` with `i64.extend_i32_s`; `u8` is not
   supported on Wasm.
 
 ```

@@ -222,7 +222,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
               const uint64_t offsetBytes = static_cast<uint64_t>(i) * IrSlotBytes;
               if (offsetBytes != 0) {
                 instructions.push_back({IrOpcode::PushI32, offsetBytes});
-                instructions.push_back({IrOpcode::AddI32, 0});
+                instructions.push_back({IrOpcode::AddI64, 0});
               }
               instructions.push_back(
                   {stringLiteralPushOp(IrOpcode::PushI32), static_cast<uint64_t>(stringIndex)});
@@ -309,7 +309,6 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
       if (kind == LocalInfo::ValueKind::Int32) {
         instructions.push_back({IrOpcode::PushI32, 1});
         instructions.push_back({isIncrement ? IrOpcode::AddI32 : IrOpcode::SubI32, 0});
-        instructions.push_back({IrOpcode::SextI32, 0}); // i32 wraps at 32 bits
         emitNarrowIntegerCut(narrowTarget,
                              [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); });
         return true;
@@ -321,7 +320,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         emitNarrowIntegerCut(narrowTarget,
                              [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); });
         if (kind == LocalInfo::ValueKind::UInt8) {
-          instructions.push_back({IrOpcode::ZextU8, 0}); // u8 wraps at 8 bits
+          instructions.push_back({IrOpcode::ConvertI64ToU8, 0}); // u8 wraps at 8 bits
         }
         return true;
       }

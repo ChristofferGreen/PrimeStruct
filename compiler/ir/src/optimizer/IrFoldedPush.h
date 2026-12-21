@@ -32,7 +32,7 @@ inline bool foldedPush(IrOpcode op, uint64_t result, IrOpcode &pushOp, uint64_t 
   case IrOpcode::MulI32:
   case IrOpcode::DivI32:
   case IrOpcode::NegI32:
-  case IrOpcode::SextI32:
+  case IrOpcode::ConvertI64ToI32:
   case IrOpcode::AndI32:
   case IrOpcode::OrI32:
   case IrOpcode::XorI32:

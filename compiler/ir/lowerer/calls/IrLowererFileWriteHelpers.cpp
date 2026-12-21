@@ -499,9 +499,9 @@ bool emitFileWriteBytesLoop(const HirExprView &bytesExpr,
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
   emitInstruction(IrOpcode::PushI32, 1);
-  emitInstruction(IrOpcode::AddI32, 0);
+  emitInstruction(IrOpcode::AddI64, 0);
   emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::MulI64, 0);
   emitInstruction(IrOpcode::AddI64, 0);
   emitInstruction(IrOpcode::LoadIndirect, 0);
   emitInstruction(IrOpcode::FileWriteByte, 0);
@@ -509,7 +509,7 @@ bool emitFileWriteBytesLoop(const HirExprView &bytesExpr,
 
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
   emitInstruction(IrOpcode::PushI32, 1);
-  emitInstruction(IrOpcode::AddI32, 0);
+  emitInstruction(IrOpcode::AddI64, 0);
   emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
   emitInstruction(IrOpcode::Jump, static_cast<uint64_t>(loopStart));
 

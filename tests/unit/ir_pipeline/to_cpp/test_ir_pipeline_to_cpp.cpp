@@ -521,7 +521,7 @@ TEST_CASE("ir to cpp emitter uses safe INT_MIN negation and wrapping ops") {
   fn.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
   fn.instructions.push_back({primec::IrOpcode::LoadLocal, 0});
   fn.instructions.push_back({primec::IrOpcode::NegI32, 0});
-  fn.instructions.push_back({primec::IrOpcode::SextI32, 0});
+  fn.instructions.push_back({primec::IrOpcode::ConvertI64ToI32, 0});
   fn.instructions.push_back({primec::IrOpcode::StoreLocal, 2});
   fn.instructions.push_back(
       {primec::IrOpcode::PushI64, static_cast<uint64_t>(std::numeric_limits<int64_t>::min())});

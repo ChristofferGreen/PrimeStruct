@@ -492,15 +492,17 @@ TEST_CASE("ir lowerer index kind helpers map index opcodes by kind") {
   CHECK(primec::ir_lowerer::pushOneForIndex(primec::ir_lowerer::LocalInfo::ValueKind::UInt64) ==
         primec::IrOpcode::PushI64);
 
+  // Index arithmetic computes on the whole 64-bit slot for every index kind: an i32 index times the element size must
+  // not wrap at 32 bits (the I32 opcodes do).
   CHECK(primec::ir_lowerer::addForIndex(primec::ir_lowerer::LocalInfo::ValueKind::Int32) ==
-        primec::IrOpcode::AddI32);
+        primec::IrOpcode::AddI64);
   CHECK(primec::ir_lowerer::addForIndex(primec::ir_lowerer::LocalInfo::ValueKind::Int64) ==
         primec::IrOpcode::AddI64);
   CHECK(primec::ir_lowerer::addForIndex(primec::ir_lowerer::LocalInfo::ValueKind::UInt64) ==
         primec::IrOpcode::AddI64);
 
   CHECK(primec::ir_lowerer::mulForIndex(primec::ir_lowerer::LocalInfo::ValueKind::Int32) ==
-        primec::IrOpcode::MulI32);
+        primec::IrOpcode::MulI64);
   CHECK(primec::ir_lowerer::mulForIndex(primec::ir_lowerer::LocalInfo::ValueKind::Int64) ==
         primec::IrOpcode::MulI64);
   CHECK(primec::ir_lowerer::mulForIndex(primec::ir_lowerer::LocalInfo::ValueKind::UInt64) ==

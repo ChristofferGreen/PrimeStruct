@@ -311,7 +311,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
       instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
       instructions.push_back(
           {IrOpcode::PushI32, static_cast<uint64_t>(elementSlots * IrSlotBytesI32)});
-      instructions.push_back({IrOpcode::MulI32, 0});
+      instructions.push_back({IrOpcode::MulI64, 0});
       instructions.push_back({IrOpcode::AddI64, 0});
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(elementPtrLocal)});
     };
@@ -340,7 +340,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
       }
       instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
       instructions.push_back({IrOpcode::PushI32, 1});
-      instructions.push_back({IrOpcode::AddI32, 0});
+      instructions.push_back({IrOpcode::AddI64, 0});
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
       instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(loopStart)});
       instructions[loopExit].imm = static_cast<uint64_t>(instructions.size());
@@ -380,7 +380,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
     instructions.push_back({IrOpcode::AddI64, 0});
     instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal)});
     instructions.push_back({IrOpcode::PushI32, 1});
-    instructions.push_back({IrOpcode::SubI32, 0});
+    instructions.push_back({IrOpcode::SubI64, 0});
     instructions.push_back({IrOpcode::StoreIndirect, 0});
     instructions.push_back({IrOpcode::Pop, 0});
     if (!droppedElementStructPath.empty()) {
@@ -389,7 +389,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
       const int32_t elementPtrLocal = input.allocTempLocal();
       instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal)});
       instructions.push_back({IrOpcode::PushI32, 1});
-      instructions.push_back({IrOpcode::SubI32, 0});
+      instructions.push_back({IrOpcode::SubI64, 0});
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(lastIndexLocal)});
       emitElementPointer(lastIndexLocal, elementPtrLocal);
       if (!input.emitStructDestroyFromPtr(elementPtrLocal, droppedElementStructPath, localsIn)) {
@@ -559,7 +559,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
     instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(capacityLocal)});
     if (elemSlotCountForBuffer > 1) {
       instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(elemSlotCountForBuffer)});
-      instructions.push_back({IrOpcode::MulI32, 0});
+      instructions.push_back({IrOpcode::MulI64, 0});
     }
     instructions.push_back({IrOpcode::HeapRealloc, 0});
     const int32_t newDataLocal = input.allocTempLocal();
@@ -656,7 +656,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
   instructions[useDoubleJump].imm = static_cast<uint64_t>(instructions.size());
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(capacityLocal)});
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(capacityLocal)});
-  instructions.push_back({IrOpcode::AddI32, 0});
+  instructions.push_back({IrOpcode::AddI64, 0});
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(nextCapacityLocal)});
   instructions[afterNextCapacityJump].imm = static_cast<uint64_t>(instructions.size());
   // A struct or vector payload is read through its address, which may lie in this vector's own
@@ -679,7 +679,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
     instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal)});
     instructions.push_back(
         {IrOpcode::PushI32, static_cast<uint64_t>(elemSlotCountForBuffer * IrSlotBytesI32)});
-    instructions.push_back({IrOpcode::MulI32, 0});
+    instructions.push_back({IrOpcode::MulI64, 0});
     instructions.push_back({IrOpcode::AddI64, 0});
     instructions.push_back({IrOpcode::CmpLtU64, 0});
     const size_t aboveJump = instructions.size();
@@ -700,7 +700,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
     emitFieldLoad(valuesPtrLocal, 3);
     instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal)});
     instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(elemSlotCountForBuffer * IrSlotBytesI32)});
-    instructions.push_back({IrOpcode::MulI32, 0});
+    instructions.push_back({IrOpcode::MulI64, 0});
     instructions.push_back({IrOpcode::AddI64, 0});
     instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(targetAddrLocal)});
     emitStructCopyFromPtrs(
@@ -769,7 +769,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
     const bool packedBytes = isPackedByteVectorTarget(targetInfo);
     if (!packedBytes) {
       instructions.push_back({IrOpcode::PushI32, IrSlotBytesI32});
-      instructions.push_back({IrOpcode::MulI32, 0});
+      instructions.push_back({IrOpcode::MulI64, 0});
     }
     instructions.push_back({IrOpcode::AddI64, 0});
     instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(payloadLocal)});
@@ -780,7 +780,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
   emitFieldAddress(valuesPtrLocal, 1);
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal)});
   instructions.push_back({IrOpcode::PushI32, 1});
-  instructions.push_back({IrOpcode::AddI32, 0});
+  instructions.push_back({IrOpcode::AddI64, 0});
   instructions.push_back({IrOpcode::StoreIndirect, 0});
   instructions.push_back({IrOpcode::Pop, 0});
   return VectorMutationStatementEmitResult::Emitted;

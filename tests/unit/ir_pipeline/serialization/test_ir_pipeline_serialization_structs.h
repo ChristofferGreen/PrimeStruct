@@ -17,7 +17,7 @@ main() {
   CHECK(module.functions[0].instructions[0].op == primec::IrOpcode::PushI32);
   CHECK(module.functions[0].instructions[1].op == primec::IrOpcode::PushI32);
   CHECK(module.functions[0].instructions[2].op == primec::IrOpcode::AddI32);
-  CHECK(module.functions[0].instructions[3].op == primec::IrOpcode::SextI32);
+  CHECK(module.functions[0].instructions[3].op == primec::IrOpcode::ConvertI64ToI32);
   CHECK(module.functions[0].instructions[4].op == primec::IrOpcode::ReturnI32);
 
   std::vector<uint8_t> data;
@@ -295,7 +295,7 @@ main() {
   CHECK(inst[2].op == primec::IrOpcode::LoadLocal);
   CHECK(inst[3].op == primec::IrOpcode::PushI32);
   CHECK(inst[4].op == primec::IrOpcode::AddI32);
-  CHECK(inst[5].op == primec::IrOpcode::SextI32);
+  CHECK(inst[5].op == primec::IrOpcode::ConvertI64ToI32);
   CHECK(inst[6].op == primec::IrOpcode::Dup);
   CHECK(inst[7].op == primec::IrOpcode::StoreLocal);
   CHECK(inst[8].op == primec::IrOpcode::Pop);
@@ -356,7 +356,7 @@ main() {
   CHECK(inst[2].op == primec::IrOpcode::LoadLocal);
   CHECK(inst[3].op == primec::IrOpcode::PushI32);
   CHECK(inst[4].op == primec::IrOpcode::AddI32);
-  CHECK(inst[5].op == primec::IrOpcode::SextI32);
+  CHECK(inst[5].op == primec::IrOpcode::ConvertI64ToI32);
   CHECK(inst[6].op == primec::IrOpcode::Dup);
   CHECK(inst[7].op == primec::IrOpcode::StoreLocal);
   CHECK(inst[8].op == primec::IrOpcode::ReturnI32);
@@ -387,7 +387,7 @@ main() {
   CHECK(inst[2].op == primec::IrOpcode::LoadLocal);
   CHECK(inst[3].op == primec::IrOpcode::PushI32);
   CHECK(inst[4].op == primec::IrOpcode::SubI32);
-  CHECK(inst[5].op == primec::IrOpcode::SextI32);
+  CHECK(inst[5].op == primec::IrOpcode::ConvertI64ToI32);
   CHECK(inst[6].op == primec::IrOpcode::Dup);
   CHECK(inst[7].op == primec::IrOpcode::StoreLocal);
   CHECK(inst[8].op == primec::IrOpcode::ReturnI32);

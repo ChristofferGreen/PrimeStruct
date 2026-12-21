@@ -116,10 +116,8 @@ emitPowAbsSignOperatorExpr(const HirExprView &expr,
     fe.op(IrOpcode::JumpIfZero);
 
     fe.load(tempOut).load(tempBase).op(mulOp);
-    if (mulOp == IrOpcode::MulI32) {
-      instructions.push_back({IrOpcode::SextI32, 0}); // i32 wraps at 32 bits
-    } else if (powKind == LocalInfo::ValueKind::UInt8) {
-      instructions.push_back({IrOpcode::ZextU8, 0}); // u8 wraps at 8 bits
+    if (mulOp != IrOpcode::MulI32 && powKind == LocalInfo::ValueKind::UInt8) {
+      instructions.push_back({IrOpcode::ConvertI64ToU8, 0}); // u8 wraps at 8 bits
     }
     fe.store(tempOut);
 
@@ -197,9 +195,6 @@ emitPowAbsSignOperatorExpr(const HirExprView &expr,
       fe.op(cmpLt);
       size_t useValue = fe.jumpIfZero();
       fe.load(tempValue).op(negOp);
-      if (negOp == IrOpcode::NegI32) {
-        instructions.push_back({IrOpcode::SextI32, 0}); // abs(i32 min) wraps
-      }
       fe.store(tempOut);
       size_t jumpToEnd = fe.jump();
       fe.patch(useValue);

@@ -963,7 +963,7 @@ TEST_CASE("ir lowerer vector record materialization uses layout helpers") {
         std::string::npos);
 }
 
-TEST_CASE("ir lowerer pow helper emits ZextU8 for u8 operands") {
+TEST_CASE("ir lowerer pow helper emits ConvertI64ToU8 for u8 operands") {
   primec::Expr left;
   left.setKind(primec::Expr::Kind::Literal);
   left.setLiteralValue(2);
@@ -1008,7 +1008,7 @@ TEST_CASE("ir lowerer pow helper emits ZextU8 for u8 operands") {
   CHECK(error.empty());
   CHECK(
       std::any_of(instructions.begin(), instructions.end(), [](const primec::IrInstruction &inst) {
-        return inst.op == primec::IrOpcode::ZextU8;
+        return inst.op == primec::IrOpcode::ConvertI64ToU8;
       }));
 }
 

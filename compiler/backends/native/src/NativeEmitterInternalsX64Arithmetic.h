@@ -518,7 +518,7 @@ inline void X64Emitter::emitMovsxdRegReg(uint8_t rd, uint8_t rs) {
   emitModRmReg(rd, rs);
 }
 
-inline void X64Emitter::emitSextI32() {
+inline void X64Emitter::emitConvertI64ToI32() {
   if (!deferOperands_) {
     emitSignExtendTop32();
     return;

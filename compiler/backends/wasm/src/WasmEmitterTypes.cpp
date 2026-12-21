@@ -69,7 +69,7 @@ bool opSignature(IrOpcode op, OpSignature &sig) {
     sig = {{I32, I32}, I32};
     return true;
   case IrOpcode::NegI32:
-  case IrOpcode::SextI32:
+  case IrOpcode::ConvertI64ToI32:
     sig = {{I32}, I32};
     return true;
   case IrOpcode::AddI64:
@@ -86,7 +86,7 @@ bool opSignature(IrOpcode op, OpSignature &sig) {
     sig = {{I64, I64}, I64};
     return true;
   case IrOpcode::NegI64:
-  case IrOpcode::ZextU8:
+  case IrOpcode::ConvertI64ToU8:
     sig = {{I64}, I64};
     return true;
   case IrOpcode::CmpEqI32:

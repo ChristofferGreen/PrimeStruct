@@ -183,9 +183,10 @@ TEST_CASE("a zero byte allocation is the null address and freeing it is a no-op"
   CHECK(result.value == 0);
 }
 
-TEST_CASE("ZextU8 keeps the low eight bits") {
+TEST_CASE("ConvertI64ToU8 keeps the low eight bits") {
   const auto zext = [](int32_t value) {
-    return run(moduleOf({{IrOpcode::PushI32, static_cast<uint64_t>(static_cast<uint32_t>(value))}, {IrOpcode::ZextU8, 0},
+    return run(moduleOf({{IrOpcode::PushI32, static_cast<uint64_t>(static_cast<uint32_t>(value))},
+                         {IrOpcode::ConvertI64ToU8, 0},
                          {IrOpcode::ReturnI32, 0}}));
   };
   CHECK(zext(0).value == 0);
@@ -194,10 +195,12 @@ TEST_CASE("ZextU8 keeps the low eight bits") {
   CHECK(zext(256).value == 0);
   CHECK(zext(257).value == 1);
   CHECK(zext(-1).value == 255);
-  const Run wide = run(moduleOf({{IrOpcode::PushI64, 0x123456789Aull}, {IrOpcode::ZextU8, 0}, {IrOpcode::ReturnI64, 0}}));
+  const Run wide = run(moduleOf({{IrOpcode::PushI64, 0x123456789Aull},
+                                 {IrOpcode::ConvertI64ToU8, 0},
+                                 {IrOpcode::ReturnI64, 0}}));
   REQUIRE_MESSAGE(wide.ok, wide.error);
   CHECK(wide.value == 0x9A);
-  const Run underflow = run(moduleOf({{IrOpcode::ZextU8, 0}, {IrOpcode::ReturnI32, 0}}));
+  const Run underflow = run(moduleOf({{IrOpcode::ConvertI64ToU8, 0}, {IrOpcode::ReturnI32, 0}}));
   CHECK_FALSE(underflow.ok);
 }
 
@@ -211,8 +214,12 @@ TEST_CASE("byte opcodes underflow with a clear message") {
 }
 
 TEST_CASE("the byte opcodes survive serialization") {
-  IrModule module = moduleOf({{IrOpcode::PushI32, 4}, {Alloc, 0}, {IrOpcode::PushI32, 7}, {IrOpcode::StoreU8, 0},
-                              {IrOpcode::ZextU8, 0}, {IrOpcode::ReturnI32, 0}});
+  IrModule module = moduleOf({{IrOpcode::PushI32, 4},
+                              {Alloc, 0},
+                              {IrOpcode::PushI32, 7},
+                              {IrOpcode::StoreU8, 0},
+                              {IrOpcode::ConvertI64ToU8, 0},
+                              {IrOpcode::ReturnI32, 0}});
   std::string error;
   REQUIRE_MESSAGE(validateIrModule(module, IrValidationTarget::Vm, error), error);
   std::vector<uint8_t> bytes;
@@ -251,7 +258,8 @@ TEST_CASE(
   error.clear();
   CHECK_FALSE(validateIrModule(module, IrValidationTarget::Glsl, error));
   CHECK(error.find("only supported by the vm") != std::string::npos);
-  const IrModule zext = moduleOf({{IrOpcode::PushI32, 4}, {IrOpcode::ZextU8, 0}, {IrOpcode::ReturnI32, 0}});
+  const IrModule zext =
+      moduleOf({{IrOpcode::PushI32, 4}, {IrOpcode::ConvertI64ToU8, 0}, {IrOpcode::ReturnI32, 0}});
   CHECK(validateIrModule(zext, IrValidationTarget::Native, error) == nativeHasBytes);
   CHECK(validateIrModule(zext, IrValidationTarget::Wasm, error));
   CHECK_FALSE(validateIrModule(zext, IrValidationTarget::Glsl, error));

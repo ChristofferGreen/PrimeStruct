@@ -53,7 +53,7 @@ inline void emitExperimentalMapKeyLoad(
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(keysDataPtrLocal));
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
   emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::MulI64, 0);
   emitInstruction(IrOpcode::AddI64, 0);
   emitInstruction(IrOpcode::LoadIndirect, 0);
 }
@@ -65,7 +65,7 @@ inline void emitExperimentalMapPayloadLoad(
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(payloadDataPtrLocal));
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
   emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::MulI64, 0);
   emitInstruction(IrOpcode::AddI64, 0);
   emitInstruction(IrOpcode::LoadIndirect, 0);
 }
