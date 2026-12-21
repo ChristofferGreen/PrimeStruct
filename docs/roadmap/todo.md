@@ -170,7 +170,7 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
-| TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
+| TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | ready | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
 | TODO-7724 | Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit` | deferred | verify-smt |
 | TODO-7725 | Add automatic vacuity checks, `--prove-strict`, and content-addressed `.ps/proof-cache/` | deferred | verify-smt |
@@ -212,7 +212,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture:  (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred Phase 3 TODO-7724, TODO-7725 (Phase 3 TODO-7723, the proof transforms, is done), Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
+- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner); claimed Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred Phase 3 TODO-7724, TODO-7725 (Phase 3 TODO-7723, the proof transforms, is done), Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
 
@@ -931,14 +931,14 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 
 
-- [ ] TODO-7721: Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule`
+- [~] TODO-7721: Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6861
+  - status: ready
+  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 2 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-ssa
-  - depends_on: TODO-6861
+  - dependency_note: satisfied in substance: `SsaModule`, `SsaDominators`, `SsaVerifier` and the SSA pass manager have landed; TODO-6861/TODO-7381 only move the optimizer off `buildIrCfg`, which this analysis does not use.
   - scope: Implement a fast, zero-dependency C++ abstract-interpretation pass over `SsaModule` tracking integer intervals, non-negativity, non-zero divisors, and simple linear relations (`0 <= i < count(v)`, `count(dst) == count(src)`) derived from `require(...)` assumptions, branch conditions, and loop headers. Publish per-instruction discharge facts so simple `require(...)`, `ensure(...)`, bounds, and divisor obligations are proved statically without spawning an external SMT solver.
   - implementation_notes: place the pass under `compiler/ir/src/ssa/` alongside `SsaDominators` and `SsaVerifier`.
   - acceptance:
