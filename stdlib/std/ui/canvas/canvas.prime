@@ -25,6 +25,30 @@ ps_ui_canvas_set_design([u64] canvas, [f64] width, [f64] height, [f64] minHeight
                         [f64] maxScale) {
 }
 
+[host return<f64>]
+ps_ui_canvas_scale([u64] canvas) {
+}
+
+[host return<bool>]
+ps_ui_canvas_place([u64] canvas, [u64] widget, [f64] x, [f64] y, [f64] width, [f64] height) {
+}
+
+[host return<bool>]
+ps_ui_text_field_set_plain([u64] field, [f64] size, [u64] color) {
+}
+
+[host return<u64>]
+ps_ui_secure_field_create([/std/text/String] placeholder, [/std/text/String] initialText) {
+}
+
+[host return<bool>]
+ps_ui_open_url([/std/text/String] url) {
+}
+
+[host return<bool>]
+ps_ui_http_set_timeout([f64] seconds) {
+}
+
 [host return<bool>]
 ps_ui_canvas_begin([u64] canvas) {
 }
@@ -150,6 +174,10 @@ ps_ui_data_folder() {
 ps_ui_music_folder() {
 }
 
+[host return</std/text/String>]
+ps_ui_new_uuid() {
+}
+
 [host return<u64>]
 ps_ui_audio_create() {
 }
@@ -228,6 +256,10 @@ ps_ui_http_get([/std/text/String] url, [/std/text/String] headers) {
 
 [host return<u64>]
 ps_ui_http_download([/std/text/String] url, [/std/text/String] headers, [/std/text/String] path) {
+}
+
+[host return<u64>]
+ps_ui_http_post([/std/text/String] url, [/std/text/String] headers, [/std/text/String] body) {
 }
 
 namespace std {
@@ -585,6 +617,39 @@ Canvas() {
   focus() {
     return(ps_ui_canvas_focus(this.handle))
   }
+
+  // The points a unit takes: the scale of the window of a canvas with a design size.
+  [public f64 effects(none)]
+  scale() {
+    return(ps_ui_canvas_scale(this.handle))
+  }
+
+  // Puts a control nothing holds yet (a text field) on the canvas at a rectangle in units, above what the canvas
+  // draws; again to move it, and with a width of 0 to take it off.
+  [public bool effects(none)]
+  place([u64] widget, [f64] x, [f64] y, [f64] width, [f64] height) {
+    return(ps_ui_canvas_place(this.handle, widget, x, y, width, height))
+  }
+}
+
+// A text field for a canvas that draws the field's frame itself: no bezel or background, its text `size` high in
+// `color`. `secure` shows a dot for each character. It reports its focus as event code 41 with command 1 or 0.
+[public u64 effects(none)]
+plain_text_field([String] placeholder, [String] text, [bool] secure, [f64] size, [u64] color) {
+  [u64 mut] field{0u64}
+  if(secure) {
+    field = ps_ui_secure_field_create(placeholder, text)
+  } else {
+    field = ps_ui_text_field_create(0u64, placeholder, text)
+  }
+  ps_ui_text_field_set_plain(field, size, color)
+  return(field)
+}
+
+// Opens an http or https address in the user's browser.
+[public bool effects(none)]
+open_url([String] url) {
+  return(ps_ui_open_url(url))
 }
 
 // Makes a canvas the content of `window`; with `underTitlebar` it fills the title bar too.
@@ -663,6 +728,12 @@ data_folder() {
 [public String effects(heap_alloc)]
 music_folder() {
   return(ps_ui_music_folder())
+}
+
+// A new random identifier (a lower-case UUID), for a program to name itself by to a service.
+[public String effects(heap_alloc)]
+new_uuid() {
+  return(ps_ui_new_uuid())
 }
 
 // The states of an `AudioPlayer`.
@@ -817,6 +888,18 @@ http_get([String] url, [String] headers) {
 [public u64 effects(none)]
 http_download([String] url, [String] headers, [String] path) {
   return(ps_ui_http_download(url, headers, path))
+}
+
+// Starts a POST of `body` ("" for none); it ends with an `http` event as a GET does.
+[public u64 effects(none)]
+http_post([String] url, [String] headers, [String] body) {
+  return(ps_ui_http_post(url, headers, body))
+}
+
+// How many seconds the requests started from here on wait for the server (1 to 300; 30 at first).
+[public bool effects(none)]
+http_set_timeout([f64] seconds) {
+  return(ps_ui_http_set_timeout(seconds))
 }
 
 }

@@ -602,6 +602,19 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
                                         double maxHeight, double minScale, double maxScale) {
     return ps_ui_canvas_set_design(canvas, width, height, minHeight, maxHeight, minScale, maxScale);
   });
+  bindOne("ps_ui_canvas_scale", [](uint64_t canvas) { return ps_ui_canvas_scale(canvas); });
+  bindOne("ps_ui_canvas_place", [](uint64_t canvas, uint64_t widget, double x, double y, double width,
+                                   double height) {
+    return ps_ui_canvas_place(canvas, widget, x, y, width, height);
+  });
+  bindOne("ps_ui_text_field_set_plain", [](uint64_t field, double size, uint64_t color) {
+    return ps_ui_text_field_set_plain(field, size, color);
+  });
+  bindOne("ps_ui_secure_field_create", [](embed::HostTextView placeholder, embed::HostTextView initialText) {
+    return ps_ui_secure_field_create(text(placeholder).c_str(), text(initialText).c_str());
+  });
+  bindOne("ps_ui_open_url", [](embed::HostTextView url) { return ps_ui_open_url(text(url).c_str()); });
+  bindOne("ps_ui_http_set_timeout", [](double seconds) { return ps_ui_http_set_timeout(seconds); });
   bindOne("ps_ui_canvas_begin", [](uint64_t canvas) { return ps_ui_canvas_begin(canvas); });
   bindOne("ps_ui_canvas_end", [](uint64_t canvas) { return ps_ui_canvas_end(canvas); });
   bindOne("ps_ui_canvas_fill_rect",
@@ -675,6 +688,7 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_image_accent", [](uint64_t image) { return ps_ui_image_accent(image); });
   bindOne("ps_ui_data_folder", [] { return embed::HostText(ps_ui_data_folder()); });
   bindOne("ps_ui_music_folder", [] { return embed::HostText(ps_ui_music_folder()); });
+  bindOne("ps_ui_new_uuid", [] { return embed::HostText(ps_ui_new_uuid()); });
   bindOne("ps_ui_audio_create", [] { return ps_ui_audio_create(); });
   bindOne("ps_ui_audio_open", [](uint64_t player, embed::HostTextView location) {
     return ps_ui_audio_open(player, text(location).c_str());
@@ -706,6 +720,9 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_media_scan", [](embed::HostTextView folder) { return ps_ui_media_scan(text(folder).c_str()); });
   bindOne("ps_ui_http_get", [](embed::HostTextView url, embed::HostTextView headers) {
     return ps_ui_http_get(text(url).c_str(), text(headers).c_str());
+  });
+  bindOne("ps_ui_http_post", [](embed::HostTextView url, embed::HostTextView headers, embed::HostTextView body) {
+    return ps_ui_http_post(text(url).c_str(), text(headers).c_str(), text(body).c_str());
   });
   bindOne("ps_ui_http_download", [](embed::HostTextView url, embed::HostTextView headers, embed::HostTextView path) {
     return ps_ui_http_download(text(url).c_str(), text(headers).c_str(), text(path).c_str());

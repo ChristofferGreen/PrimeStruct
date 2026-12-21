@@ -1167,7 +1167,11 @@ enum {
   /* An HTTP request (ps_ui_http_get, ps_ui_http_download) ended: ps_ui_event_widget() is the request,
    * ps_ui_event_command() the HTTP status (0 when no answer came), and ps_ui_event_text() the body of a get (the path
    * of a download). The handle is invalid after this event. */
-  PS_UI_EVENT_HTTP = 40
+  PS_UI_EVENT_HTTP = 40,
+  /* A plain text field (ps_ui_text_field_set_plain) got or lost the keyboard: ps_ui_event_widget() is the field and
+   * ps_ui_event_command() 1 when it has the keyboard now, 0 when it lost it. A program that draws the field's frame
+   * itself shows its focus from this. */
+  PS_UI_EVENT_TEXT_FIELD_FOCUS = 41
 };
 
 /* Text alignment for ps_ui_canvas_text. */
@@ -1249,6 +1253,26 @@ bool ps_ui_canvas_pop(uint64_t canvas);
 bool ps_ui_canvas_set_cursor(uint64_t canvas, int32_t cursor);
 /* Gives the canvas the keyboard. */
 bool ps_ui_canvas_focus(uint64_t canvas);
+/* The points a unit of the canvas takes: 1 without a design size, else the scale the window has. A second window
+ * made `scale` times its design's width opens at the same scale. 0 for a bad handle. */
+double ps_ui_canvas_scale(uint64_t canvas);
+/* Puts a control that nothing holds yet (a text field) on the canvas, above what the canvas draws: its frame is the
+ * rectangle in units, so it moves and scales with the canvas, and the text of a plain field is drawn at its size times
+ * the scale. One line of text is centred in the height. Call it again to move the control; a width or height of 0
+ * takes it off the canvas (it keeps its text and can be put back), and so does closing the canvas's window. False for a
+ * bad canvas or control, or a control that a form, a stack, a window or another canvas holds. */
+bool ps_ui_canvas_place(uint64_t canvas, uint64_t widget, double x, double y, double width, double height);
+/* Makes a text field plain: no bezel, background or focus ring, its text `size` points high in `color` (0xRRGGBBAA)
+ * and its placeholder in the same colour, fainter. For a field on a canvas (ps_ui_canvas_place) whose program draws
+ * the field's frame itself; such a field reports its focus with PS_UI_EVENT_TEXT_FIELD_FOCUS. False for a handle that
+ * is not a text field, or a size below 1. */
+bool ps_ui_text_field_set_plain(uint64_t field, double size, uint64_t color);
+/* An editable text field that shows a dot for each character (a password, a token). In every other way it is the
+ * field of ps_ui_text_field_create without a parent: the same events, and ps_ui_text_field_get_text and _set_text
+ * read and set what was typed. */
+uint64_t ps_ui_secure_field_create(const char *placeholder, const char *initialText);
+/* Opens an http or https address in the user's browser. False for another kind of address. */
+bool ps_ui_open_url(const char *url);
 /* The distance of a PS_UI_EVENT_SCROLL in points; 0 for the other kinds. */
 double ps_ui_event_scroll_x(void);
 double ps_ui_event_scroll_y(void);
@@ -1284,6 +1308,9 @@ uint64_t ps_ui_image_accent(uint64_t image);
 const char *ps_ui_data_folder(void);
 /* The user's music folder (~/Music on macOS); "" when unknown. See the lifetime note above. */
 const char *ps_ui_music_folder(void);
+/* A new random identifier, as a lower-case UUID ("3f2b0c9e-..."), for a program to name itself or a thing of its own
+ * by; "" before ps_ui_init. The headless backend counts instead, so its runs repeat. See the lifetime note above. */
+const char *ps_ui_new_uuid(void);
 
 /* Audio (PS_UI_FEATURE_AUDIO) ------------------------------------------------- */
 
@@ -1341,6 +1368,12 @@ uint64_t ps_ui_media_scan(const char *folder);
 uint64_t ps_ui_http_get(const char *url, const char *headers);
 /* The same, writing the body to the file `path` (made with its folder), for images. */
 uint64_t ps_ui_http_download(const char *url, const char *headers, const char *path);
+/* Starts a POST of `body` ("" for none) to `url` with `headers`, as ps_ui_http_get: the answer's body comes with
+ * PS_UI_EVENT_HTTP. A body's type is the program's to name with a Content-Type header. */
+uint64_t ps_ui_http_post(const char *url, const char *headers, const char *body);
+/* How long the requests started after this call wait for the server before they end with status 0: `seconds`,
+ * between 1 and 300 (30 until it is called). False for a value outside that range. */
+bool ps_ui_http_set_timeout(double seconds);
 
 #ifdef __cplusplus
 }

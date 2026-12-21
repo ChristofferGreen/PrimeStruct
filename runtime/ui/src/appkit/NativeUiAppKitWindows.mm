@@ -343,6 +343,7 @@ bool ps_ui_window_close(uint64_t window) {
   }
   w.delegate = nil;
   releaseWindowScript(window);
+  dropCanvasOfWindow(window);
   [w close];
   state().outputSplits.erase(window);
   state().outputMains.erase(window);

@@ -220,13 +220,19 @@ void post(int32_t kind, uint64_t widget, int32_t command, std::string text) {
   });
 }
 
+// The seconds a request waits for the server (ps_ui_http_set_timeout).
+double &requestTimeout() {
+  static double seconds = 30;
+  return seconds;
+}
+
 NSMutableURLRequest *requestOf(const char *url, const char *headers) {
   NSURL *target = [NSURL URLWithString:toNSString(url)];
   if (target == nil || !([target.scheme isEqualToString:@"http"] || [target.scheme isEqualToString:@"https"])) {
     return nil;
   }
   NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:target];
-  request.timeoutInterval = 30;
+  request.timeoutInterval = requestTimeout();
   for (NSString *line in [toNSString(headers) componentsSeparatedByString:@"\n"]) {
     const NSRange colon = [line rangeOfString:@":"];
     if (colon.location == NSNotFound) {
@@ -244,6 +250,22 @@ int32_t statusOf(NSURLResponse *response, NSError *error) {
     return 0;
   }
   return static_cast<int32_t>(((NSHTTPURLResponse *)response).statusCode);
+}
+
+// Sends `request`; its answer's body comes back as PS_UI_EVENT_HTTP of the request this returns.
+uint64_t startRequest(NSURLRequest *request) {
+  const uint64_t handle = state().nextHandle++;
+  NSURLSessionDataTask *task = [NSURLSession.sharedSession
+      dataTaskWithRequest:request
+        completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+          std::string body;
+          if (data.length > 0) {
+            body.assign(static_cast<const char *>(data.bytes), data.length);
+          }
+          post(PS_UI_EVENT_HTTP, handle, statusOf(response, error), std::move(body));
+        }];
+  [task resume];
+  return handle;
 }
 
 } // namespace
@@ -324,24 +346,40 @@ uint64_t ps_ui_media_scan(const char *folder) {
   return handle;
 }
 
+bool ps_ui_http_set_timeout(double seconds) {
+  requireOwnerThread("ps_ui_http_set_timeout");
+  if (!usable() || !(seconds >= 1) || !(seconds <= 300)) {
+    return false;
+  }
+  requestTimeout() = seconds;
+  return true;
+}
+
 uint64_t ps_ui_http_get(const char *url, const char *headers) {
   requireOwnerThread("ps_ui_http_get");
+  NSMutableURLRequest *request = usable() && url != nullptr ? requestOf(url, headers) : nil;
+  return request != nil ? startRequest(request) : 0;
+}
+
+uint64_t ps_ui_http_post(const char *url, const char *headers, const char *body) {
+  requireOwnerThread("ps_ui_http_post");
   NSMutableURLRequest *request = usable() && url != nullptr ? requestOf(url, headers) : nil;
   if (request == nil) {
     return 0;
   }
-  const uint64_t handle = state().nextHandle++;
-  NSURLSessionDataTask *task = [NSURLSession.sharedSession
-      dataTaskWithRequest:request
-        completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-          std::string body;
-          if (data.length > 0) {
-            body.assign(static_cast<const char *>(data.bytes), data.length);
-          }
-          post(PS_UI_EVENT_HTTP, handle, statusOf(response, error), std::move(body));
-        }];
-  [task resume];
-  return handle;
+  request.HTTPMethod = @"POST";
+  request.HTTPBody = [toNSString(body) dataUsingEncoding:NSUTF8StringEncoding];
+  return startRequest(request);
+}
+
+const char *ps_ui_new_uuid(void) {
+  requireOwnerThread("ps_ui_new_uuid");
+  State &s = state();
+  s.returnedText.clear();
+  if (usable()) {
+    s.returnedText = NSUUID.UUID.UUIDString.lowercaseString.UTF8String;
+  }
+  return s.returnedText.c_str();
 }
 
 uint64_t ps_ui_http_download(const char *url, const char *headers, const char *path) {

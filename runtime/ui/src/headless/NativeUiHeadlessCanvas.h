@@ -41,8 +41,18 @@ struct CanvasCommand {
   std::string text;
 };
 
+// A control on a canvas (ps_ui_canvas_place) and its frame in units.
+struct PlacedControl {
+  uint64_t widget = 0;
+  double x = 0;
+  double y = 0;
+  double width = 0;
+  double height = 0;
+};
+
 struct Canvas {
   uint64_t window = 0;
+  std::vector<PlacedControl> placed; // in the order they were first placed
   bool underTitlebar = false;
   double width = 0; // in points
   double height = 0;
@@ -105,6 +115,15 @@ struct CanvasWorld {
   double scrollY = 0;
   std::string snapshotFolder; // PS_UI_CANVAS_SNAPSHOTS: where `snap:NAME` writes the shown frame as NAME.svg
   bool scriptLoaded = false;
+  int32_t scriptCanvas = 1;   // the canvas the script acts on, counted from 1 in the order they were made
+  int32_t missingStatus = 404; // the status of a request no fixture answers (the script's `status:N`)
+  uint64_t uuids = 0;
+  double httpTimeout = 30;    // ps_ui_http_set_timeout
 };
+
+// Forgets the canvas of a window that closes and takes its controls (ps_ui_canvas_place) off it.
+void dropCanvasOfWindow(uint64_t window);
+// Tells the program that the keyboard went from `before` to `after` when either is a plain text field.
+void fieldFocusMoved(uint64_t before, uint64_t after);
 
 } // namespace primec::ui::headless::detail

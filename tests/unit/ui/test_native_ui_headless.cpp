@@ -50,7 +50,8 @@ TEST_CASE("headless backend reports its version and platform") {
 TEST_CASE("headless backend delivers pointer and key events only for watched widgets") {
   startApp();
   CHECK(ps_ui_supports(PS_UI_FEATURE_INPUT_EVENTS));
-  CHECK_FALSE(ps_ui_supports(8));
+  CHECK(ps_ui_supports(PS_UI_FEATURE_CANVAS));
+  CHECK_FALSE(ps_ui_supports(1000));
   const uint64_t window = ps_ui_window_create("W", 200, 100);
   const uint64_t view = ps_ui_text_view_create();
   REQUIRE(ps_ui_window_set_content(window, view));
@@ -2035,4 +2036,80 @@ TEST_CASE("a watched text view raises an event when its selection moves, and a g
   CHECK(ps_ui_wait_event() == PS_UI_EVENT_GUTTER_CLICKED);
   CHECK(ps_ui_event_widget() == view);
   CHECK(ps_ui_event_command() == 2);
+}
+
+TEST_CASE("text fields placed on a canvas follow it, tell when the keyboard comes and goes, and leave with the window") {
+  startApp();
+  CHECK(ps_ui_supports(PS_UI_FEATURE_CANVAS));
+  const uint64_t window = ps_ui_window_create("W", 400, 300);
+  const uint64_t canvas = ps_ui_canvas_create(window, false);
+  REQUIRE(canvas != 0);
+  REQUIRE(ps_ui_canvas_set_design(canvas, 200, 150, 150, 150, 2, 2));
+  CHECK(ps_ui_canvas_scale(canvas) == doctest::Approx(2.0));
+  CHECK(ps_ui_canvas_scale(9999) == 0);
+
+  const uint64_t address = ps_ui_text_field_create(0, "server", "");
+  const uint64_t secret = ps_ui_secure_field_create("token", "abc");
+  REQUIRE(address != 0);
+  REQUIRE(secret != 0);
+  CHECK(std::string(ps_ui_text_field_get_text(secret)) == "abc");
+  CHECK(ps_ui_text_field_set_plain(address, 12.5, 0xeceef2ffu));
+  CHECK(ps_ui_text_field_set_plain(secret, 12.5, 0xeceef2ffu));
+  CHECK_FALSE(ps_ui_text_field_set_plain(address, 0, 0xeceef2ffu));
+  CHECK_FALSE(ps_ui_text_field_set_plain(9999, 12, 0));
+
+  CHECK(ps_ui_canvas_place(canvas, address, 10, 10, 100, 20));
+  CHECK(ps_ui_canvas_place(canvas, secret, 10, 40, 100, 20));
+  CHECK_FALSE(ps_ui_canvas_place(9999, address, 10, 10, 100, 20));
+  CHECK_FALSE(ps_ui_canvas_place(canvas, 9999, 10, 10, 100, 20));
+  // A field of another canvas stays there until it is taken off.
+  const uint64_t otherWindow = ps_ui_window_create("O", 200, 100);
+  const uint64_t other = ps_ui_canvas_create(otherWindow, false);
+  CHECK_FALSE(ps_ui_canvas_place(other, address, 0, 0, 50, 20));
+
+  // A plain field says when it gets the keyboard and when it loses it.
+  REQUIRE(ps_ui_widget_focus(address));
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_FIELD_FOCUS);
+  CHECK(ps_ui_event_widget() == address);
+  CHECK(ps_ui_event_command() == 1);
+  REQUIRE(ps_ui_widget_focus(secret));
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_FIELD_FOCUS);
+  CHECK(ps_ui_event_widget() == address);
+  CHECK(ps_ui_event_command() == 0);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_FIELD_FOCUS);
+  CHECK(ps_ui_event_widget() == secret);
+  CHECK(ps_ui_event_command() == 1);
+
+  // Taking a field off frees it for another canvas; closing the window takes the rest off and keeps the fields.
+  CHECK(ps_ui_canvas_place(canvas, address, 0, 0, 0, 0));
+  CHECK(ps_ui_canvas_place(other, address, 0, 0, 50, 20));
+  REQUIRE(ps_ui_window_close(window));
+  CHECK(std::string(ps_ui_text_field_get_text(secret)) == "abc");
+  CHECK(ps_ui_canvas_place(other, secret, 0, 30, 50, 20));
+
+  CHECK(ps_ui_open_url("https://example.com/help"));
+  CHECK_FALSE(ps_ui_open_url("file:///etc/hosts"));
+  CHECK_FALSE(ps_ui_open_url(nullptr));
+  CHECK(ps_ui_http_set_timeout(8));
+  CHECK_FALSE(ps_ui_http_set_timeout(0));
+  CHECK_FALSE(ps_ui_http_set_timeout(1000));
+}
+
+TEST_CASE("a POST ends with an http event as a GET does, and new identifiers differ") {
+  startApp();
+  CHECK(ps_ui_http_post("ftp://example.com/pins", "", "") == 0);
+  CHECK(ps_ui_http_post(nullptr, "", "") == 0);
+  // No fixture answers: the status is that of a missing page.
+  const uint64_t request = ps_ui_http_post("https://example.com/api/pins?strong=true", "Accept: application/json", "");
+  REQUIRE(request != 0);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_HTTP);
+  CHECK(ps_ui_event_widget() == request);
+  CHECK(ps_ui_event_command() == 404);
+  CHECK(logContains("ps_ui_http_post(\"https://example.com/api/pins?strong=true\") -> " + std::to_string(request)));
+
+  const std::string first = ps_ui_new_uuid();
+  const std::string second = ps_ui_new_uuid();
+  CHECK(first.size() == 36);
+  CHECK(second.size() == 36);
+  CHECK(first != second);
 }

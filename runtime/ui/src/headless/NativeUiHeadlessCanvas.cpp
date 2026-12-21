@@ -7,7 +7,10 @@
 //   `tick:N` (N timer events), `size:W:H` (the window resized), `down:X:Y[:CLICKS[:MODS]]`, `up:X:Y[:CLICKS[:MODS]]`,
 //   `move:X:Y[:BUTTON]`, `leave`, `wheel:DY[:X:Y]`, `key:K[:MODS]` (a PS_UI_KEY_* or a code point), `ended` (the
 //   playing track reaches its end), `snap:NAME` (writes the shown frame as NAME.svg) and `quit`; `pref:key=1`,
-//   `pint:key=3` and `plist:key=a,b` store preferences before the program reads them.
+//   `pint:key=3` and `plist:key=a,b` store preferences before the program reads them. `canvas:N` turns what follows
+//   to the Nth canvas (another window), `command:ID` is a menu command, `field:N:TEXT`, `submit:N` and `focus:N` type
+//   into, press Return in and give the keyboard to the Nth control on the canvas (ps_ui_canvas_place), and
+//   `status:N` is the status of the requests that no fixture answers from there on (404 at first, 0: no answer).
 // - PS_UI_CANVAS_SNAPSHOTS names the folder `snap` writes to.
 // Media files are described by sidecars, since this backend decodes no audio: `<file>.tags` holds the record of
 // ps_ui_media_tags with '|' between the fields, and `<image>.accent` the accent of an image as RRGGBB. Without them a
@@ -203,6 +206,8 @@ std::string rectAttributes(const double *v) {
   return out;
 }
 
+double estimatedWidth(double size, int32_t weight, const std::string &text);
+
 std::string svgOf(const Canvas &canvas) {
   std::string defs;
   std::string body;
@@ -306,6 +311,48 @@ std::string svgOf(const Canvas &canvas) {
     }
   }
   while (depth-- > 0) {
+    body += "</g>\n";
+  }
+  // The controls on the canvas, above what it draws: a text field shows its text, a dot for each character of a
+  // secure one, or its placeholder fainter; a field that is not plain gets a frame.
+  for (const PlacedControl &placed : canvas.placed) {
+    const Control *field = control(placed.widget);
+    if (field == nullptr) {
+      continue;
+    }
+    const bool plain = field->plainSize > 0;
+    const double size = plain ? field->plainSize : 13;
+    const uint32_t color = plain ? field->plainColor : 0x1c1c1eff;
+    const double box[5] = {placed.x, placed.y, placed.width, placed.height, 0};
+    if (!plain) {
+      const double framed[5] = {placed.x, placed.y, placed.width, placed.height, 5};
+      body += "<rect " + rectAttributes(framed) + " fill=\"#ffffff\" stroke=\"#b8b8bd\"/>\n";
+    }
+    std::string shown = field->text;
+    if (field->secure) {
+      shown.clear();
+      for (size_t i = 0; i < field->text.size(); ++i) {
+        if ((static_cast<unsigned char>(field->text[i]) & 0xc0) != 0x80) {
+          shown += "\xe2\x80\xa2";
+        }
+      }
+    }
+    const bool empty = shown.empty();
+    const uint32_t ink = empty ? ((color & 0xffffff00u) | static_cast<uint32_t>((color & 0xff) * 0.34)) : color;
+    const std::string id = "c" + std::to_string(++ids);
+    const double left = placed.x + (plain ? 0 : 6);
+    const double baseline = placed.y + placed.height / 2 + size * 0.36;
+    defs += "<clipPath id=\"" + id + "\"><rect " + rectAttributes(box) + "/></clipPath>\n";
+    // The caret after text is a glyph of the same line, so it stands where the text ends whatever font draws it.
+    const bool focused = state().focusedWidget == placed.widget;
+    body += "<g clip-path=\"url(#" + id + ")\"><text x=\"" + number(left) + "\" y=\"" + number(baseline) +
+            "\" font-size=\"" + number(size) + "\" fill=\"" + fill(ink) + "\" xml:space=\"preserve\">" +
+            escaped(empty ? field->placeholder : shown) +
+            (focused && !empty ? "<tspan dx=\"0.5\" font-weight=\"200\">|</tspan>" : "") + "</text>";
+    if (focused && empty) {
+      body += "<rect x=\"" + number(left) + "\" y=\"" + number(placed.y + placed.height / 2 - size * 0.62) +
+              "\" width=\"1.2\" height=\"" + number(size * 1.24) + "\" fill=\"" + fill(color) + "\"/>";
+    }
     body += "</g>\n";
   }
   // The picture is the window's size in points; its view box is the canvas in units, which scales a design.
@@ -502,7 +549,25 @@ double field(const std::vector<std::string> &fields, size_t index, double fallba
   return index < fields.size() && !fields[index].empty() ? std::atof(fields[index].c_str()) : fallback;
 }
 
-uint64_t firstCanvas() { return world().canvases.empty() ? 0 : world().canvases.begin()->first; }
+// The canvas the script acts on: the first one until `canvas:N` names another.
+uint64_t firstCanvas() {
+  int32_t left = world().scriptCanvas;
+  for (const auto &[handle, canvas] : world().canvases) {
+    if (--left <= 0) {
+      return handle;
+    }
+  }
+  return world().canvases.empty() ? 0 : world().canvases.begin()->first;
+}
+
+// The `number`th control on the script's canvas, counted from 1; 0 for none.
+uint64_t placedControl(int32_t number) {
+  const Canvas *canvas = canvasOf(firstCanvas());
+  if (canvas == nullptr || number < 1 || static_cast<size_t>(number) > canvas->placed.size()) {
+    return 0;
+  }
+  return canvas->placed[static_cast<size_t>(number) - 1].widget;
+}
 
 void advancePlayers(double ms) {
   for (auto &[handle, player] : world().players) {
@@ -532,6 +597,40 @@ void writeSnapshot(const std::string &name) {
 
 namespace primec::ui::headless::detail {
 
+void dropCanvasOfWindow(uint64_t window) {
+  CanvasWorld &w = world();
+  for (auto it = w.canvases.begin(); it != w.canvases.end();) {
+    if (it->second.window != window) {
+      ++it;
+      continue;
+    }
+    for (const PlacedControl &placed : it->second.placed) {
+      if (Control *held = control(placed.widget)) {
+        held->ownerWindow = 0;
+      }
+      if (state().focusedWidget == placed.widget) {
+        state().focusedWidget = 0;
+      }
+    }
+    it = w.canvases.erase(it);
+  }
+  w.scriptCanvas = 1;
+}
+
+void fieldFocusMoved(uint64_t before, uint64_t after) {
+  if (before == after) {
+    return;
+  }
+  const Control *lost = control(before);
+  const Control *got = control(after);
+  if (lost != nullptr && lost->plainSize > 0) {
+    raise(PS_UI_EVENT_TEXT_FIELD_FOCUS, before, 0);
+  }
+  if (got != nullptr && got->plainSize > 0) {
+    raise(PS_UI_EVENT_TEXT_FIELD_FOCUS, after, 1);
+  }
+}
+
 bool deliverImmediateCanvasEvent() {
   CanvasWorld &w = world();
   if (w.immediate.empty() || !usable()) {
@@ -553,6 +652,45 @@ bool deliverCanvasAction(const Action &action) {
   if (key == "snap") {
     writeSnapshot(fields.size() > 1 ? fields[1] : "frame");
     return false;
+  }
+  // `canvas:N`: what follows acts on the Nth canvas, as when the user works in another window.
+  if (key == "canvas") {
+    w.scriptCanvas = std::max(1, static_cast<int32_t>(field(fields, 1, 1)));
+    return false;
+  }
+  // `command:ID`: a menu command.
+  if (key == "command") {
+    setEvent(PS_UI_EVENT_COMMAND, 0, 0, static_cast<int32_t>(field(fields, 1)));
+    return true;
+  }
+  // `status:N`: the status of the requests that no fixture answers from here on (0: nothing answered).
+  if (key == "status") {
+    w.missingStatus = static_cast<int32_t>(field(fields, 1, 404));
+    return false;
+  }
+  // `field:N:TEXT` types TEXT into the Nth control of the canvas, `submit:N` presses Return in it, and `focus:N`
+  // gives it the keyboard (`focus:0` gives the keyboard back to the canvas).
+  if (key == "field" || key == "submit" || key == "focus") {
+    const int32_t number = static_cast<int32_t>(field(fields, 1));
+    const uint64_t widget = placedControl(number);
+    Control *target = control(widget);
+    if (key == "focus") {
+      const uint64_t before = s.focusedWidget;
+      s.focusedWidget = target != nullptr ? widget : handle;
+      fieldFocusMoved(before, s.focusedWidget);
+      return false;
+    }
+    if (target == nullptr) {
+      return false;
+    }
+    if (key == "field") {
+      const size_t rest = key.size() + 1 + (fields.size() > 1 ? fields[1].size() + 1 : 0);
+      target->text = rest <= action.text.size() ? action.text.substr(rest) : std::string();
+      setEvent(PS_UI_EVENT_TEXT_FIELD_CHANGED, canvas != nullptr ? canvas->window : 0, widget, 0, target->text);
+      return true;
+    }
+    setEvent(PS_UI_EVENT_TEXT_FIELD_SUBMITTED, canvas != nullptr ? canvas->window : 0, widget, 0, target->text);
+    return true;
   }
   if (key == "tick") {
     if (w.timers.empty()) {
@@ -884,9 +1022,94 @@ bool ps_ui_canvas_set_cursor(uint64_t canvas, int32_t cursor) {
 bool ps_ui_canvas_focus(uint64_t canvas) {
   const bool ok = canvasOf(canvas) != nullptr;
   if (ok) {
+    const uint64_t before = state().focusedWidget;
     state().focusedWidget = canvas;
+    fieldFocusMoved(before, canvas);
   }
   return loggedFlag("ps_ui_canvas_focus(" + std::to_string(canvas) + ")", ok);
+}
+
+double ps_ui_canvas_scale(uint64_t canvas) {
+  const Canvas *c = canvasOf(canvas);
+  return c != nullptr ? scaleOf(*c) : 0;
+}
+
+bool ps_ui_canvas_place(uint64_t canvas, uint64_t widget, double x, double y, double width, double height) {
+  const std::string call = "ps_ui_canvas_place(" + std::to_string(canvas) + ", " + std::to_string(widget) + ", " +
+                           number(x) + ", " + number(y) + ", " + number(width) + ", " + number(height) + ")";
+  Canvas *c = canvasOf(canvas);
+  Control *target = c != nullptr ? control(widget) : nullptr;
+  if (target == nullptr || target->parent != 0 || (target->ownerWindow != 0 && target->ownerWindow != c->window)) {
+    return loggedFlag(call, false);
+  }
+  for (const auto &[other, record] : world().canvases) {
+    const bool holds = std::any_of(record.placed.begin(), record.placed.end(),
+                                   [widget](const PlacedControl &placed) { return placed.widget == widget; });
+    if (holds && other != canvas) {
+      return loggedFlag(call, false);
+    }
+  }
+  auto at = std::find_if(c->placed.begin(), c->placed.end(),
+                         [widget](const PlacedControl &placed) { return placed.widget == widget; });
+  if (!(width > 0) || !(height > 0)) {
+    if (at != c->placed.end()) {
+      c->placed.erase(at);
+    }
+    target->ownerWindow = 0;
+    if (state().focusedWidget == widget) {
+      state().focusedWidget = canvas;
+      fieldFocusMoved(widget, canvas);
+    }
+    return loggedFlag(call, true);
+  }
+  if (at == c->placed.end()) {
+    c->placed.push_back(PlacedControl{widget, x, y, width, height});
+  } else {
+    *at = PlacedControl{widget, x, y, width, height};
+  }
+  target->ownerWindow = c->window;
+  return loggedFlag(call, true);
+}
+
+bool ps_ui_text_field_set_plain(uint64_t field, double size, uint64_t color) {
+  const std::string call = "ps_ui_text_field_set_plain(" + std::to_string(field) + ", " + number(size) + ", " +
+                           std::to_string(color) + ")";
+  Control *target = usable() ? control(field) : nullptr;
+  if (target == nullptr || target->kind != Control::Kind::TextField || !(size >= 1)) {
+    return loggedFlag(call, false);
+  }
+  target->plainSize = size;
+  target->plainColor = static_cast<uint32_t>(color);
+  return loggedFlag(call, true);
+}
+
+uint64_t ps_ui_secure_field_create(const char *placeholder, const char *initialText) {
+  const std::string call = "ps_ui_secure_field_create(" + quote(placeholder) + ")";
+  if (!usable()) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t handle = s.nextHandle++;
+  Control &created = s.controls[handle];
+  created.kind = Control::Kind::TextField;
+  created.secure = true;
+  created.placeholder = placeholder != nullptr ? placeholder : "";
+  created.text = initialText != nullptr ? initialText : "";
+  return loggedHandle(call, handle);
+}
+
+bool ps_ui_open_url(const char *url) {
+  const std::string address = url != nullptr ? url : "";
+  const bool web = address.rfind("http://", 0) == 0 || address.rfind("https://", 0) == 0;
+  return loggedFlag("ps_ui_open_url(" + quote(url) + ")", usable() && web);
+}
+
+bool ps_ui_http_set_timeout(double seconds) {
+  const bool ok = usable() && seconds >= 1 && seconds <= 300;
+  if (ok) {
+    world().httpTimeout = seconds;
+  }
+  return loggedFlag("ps_ui_http_set_timeout(" + number(seconds) + ")", ok);
 }
 
 double ps_ui_event_scroll_x(void) {
@@ -1277,8 +1500,37 @@ uint64_t ps_ui_http_get(const char *url, const char *headers) {
   }
   const uint64_t handle = newHandle();
   const std::string file = fixtureFor(url);
-  raise(PS_UI_EVENT_HTTP, handle, file.empty() ? 404 : 200, file.empty() ? std::string() : readFile(file));
+  raise(PS_UI_EVENT_HTTP, handle, file.empty() ? world().missingStatus : 200,
+        file.empty() ? std::string() : readFile(file));
   return loggedHandle(call, handle);
+}
+
+// A POST is answered as a GET of the same address is: by the fixture of its path.
+uint64_t ps_ui_http_post(const char *url, const char *headers, const char *body) {
+  (void)headers;
+  (void)body;
+  const std::string call = "ps_ui_http_post(" + quote(url) + ")";
+  if (!usable() || !httpUrl(url)) {
+    return loggedHandle(call, 0);
+  }
+  const uint64_t handle = newHandle();
+  const std::string file = fixtureFor(url);
+  raise(PS_UI_EVENT_HTTP, handle, file.empty() ? world().missingStatus : 200,
+        file.empty() ? std::string() : readFile(file));
+  return loggedHandle(call, handle);
+}
+
+// Counted, not random, so that a run repeats.
+const char *ps_ui_new_uuid(void) {
+  State &s = state();
+  s.returnedText.clear();
+  if (usable()) {
+    char text[40];
+    std::snprintf(text, sizeof text, "00000000-0000-4000-8000-%012llu",
+                  static_cast<unsigned long long>(++world().uuids));
+    s.returnedText = text;
+  }
+  return s.returnedText.c_str();
 }
 
 uint64_t ps_ui_http_download(const char *url, const char *headers, const char *path) {
@@ -1289,7 +1541,7 @@ uint64_t ps_ui_http_download(const char *url, const char *headers, const char *p
   }
   const uint64_t handle = newHandle();
   const std::string file = fixtureFor(url);
-  int32_t status = 404;
+  int32_t status = world().missingStatus;
   if (!file.empty()) {
     std::error_code error;
     fs::create_directories(fs::path(path).parent_path(), error);

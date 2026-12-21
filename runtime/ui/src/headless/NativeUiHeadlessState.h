@@ -150,6 +150,9 @@ struct Control {
   bool visible = true;
   bool enabled = true;
   bool graphicalCalendar = false;
+  bool secure = false;             // a text field of ps_ui_secure_field_create
+  double plainSize = 0;            // a plain text field's text size (ps_ui_text_field_set_plain), 0 for a framed one
+  uint32_t plainColor = 0;
   uint64_t parent = 0;             // the form, tabs, or layout container that holds it
   uint64_t ownerWindow = 0;        // the window that owns it when created with parent = window
 };
@@ -985,7 +988,8 @@ inline bool deliverNextEvent() {
       break;
     }
     case Action::Kind::Canvas:
-      if (deliverCanvasAction(action)) {
+      // An action that is no event itself may have raised one (the keyboard moving to a field): it comes first.
+      if (deliverCanvasAction(action) || deliverImmediateCanvasEvent()) {
         return true;
       }
       break;

@@ -178,7 +178,9 @@ bool ps_ui_widget_focus(uint64_t widget) {
   if (!valid) {
     return loggedFlag(call, false);
   }
+  const uint64_t before = state().focusedWidget;
   state().focusedWidget = target;
+  fieldFocusMoved(before, target);
   return loggedFlag(call, true);
 }
 

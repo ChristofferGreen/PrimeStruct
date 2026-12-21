@@ -170,8 +170,15 @@ constexpr CGFloat TitlebarStrip = 28;
 
 namespace {
 
+// A control on a canvas (ps_ui_canvas_place) and its frame in units.
+struct PlacedControl {
+  uint64_t widget = 0;
+  NSRect units = NSZeroRect;
+};
+
 struct CanvasRecord {
   PSCanvasView *view = nil;
+  std::vector<PlacedControl> placed;
   std::vector<CanvasCommand> pending;
   std::vector<CanvasCommand> shown;
   bool building = false;
@@ -221,6 +228,30 @@ CGFloat scaleOf(const CanvasRecord &record) {
 CGFloat scaleOfView(PSCanvasView *view) {
   auto it = world().canvases.find(view.handle);
   return it != world().canvases.end() ? scaleOf(it->second) : 1;
+}
+
+// Gives the controls on the canvas their frames at its scale; one line of text is centred in its rectangle.
+void layoutPlaced(CanvasRecord &record) {
+  const CGFloat scale = scaleOf(record);
+  for (const PlacedControl &placed : record.placed) {
+    ControlInfo *info = controlInfo(placed.widget);
+    if (info == nullptr || info->view == nil) {
+      continue;
+    }
+    scalePlainTextField(placed.widget, scale);
+    // Whole points, so the text is as sharp at 1.5 times as at 1.
+    NSRect frame = NSMakeRect(std::round(placed.units.origin.x * scale), std::round(placed.units.origin.y * scale),
+                              std::round(placed.units.size.width * scale),
+                              std::round(placed.units.size.height * scale));
+    if ([info->view isKindOfClass:[NSTextField class]]) {
+      const CGFloat line = std::ceil(info->view.fittingSize.height);
+      if (line > 0 && line < frame.size.height) {
+        frame.origin.y += std::floor((frame.size.height - line) / 2);
+        frame.size.height = line;
+      }
+    }
+    info->view.frame = frame;
+  }
 }
 
 // The height of the canvas in units: the design height while the view is as high as the scale makes it (a window is
@@ -520,6 +551,9 @@ void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &comman
     return;
   }
   auto it = world().canvases.find(self.handle);
+  if (it != world().canvases.end()) {
+    layoutPlaced(it->second);
+  }
   if (it == world().canvases.end() || it->second.resizePending) {
     return;
   }
@@ -687,6 +721,22 @@ double roomOf(NSWindow *window, bool keepsTop) {
   const NSRect visible = screen.visibleFrame;
   const CGFloat room = keepsTop ? NSMaxY(frame) - NSMinY(visible) : NSMaxY(visible) - NSMinY(frame);
   return std::max<CGFloat>(0, contentSizeOf(window, NSMakeSize(frame.size.width, room)).height);
+}
+
+void dropCanvasOfWindow(uint64_t window) {
+  for (auto it = world().canvases.begin(); it != world().canvases.end();) {
+    if (it->second.view.windowHandle != window) {
+      ++it;
+      continue;
+    }
+    for (const PlacedControl &placed : it->second.placed) {
+      if (ControlInfo *info = controlInfo(placed.widget)) {
+        [info->view removeFromSuperview];
+        info->ownerWindow = 0;
+      }
+    }
+    it = world().canvases.erase(it);
+  }
 }
 
 void canvasLiveResizeStarted(NSWindow *window) {
@@ -1063,6 +1113,61 @@ bool ps_ui_canvas_focus(uint64_t canvas) {
   requireOwnerThread("ps_ui_canvas_focus");
   CanvasRecord *record = canvasRecord(canvas);
   return record != nullptr && [record->view.window makeFirstResponder:record->view];
+}
+
+double ps_ui_canvas_scale(uint64_t canvas) {
+  requireOwnerThread("ps_ui_canvas_scale");
+  CanvasRecord *record = canvasRecord(canvas);
+  return record != nullptr ? scaleOf(*record) : 0;
+}
+
+bool ps_ui_canvas_place(uint64_t canvas, uint64_t widget, double x, double y, double width, double height) {
+  requireOwnerThread("ps_ui_canvas_place");
+  CanvasRecord *record = canvasRecord(canvas);
+  ControlInfo *info = record != nullptr ? controlInfo(widget) : nullptr;
+  if (info == nullptr || info->view == nil || info->parent != 0 ||
+      (info->view.superview != nil && info->view.superview != record->view)) {
+    return false;
+  }
+  auto at = std::find_if(record->placed.begin(), record->placed.end(),
+                         [widget](const PlacedControl &placed) { return placed.widget == widget; });
+  if (!(width > 0) || !(height > 0)) {
+    if (at != record->placed.end()) {
+      record->placed.erase(at);
+    }
+    if (info->view.window != nil && info->view.window.firstResponder == info->view) {
+      [info->view.window makeFirstResponder:record->view];
+    }
+    [info->view removeFromSuperview];
+    info->ownerWindow = 0;
+    [record->view.window recalculateKeyViewLoop];
+    return true;
+  }
+  if (at == record->placed.end()) {
+    record->placed.push_back(PlacedControl{widget, NSZeroRect});
+    at = std::prev(record->placed.end());
+  }
+  at->units = NSMakeRect(x, y, width, height);
+  if (info->view.superview != record->view) {
+    info->view.translatesAutoresizingMaskIntoConstraints = YES;
+    info->view.autoresizingMask = NSViewNotSizable;
+    [record->view addSubview:info->view];
+    info->ownerWindow = record->view.windowHandle;
+    // Tab walks the fields in reading order.
+    layoutPlaced(*record);
+    [record->view.window recalculateKeyViewLoop];
+  }
+  layoutPlaced(*record);
+  return true;
+}
+
+bool ps_ui_open_url(const char *url) {
+  requireOwnerThread("ps_ui_open_url");
+  NSURL *target = usable() && url != nullptr ? [NSURL URLWithString:toNSString(url)] : nil;
+  if (target == nil || !([target.scheme isEqualToString:@"http"] || [target.scheme isEqualToString:@"https"])) {
+    return false;
+  }
+  return [NSWorkspace.sharedWorkspace openURL:target];
 }
 
 double ps_ui_event_scroll_x(void) {

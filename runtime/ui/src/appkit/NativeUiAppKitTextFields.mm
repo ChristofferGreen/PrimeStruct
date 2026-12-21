@@ -35,6 +35,75 @@ using namespace primec::ui::appkit::detail;
 }
 @end
 
+// What a plain text field (ps_ui_text_field_set_plain) keeps: its size and colour, and whether it has the keyboard.
+@protocol PSPlainField
+@property(nonatomic) uint64_t handle;
+@property(nonatomic) double plainSize; // 0 until the field is made plain
+@property(nonatomic, strong) NSColor *plainColor;
+@property(nonatomic) BOOL hasKeyboard;
+@end
+
+namespace {
+// Reports a change of focus of a plain field once the window has settled on its first responder: pressing Return
+// ends an edit and starts the next one in the same field, which is no change.
+void reportFocusSoon(NSTextField<PSPlainField> *field) {
+  if (field.plainSize <= 0) {
+    return;
+  }
+  dispatch_async(dispatch_get_main_queue(), ^{
+    const BOOL focused = field.currentEditor != nil;
+    if (focused == field.hasKeyboard || !usable()) {
+      return;
+    }
+    field.hasKeyboard = focused;
+    if (focused && [field.currentEditor isKindOfClass:[NSTextView class]]) {
+      ((NSTextView *)field.currentEditor).insertionPointColor = field.plainColor;
+    }
+    enqueue(PS_UI_EVENT_TEXT_FIELD_FOCUS, windowOfControl(field.handle), field.handle, focused ? 1 : 0, "");
+    // No event of the system's follows this one, so the wait has to be told.
+    wakeEventLoop();
+  });
+}
+} // namespace
+
+@interface PSTextField : NSTextField <PSPlainField>
+@end
+
+@implementation PSTextField
+@synthesize handle = _handle;
+@synthesize plainSize = _plainSize;
+@synthesize plainColor = _plainColor;
+@synthesize hasKeyboard = _hasKeyboard;
+- (BOOL)becomeFirstResponder {
+  const BOOL became = [super becomeFirstResponder];
+  reportFocusSoon(self);
+  return became;
+}
+- (void)textDidEndEditing:(NSNotification *)notification {
+  [super textDidEndEditing:notification];
+  reportFocusSoon(self);
+}
+@end
+
+@interface PSSecureTextField : NSSecureTextField <PSPlainField>
+@end
+
+@implementation PSSecureTextField
+@synthesize handle = _handle;
+@synthesize plainSize = _plainSize;
+@synthesize plainColor = _plainColor;
+@synthesize hasKeyboard = _hasKeyboard;
+- (BOOL)becomeFirstResponder {
+  const BOOL became = [super becomeFirstResponder];
+  reportFocusSoon(self);
+  return became;
+}
+- (void)textDidEndEditing:(NSNotification *)notification {
+  [super textDidEndEditing:notification];
+  reportFocusSoon(self);
+}
+@end
+
 // Delegate for scrollable multi-line NSTextView text areas.
 @interface PSTextAreaDelegate : NSObject <NSTextViewDelegate>
 @property(nonatomic) uint64_t handle;
@@ -66,25 +135,9 @@ ControlInfo *textFieldControl(uint64_t field) {
   }
   return info;
 }
-} // namespace
 
-void setTextAreaEditable(ControlInfo *info, bool editable) {
-  if (info != nullptr && info->model != nil) {
-    PSTextAreaDelegate *delegate = (PSTextAreaDelegate *)info->model;
-    delegate.textView.editable = editable ? YES : NO;
-  }
-}
-
-} // namespace primec::ui::appkit::detail
-
-extern "C" {
-
-uint64_t ps_ui_text_field_create(uint64_t parent, const char *placeholder, const char *initialText) {
-  requireOwnerThread("ps_ui_text_field_create");
-  if (!usable() || !validWidgetParent(parent)) {
-    return 0;
-  }
-  NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 260, 24)];
+// What ps_ui_text_field_create and ps_ui_secure_field_create share: one line that scrolls, and the delegate.
+uint64_t finishTextField(NSTextField<PSPlainField> *field, const char *placeholder, const char *initialText) {
   field.editable = YES;
   field.selectable = YES;
   field.bezeled = YES;
@@ -106,9 +159,99 @@ uint64_t ps_ui_text_field_create(uint64_t parent, const char *placeholder, const
   field.action = @selector(textFieldSubmitted:);
   const uint64_t handle = createControl(ControlInfo::Kind::TextField, field);
   delegate.handle = handle;
+  field.handle = handle;
   state().controls[handle].model = delegate;
+  return handle;
+}
+
+// The font and the placeholder of a plain field at `scale` points per unit. The placeholder is the text's colour
+// taken most of the way to the ground it is read on (dark under light text); an opaque colour, since a field draws
+// a translucent placeholder brighter than it is.
+void applyPlain(NSTextField<PSPlainField> *field, double scale) {
+  NSFont *font = [NSFont systemFontOfSize:field.plainSize * scale];
+  field.font = font;
+  field.textColor = field.plainColor;
+  NSString *placeholder = field.placeholderString != nil ? field.placeholderString
+                                                         : field.placeholderAttributedString.string;
+  if (placeholder != nil) {
+    NSColor *ink = [field.plainColor colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+    const CGFloat luma = 0.2126 * ink.redComponent + 0.7152 * ink.greenComponent + 0.0722 * ink.blueComponent;
+    NSColor *ground = luma > 0.5 ? NSColor.blackColor : NSColor.whiteColor;
+    field.placeholderAttributedString = [[NSAttributedString alloc]
+        initWithString:placeholder
+            attributes:@{
+              NSFontAttributeName : font,
+              NSForegroundColorAttributeName : [ink blendedColorWithFraction:0.62 ofColor:ground]
+            }];
+  }
+}
+} // namespace
+
+bool scalePlainTextField(uint64_t widget, double scale) {
+  ControlInfo *info = textFieldControl(widget);
+  if (info == nullptr || ![info->view conformsToProtocol:@protocol(PSPlainField)]) {
+    return false;
+  }
+  NSTextField<PSPlainField> *field = (NSTextField<PSPlainField> *)info->view;
+  if (field.plainSize <= 0) {
+    return false;
+  }
+  applyPlain(field, scale);
+  return true;
+}
+
+void setTextAreaEditable(ControlInfo *info, bool editable) {
+  if (info != nullptr && info->model != nil) {
+    PSTextAreaDelegate *delegate = (PSTextAreaDelegate *)info->model;
+    delegate.textView.editable = editable ? YES : NO;
+  }
+}
+
+} // namespace primec::ui::appkit::detail
+
+extern "C" {
+
+uint64_t ps_ui_text_field_create(uint64_t parent, const char *placeholder, const char *initialText) {
+  requireOwnerThread("ps_ui_text_field_create");
+  if (!usable() || !validWidgetParent(parent)) {
+    return 0;
+  }
+  PSTextField *field = [[PSTextField alloc] initWithFrame:NSMakeRect(0, 0, 260, 24)];
+  const uint64_t handle = finishTextField(field, placeholder, initialText);
   attachWidgetToParent(handle, parent);
   return handle;
+}
+
+uint64_t ps_ui_secure_field_create(const char *placeholder, const char *initialText) {
+  requireOwnerThread("ps_ui_secure_field_create");
+  if (!usable()) {
+    return 0;
+  }
+  PSSecureTextField *field = [[PSSecureTextField alloc] initWithFrame:NSMakeRect(0, 0, 260, 24)];
+  return finishTextField(field, placeholder, initialText);
+}
+
+bool ps_ui_text_field_set_plain(uint64_t field, double size, uint64_t color) {
+  requireOwnerThread("ps_ui_text_field_set_plain");
+  ControlInfo *info = textFieldControl(field);
+  if (info == nullptr || !(size >= 1) || ![info->view conformsToProtocol:@protocol(PSPlainField)]) {
+    return false;
+  }
+  NSTextField<PSPlainField> *view = (NSTextField<PSPlainField> *)info->view;
+  const CGFloat red = ((color >> 24) & 0xff) / 255.0;
+  const CGFloat green = ((color >> 16) & 0xff) / 255.0;
+  const CGFloat blue = ((color >> 8) & 0xff) / 255.0;
+  view.plainSize = size;
+  view.plainColor = [NSColor colorWithSRGBRed:red green:green blue:blue alpha:(color & 0xff) / 255.0];
+  view.bezeled = NO;
+  view.bordered = NO;
+  view.drawsBackground = NO;
+  view.focusRingType = NSFocusRingTypeNone;
+  // The selection and the menus of the field follow the ground the program draws it on: light text means a dark one.
+  const bool lightText = 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.5;
+  view.appearance = [NSAppearance appearanceNamed:lightText ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+  applyPlain(view, 1);
+  return true;
 }
 
 uint64_t ps_ui_search_field_create(uint64_t parent, const char *placeholder, const char *initialText) {

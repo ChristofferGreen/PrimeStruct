@@ -372,6 +372,10 @@ void guardSnapshotRun();
 
 // Interactive PTY terminal cleanup (NativeUiAppKitTerminal.mm).
 void shutdownAllTerminals();
+// Forgets the canvas of a window that closes and takes its controls (ps_ui_canvas_place) off it.
+void dropCanvasOfWindow(uint64_t window);
+// Draws a plain text field (ps_ui_text_field_set_plain) at `scale` points per unit; false when `widget` is not one.
+bool scalePlainTextField(uint64_t widget, double scale);
 // A window whose canvas has a design size (ps_ui_canvas_set_design, NativeUiAppKitCanvas.mm): the window delegate
 // asks these when the user resizes or zooms it. They leave other windows as they are.
 void canvasLiveResizeStarted(NSWindow *window);

@@ -1092,22 +1092,41 @@ native controls. Three features of the C ABI serve it (`runtime/ui/include/prime
   the canvas gets lower in units first, down to `minHeight`, and there the scale stops. The window's saved frame carries
   the scale to the next launch, because the scale is the window's width over the design width. It replaces
   `ps_ui_window_set_content_size` and `ps_ui_window_set_size_limits` for that window.
+- **Text fields on a canvas.** A program that draws its own form still wants real text fields: paste, selection, undo,
+  input methods and VoiceOver are the system's. `ps_ui_canvas_place(canvas, field, x, y, width, height)` puts a text
+  field nothing else holds on the canvas at a rectangle in units, above the drawing; it follows the canvas's scale, one
+  line of text is centred in the height, and Tab walks the placed fields in reading order. A width of 0 takes the field
+  off again, and so does closing the window, so a program makes its fields once and places them each time its window
+  opens. `ps_ui_text_field_set_plain(field, size, color)` strips the bezel, background and focus ring and sets the
+  text's size (in units) and colour, so the program draws the well around the field; such a field reports the keyboard
+  coming and going as `PS_UI_EVENT_TEXT_FIELD_FOCUS` (41, command 1 or 0) for the program to light the well.
+  `ps_ui_secure_field_create` is a field that shows dots (a token, a password); showing the secret is two fields
+  swapped on the same rectangle. `ps_ui_canvas_scale` gives the points per unit, so a second window opens at the first
+  one's scale, and `ps_ui_open_url` opens an http(s) address in the browser. A window that closes drops its canvas.
 - **Audio (`PS_UI_FEATURE_AUDIO`, 9).** `ps_ui_audio_*` plays one file or http(s) stream at a time (AVPlayer on macOS) and
   reports state changes as `PS_UI_EVENT_AUDIO` (36). `ps_ui_audio_level(player, band, bands)` gives log-spaced spectrum
   levels and `ps_ui_audio_sample` the newest samples, from an `MTAudioProcessingTap` and a vDSP FFT. `ps_ui_waveform_create`
   reads a local file's loudness in the background (`PS_UI_EVENT_WAVEFORM`, 37). `ps_ui_media_tags` reads a file's tags as one
   0x1F-separated record, `ps_ui_media_artwork` writes its embedded picture, and `ps_ui_media_scan` walks a folder in the
   background (`PS_UI_EVENT_MEDIA_FOUND` 38 per file, `PS_UI_EVENT_MEDIA_DONE` 39).
-- **HTTP (`PS_UI_FEATURE_HTTP`, 10).** `ps_ui_http_get` and `ps_ui_http_download` run on NSURLSession and end with
-  `PS_UI_EVENT_HTTP` (40: status, body or path), so a program talks to a web service (Plex, Jellyfin) without blocking its
-  loop.
+- **HTTP (`PS_UI_FEATURE_HTTP`, 10).** `ps_ui_http_get`, `ps_ui_http_post` and `ps_ui_http_download` run on
+  NSURLSession and end with `PS_UI_EVENT_HTTP` (40: status, body or path), so a program talks to a web service (Plex,
+  Jellyfin) without blocking its loop. The status is 0 when nothing answered; `ps_ui_http_set_timeout` sets how long the requests started after it
+  wait (30 seconds at first), so a first question to a server that may not be there can give up sooner. A program
+  that signs its user in to a service does it in the browser (`ps_ui_open_url`) and asks the service for the outcome,
+  so no password comes near it; `ps_ui_new_uuid` gives it a name of its own for the service to know it by.
 - **Headless.** `runtime/ui/src/headless/NativeUiHeadlessCanvas.cpp` keeps each frame as commands and writes it as SVG.
   `PS_UI_CANVAS_SCRIPT` plays a session against the first canvas (`tick:N`, `down:X:Y[:CLICKS]`, `move:X:Y[:BUTTON]`,
-  `wheel:DY`, `key:K`, `size:W:H`, `ended`, `snap:NAME`, `quit`) and `PS_UI_CANVAS_SNAPSHOTS` names the folder `snap` writes
+  `wheel:DY:X:Y`, `key:K`, `size:W:H`, `ended`, `snap:NAME`, `quit`) and `PS_UI_CANVAS_SNAPSHOTS` names the folder `snap` writes
   to, so a compiled program's frames can be looked at on a machine without a screen. With a design size, `size:W:H` with
   another width scales the canvas and with the same width changes its height in units; pointer positions of the script
   are points of the window, as a user's are, and the SVG's `viewBox` is in units. Time is the delivered timer events, so
   the frames are the same on every run. Tags come from `<file>.tags` sidecars, image accents from `<image>.accent`, HTTP
-  answers from the files of `PS_UI_HTTP_FIXTURES`.
-- **Not yet.** A canvas on Windows or Linux backends, text input inside a canvas (a program draws its own field from
-  `KEY_DOWN`), drag and drop from other apps onto a canvas, waveforms of remote streams, and gapless playback.
+  answers from the files of `PS_UI_HTTP_FIXTURES` (a POST is answered as a GET of its address), and `ps_ui_new_uuid`
+  counts. A program with a second window is scripted too: `command:ID` is a menu
+  command, `canvas:N` turns the script (and `snap`) to the Nth canvas, `field:N:TEXT`, `submit:N` and `focus:N` type
+  into, press Return in and give the keyboard to the Nth field placed on it (a frame shows the fields' text, dots for a
+  secure one, and the caret of the focused one), and `status:N` is the status of the requests no fixture answers from
+  there on (404 at first, 0 for no answer), so a program's handling of a server that is away or refuses can be drawn.
+- **Not yet.** A canvas on Windows or Linux backends, controls other than text fields on a canvas, drag and drop from
+  other apps onto a canvas, waveforms of remote streams, and gapless playback.
