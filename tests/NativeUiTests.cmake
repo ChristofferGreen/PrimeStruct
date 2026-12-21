@@ -154,14 +154,25 @@ add_test(
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_contract
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
-primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
-          "--test-suite=primestruct.ui.widgets"
-          "--order-by=file")
-add_test(
-  NAME PrimeStruct_native_ui_widgets
-  COMMAND ${testCommand})
-set_tests_properties(PrimeStruct_native_ui_widgets
-                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# Ten of the 28 cases compile a program that imports the native module (about 4 s of CPU each), so one entry for the
+# suite took 40 s of CPU and sat near the hard cap in a gate that runs 16 tests at once on 8 cores, where it failed once.
+# The entries are ranges of at most 3 such cases, 13 s of CPU alone. 28 cases.
+foreach(range "1;6" "7;12" "13;18" "19;END")
+  list(GET range 0 first)
+  list(GET range 1 last)
+  set(lastArg "--last=${last}")
+  if (last STREQUAL "END")
+    set(lastArg)
+  endif()
+  primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+            "--test-suite=primestruct.ui.widgets"
+            "--order-by=file" "--first=${first}" ${lastArg})
+  add_test(
+    NAME PrimeStruct_native_ui_widgets_${first}_${last}
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_widgets_${first}_${last}
+                       PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+endforeach()
 primestructWatchedCommand(testCommand 1500 $<TARGET_FILE:PrimeStruct_native_ui_tests>
           "--test-suite=primestruct.ui.markdown"
           "--order-by=file")
