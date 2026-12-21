@@ -138,7 +138,6 @@ of sync with them.
 | TODO-8003 | A bare `min`, `max`, `clamp` or `sin` inside a struct method resolves to a member | ready | lang-method-math |
 | TODO-8004 | Copying a vector element into an inferred local in a loop is an internal compiler error | ready | lang-local-auto |
 | TODO-8005 | A view of a temporary text dangles after the first call on it in a compiled build | ready | lang-temp-view |
-| TODO-8007 | Support ghost parameters on struct methods, templates and lambdas, and ghost struct fields | in_progress | verify-contracts |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
@@ -281,20 +280,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - the two chained forms give the held form's text on optexe and the VM, in a test that runs both
   - stop_rule: Stop when the temporary lives to the end of the full expression; a wider lifetime rule for views is its own leaf.
-
-- [~] TODO-8007: Support ghost parameters on struct methods, templates and lambdas, and ghost struct fields
-  - owner: ai
-  - status: in_progress
-  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
-  - created_at: 2026-12-21
-  - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`), follow-up of TODO-7723
-  - parallel_track: verify-contracts
-  - scope: `[ghost]` is accepted on locals and on the parameters of plain functions (`compiler/sema/src/rewrites/SemanticsProofConstructs.cpp`; erasure drops the parameter and the matching argument of each call by `resolvedCallPath`). Struct methods (the receiver shifts the argument index), template instances, lambdas (the closure `call` method) and extern declarations reject a ghost parameter, and a ghost struct field is rejected, with a named diagnostic. Lift the method, template and lambda rejections (an extern declaration keeps its rejection: the foreign function has no ghost argument), make erasure drop a ghost field from the struct layout and from every constructor and copy, and publish the proof annotations of a template instance under the instance path.
-  - acceptance:
-    - a ghost parameter on a method, a template and a lambda runs identically to the program without it on the VM, optexe and arm64 native, and the semantic product lists its `ghost` annotation
-    - a ghost field is absent from the struct layout (`sizeof`-style layout test) and a read of it outside ghost code is rejected
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: ghost parameters and fields in the shapes above only; struct invariants and `[lemma]` are `TODO-7729`.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai
