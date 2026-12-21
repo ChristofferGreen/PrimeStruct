@@ -27,11 +27,14 @@ None.
 ## Current Failures
 
 <!-- compile.sh:failing-tests:start -->
-- Last updated: `2026-12-15T02:50:49Z`
+- Last updated: `2026-12-21T12:00:00Z`
 - Build type: `Release`
 - Build dir: `build-release`
-- Command: `ctest --test-dir build-release --output-on-failure --parallel 22`
+- Command: `ctest --test-dir build-release --output-on-failure --parallel 16`
 - Result: `ctest` failed with status `8`.
-- Failing CTest cases:
-  - `61`: `PrimeStruct_u8_scalar_integer_literals`
+- Failing CTest cases (none involve the borrow checker; checked on the rebased tree of 2026-12-21):
+  - `89`: `PrimeStruct_cpp_foreign_calls_27_28` (the C++ compiler's wording for a conflicting header declaration)
+  - `383`: `PrimeStruct_native_ui_appkit_smoke_files` (the `.prime` type is missing from the Make Default content types)
+  - `401`..`404`: `PrimeStruct_native_ui_compiled_app_hello`, `_handlers`, `_preview_pane`, `_editor_build` (`_CACurrentMediaTime` undefined in `NativeUiAppKitCanvas.mm`: QuartzCore is not linked)
+  - `3677`, `3678`: `PrimeStruct_source_file_sizes`, `PrimeStruct_source_file_sizes_self_test` (`NativeUi.h`, `NativeUiAppKitCanvas.mm`, `NativeUiHeadlessCanvas.cpp`, `NativeUiHeadlessState.h` exceed 1200 lines)
 <!-- compile.sh:failing-tests:end -->
