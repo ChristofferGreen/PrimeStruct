@@ -24,7 +24,7 @@ public:
                         uint64_t byteCapacity = DefaultByteCapacity,
                         unsigned maxArenas = VmHeapCore::MaxArenas)
       : slotCapacity_(slotCapacity), byteCapacity_(byteCapacity),
-        maxArenas_(std::min(std::max(maxArenas, 2u), VmHeapCore::MaxArenas)) {
+        maxArenas_(std::min(std::max(maxArenas, 2u), VmHeapCore::ForeignArena)) {
     arenas_[0] = new VmHeapArena();
     arenas_[0]->owners = 1;
     count_ = 1;

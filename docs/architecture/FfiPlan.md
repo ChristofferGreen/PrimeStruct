@@ -100,7 +100,7 @@ mesh {
 }
 ```
 
-- **On `optcpp`/`optexe`:** emits `#include "engine/mesh.hpp"` and direct calls (`mesh.scale(factor)`). Methods returning `Result<T, CppError>` route through one shared compact template helper (`ps_cpp_try`) rather than duplicating `try/catch` boilerplate at every call site; `noexcept` calls emit no `try/catch`. Zero-copy bridging for `std::string_view` ↔ `StringView`, `std::span<T>` ↔ `Slice<T>`, `std::optional<T>` ↔ `Maybe<T>`.
+- **On `optcpp`/`optexe`:** emits `#include "engine/mesh.hpp"` and direct calls (`mesh.scale(factor)`). Methods returning `Result<T, CppError>` route through one shared compact template helper (`ps_cpp_try`) rather than duplicating `try/catch` boilerplate at every call site; `noexcept` calls emit no `try/catch`. Zero-copy bridging for `std::string_view` ↔ `StringView` (needs the foreign byte regions of the VM, `optexe` and arm64 native heaps, TODO-7952, which landed: `VmHeapCore::registerForeign` / `releaseForeign`, `rt_foreign_resolve` on native; TODO-7951 uses them), `std::span<T>` ↔ `Slice<T>`, `std::optional<T>` ↔ `Maybe<T>`.
 - **On Native & VM:** generates a single compact, reachability-pruned `*_ps_bridge.cpp` compiled once and cached by header + interface SHA-256, exporting minimal `extern "C"` thunks only for used symbols (making header-only C++ libraries like `glm` or `Eigen` work on VM and Native as well).
 
 ## 4. Integration with Modules (`.psa`) and `make.prime`

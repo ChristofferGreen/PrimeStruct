@@ -57,8 +57,10 @@ bool resolveAtomicAddress(uint64_t address,
 
 namespace {
 
-bool byteAddressFault(uint64_t address, std::string &error) {
-  if ((address & VmHeapCore::Tag) != 0 && !VmHeapCore::isByteAddress(address)) {
+bool byteAddressFault(const VmHeapCore &heap, uint64_t address, bool write, std::string &error) {
+  if (VmHeapCore::isForeignAddress(address)) {
+    error = heap.foreignFault(address, 1, write);
+  } else if ((address & VmHeapCore::Tag) != 0 && !VmHeapCore::isByteAddress(address)) {
     error = "byte access to a slot region in IR: " + std::to_string(address);
   } else {
     error = "invalid byte address in IR: " + std::to_string(address);
@@ -85,7 +87,7 @@ bool loadHeapByte(uint64_t address,
   }
   const uint8_t *byte = heap.byteAt(address);
   if (byte == nullptr) {
-    return byteAddressFault(address, error);
+    return byteAddressFault(heap, address, false, error);
   }
   value = *byte;
   return true;
@@ -105,9 +107,9 @@ bool storeHeapByte(uint64_t address,
     *slot = value;
     return true;
   }
-  uint8_t *byte = heap.byteAt(address);
+  uint8_t *byte = heap.byteAtStoreHit(address);
   if (byte == nullptr) {
-    return byteAddressFault(address, error);
+    return byteAddressFault(heap, address, true, error);
   }
   *byte = value;
   return true;

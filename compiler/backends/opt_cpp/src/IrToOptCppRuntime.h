@@ -294,7 +294,10 @@ inline uint64_t *ps_resolve(Rt &rt, uint64_t *frame, uint64_t base, size_t frame
   }
 }
 
-[[noreturn]] void ps_byte_fault(uint64_t address) {
+[[noreturn]] void ps_byte_fault(Rt &rt, uint64_t address, bool write) {
+  if (VmHeapCore::isForeignAddress(address)) {
+    ps_fault(rt.heap.foreignFault(address, 1, write));
+  }
   if ((address & PsHeapTag) != 0 && !VmHeapCore::isByteAddress(address)) {
     ps_fault("byte access to a slot region in IR: " + std::to_string(address));
   }
@@ -317,13 +320,13 @@ inline uint64_t ps_load_u8(Rt &rt, uint64_t *frame, uint64_t base, size_t frameC
   if (!VmHeapCore::isByteAddress(address)) {
     return *ps_resolve(rt, frame, base, frameCount, address) & UINT64_C(0xff);
   }
-  ps_byte_fault(address);
+  ps_byte_fault(rt, address, false);
 }
 
 inline uint64_t ps_store_u8(Rt &rt, uint64_t *frame, uint64_t base, size_t frameCount, uint64_t address,
                            uint64_t raw) {
   const uint8_t value = static_cast<uint8_t>(raw & UINT64_C(0xff));
-  if (uint8_t *byte = ps_byte_at(rt, address)) {
+  if (uint8_t *byte = rt.heap.byteAtStoreHit(address)) {
     *byte = value;
     return value;
   }
@@ -331,7 +334,7 @@ inline uint64_t ps_store_u8(Rt &rt, uint64_t *frame, uint64_t base, size_t frame
     *ps_resolve(rt, frame, base, frameCount, address) = value;
     return value;
   }
-  ps_byte_fault(address);
+  ps_byte_fault(rt, address, true);
 }
 
 // ---- text across the host boundary ----------------------------------------
@@ -361,7 +364,7 @@ inline uint8_t *ps_host_bytes(Rt &rt, uint64_t address, uint64_t length) {
   if (address == 0 && length == 0) {
     return nullptr;
   }
-  uint8_t *first = rt.heap.byteSpan(address, length);
+  uint8_t *first = rt.heap.byteSpan(address, length, true);
   if (first == nullptr) {
     ps_fault("invalid byte pointer passed to host function");
   }
@@ -431,10 +434,12 @@ inline void ps_text_move(Rt &rt, uint64_t destination, uint64_t source, uint64_t
   if (count == 0) {
     return;
   }
-  uint8_t *first = rt.heap.byteSpan(destination, count);
+  uint8_t *first = rt.heap.byteSpan(destination, count, true);
   const uint8_t *second = rt.heap.byteSpan(source, count);
   if (first == nullptr || second == nullptr) {
-    ps_fault("invalid text range: " + std::to_string(count) + " bytes at " + std::to_string(destination));
+    const bool destinationFault = first == nullptr;
+    const uint64_t bad = destinationFault || !VmHeapCore::isForeignAddress(source) ? destination : source;
+    ps_fault(textRangeFault(rt.heap, bad, count, destinationFault));
   }
   std::memmove(first, second, static_cast<size_t>(count));
 }
@@ -785,7 +790,7 @@ inline uint64_t *ps_resolve_atomic(Rt &rt, uint64_t *frame, uint64_t base, size_
   if (address % sizeof(uint64_t) != 0) {
     ps_fault("unaligned atomic address in IR: " + std::to_string(address));
   }
-  uint8_t *cell = rt.heap.byteSpan(address, sizeof(uint64_t));
+  uint8_t *cell = rt.heap.byteSpan(address, sizeof(uint64_t), true);
   if (cell == nullptr) {
     ps_fault("invalid atomic address in IR: " + std::to_string(address));
   }

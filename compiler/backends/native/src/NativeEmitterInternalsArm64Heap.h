@@ -95,6 +95,12 @@ inline void Arm64Emitter::emitHeapRuntime() {
       return native_runtime::Entry::TextStat;
     case TextRoutine::Limit:
       return native_runtime::Entry::TextLimit;
+    case TextRoutine::ForeignResolve:
+      return native_runtime::Entry::ForeignResolve;
+    case TextRoutine::ForeignTestRegion:
+      return native_runtime::Entry::ForeignTestRegion;
+    case TextRoutine::ForeignTestRelease:
+      return native_runtime::Entry::ForeignTestRelease;
     }
     return native_runtime::Entry::TextSize;
   };

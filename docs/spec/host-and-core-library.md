@@ -57,7 +57,7 @@ Rules:
   passed to host function`, and address 0 with length 0 passes `nullptr`. The C declaration is
   `int64_t host_recv(int32_t, uint8_t *, uint64_t);`. The VM passes the same `uint8_t *`, checked by `byteSpan`, in the
   slot of the `VmHostFunctions` binding (declare the binding's parameters as `IrHostValueKind::BytePointer`, then
-  `U64`). `Script::bind` has no buffer host type, so a script that declares one reports `unbound host function:
+  `U64`). A `Pointer<u8>` may name a foreign (borrowed) byte region (docs/spec/vm-design.md, Foreign byte regions): `byteSpan` accepts it; a `Pointer<u8>` host parameter counts as a store (the host may write), so a read-only region is refused there with `store to a read-only foreign byte region`. `Script::bind` has no buffer host type, so a script that declares one reports `unbound host function:
   <name>`; the native backend rejects such an import with a message naming it. The runtime's own `__pstext_*` functions keep raw
   addresses.
 

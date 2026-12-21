@@ -211,6 +211,9 @@ EXPORT u64 rt_heap_free(u64 address) {
   if (address == 0) {
     return 0;
   }
+  if ((address >> 63) != 0) {
+    FAULT("VM error: invalid heap free address: a foreign byte region is not a heap block\n");
+  }
   u64 *block = (u64 *)address - 2;
   const u64 magic = block[0];
   if (magic == PRT_HEAP_HEADER_MAGIC || magic == PRT_HEAP_HEADER_MAGIC_BYTES) {
@@ -251,10 +254,167 @@ EXPORT u64 rt_heap_free(u64 address) {
   return 0;
 }
 
+
+/* ---- foreign (borrowed) byte regions -------------------------------------------------------------------
+   Memory another owner holds, named by a tagged address (PrimeRtLayout.h) the byte accesses of a module that uses them
+   send through rt_foreign_resolve. The table of regions is mapped on the first registration and kept in
+   rt_state.foreign; it is not locked, so a module with threads registers regions from one thread at a time. */
+
+typedef struct ForeignRegion {
+  u64 base;
+  u64 length;
+  u64 generation;
+  u64 flags; /* 1 live, 2 read-only, 4 the runtime owns the memory (a test region: unmapped on release) */
+} ForeignRegion;
+
+_Static_assert(sizeof(ForeignRegion) == PRT_FOREIGN_ENTRY_BYTES, "foreign table entry size");
+
+#define FOREIGN_LIVE 1ull
+#define FOREIGN_READ_ONLY 2ull
+#define FOREIGN_OWNED 4ull
+#define FOREIGN_ARENA_BITS (63ull << 41)
+
+static ForeignRegion *foreignTable(void) {
+  return (ForeignRegion *)rt_state.foreign;
+}
+
+static u64 appendText(char *out, u64 at, const char *text) {
+  while (*text != 0) {
+    out[at++] = *text++;
+  }
+  return at;
+}
+
+static u64 appendNumber(char *out, u64 at, u64 value) {
+  char digits[24];
+  u64 count = 0;
+  do {
+    digits[count++] = (char)('0' + value % 10);
+    value /= 10;
+  } while (value != 0);
+  while (count != 0) {
+    out[at++] = digits[--count];
+  }
+  return at;
+}
+
+/* The region a foreign address names, or a fault: released (not live, or another generation). */
+static ForeignRegion *foreignRegionOf(u64 address) {
+  const u64 number = (address >> 32) & (PRT_FOREIGN_MAX_REGIONS - 1);
+  ForeignRegion *table = foreignTable();
+  if (table == 0 || ((address >> 41) & 63) != 63 || (address & (1ull << 47)) == 0) {
+    FAULT("VM error: invalid foreign byte region address\n");
+  }
+  ForeignRegion *region = table + number;
+  if ((region->flags & FOREIGN_LIVE) == 0 || region->generation != ((address >> 48) & 0x7FFF)) {
+    FAULT("VM error: foreign byte region was released\n");
+  }
+  return region;
+}
+
+/* The machine address of the `count` bytes at `address`: an address without bit 63 is a machine address already. A
+   foreign one must name a live region and keep all of the bytes in it (and the region must be writable for a store);
+   anything else stops the program with the VM's message. A count of 0 touches nothing. */
+EXPORT u64 rt_foreign_resolve(u64 address, u64 count, u64 write) {
+  if ((address >> 63) == 0 || count == 0) {
+    return address;
+  }
+  ForeignRegion *region = foreignRegionOf(address);
+  const u64 offset = address & 0xFFFFFFFFull;
+  if (offset >= region->length || count > region->length - offset) {
+    char message[160];
+    u64 at = appendText(message, 0, "VM error: access past the end of a foreign byte region: ");
+    at = appendNumber(message, at, count);
+    at = appendText(message, at, " bytes at offset ");
+    at = appendNumber(message, at, offset);
+    at = appendText(message, at, " of ");
+    at = appendNumber(message, at, region->length);
+    message[at++] = '\n';
+    fault(message, at);
+  }
+  if (write != 0 && (region->flags & FOREIGN_READ_ONLY) != 0) {
+    FAULT("VM error: store to a read-only foreign byte region\n");
+  }
+  return region->base + offset;
+}
+
+/* Registers `length` bytes at `base` (the runtime's own mapping when `owned`): the address of the first byte, 0 for an
+   empty region. */
+static u64 foreignRegister(u64 base, u64 length, u64 flags) {
+  if (length == 0) {
+    return 0;
+  }
+  if (length >= (1ull << 32)) {
+    FAULT("VM error: foreign byte region is too large\n");
+  }
+  ForeignRegion *table = foreignTable();
+  if (table == 0) {
+    table = (ForeignRegion *)mapBytes(PRT_FOREIGN_TABLE_BYTES);
+    if (table == 0) {
+      FAULT("VM error: no memory for the foreign byte region table\n");
+    }
+    for (u64 i = 0; i < PRT_FOREIGN_MAX_REGIONS; ++i) {
+      table[i].generation = 1;
+    }
+    rt_state.foreign = (u64)table;
+  }
+  for (u64 number = 0; number < PRT_FOREIGN_MAX_REGIONS; ++number) {
+    ForeignRegion *region = table + number;
+    if ((region->flags & FOREIGN_LIVE) == 0) {
+      region->base = base;
+      region->length = length;
+      region->flags = flags | FOREIGN_LIVE;
+      return (1ull << 63) | (region->generation << 48) | (1ull << 47) | FOREIGN_ARENA_BITS | (number << 32);
+    }
+  }
+  FAULT("VM error: too many foreign byte regions are registered\n");
+  return 0;
+}
+
+/* Test only (`__pstext_foreign_test_region`): a mapping of `length` bytes, byte i holding 'a' + i % 26, registered. */
+EXPORT u64 rt_foreign_test_region(u64 length, u64 readOnly) {
+  if (length == 0) {
+    return 0;
+  }
+  u8 *memory = (u8 *)mapBytes(length);
+  if (memory == 0) {
+    FAULT("VM error: no memory for a foreign byte region\n");
+  }
+  for (u64 i = 0; i < length; ++i) {
+    memory[i] = (u8)('a' + i % 26);
+  }
+  return foreignRegister((u64)memory, length, FOREIGN_OWNED | (readOnly != 0 ? FOREIGN_READ_ONLY : 0));
+}
+
+/* Ends a region: its addresses fault from now on. Address 0 does nothing. */
+EXPORT u64 rt_foreign_test_release(u64 address) {
+  if (address == 0) {
+    return 0;
+  }
+  if ((address >> 63) == 0) {
+    FAULT("VM error: invalid foreign byte region release address\n");
+  }
+  ForeignRegion *region = foreignRegionOf(address);
+  if ((address & 0xFFFFFFFFull) != 0) {
+    FAULT("VM error: invalid foreign byte region release address\n");
+  }
+  if ((region->flags & FOREIGN_OWNED) != 0) {
+    munmap((void *)region->base, region->length);
+  }
+  region->flags = 0;
+  region->base = 0;
+  region->length = 0;
+  region->generation = (region->generation + 1) & 0x7FFF;
+  if (region->generation == 0) {
+    region->generation = 1;
+  }
+  return 0;
+}
+
 /* The size of the text block at `address` (its total less the header), 0 for the null block and for an address that is
    not a text block (a slot block, a free block, anything else). A block of a string arena counts too. */
 static u64 textBlockBytes(u64 address) {
-  if (address == 0) {
+  if (address == 0 || (address >> 63) != 0) {
     return 0;
   }
   const u64 *block = (const u64 *)address - 2;
@@ -331,6 +491,9 @@ EXPORT u64 rt_heap_realloc(u64 address, u64 count) {
   }
   if (count == 0) {
     return rt_heap_free(address);
+  }
+  if ((address >> 63) != 0) {
+    FAULT("VM error: invalid heap realloc address: a foreign byte region is not a heap block\n");
   }
   u64 *block = (u64 *)address - 2;
   const u64 magic = block[0];

@@ -170,8 +170,7 @@ of sync with them.
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-7951 | Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members | blocked | ffi-cpp |
-| TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | ready | ffi-cpp |
+| TODO-7951 | Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members | ready | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
@@ -190,12 +189,14 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
 - TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
+- TODO-7951 (ffi-cpp): Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members
 
 ### Immediate Next 10
 
 1. TODO-6861
 2. TODO-6862
 3. TODO-6866
+4. TODO-7951
 
 ### Priority Lanes
 
@@ -930,30 +931,16 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7951: Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7952
+  - status: ready
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`), follow-up of TODO-7945
   - parallel_track: ffi-cpp
-  - depends_on: TODO-7952
   - scope: TODO-7945 returns a `std::string_view` as an owned `String` copy and rejects a `StringView`/`ReadSlice` result. Repro: `[extern(cpp_method="label") StringView] label() {}` on `cpplib::Counter` fails with "a view into C++ memory is not a result type". With foreign byte regions (TODO-7952) let the wrapper register the returned span and return a `StringView` or `ReadSlice<u8>` over it, with the borrow rules tying it to the class handle.
   - acceptance:
     - `label()` returning `StringView` over the C++ string passes on the VM, optexe and arm64 native
     - the view cannot outlive the handle it came from
+  - implementation_notes: TODO-7952 landed the foreign byte regions; the registration API is `VmHeapCore::registerForeign(const uint8_t *base, uint64_t length, bool readOnly, uint64_t &address, std::string &error)` and `releaseForeign(address, error)` (runtime/vm/include/primec/runtime/VmHeapCoreBody.inc; the VM and `optexe` share it, `rt.heap` in the generated program). The address it answers is a normal `Pointer<u8>` value (`StringView{[data] address, [fieldLength] n}`, `readSliceMake<u8>(address, n)`); `address + i` names byte i. Release the region when the handle the view borrows from is destroyed, and a view used after that faults `foreign byte region was released` (the borrow rules still have to stop it at compile time). A `std::string_view` result registers read-only (`readOnly` true; a store faults), a length is at most 2^32 - 1 and 512 regions are live at once. On arm64 native the registry is the runtime blob's table: add a routine next to `rt_foreign_test_region` / `rt_foreign_test_release` in compiler/backends/native/src/runtime/PrimeRt.c (`foreignRegister(base, length, flags)` is the static helper; regenerate the blob with `python3 scripts/codegen/generate_native_runtime_blob.py`) and mark the module `setForeignRegions(true)` (NativeEmitterEmit.cpp) so its byte accesses resolve the tagged address. The test-only hosts `__pstext_foreign_test_region(length, readOnly)` / `__pstext_foreign_test_release(address)` (a region of 'a' + i % 26) are the model for tests: tests/unit/program_matrix/test_program_matrix_foreign_regions.cpp. A `Pointer<u8>` host/C++ parameter counts as a store, so a read-only region refused there.
   - stop_rule: the result bridge of the `abi="cpp"` surface; no change to ordinary `StringView` storage.
-
-- [~] TODO-7952: Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region
-  - owner: ai
-  - status: ready
-  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
-  - created_at: 2026-12-18
-  - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`), found while taking TODO-7951
-  - parallel_track: ffi-cpp
-  - scope: A `Pointer<u8>` is an address into the managed byte heap (`rt.heap.byteSpan(address, length)` resolves block ids and faults on anything else: "invalid byte pointer passed to host function"), so a `StringView` cannot name memory a C++ call returned. Repro: no program can build a `StringView` over a `std::string_view` result without copying it. Add a registered external region (base, length, read-only flag, released when its owner handle is destroyed) to the byte heap of the VM runtime, the optexe runtime header and the arm64 native allocator, resolved by every byte load, store and text routine.
-  - acceptance:
-    - a registered foreign span reads through `StringView`/`ReadSlice<u8>` on the VM, optexe and arm64 native
-    - an access past its end or after its release faults by name
-  - stop_rule: the byte-heap address space and its resolution; no change to the `abi="cpp"` surface.
 
 - [ ] TODO-7630: Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs
   - owner: ai

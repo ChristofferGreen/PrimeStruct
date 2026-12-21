@@ -61,13 +61,10 @@ bool emitNativeFunctions(const IrModule &module,
         const IrFunction &function = module.functions[functionIndex];
         std::string planError;
         for (const IrInstruction &inst : function.instructions) {
-          if (inst.op == IrOpcode::LoadStringByte && inst.imm >= module.stringTable.size()) {
-            planError = "string index out of range";
-          }
+          if (inst.op == IrOpcode::LoadStringByte && inst.imm >= module.stringTable.size()) { planError = "string index out of range"; }
           // The template of a call through an address does not save the registers a callee may change.
-          if (inst.op == IrOpcode::CallIndirect || inst.op == IrOpcode::CallIndirectVoid) {
-            planError = "indirect call";
-          }
+          if (inst.op == IrOpcode::CallIndirect || inst.op == IrOpcode::CallIndirectVoid) { planError = "indirect call"; }
+          if (emitter.refusesRegisterForm(inst.op)) { planError = "foreign byte regions"; }
         }
         registerAllocated[functionIndex] =
             planError.empty() &&
@@ -340,6 +337,8 @@ bool emitNativeFunctions(const IrModule &module,
           case NativeTextHost::Find:
             emitter.emitTextFind();
             break;
+          case NativeTextHost::ForeignTestRegion: emitter.emitForeignTestRegion(); break;
+          case NativeTextHost::ForeignTestRelease: emitter.emitForeignTestRelease(); break;
           case NativeTextHost::Literal:
             stringTableFixups.push_back(emitter.emitTextLiteral(stringTableOffsetDelta));
             break;

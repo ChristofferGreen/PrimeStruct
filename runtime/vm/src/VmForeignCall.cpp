@@ -113,7 +113,7 @@ bool callForeignThroughBridge(const VmForeignBridge &bridge,
   view.context = &access;
   view.bytes = [](void *context, uint64_t address, uint64_t length) -> uint8_t * {
     auto &self = *static_cast<Access *>(context);
-    return self.heap->byteSpan(address, length);
+    return self.heap->byteSpan(address, length, true);
   };
   view.slot = [](void *context, uint64_t address) -> uint64_t * {
     auto &self = *static_cast<Access *>(context);

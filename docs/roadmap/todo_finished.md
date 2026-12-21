@@ -3535,6 +3535,7 @@ are left unarchived.
 | TODO-7948 | Print the generated `Destroy` of an opaque handle, not the `extern(cpp_dtor)` declaration of the source | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7949 | Spell the instances of a sum in a library interface as `Result<T, E>`, not `Result__arity2<T, E>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7950 | Let a VM memory fault inside a `ps_cpp_try` call stay a fault | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7953 | Make `PrimeStruct_acme_pebble_vm` pass under a loaded gate (ACME order fails with "transport error -1") | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7954 | Make `PrimeStruct_http_loopback` independent of response times | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7955 | Make `PrimeStruct_native_ui_startup_guard_editor` stable: it failed once in a loaded gate and alone, then p... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |

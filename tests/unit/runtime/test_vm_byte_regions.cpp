@@ -787,3 +787,87 @@ TEST_CASE("vm host-call Text marshaling bounds scan to the live byte region") {
           std::string::npos);
   }
 }
+
+// ---- foreign (borrowed) byte regions (TODO-7952) ----
+
+TEST_CASE("a registered foreign region reads and writes through byteAt and byteSpan") {
+  VmHeapCore heap;
+  uint8_t memory[8] = {'p', 'r', 'i', 'm', 'e', 's', 't', 'r'};
+  uint64_t address = 0;
+  std::string error;
+  REQUIRE(heap.registerForeign(memory, sizeof memory, false, address, error));
+  CHECK(VmHeapCore::isForeignAddress(address));
+  CHECK(VmHeapCore::isByteAddress(address));
+  REQUIRE(heap.byteAt(address) == memory);
+  REQUIRE(heap.byteAt(address + 7) == memory + 7);
+  CHECK(heap.byteAt(address + 8) == nullptr);
+  CHECK(heap.byteSpan(address + 2, 6) == memory + 2);
+  CHECK(heap.byteSpan(address + 2, 7) == nullptr);
+  uint64_t remaining = 0;
+  CHECK(heap.byteRegion(address + 3, remaining) == memory + 3);
+  CHECK(remaining == 5);
+  CHECK(heap.byteAtStoreHit(address + 1) == memory + 1);
+  CHECK(heap.foreignFault(address + 8, 1, false).find("access past the end of a foreign byte region") == 0);
+  CHECK(heap.liveForeignCount() == 1);
+  CHECK(heap.liveByteCount() == 0);
+}
+
+TEST_CASE("a read-only foreign region refuses stores and writable spans") {
+  VmHeapCore heap;
+  const uint8_t memory[4] = {1, 2, 3, 4};
+  uint64_t address = 0;
+  std::string error;
+  REQUIRE(heap.registerForeign(memory, sizeof memory, true, address, error));
+  CHECK(heap.byteAt(address) == memory);
+  CHECK(heap.byteSpan(address, 4) == memory);
+  CHECK(heap.byteAtStoreHit(address) == nullptr);
+  CHECK(heap.byteSpan(address, 4, true) == nullptr);
+  CHECK(heap.foreignFault(address, 1, true) == "store to a read-only foreign byte region");
+}
+
+TEST_CASE("a released foreign region faults, and its number is reused with a new generation") {
+  VmHeapCore heap;
+  uint8_t first[4] = {};
+  uint8_t second[4] = {};
+  uint64_t oldAddress = 0;
+  uint64_t newAddress = 0;
+  std::string error;
+  REQUIRE(heap.registerForeign(first, sizeof first, false, oldAddress, error));
+  REQUIRE(heap.releaseForeign(oldAddress, error));
+  CHECK(heap.byteAt(oldAddress) == nullptr);
+  CHECK(heap.byteSpan(oldAddress, 1) == nullptr);
+  CHECK(heap.foreignFault(oldAddress, 1, false) == "foreign byte region was released");
+  CHECK_FALSE(heap.releaseForeign(oldAddress, error));
+  REQUIRE(heap.registerForeign(second, sizeof second, false, newAddress, error));
+  CHECK(newAddress != oldAddress);
+  CHECK(heap.byteAt(newAddress) == second);
+  CHECK(heap.byteAt(oldAddress) == nullptr);
+  CHECK(heap.liveForeignCount() == 1);
+}
+
+TEST_CASE("foreign regions are bounded and never alias managed byte regions") {
+  VmHeapCore heap;
+  uint8_t memory[1] = {};
+  uint64_t managed = 0;
+  std::string error;
+  REQUIRE(heap.allocateBytes(16, managed, error));
+  uint64_t address = 0;
+  CHECK_FALSE(heap.registerForeign(nullptr, 4, false, address, error));
+  CHECK_FALSE(heap.registerForeign(memory, VmHeapCore::ForeignMaxBytes, false, address, error));
+  REQUIRE(heap.registerForeign(nullptr, 0, false, address, error));
+  CHECK(address == 0);
+  std::vector<uint64_t> addresses;
+  for (uint64_t i = 0; i < VmHeapCore::ForeignMaxRegions; ++i) {
+    REQUIRE(heap.registerForeign(memory, 1, false, address, error));
+    addresses.push_back(address);
+  }
+  CHECK_FALSE(heap.registerForeign(memory, 1, false, address, error));
+  CHECK(error == "too many foreign byte regions are registered");
+  CHECK(heap.byteAt(managed) != nullptr);
+  CHECK(heap.byteAt(managed + 16) == nullptr);
+  CHECK(heap.byteAt(addresses.front()) == memory);
+  CHECK(heap.byteAt(addresses.back()) == memory);
+  for (const uint64_t held : addresses) {
+    CHECK(held != managed);
+  }
+}

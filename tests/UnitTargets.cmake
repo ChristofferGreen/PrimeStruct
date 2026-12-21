@@ -150,6 +150,7 @@ add_executable(PrimeStruct_program_matrix_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_recursion.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_results.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_float_text.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_foreign_regions.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_shared_strings.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_string_arenas.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/program_matrix/test_program_matrix_struct_methods.cpp

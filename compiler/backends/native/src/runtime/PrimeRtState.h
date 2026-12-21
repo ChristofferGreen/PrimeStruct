@@ -66,6 +66,7 @@ typedef struct RtState {
   u64 arenaBytes;
   u64 arenaCurrent;
   u64 arenaFree;
+  u64 foreign;
 } RtState;
 
 _Static_assert(__builtin_offsetof(HeapState, remoteHead) == PRT_REMOTE_HEAD_OFFSET,
@@ -93,6 +94,9 @@ _Static_assert(__builtin_offsetof(RtState, arenaCurrent) == PRT_STAT_ARENA_CURRE
                "innermost arena offset");
 _Static_assert(__builtin_offsetof(RtState, arenaFree) == PRT_STAT_ARENA_FREE_OFFSET,
                "free arena region list offset");
+
+_Static_assert(__builtin_offsetof(RtState, foreign) == PRT_STAT_FOREIGN_OFFSET,
+               "foreign region table offset");
 
 IMPORT RtState rt_state;
 

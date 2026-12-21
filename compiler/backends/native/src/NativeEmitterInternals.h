@@ -383,8 +383,9 @@ class Arm64Emitter {
     if (!usesHeapRuntime() && !sync_) {
       return 0;
     }
-    if (textStats_ || arenas_) {
-      return HeapStateBytes + 192 + 96; // the counters (arm64_text::StatBytes)
+    if (textStats_ || arenas_ || foreignRegions_) {
+      // The counters (arm64_text::StatBytes), and the word of the foreign region table.
+      return HeapStateBytes + 192 + 96 + (foreignRegions_ ? 8 : 0);
     }
     return HeapStateBytes + ((threaded_ || sync_) ? 48 : 0) + (sync_ ? PRT_SYNC_BYTES : 0);
   }
@@ -464,17 +465,20 @@ class Arm64Emitter {
   void emitTextFill();
   void emitTextCompare();
   void emitTextFind();
-  void emitLoadU8() {
-    emitPopReg(0);
-    emit(encodeLdrbRegBase(1, 0, 0));
-    emitPushReg(1);
+  void emitLoadU8();
+  void emitStoreU8();
+  // A module with foreign byte regions: the byte accesses and bulk text operations resolve an address with
+  // bit 63 set through the runtime blob (rt_foreign_resolve). `reg` holds the address and is replaced by the machine
+  // address of the `count` bytes in `countReg` (a store when `write`); both must be x12-x15, which the blob keeps.
+  void emitForeignResolveReg(uint8_t reg, uint8_t countReg, bool write);
+  void emitForeignTestRegion();
+  void emitForeignTestRelease();
+  void setForeignRegions(bool foreignRegions) {
+    foreignRegions_ = foreignRegions;
   }
-  void emitStoreU8() {
-    emitPopReg(0);
-    emitPopReg(1);
-    emit(encodeStrbRegBase(0, 1, 0));
-    emit(0x53001C00u); // UXTB w0, w0
-    emitPushReg(0);
+  // The register form does not resolve foreign region addresses: the templates do.
+  bool refusesRegisterForm(IrOpcode op) const {
+    return foreignRegions_ && (op == IrOpcode::LoadU8 || op == IrOpcode::StoreU8 || op == IrOpcode::CallHost);
   }
   void emitZextU8() {
     emitPopReg(0);
@@ -907,7 +911,7 @@ class Arm64Emitter {
   std::vector<size_t> heapStateFixups_;
   // The BL sites of the text allocation routines of the runtime blob (the block size with its guards, and the
   // statistics of a block made), patched with the heap sites by emitHeapRuntime.
-  enum class TextRoutine { Size, Count, Block, Free, Stat, Limit };
+  enum class TextRoutine { Size, Count, Block, Free, Stat, Limit, ForeignResolve, ForeignTestRegion, ForeignTestRelease };
   std::vector<std::pair<size_t, TextRoutine>> textCalls_;
   // The runtime blob a module without threads embeds (NativeEmitterInternalsArm64RuntimeBlob.h): the words it
   // patches once the data segment's address is known, and the slot loads of the stubs for the library functions
@@ -930,6 +934,7 @@ class Arm64Emitter {
   bool threaded_ = false;
   bool sharedText_ = false;
   bool textStats_ = false;
+  bool foreignRegions_ = false;
   bool arenas_ = false;
   // The BL sites of the arena routines (begin, end, a text block's allocation and the lookup of the innermost arena of
   // a threaded module), patched by emitArenaRuntime to the entry points of the embedded arena blob.

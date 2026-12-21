@@ -191,7 +191,7 @@ bool handleVmHostCall(const VmHostFunctions *hostFunctions,
       if (slot == 0 && length == 0) {
         continue;
       }
-      uint8_t *first = text->core->byteSpan(slot, length);
+      uint8_t *first = text->core->byteSpan(slot, length, true);
       if (first == nullptr) {
         error = "invalid byte pointer passed to host function " + import.name;
         return false;

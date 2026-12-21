@@ -137,6 +137,7 @@ public:
     lock_ = lock;
     companion_ = companion;
     arenas_ = table;
+    foreign_ = index == 0 || table[0] == nullptr ? nullptr : &table[0]->foreignTable();
     __atomic_store_n(table + index, this, __ATOMIC_RELEASE);
     return true;
   }
@@ -471,9 +472,14 @@ public:
   // live region of that address. A short span is checked granule by granule; a long one asks the map once, which
   // costs less than walking its granules.
   static constexpr uint64_t SpanGranuleCheckBytes = 128;
-  uint8_t *byteSpan(uint64_t address, uint64_t count) {
+  // `write` is true for a span the caller stores into: a foreign region registered read-only refuses it.
+  uint8_t *byteSpan(uint64_t address, uint64_t count, bool write = false) {
     VmHeapCore *owner = arenas_ == nullptr ? this : ownerOf(address);
-    return owner == nullptr ? nullptr : owner->byteSpanOwn(address, count);
+    uint8_t *span = owner == nullptr ? nullptr : owner->byteSpanOwn(address, count);
+    if (span == nullptr && isForeignAddress(address)) [[unlikely]] {
+      return foreignSpan(address, count, write);
+    }
+    return span;
   }
   // The byte at `address` and the remaining bytes to the end of its live byte region, or null when not live.
   const uint8_t *byteRegion(uint64_t address, uint64_t & remaining) const {
@@ -481,11 +487,229 @@ public:
     if (!isByteAddress(address)) {
       return nullptr;
     }
+    if (isForeignAddress(address)) [[unlikely]] {
+      return foreignRegion(address, remaining);
+    }
     const VmHeapCore *owner = arenas_ == nullptr ? this : ownerOf(address);
     return owner == nullptr ? nullptr : owner->byteRegionOwn(address, remaining);
   }
 
+  // byteAt for a caller that stores into the byte: the same one-compare answer for a managed region, and a foreign
+  // region registered read-only answers null.
+  [[gnu::always_inline]] uint8_t *byteAtStoreHit(uint64_t address) {
+    if (uint8_t *byte = byteAtGranule(address)) [[likely]] {
+      return byte;
+    }
+    return byteAtStoreMiss(address);
+  }
+  [[gnu::noinline]] uint8_t *byteAtStoreMiss(uint64_t address) {
+    if (isForeignAddress(address)) {
+      return foreignSpan(address, 1, true);
+    }
+    return byteAtBeyondGranule(address);
+  }
+
+  // ---- foreign (borrowed) byte regions ----
+  // A region of memory some other owner holds (a C++ object's string, a mapped file) that the program may read, and
+  // write unless it is registered read-only, through a `Pointer<u8>` like a byte region of the heap. The owner
+  // registers it (`registerForeign`) and releases it when its handle dies (`releaseForeign`); the heap never frees or
+  // copies the memory. The address is a byte-region address of the reserved arena number ForeignArena, which no thread
+  // arena uses: Tag | generation << 48 | ByteRegionBit | ForeignArena << 41 | region number << 32 | byte offset, so
+  // `address + i` names byte i, no managed byte or granule state answers it, and it costs the managed byte path
+  // nothing (a foreign address is only asked about where a managed one missed). An access past the region's end
+  // (its offset is at or past the length), after its release (the generation no longer matches) or a store into a
+  // read-only region is a fault by name (`foreignFault`). A region is at most ForeignMaxBytes - 1 bytes, and
+  // ForeignMaxRegions are live at once.
+  static constexpr unsigned ForeignArena = MaxArenas - 1;
+  static constexpr unsigned ForeignRegionShift = 32;
+  static constexpr uint64_t ForeignMaxRegions = uint64_t{1} << (ArenaShift - ForeignRegionShift);
+  static constexpr uint64_t ForeignMaxBytes = uint64_t{1} << ForeignRegionShift;
+
+  static bool isForeignAddress(uint64_t address) {
+    return isByteAddress(address) && ((address >> ArenaShift) & (MaxArenas - 1)) == ForeignArena;
+  }
+
+  // Registers `length` bytes at `base` (at most ForeignMaxBytes - 1, not null unless `length` is 0) and answers the
+  // address of the first byte. An empty region answers address 0.
+  bool registerForeign(const uint8_t *base, uint64_t length, bool readOnly, uint64_t & address, std::string & error) {
+    address = 0;
+    if (length == 0) {
+      return true;
+    }
+    if (base == nullptr || length >= ForeignMaxBytes) {
+      error = base == nullptr ? "foreign byte region has no memory" : "foreign byte region is too large";
+      return false;
+    }
+    ForeignTable &table = foreignTable();
+    const std::lock_guard<std::mutex> guard(table.lock);
+    uint64_t number = 0;
+    if (!table.free.empty()) {
+      number = table.free.back();
+      table.free.pop_back();
+    } else if (table.regions.size() < ForeignMaxRegions) {
+      number = table.regions.size();
+      table.regions.emplace_back();
+      table.regions.back().generation = 1;
+    } else {
+      error = "too many foreign byte regions are registered";
+      return false;
+    }
+    ForeignRegion &region = table.regions[static_cast<size_t>(number)];
+    region.base = const_cast<uint8_t *>(base);
+    region.length = length;
+    region.readOnly = readOnly;
+    region.live = true;
+    address = Tag | ByteRegionBit | ((region.generation & GenerationMask) << GenerationShift) |
+              (static_cast<uint64_t>(ForeignArena) << ArenaShift) | (number << ForeignRegionShift);
+    return true;
+  }
+
+  // Ends the region `address` (its first byte's address) names: every address of it faults from now on. A region that
+  // is not live (released already, or never registered) is a fault. Address 0 is a no-op.
+  bool releaseForeign(uint64_t address, std::string & error) {
+    if (address == 0) {
+      return true;
+    }
+    ForeignTable &table = foreignTable();
+    const std::lock_guard<std::mutex> guard(table.lock);
+    ForeignRegion *region = foreignRegionOf(table, address);
+    if (region == nullptr || (address & (ForeignMaxBytes - 1)) != 0) {
+      error = region == nullptr && isForeignAddress(address)
+                  ? foreignFaultOwn(table, address, 1, false)
+                  : "invalid foreign byte region release address: " + std::to_string(address);
+      return false;
+    }
+    region->live = false;
+    std::vector<uint8_t>().swap(region->owned);
+    region->base = nullptr;
+    region->length = 0;
+    region->generation = (region->generation + 1) & GenerationMask;
+    if (region->generation == 0) {
+      region->generation = 1;
+    }
+    table.free.push_back(static_cast<uint32_t>((address >> ForeignRegionShift) & (ForeignMaxRegions - 1)));
+    return true;
+  }
+
+  // Test only (the `__pstext_foreign_test_region` host function, never part of the language surface): registers a
+  // region of `length` bytes that the heap allocates itself, byte i holding 'a' + i % 26, and frees when it is
+  // released.
+  bool registerForeignTestRegion(uint64_t length, bool readOnly, uint64_t & address, std::string & error) {
+    std::vector<uint8_t> memory(static_cast<size_t>(length));
+    for (uint64_t i = 0; i < length; ++i) {
+      memory[static_cast<size_t>(i)] = static_cast<uint8_t>('a' + i % 26);
+    }
+    if (!registerForeign(memory.data(), length, readOnly, address, error) || address == 0) {
+      return address == 0 && error.empty();
+    }
+    ForeignTable &table = foreignTable();
+    const std::lock_guard<std::mutex> guard(table.lock);
+    foreignRegionOf(table, address)->owned = std::move(memory);
+    return true;
+  }
+
+  // The first of `count` bytes at a foreign address, or null unless all of them lie in the live region it names (and
+  // the region is writable when `write`).
+  uint8_t *foreignSpan(uint64_t address, uint64_t count, bool write) {
+    ForeignTable &table = foreignTable();
+    const std::lock_guard<std::mutex> guard(table.lock);
+    ForeignRegion *region = foreignRegionOf(table, address);
+    const uint64_t offset = address & (ForeignMaxBytes - 1);
+    if (region == nullptr || offset >= region->length || count > region->length - offset ||
+        (write && region->readOnly)) {
+      return nullptr;
+    }
+    return region->base + offset;
+  }
+
+  // The byte at a foreign address and the bytes to the end of its region, or null when not live.
+  const uint8_t *foreignRegion(uint64_t address, uint64_t & remaining) const {
+    remaining = 0;
+    ForeignTable &table = foreignTable();
+    const std::lock_guard<std::mutex> guard(table.lock);
+    const ForeignRegion *region = foreignRegionOf(table, address);
+    const uint64_t offset = address & (ForeignMaxBytes - 1);
+    if (region == nullptr || offset >= region->length) {
+      return nullptr;
+    }
+    remaining = region->length - offset;
+    return region->base + offset;
+  }
+
+  // Why an access of `count` bytes at a foreign address (a store when `write`) failed, by name.
+  std::string foreignFault(uint64_t address, uint64_t count, bool write) const {
+    ForeignTable &table = foreignTable();
+    const std::lock_guard<std::mutex> guard(table.lock);
+    return foreignFaultOwn(table, address, count, write);
+  }
+
+  // Live foreign regions and their bytes, for tests and instrumentation.
+  uint64_t liveForeignCount() const {
+    ForeignTable &table = foreignTable();
+    const std::lock_guard<std::mutex> guard(table.lock);
+    uint64_t live = 0;
+    for (const ForeignRegion &region : table.regions) {
+      live += region.live ? 1 : 0;
+    }
+    return live;
+  }
+
 private:
+  struct ForeignRegion {
+    uint8_t *base = nullptr;
+    uint64_t length = 0;
+    uint64_t generation = 1;
+    bool readOnly = false;
+    bool live = false;
+    std::vector<uint8_t> owned; // the memory of a test region (registerForeignTestRegion); empty for a real one
+  };
+  // The registry of foreign regions, shared by the arenas of a threaded program (the table of arena 0 answers for all).
+  struct ForeignTable {
+    std::mutex lock;
+    std::vector<ForeignRegion> regions;
+    std::vector<uint32_t> free;
+    ForeignTable() = default;
+    ForeignTable(ForeignTable &&other) noexcept : regions(std::move(other.regions)), free(std::move(other.free)) {}
+    ForeignTable &operator=(ForeignTable &&other) noexcept {
+      regions = std::move(other.regions);
+      free = std::move(other.free);
+      return *this;
+    }
+  };
+  ForeignTable ownForeign_;
+  ForeignTable *foreign_ = nullptr;
+
+  ForeignTable &foreignTable() const {
+    return foreign_ != nullptr ? *foreign_ : const_cast<ForeignTable &>(ownForeign_);
+  }
+  // The live region a foreign address names with its generation, or null.
+  static ForeignRegion *foreignRegionOf(ForeignTable &table, uint64_t address) {
+    if (!isForeignAddress(address)) {
+      return nullptr;
+    }
+    const uint64_t number = (address >> ForeignRegionShift) & (ForeignMaxRegions - 1);
+    if (number >= table.regions.size()) {
+      return nullptr;
+    }
+    ForeignRegion &region = table.regions[static_cast<size_t>(number)];
+    return region.live && region.generation == ((address >> GenerationShift) & GenerationMask) ? &region : nullptr;
+  }
+  static std::string foreignFaultOwn(ForeignTable &table, uint64_t address, uint64_t count, bool write) {
+    const ForeignRegion *region = foreignRegionOf(table, address);
+    if (region == nullptr) {
+      return "foreign byte region was released";
+    }
+    const uint64_t offset = address & (ForeignMaxBytes - 1);
+    if (offset >= region->length || count > region->length - offset) {
+      return "access past the end of a foreign byte region: " + std::to_string(count) + " bytes at offset " +
+             std::to_string(offset) + " of " + std::to_string(region->length);
+    }
+    if (write && region->readOnly) {
+      return "store to a read-only foreign byte region";
+    }
+    return "invalid foreign byte region address";
+  }
+
   // Writes `count` states. Other threads read the states of a shared heap, so its writes are atomic ones; a heap
   // that is not shared has no such reader, and its plain stores are a fill the compiler vectorises.
   template <typename State>
@@ -914,6 +1138,9 @@ private:
   }
 
   [[gnu::noinline]] uint8_t *byteAtSlow(uint64_t address) {
+    if (isForeignAddress(address)) {
+      return foreignSpan(address, 1, false);
+    }
     __atomic_fetch_add(&slowByteReads_, 1, __ATOMIC_RELAXED);
     if (arenas_ == nullptr) {
       return byteAtOwn(address);

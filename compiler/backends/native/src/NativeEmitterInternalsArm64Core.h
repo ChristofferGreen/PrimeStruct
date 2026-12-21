@@ -174,6 +174,16 @@ inline void Arm64Emitter::emitTextMove() {
   emitPopReg(2);
   emitPopReg(1);
   emitPopReg(0);
+  if (foreignRegions_) {
+    emitMovReg(12, 0);
+    emitMovReg(13, 1);
+    emitMovReg(14, 2);
+    emitForeignResolveReg(12, 14, true);
+    emitForeignResolveReg(13, 14, false);
+    emitMovReg(0, 12);
+    emitMovReg(1, 13);
+    emitMovReg(2, 14);
+  }
   emitCompareRegZero(2);
   const size_t jumpDone = emitCondBranchPlaceholder(CondCode::Eq);
   emitCompareReg(0, 1);
@@ -215,6 +225,15 @@ inline void Arm64Emitter::emitTextFill() {
   emitPopReg(2);
   emitPopReg(1);
   emitPopReg(0);
+  if (foreignRegions_) {
+    emitMovReg(12, 0);
+    emitMovReg(13, 1);
+    emitMovReg(14, 2);
+    emitForeignResolveReg(12, 14, true);
+    emitMovReg(0, 12);
+    emitMovReg(1, 13);
+    emitMovReg(2, 14);
+  }
   emitMovImm64(3, 0);
   const size_t loopIndex = currentWordIndex();
   emitCompareReg(3, 2);
@@ -233,6 +252,16 @@ inline void Arm64Emitter::emitTextCompare() {
   emitPopReg(2);
   emitPopReg(1);
   emitPopReg(0);
+  if (foreignRegions_) {
+    emitMovReg(12, 0);
+    emitMovReg(13, 1);
+    emitMovReg(14, 2);
+    emitForeignResolveReg(12, 14, false);
+    emitForeignResolveReg(13, 14, false);
+    emitMovReg(0, 12);
+    emitMovReg(1, 13);
+    emitMovReg(2, 14);
+  }
   emitMovImm64(7, 0);
   emitMovImm64(3, 0);
   const size_t loopIndex = currentWordIndex();
@@ -264,6 +293,15 @@ inline void Arm64Emitter::emitTextFind() {
   emitPopReg(2);
   emitPopReg(1);
   emitPopReg(0);
+  if (foreignRegions_) {
+    emitMovReg(12, 0);
+    emitMovReg(13, 1);
+    emitMovReg(14, 2);
+    emitForeignResolveReg(12, 13, false);
+    emitMovReg(0, 12);
+    emitMovReg(1, 13);
+    emitMovReg(2, 14);
+  }
   emit(0x53001C42u); // UXTB w2, w2: compare only the low byte
   emitMovImm64(7, ~uint64_t{0});
   emitMovImm64(3, 0);
@@ -809,4 +847,72 @@ inline void Arm64Emitter::emitTextHeapHost(NativeTextHost kind) {
   } else {
     emitTextCounters(kind == NativeTextHost::SetLimit);
   }
+}
+
+// ---- foreign byte regions ------------------------------------------------------------------------------
+// In a module that registers foreign regions a byte load or store whose address has bit 63 set (a machine address never
+// does) asks the runtime blob for the machine address (rt_foreign_resolve), which stops the program with the VM's
+// message when the access is past the region's end, after its release or a store into a read-only region. The test of
+// the bit is two instructions; a module without foreign regions emits the plain access.
+
+// x0 = rt_foreign_resolve(x12.., x1 = count, x2 = write): `reg` and `countReg` are among x12-x15, which the blob keeps.
+inline void Arm64Emitter::emitForeignResolveReg(uint8_t reg, uint8_t countReg, bool write) {
+  emitMovReg(0, reg);
+  emitMovReg(1, countReg);
+  emitMovImm64(2, write ? 1 : 0);
+  textCalls_.emplace_back(currentWordIndex(), TextRoutine::ForeignResolve);
+  emit(encodeBl(0));
+  emitMovReg(reg, 0);
+}
+
+inline void Arm64Emitter::emitLoadU8() {
+  emitPopReg(0);
+  if (foreignRegions_) {
+    emit(0xD37FFC02u); // LSR x2, x0, #63
+    const size_t jumpPlain = currentWordIndex();
+    emit(encodeCbz(2, 0));
+    emitMovReg(12, 0);
+    emitMovImm64(13, 1);
+    emitForeignResolveReg(12, 13, false);
+    emitMovReg(0, 12);
+    patchWord(jumpPlain, encodeCbz(2, static_cast<int32_t>(currentWordIndex() - jumpPlain)));
+  }
+  emit(encodeLdrbRegBase(1, 0, 0));
+  emitPushReg(1);
+}
+
+inline void Arm64Emitter::emitStoreU8() {
+  emitPopReg(0);
+  emitPopReg(1);
+  if (foreignRegions_) {
+    emit(0xD37FFC22u); // LSR x2, x1, #63
+    const size_t jumpPlain = currentWordIndex();
+    emit(encodeCbz(2, 0));
+    emitMovReg(14, 0); // the value
+    emitMovReg(12, 1);
+    emitMovImm64(13, 1);
+    emitForeignResolveReg(12, 13, true);
+    emitMovReg(1, 12);
+    emitMovReg(0, 14);
+    patchWord(jumpPlain, encodeCbz(2, static_cast<int32_t>(currentWordIndex() - jumpPlain)));
+  }
+  emit(encodeStrbRegBase(0, 1, 0));
+  emit(0x53001C00u); // UXTB w0, w0
+  emitPushReg(0);
+}
+
+// `__pstext_foreign_test_region(length, readOnly)` -> the address of a region of `length` bytes the runtime maps and
+// fills with 'a' + i % 26 (test only); `__pstext_foreign_test_release(address)` ends it.
+inline void Arm64Emitter::emitForeignTestRegion() {
+  emitPopReg(1);
+  emitPopReg(0);
+  textCalls_.emplace_back(currentWordIndex(), TextRoutine::ForeignTestRegion);
+  emit(encodeBl(0));
+  emitPushReg(0);
+}
+
+inline void Arm64Emitter::emitForeignTestRelease() {
+  emitPopReg(0);
+  textCalls_.emplace_back(currentWordIndex(), TextRoutine::ForeignTestRelease);
+  emit(encodeBl(0));
 }

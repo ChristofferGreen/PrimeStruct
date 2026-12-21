@@ -53,6 +53,16 @@
 #define PRT_STAT_ARENA_BYTES_OFFSET (PRT_STAT_OFFSET + 72)
 #define PRT_STAT_ARENA_CURRENT_OFFSET (PRT_STAT_OFFSET + 80)
 #define PRT_STAT_ARENA_FREE_OFFSET (PRT_STAT_OFFSET + 88)
+/* A module with foreign byte regions adds one word: the table of its registered regions, mapped on the
+   first registration (0 before). */
+#define PRT_STAT_FOREIGN_OFFSET (PRT_STAT_OFFSET + 96)
+
+/* Foreign byte regions: the address of a region's first byte is the VM's (VmHeapCore::registerForeign): Tag (bit 63) |
+   generation << 48 | ByteRegionBit (bit 47) | arena 63 << 41 | region number << 32 | byte offset. A byte access whose
+   address has bit 63 set goes through rt_foreign_resolve, which answers the machine address or stops the program. */
+#define PRT_FOREIGN_MAX_REGIONS 512
+#define PRT_FOREIGN_ENTRY_BYTES 32
+#define PRT_FOREIGN_TABLE_BYTES (PRT_FOREIGN_MAX_REGIONS * PRT_FOREIGN_ENTRY_BYTES)
 
 /* The regions of a string arena: the standard size, and the header every region starts with. A text block above the
    large threshold counts as a large block in the statistics. */

@@ -613,6 +613,15 @@ inline bool textBlockSize(const VmTextHeap &heap, const VmHeapCore &core, uint64
   return heap.blockSize(address, size, error);
 }
 
+// The fault of a text range that is not in one live byte region: by name for a foreign region (past its end, released,
+// read-only), else the plain range message.
+inline std::string textRangeFault(const VmHeapCore &core, uint64_t address, uint64_t count, bool write) {
+  if (VmHeapCore::isForeignAddress(address)) {
+    return core.foreignFault(address, count, write);
+  }
+  return "invalid text range: " + std::to_string(count) + " bytes at " + std::to_string(address);
+}
+
 inline bool callTextHostFunction(VmTextHeap &heap,
                           VmHeapCore &core,
                           std::string_view name,
@@ -697,6 +706,15 @@ inline bool callTextHostFunction(VmTextHeap &heap,
       return false;
     }
   }
+  // Test only: a foreign byte region the heap allocates itself (`__pstext_foreign_test_region(length, readOnly)`,
+  // byte i holds 'a' + i % 26) and its release (`__pstext_foreign_test_release(address)`), which let a program reach
+  // the foreign-region paths of every backend without a C++ owner. Not declared by any stdlib module.
+  if (name == "__pstext_foreign_test_region") {
+    return core.registerForeignTestRegion(args[0], args[1] != 0, result, error);
+  }
+  if (name == "__pstext_foreign_test_release") {
+    return core.releaseForeign(args[0], error);
+  }
   if (name == "__pstext_arena_begin") {
     heap.beginArena();
     return true;
@@ -714,7 +732,7 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     const uint64_t length = args[1];
     const uint8_t *data = length == 0 ? nullptr : core.byteSpan(args[0], length);
     if (length != 0 && data == nullptr) {
-      error = "invalid text range: " + std::to_string(length) + " bytes at " + std::to_string(args[0]);
+      error = textRangeFault(core, args[0], length, false);
       return false;
     }
     const uint64_t key0 = args[2];
@@ -790,9 +808,9 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     }
     const uint64_t length = static_cast<uint64_t>(made.ptr - buffer);
     if (args[4] >= length && length != 0) {
-      uint8_t *destination = core.byteSpan(args[3], length);
+      uint8_t *destination = core.byteSpan(args[3], length, true);
       if (destination == nullptr) {
-        error = "invalid text range: " + std::to_string(length) + " bytes at " + std::to_string(args[3]);
+        error = textRangeFault(core, args[3], length, true);
         return false;
       }
       std::copy(reinterpret_cast<const uint8_t *>(buffer), reinterpret_cast<const uint8_t *>(buffer) + length, destination);
@@ -810,7 +828,7 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     if (pathCount != 0) {
       const uint8_t *first = core.byteSpan(args[0], pathCount);
       if (first == nullptr) {
-        error = "invalid text range: " + std::to_string(pathCount) + " bytes at " + std::to_string(args[0]);
+        error = textRangeFault(core, args[0], pathCount, false);
         return false;
       }
       path.assign(reinterpret_cast<const char *>(first), static_cast<size_t>(pathCount));
@@ -835,9 +853,9 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     }
     if (name == "__pstext_file_read") {
       const uint64_t capacity = args[3];
-      uint8_t *destination = capacity == 0 ? nullptr : core.byteSpan(args[2], capacity);
+      uint8_t *destination = capacity == 0 ? nullptr : core.byteSpan(args[2], capacity, true);
       if (capacity != 0 && destination == nullptr) {
-        error = "invalid text range: " + std::to_string(capacity) + " bytes at " + std::to_string(args[2]);
+        error = textRangeFault(core, args[2], capacity, true);
         return false;
       }
       std::FILE *file = std::fopen(path.c_str(), "rb");
@@ -858,7 +876,7 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     const uint64_t count = args[3];
     const uint8_t *source = count == 0 ? nullptr : core.byteSpan(args[2], count);
     if (count != 0 && source == nullptr) {
-      error = "invalid text range: " + std::to_string(count) + " bytes at " + std::to_string(args[2]);
+      error = textRangeFault(core, args[2], count, false);
       return false;
     }
     std::FILE *file = std::fopen(path.c_str(), args[4] != 0 ? "ab" : "wb");
@@ -884,7 +902,7 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     if (pathCount != 0) {
       const uint8_t *first = core.byteSpan(args[0], pathCount);
       if (first == nullptr) {
-        error = "invalid text range: " + std::to_string(pathCount) + " bytes at " + std::to_string(args[0]);
+        error = textRangeFault(core, args[0], pathCount, false);
         return false;
       }
       path.assign(reinterpret_cast<const char *>(first), static_cast<size_t>(pathCount));
@@ -915,7 +933,7 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     if (pathCount != 0) {
       const uint8_t *first = core.byteSpan(args[0], pathCount);
       if (first == nullptr) {
-        error = "invalid text range: " + std::to_string(pathCount) + " bytes at " + std::to_string(args[0]);
+        error = textRangeFault(core, args[0], pathCount, false);
         return false;
       }
       path.assign(reinterpret_cast<const char *>(first), static_cast<size_t>(pathCount));
@@ -957,9 +975,9 @@ inline bool callTextHostFunction(VmTextHeap &heap,
       listing += '\n';
     }
     if (!listing.empty() && args[3] >= listing.size()) {
-      uint8_t *destination = core.byteSpan(args[2], listing.size());
+      uint8_t *destination = core.byteSpan(args[2], listing.size(), true);
       if (destination == nullptr) {
-        error = "invalid text range: " + std::to_string(listing.size()) + " bytes at " + std::to_string(args[2]);
+        error = textRangeFault(core, args[2], listing.size(), true);
         return false;
       }
       std::copy(listing.begin(), listing.end(), reinterpret_cast<char *>(destination));
@@ -988,7 +1006,7 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     if (length != 0) {
       const uint8_t *first = core.byteSpan(args[0], length);
       if (first == nullptr) {
-        error = "invalid text range: " + std::to_string(length) + " bytes at " + std::to_string(args[0]);
+        error = textRangeFault(core, args[0], length, false);
         return false;
       }
       std::fwrite(first, 1, static_cast<size_t>(length), out);
@@ -1003,7 +1021,7 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     if (length != 0) {
       const uint8_t *first = core.byteSpan(args[0], length);
       if (first == nullptr) {
-        error = "invalid text range: " + std::to_string(length) + " bytes at " + std::to_string(args[0]);
+        error = textRangeFault(core, args[0], length, false);
         return false;
       }
       std::fwrite(first, 1, static_cast<size_t>(length), stdout);
@@ -1021,7 +1039,7 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     if (length != 0) {
       const uint8_t *first = core.byteSpan(args[0], length);
       if (first == nullptr) {
-        error = "invalid text range: " + std::to_string(length) + " bytes at " + std::to_string(args[0]);
+        error = textRangeFault(core, args[0], length, false);
         return false;
       }
       digits.assign(reinterpret_cast<const char *>(first), static_cast<size_t>(length));
@@ -1052,10 +1070,12 @@ inline bool callTextHostFunction(VmTextHeap &heap,
       result = isFind ? ~uint64_t{0} : 0;
       return true;
     }
-    uint8_t *first = core.byteSpan(args[0], count);
+    uint8_t *first = core.byteSpan(args[0], count, isMove || isFill);
     const uint8_t *second = (isFill || isFind) ? first : core.byteSpan(args[1], count);
     if (first == nullptr || second == nullptr) {
-      error = "invalid text range: " + std::to_string(count) + " bytes at " + std::to_string(args[0]);
+      const bool writeFault = first == nullptr && (isMove || isFill);
+      const uint64_t bad = first == nullptr || !VmHeapCore::isForeignAddress(args[1]) ? args[0] : args[1];
+      error = textRangeFault(core, bad, count, writeFault);
       return false;
     }
     if (isMove) {

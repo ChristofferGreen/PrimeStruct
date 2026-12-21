@@ -237,6 +237,9 @@ bool buildNativeImage(const IrModule &module,
     if (kind == NativeTextHost::ArenaBegin || kind == NativeTextHost::ArenaEnd) {
       emitter.setArenas(true);
     }
+    if (kind == NativeTextHost::ForeignTestRegion || kind == NativeTextHost::ForeignTestRelease) {
+      emitter.setForeignRegions(true);
+    }
   }
 #endif
   bool registerAllocation = options.registerAllocation;

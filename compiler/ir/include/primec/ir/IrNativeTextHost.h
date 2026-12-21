@@ -25,6 +25,8 @@ enum class NativeTextHost {
   SetLimit,    // __pstext_set_limit(u64 bytes): the most bytes of live text blocks (0 for no limit)
   ArenaBegin,  // __pstext_arena_begin(): the text blocks that follow come from a bump region
   ArenaEnd,    // __pstext_arena_end(): the innermost arena's blocks are free at once
+  ForeignTestRegion,  // __pstext_foreign_test_region(u64 length, u64 readOnly) -> Pointer<u8> (test only)
+  ForeignTestRelease, // __pstext_foreign_test_release(Pointer<u8>) (test only)
   Unsupported, // a `__pstext_*` function the native backend does not answer yet
 };
 
@@ -83,6 +85,12 @@ inline NativeTextHost nativeTextHost(std::string_view importName) {
   }
   if (leaf == "__pstext_arena_end") {
     return NativeTextHost::ArenaEnd;
+  }
+  if (leaf == "__pstext_foreign_test_region") {
+    return NativeTextHost::ForeignTestRegion;
+  }
+  if (leaf == "__pstext_foreign_test_release") {
+    return NativeTextHost::ForeignTestRelease;
   }
   return NativeTextHost::Unsupported;
 }

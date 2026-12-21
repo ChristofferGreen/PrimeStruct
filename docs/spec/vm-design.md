@@ -779,6 +779,25 @@
   `cpp` and `exe` for a module that uses them (the optimized emitter writes it). The optimized emitters their generated runtime pastes `VmHeapCore` (`VmHeapCoreSource`) and the string heap
   (`VmTextHeapSource`, from `VmTextHeapBody.inc`), so byte addresses, faults and `stringMemory()` figures match the
   VM. `VmHeapCore` holds both arenas, so the debugger and the C++ runtimes that paste it share the same addresses.
+- **Foreign (borrowed) byte regions (TODO-7952):** memory some other owner holds (a C++ object's string, a mapped
+  file) can be registered in the byte heap and read, or written unless it is read-only, through a `Pointer<u8>`, a
+  `StringView` or a `ReadSlice<u8>` like a managed region. The owner registers `length` bytes at a machine address
+  (`VmHeapCore::registerForeign(base, length, readOnly, address, error)`, at most 2^32 - 1 bytes, 512 live at once) and
+  releases them when its handle dies (`releaseForeign(address, error)`); the heap never frees or copies the memory. The
+  address is a byte address of the reserved arena 63 (no thread arena uses it): `bit 63 | generation << 48 | bit 47 |
+  63 << 41 | region number << 32 | byte offset`, so `address + i` names byte `i`; a released region's number is reused
+  with a new generation. Every byte load, store and text routine resolves it: on the VM and `optexe` the managed
+  granule check misses and the miss path asks the foreign table (a managed access costs nothing more; stores use
+  `byteAtStoreHit` and writable spans `byteSpan(address, count, true)` so a read-only region refuses them); the arm64
+  native backend sends an address with bit 63 set through the runtime blob's `rt_foreign_resolve` (a module that uses
+  foreign regions only; its register-allocated form is off for functions with byte accesses). An access past the end, after
+  the release or a store into a read-only region stops the program by name on all three backends: `access past the end
+  of a foreign byte region: N bytes at offset O of L`, `foreign byte region was released`, `store to a read-only foreign
+  byte region`. `__pstext_length`, `_capacity`, `_usable` and a free of a foreign address are not text blocks and fault
+  or answer 0 as for any non-block. The runtimes answer two test-only host functions that need no C++ owner:
+  `__pstext_foreign_test_region(length, readOnly)` registers a region of `length` bytes the runtime allocates (byte `i`
+  is `'a' + i % 26`) and `__pstext_foreign_test_release(address)` ends it; no stdlib module declares them, and the
+  `abi="cpp"` surface does not change. Wasm, GLSL and x86_64 native do not answer them.
 - **Native execution tier:** on Linux x86_64, `primevm` at `-O2` (its default) runs a module as native code in its own
   process (`compiler/backends/native/include/primec/backend/NativeJit.h`) with the VM's observable behavior. Integer, f64 and f32
   arithmetic (f32 results zero-extended as in the VM), comparisons, branches, calls, returns, prints of numbers and module strings, argc, string bytes and lengths, and
