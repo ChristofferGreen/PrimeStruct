@@ -666,6 +666,15 @@ bool progressAnimating(uint64_t progress) {
   return c != nullptr && c->kind == Control::Kind::Progress && c->progressAnimating;
 }
 
+void pushRichListDisclosure(uint64_t list, std::string itemId) {
+  recordScenario("listdisc:" + std::to_string(list) + ":" + encodeScenarioText(itemId));
+  Action a;
+  a.kind = Action::Kind::RichListDisclosure;
+  a.handle = list;
+  a.text = std::move(itemId);
+  enqueueAction(std::move(a));
+}
+
 int32_t richListItemCount(uint64_t list) {
   const Control *c = control(list);
   return c != nullptr && c->kind == Control::Kind::RichList ? static_cast<int32_t>(c->richListItems.size()) : 0;
@@ -674,6 +683,59 @@ int32_t richListItemCount(uint64_t list) {
 std::string richListSelectedId(uint64_t list) {
   const Control *c = control(list);
   return c != nullptr && c->kind == Control::Kind::RichList ? c->selectedRowId : std::string{};
+}
+
+int32_t richListItemDepth(uint64_t list, const std::string &itemId) {
+  const Control *c = control(list);
+  if (c == nullptr || c->kind != Control::Kind::RichList) {
+    return -1;
+  }
+  for (const Control::RichListItem &item : c->richListItems) {
+    if (item.id == itemId) {
+      return item.depth;
+    }
+  }
+  return -1;
+}
+
+bool richListItemHasChildren(uint64_t list, const std::string &itemId) {
+  const Control *c = control(list);
+  if (c == nullptr || c->kind != Control::Kind::RichList) {
+    return false;
+  }
+  for (const Control::RichListItem &item : c->richListItems) {
+    if (item.id == itemId) {
+      return item.hasChildren;
+    }
+  }
+  return false;
+}
+
+bool richListItemExpanded(uint64_t list, const std::string &itemId) {
+  const Control *c = control(list);
+  if (c == nullptr || c->kind != Control::Kind::RichList) {
+    return false;
+  }
+  for (const Control::RichListItem &item : c->richListItems) {
+    if (item.id == itemId) {
+      return item.expanded;
+    }
+  }
+  return false;
+}
+
+std::vector<std::string> contextMenuItems(uint64_t widget) {
+  const Control *c = control(widget);
+  if (c == nullptr ||
+      (c->kind != Control::Kind::Table && c->kind != Control::Kind::RichList && c->kind != Control::Kind::TabBar)) {
+    return {};
+  }
+  std::vector<std::string> out;
+  out.reserve(c->contextMenu.size());
+  for (const Control::ContextMenuItem &item : c->contextMenu) {
+    out.push_back(item.separator ? std::string("-") : (item.id + "\t" + item.label));
+  }
+  return out;
 }
 
 int32_t segmentedBarSegmentCount(uint64_t bar) {

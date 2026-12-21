@@ -277,9 +277,14 @@ double progressValue(uint64_t progress);
 bool progressIndeterminate(uint64_t progress);
 bool progressAnimating(uint64_t progress);
 
-// Rich lists, segmented bars, text areas, and control styling/visibility inspection.
+// Rich lists, segmented bars, text areas, context menus, and control styling/visibility inspection.
+void pushRichListDisclosure(uint64_t list, std::string itemId);
 int32_t richListItemCount(uint64_t list);
 std::string richListSelectedId(uint64_t list);
+int32_t richListItemDepth(uint64_t list, const std::string &itemId);
+bool richListItemHasChildren(uint64_t list, const std::string &itemId);
+bool richListItemExpanded(uint64_t list, const std::string &itemId);
+std::vector<std::string> contextMenuItems(uint64_t widget);
 int32_t segmentedBarSegmentCount(uint64_t bar);
 int32_t labelStyle(uint64_t label);
 std::string labelColor(uint64_t label);

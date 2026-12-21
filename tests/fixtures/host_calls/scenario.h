@@ -277,6 +277,11 @@ inline void applyHeadlessScenario(std::string_view scenario) {
       }
     } else if (key == "timertick") {
       headless::pushTimerTick();
+    } else if (key == "listdisc") {
+      const size_t second = rest.find(':');
+      headless::pushRichListDisclosure(
+          static_cast<uint64_t>(std::atoll(rest.substr(0, second).c_str())),
+          second == std::string::npos ? std::string() : decodeScenarioText(rest.substr(second + 1)));
     } else if (key == "quit") {
       headless::pushQuit();
     }

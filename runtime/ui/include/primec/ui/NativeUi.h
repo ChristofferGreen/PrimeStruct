@@ -152,7 +152,10 @@ enum {
   /* The user held Command and clicked a file[:line[:col]] token in an interactive terminal: ps_ui_event_widget() is
    * the terminal, ps_ui_event_window() its window, and ps_ui_event_text() is "<path>\x1F<line>\x1F<col>" ("0" when
    * unspecified). */
-  PS_UI_EVENT_TERMINAL_LINK_CLICKED = 32
+  PS_UI_EVENT_TERMINAL_LINK_CLICKED = 32,
+  /* The user clicked the disclosure chevron (▸ / ▾) or pressed Left/Right on a hierarchical RichList row:
+   * ps_ui_event_widget() is the list, ps_ui_event_window() its window, and ps_ui_event_text() the itemId. */
+  PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED = 33
 };
 
 /* ps_ui_supports() features. */
@@ -988,7 +991,7 @@ bool ps_ui_table_add_row(uint64_t table, const char *rowId, const char *cellsUs)
 const char *ps_ui_table_selected_row(uint64_t table);
 /* Selects the row with `rowId` ("" clears selection); produces no event. False for a bad handle or unknown id. */
 bool ps_ui_table_set_selected_row(uint64_t table, const char *rowId);
-/* Configures the right-click context menu on rows: `itemsUs` is 0x1F-delimited `id\tlabel` pairs ("" clears). */
+/* Configures the right-click context menu on rows: `itemsUs` is 0x1F-delimited `id\tlabel` pairs ("-" or "-\t-" inserts a separator; "" clears). */
 bool ps_ui_table_set_context_menu(uint64_t table, const char *itemsUs);
 
 /* Progress indicators ----------------------------------------------------- */
@@ -1036,7 +1039,8 @@ enum {
 };
 
 /* View-based native list emitting PS_UI_EVENT_TABLE_SELECTION_CHANGED (22),
- * PS_UI_EVENT_TABLE_ROW_ACTIVATED (23), and PS_UI_EVENT_TABLE_CONTEXT_MENU (24) with rowId = itemId. */
+ * PS_UI_EVENT_TABLE_ROW_ACTIVATED (23), PS_UI_EVENT_TABLE_CONTEXT_MENU (24), and
+ * PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED (33) with rowId = itemId. */
 uint64_t ps_ui_rich_list_create(uint64_t parent, int32_t style);
 bool ps_ui_rich_list_clear(uint64_t list);
 bool ps_ui_rich_list_add_item(uint64_t list,
@@ -1046,8 +1050,20 @@ bool ps_ui_rich_list_add_item(uint64_t list,
                               const char *meta,
                               const char *badge,
                               const char *colorHex);
+/* Appends a hierarchical row (`depth` clamped to [0, 12]; `hasChildren` shows an `expanded` ▾ / collapsed ▸ chevron). */
+bool ps_ui_rich_list_add_tree_item(uint64_t list,
+                                   const char *itemId,
+                                   int32_t depth,
+                                   bool hasChildren,
+                                   bool expanded,
+                                   const char *title,
+                                   const char *subtitle,
+                                   const char *meta,
+                                   const char *badge,
+                                   const char *colorHex);
 const char *ps_ui_rich_list_selected_id(uint64_t list);
 bool ps_ui_rich_list_set_selected_id(uint64_t list, const char *itemId);
+/* `itemsUs` is 0x1F-delimited `actionId\tlabel` pairs ("-" or "-\t-" inserts a separator; "" clears). */
 bool ps_ui_rich_list_set_context_menu(uint64_t list, const char *itemsUs);
 
 /* Segmented storage bar --------------------------------------------------- */
@@ -1125,7 +1141,7 @@ bool ps_ui_tab_bar_add_tab(uint64_t bar, const char *tabId, const char *title, c
 bool ps_ui_tab_bar_set_tab_dirty(uint64_t bar, const char *tabId, bool dirty);
 bool ps_ui_tab_bar_set_selected_id(uint64_t bar, const char *tabId);
 const char *ps_ui_tab_bar_selected_id(uint64_t bar);
-/* `itemsUs` is 0x1F-delimited `actionId\tlabel` pairs ("" clears). */
+/* `itemsUs` is 0x1F-delimited `actionId\tlabel` pairs ("-" or "-\t-" inserts a separator; "" clears). */
 bool ps_ui_tab_bar_set_context_menu(uint64_t bar, const char *itemsUs);
 
 /* Interactive PTY terminal ------------------------------------------------ */
