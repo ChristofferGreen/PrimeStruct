@@ -772,9 +772,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - notes_2026_12_21: attempted by lang-b; split into TODO-7989, TODO-7990, TODO-7991 and TODO-7992 (see todo_log.md). The block-parameter copies the leaf expected to remove were removed first as TODO-7988 (-O2 sum 60,912 to 60,886 bytes; patterns 60,858). This leaf finishes when 7989 to 7991 do.
 
 
-- [ ] TODO-7990: Wasm emits constants, arithmetic, comparisons, conversions and casts from the `SSA` types of the operands
+- [~] TODO-7990: Wasm emits constants, arithmetic, comparisons, conversions and casts from the `SSA` types of the operands
   - owner: ai
   - status: ready
+  - claimed_by: lang-b, 2026-12-21
   - created_at: 2026-12-21
   - phase: Gemini independent audit, typed SSA IR, part of TODO-7409
   - parallel_track: ssa-backends
