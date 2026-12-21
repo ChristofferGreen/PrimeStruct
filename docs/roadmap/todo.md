@@ -150,8 +150,8 @@ of sync with them.
 | TODO-6306 | Ending and reusing a native string arena costs two system calls | deferred | native-arena-stale-text |
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
-| TODO-7986 | The lowerer copies an expression to an AST `Expr` at 95 sites before it rewrites it | ready | gemini-audit |
 | TODO-7987 | The semantics helpers the lowerer reaches through `toDefinition()` read the HIR transforms | ready | gemini-audit |
+| TODO-7993 | The lowerer makes 222,412 views of expressions it built itself in hsk1_tutor; build fewer of them | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
@@ -666,22 +666,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - progress (lang-a, 2026-12-14): dual counter over the full release suite after TODO-7518: the call-target and definition-map chain behind the HIR answer is reached by 169,168 probes, 169,110 of them Names of lowerer-made locals with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`; answered by the lowerer's locals), 16 `dereference` calls with no node id, and 42 hand-built unit-test expressions; no program expression with a node id reaches it. TODO-7642 reduces the chain accordingly.
   - still_open (lang-b, 2026-12-15): children TODO-7515..7518, 7642 and 7643 are finished, but the acceptance is not met: `IrLowererUninitializedBinding.{h,cpp}` (124 lines), `IrLowererUninitializedSetupBuilders.cpp` (462), `IrLowererUninitializedTypeHelpers.{h,cpp}` (858) and `inference/IrLowererUninitializedStructInference.cpp` (123) still exist, and the 169,110 probes of lowerer-made locals with no node id (see the progress line) still reach the call-target chain. Closing this leaf needs a leaf that gives those locals an HIR type (as TODO-7618 did for the binding adapters) and then deletes the files; not filed yet.
 
-- [~] TODO-7986: The lowerer copies an expression to an AST `Expr` (`toExpr()`) at 95 sites before it rewrites it; rewrite through `HirRewriteChain` or a check-then-copy
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-20
-  - phase: Gemini independent audit, typed HIR boundary, residue of TODO-7969
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7976
-  - scope: `rg -c 'toExpr\(\)' compiler/ir/lowerer` prints 95 sites in `statements/` (9 files), `inline/` (6), `access/` (5), `calls/` (5), `collections/` (4), `core/` (4), `operators/` (3), and one each in `bindings/`, `emit/`, `inference/`, `pipeline/`, `results/`. A site copies the HIR node into an `Expr`, rewrites the copy (a name, a template argument, a label) and reads it again; the copy is the remaining source of AST expression reads. After TODO-7976 hsk1_tutor `--emit=optcpp` still makes 487,417 AST expression views (`PRIMEC_HIR_VIEW_COUNTS=1`, `PRIMEC_HIR_VIEW_SITES=1` names the sites): `SumHelpersContext::resolveSumDefinitionForTypeText` 147,800 (it builds synthetic type expressions to compute paths), `buildOrderedCallArgumentsWithPackedArgs` 71,820, `tryResolveCanonicalStructTypePath` 49,750, `HirExprOverlay::adopt` 38,236, `tryEmitVectorFieldAccessorCall` 32,340, `resolveCanonicalMathBuiltinName` 30,890, `InlineExpansion::writtenAtCallSite` 27,836, `buildInlineCallOrderedArguments` 19,879. Take the sites in that order; a site that only reads after the copy takes the view, a site that renames takes a `HirRewriteChain` that copies when a rewrite fires.
-  - acceptance:
-    - the AST expression view count of hsk1_tutor `--emit=optcpp` drops by at least half again (487,417 to below 250,000), the table of the six apps is in the commit
-    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
-    - the `hsk1_tutor --emit=optcpp` time does not grow by more than 5 percent (3 runs before and after)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the sites named here; a site whose rewrite needs a HIR fact the module lacks gets that fact, not a route back to the AST.
-
 - [ ] TODO-7987: The semantics helpers the lowerer reaches through `HirDefinitionView::toDefinition()` read the HIR transforms instead of a `Definition`
   - owner: ai
   - status: ready
@@ -696,6 +680,21 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the AST definition view count of the six apps does not grow (hsk1_tutor 4,249)
     - `./scripts/compile.sh --release` green
   - stop_rule: these helpers and the definition view; the semantics component's own helpers keep their `Definition` signatures.
+
+- [ ] TODO-7993: The lowerer makes 222,412 views of expressions it built itself in hsk1_tutor (`built_expr`); build fewer of them
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-21
+  - phase: Gemini independent audit, typed HIR boundary, residue of TODO-7986
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7986
+  - scope: `PRIMEC_HIR_VIEW_COUNTS=1 primec --emit=optcpp apps/hsk1_tutor/main.prime` prints `built_expr=222412` (`ast_expr=26688`). The lowerer builds an `Expr` (a rewritten call, a synthetic receiver, a generated argument) and makes a view of it; `PRIMEC_HIR_VIEW_SITES=1` names the sites: `HirExprView::ofBuiltChild` 157,618 (children of built expressions with no node id), `HirExprOverlay::adopt` 38,236, `emitDestroyHelperFromPtr` 15,927, `runLowerStatementsEntryStatementStep` 11,728, `tryEmitDirectCallStatement` 11,090. Take the sites in that order; a rewrite that only renames a call or swaps arguments reads the HIR node through a `HirRewriteChain` and builds nothing, and a synthetic receiver or helper call is built once per text for the lowering run (`syntheticNamedCall`).
+  - acceptance:
+    - the `built_expr` count of hsk1_tutor `--emit=optcpp` drops by at least a third (222,412 to below 150,000), the table of the six apps is in the commit
+    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
+    - the `hsk1_tutor --emit=optcpp` time does not grow by more than 5 percent (3 runs before and after)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the sites named here; a site whose rewrite needs a HIR fact the module lacks gets that fact, not a route back to the AST.
 
 - [ ] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
   - owner: ai
