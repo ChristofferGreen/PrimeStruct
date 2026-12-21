@@ -176,7 +176,7 @@ of sync with them.
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | deferred | verify-agent-ux |
 | TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | deferred | verify-advanced |
 | TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | deferred | verify-advanced |
-| TODO-7741 | Reject a second live borrow of a place that a `mut` reference is borrowing | deferred | verify-prereq |
+| TODO-7741 | Reject a second live borrow of a place that a `mut` reference is borrowing | ready | verify-prereq |
 
 ### Ready Now
 
@@ -211,7 +211,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture:  (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
+- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); ready TODO-7741 (`mut` reference exclusivity, claimed), deferred Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
 
@@ -1043,10 +1043,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `[struct invariant(...)]`, `[type where(...)]`, and `[lemma pure prove]` only.
 
-- [ ] TODO-7741: Reject a second live borrow of a place that a `mut` reference is borrowing
+- [~] TODO-7741: Reject a second live borrow of a place that a `mut` reference is borrowing
   - owner: ai
-  - status: deferred
-  - deferred_reason: needs scoping against the borrow and slice design in `docs/spec/strings-and-views.md` and the alias/exclusivity rules named in `docs/spec/pointers-and-references.md`; prerequisite of TODO-7728 only.
+  - status: ready
+  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
   - created_at: 2026-12-15
   - phase: Formal Verification — prerequisite (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-prereq
