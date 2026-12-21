@@ -1122,6 +1122,212 @@ bool ps_ui_terminal_is_running(uint64_t terminal);
 /* Visible + scrollback plain text (newline-joined, trailing blank columns trimmed). See lifetime note above. */
 const char *ps_ui_terminal_get_text(uint64_t terminal);
 
+/* Canvases (PS_UI_FEATURE_CANVAS) ------------------------------------------ */
+
+/* A canvas is a view the program draws itself, frame by frame, for an app whose whole window is its own design (a
+ * media player, a game board). The program describes a frame between ps_ui_canvas_begin and ps_ui_canvas_end as a list
+ * of shapes, text and images; the backend draws the list and keeps it until the next frame, so redrawing the screen
+ * (a resize, a window coming forward) never asks the program. Positions and sizes are in points from the top left of
+ * the canvas, as doubles; a color is 0xRRGGBBAA in the low 32 bits of a uint64_t. A canvas gets its pointer, wheel and key events without
+ * ps_ui_widget_watch: PS_UI_EVENT_MOUSE_DOWN, _MOUSE_UP, _POINTER_MOVE (with the pressed button while a press lasts),
+ * _POINTER_LEAVE, _SCROLL, _KEY_DOWN and _CANVAS_RESIZE, each with the canvas as ps_ui_event_widget() and its window as
+ * ps_ui_event_window(). A backend without the feature fails every call of this section like a bad handle. */
+
+enum {
+  PS_UI_FEATURE_CANVAS = 8,
+  PS_UI_FEATURE_AUDIO = 9,
+  PS_UI_FEATURE_HTTP = 10
+};
+
+enum {
+  /* A timer (ps_ui_timer_start) fired: ps_ui_event_widget() is the timer. A timer whose events the program has not
+   * taken yet does not queue more: it fires once when the program gets to it. */
+  PS_UI_EVENT_TIMER = 32,
+  /* The pointer moved over a canvas, or anywhere while a press that began on it lasts: the position, the modifiers
+   * and the pressed button (PS_UI_BUTTON_NONE when none). Moves that come before the program takes the first make one
+   * event. */
+  PS_UI_EVENT_POINTER_MOVE = 33,
+  /* The wheel or the trackpad scrolled over a canvas: the position, the modifiers, and the distance in points
+   * (ps_ui_event_scroll_x, ps_ui_event_scroll_y; a positive y scrolls the content up, towards its end). */
+  PS_UI_EVENT_SCROLL = 34,
+  /* A canvas changed size (its window was resized): read the new size with ps_ui_canvas_width and _height. */
+  PS_UI_EVENT_CANVAS_RESIZE = 35,
+  /* A player (ps_ui_audio_create) changed state: ps_ui_event_widget() is the player, ps_ui_event_command() the new
+   * PS_UI_AUDIO_* state. */
+  PS_UI_EVENT_AUDIO = 36,
+  /* A waveform (ps_ui_waveform_create) is ready: ps_ui_event_widget() is the waveform and ps_ui_event_command() 1 when
+   * it was read, 0 when the file could not be read. */
+  PS_UI_EVENT_WAVEFORM = 37,
+  /* A media scan (ps_ui_media_scan) found a playable file: ps_ui_event_widget() is the scan and ps_ui_event_text() the
+   * file's record (ps_ui_media_tags). */
+  PS_UI_EVENT_MEDIA_FOUND = 38,
+  /* A media scan ended: ps_ui_event_widget() is the scan and ps_ui_event_command() how many files it found. The handle
+   * is invalid after this event. */
+  PS_UI_EVENT_MEDIA_DONE = 39,
+  /* An HTTP request (ps_ui_http_get, ps_ui_http_download) ended: ps_ui_event_widget() is the request,
+   * ps_ui_event_command() the HTTP status (0 when no answer came), and ps_ui_event_text() the body of a get (the path
+   * of a download). The handle is invalid after this event. */
+  PS_UI_EVENT_HTTP = 40
+};
+
+/* Text alignment for ps_ui_canvas_text. */
+enum { PS_UI_ALIGN_LEFT = 0, PS_UI_ALIGN_CENTER = 1, PS_UI_ALIGN_RIGHT = 2 };
+
+/* Pointer shapes for ps_ui_canvas_set_cursor. */
+enum {
+  PS_UI_CURSOR_ARROW = 0,
+  PS_UI_CURSOR_HAND = 1,
+  PS_UI_CURSOR_RESIZE_UP_DOWN = 2,
+  PS_UI_CURSOR_RESIZE_LEFT_RIGHT = 3,
+  PS_UI_CURSOR_TEXT = 4
+};
+
+/* Makes a canvas the content of `window`, filling it. With `underTitlebar` the canvas also fills the window's title
+ * bar, which becomes transparent (the platform keeps its window buttons on top) and whose title is hidden, so the
+ * program draws its own. Returns the canvas, or 0 for a bad window. */
+uint64_t ps_ui_canvas_create(uint64_t window, bool underTitlebar);
+/* The canvas's size in points; 0 for a bad canvas. */
+double ps_ui_canvas_width(uint64_t canvas);
+double ps_ui_canvas_height(uint64_t canvas);
+/* Starts the description of a new frame. The frame shown stays until ps_ui_canvas_end. */
+bool ps_ui_canvas_begin(uint64_t canvas);
+/* Shows the frame described since ps_ui_canvas_begin. */
+bool ps_ui_canvas_end(uint64_t canvas);
+/* A rectangle with corners rounded by `radius` (0 for square), filled with `color`. */
+bool ps_ui_canvas_fill_rect(uint64_t canvas, double x, double y, double width, double height, double radius,
+                            uint64_t color);
+/* The outline of the same rectangle, `lineWidth` wide, centered on its edge. */
+bool ps_ui_canvas_stroke_rect(uint64_t canvas, double x, double y, double width, double height, double radius,
+                              double lineWidth, uint64_t color);
+/* The rectangle filled with a gradient from `from` to `to`: top to bottom when `vertical`, else left to right. */
+bool ps_ui_canvas_fill_gradient(uint64_t canvas, double x, double y, double width, double height, double radius,
+                                uint64_t from, uint64_t to, bool vertical);
+/* A soft shadow of the rectangle: `blur` points wide, moved down by `offsetY`. */
+bool ps_ui_canvas_shadow(uint64_t canvas, double x, double y, double width, double height, double radius, double blur,
+                         double offsetY, uint64_t color);
+/* A disc, or a ring `lineWidth` wide, around (`cx`, `cy`). */
+bool ps_ui_canvas_fill_circle(uint64_t canvas, double cx, double cy, double radius, uint64_t color);
+bool ps_ui_canvas_stroke_circle(uint64_t canvas, double cx, double cy, double radius, double lineWidth, uint64_t color);
+/* A straight line with round ends. */
+bool ps_ui_canvas_line(uint64_t canvas, double x1, double y1, double x2, double y2, double lineWidth, uint64_t color);
+/* A filled triangle (play symbols, carets). */
+bool ps_ui_canvas_fill_triangle(uint64_t canvas, double x1, double y1, double x2, double y2, double x3, double y3,
+                                uint64_t color);
+/* One line of text in the system font, `size` points, `weight` 100 to 900 (400 regular, 600 semibold), its baseline
+ * at `y`; `x` is its left edge, its center or its right edge as `align` says. Digits are tabular. `tracking` adds that
+ * many points between letters (0 for the font's own spacing; small capitals labels use about 0.06 em). */
+bool ps_ui_canvas_text(uint64_t canvas, double x, double y, double size, int32_t weight, uint64_t color, int32_t align,
+                       double tracking, const char *text);
+/* The width of that text in points (the same font and tracking, none after the last letter); 0 for a bad canvas. */
+double ps_ui_canvas_text_width(uint64_t canvas, double size, int32_t weight, double tracking, const char *text);
+/* An image (ps_ui_image_load) scaled to fill the rectangle (cropped to its middle when the shapes differ), with
+ * rounded corners and `opacity` 0 to 1. */
+bool ps_ui_canvas_image(uint64_t canvas, uint64_t image, double x, double y, double width, double height,
+                        double radius, double opacity);
+/* Limits what is drawn after it to the rounded rectangle, until the matching ps_ui_canvas_pop. */
+bool ps_ui_canvas_push_clip(uint64_t canvas, double x, double y, double width, double height, double radius);
+/* Moves what is drawn after it by (`dx`, `dy`), then turns it by `angle` radians clockwise around that point, until
+ * the matching ps_ui_canvas_pop. */
+bool ps_ui_canvas_push_transform(uint64_t canvas, double dx, double dy, double angle);
+/* Ends the newest push_clip or push_transform. False when none is open. */
+bool ps_ui_canvas_pop(uint64_t canvas);
+/* The pointer shape over the canvas (PS_UI_CURSOR_*). */
+bool ps_ui_canvas_set_cursor(uint64_t canvas, int32_t cursor);
+/* Gives the canvas the keyboard. */
+bool ps_ui_canvas_focus(uint64_t canvas);
+/* The distance of a PS_UI_EVENT_SCROLL in points; 0 for the other kinds. */
+double ps_ui_event_scroll_x(void);
+double ps_ui_event_scroll_y(void);
+
+/* Changes the size of the content of `window` to `width` by `height` points, keeping its top edge where it is. The
+ * content is the part below the title bar, or the whole window when a canvas fills the title bar too. False for a bad
+ * window. */
+bool ps_ui_window_set_content_size(uint64_t window, int32_t width, int32_t height);
+/* The smallest and largest content sizes the user can resize `window` to (equal values fix that side). */
+bool ps_ui_window_set_size_limits(uint64_t window, int32_t minWidth, int32_t minHeight, int32_t maxWidth,
+                                  int32_t maxHeight);
+
+/* Timers (with PS_UI_FEATURE_CANVAS) ---------------------------------------- */
+
+/* Produces PS_UI_EVENT_TIMER every `intervalMs` milliseconds until ps_ui_timer_stop. Returns the timer, or 0 for an
+ * interval below 1. */
+uint64_t ps_ui_timer_start(int32_t intervalMs);
+bool ps_ui_timer_stop(uint64_t timer);
+/* Milliseconds from an arbitrary start, for animation; it never goes back. The headless backend counts the
+ * intervals of the timer events it delivered. */
+double ps_ui_clock_ms(void);
+
+/* Images (with PS_UI_FEATURE_CANVAS) ---------------------------------------- */
+
+/* Loads the image file at `path` (PNG, JPEG, ...). Returns the image, or 0 when it cannot be read. */
+uint64_t ps_ui_image_load(const char *path);
+bool ps_ui_image_free(uint64_t image);
+/* A color typical of the image (its most saturated common hue), 0xRRGGBBFF; 0 for a bad image. */
+uint64_t ps_ui_image_accent(uint64_t image);
+
+/* The folder where the app keeps its own files (~/Library/Application Support/<appName> on macOS), made when it is
+ * missing; "" before ps_ui_init. See the lifetime note above. */
+const char *ps_ui_data_folder(void);
+/* The user's music folder (~/Music on macOS); "" when unknown. See the lifetime note above. */
+const char *ps_ui_music_folder(void);
+
+/* Audio (PS_UI_FEATURE_AUDIO) ------------------------------------------------- */
+
+/* The states of a player. */
+enum {
+  PS_UI_AUDIO_IDLE = 0,
+  PS_UI_AUDIO_LOADING = 1,
+  PS_UI_AUDIO_PLAYING = 2,
+  PS_UI_AUDIO_PAUSED = 3,
+  PS_UI_AUDIO_ENDED = 4,
+  PS_UI_AUDIO_FAILED = 5
+};
+
+/* A player of one track at a time. */
+uint64_t ps_ui_audio_create(void);
+/* Loads a file path or an http(s) URL and starts playing it when it is ready. */
+bool ps_ui_audio_open(uint64_t player, const char *location);
+bool ps_ui_audio_play(uint64_t player);
+bool ps_ui_audio_pause(uint64_t player);
+/* Stops and goes back to the start of the track. */
+bool ps_ui_audio_stop(uint64_t player);
+bool ps_ui_audio_seek(uint64_t player, double seconds);
+/* 0 to 1. */
+bool ps_ui_audio_set_volume(uint64_t player, double volume);
+int32_t ps_ui_audio_state(uint64_t player);
+double ps_ui_audio_position(uint64_t player);
+/* The length of the track in seconds; 0 while unknown. */
+double ps_ui_audio_duration(uint64_t player);
+/* The loudness of band `band` of `bands` (log-spaced, low to high) in what plays now, 0 to 1. */
+double ps_ui_audio_level(uint64_t player, int32_t band, int32_t bands);
+/* Sample `index` of the last `count` samples that played (mono), -1 to 1, for an oscilloscope. */
+double ps_ui_audio_sample(uint64_t player, int32_t index, int32_t count);
+
+/* Starts reading the loudness of a whole file (path or URL) in `buckets` parts, in the background; the program gets
+ * PS_UI_EVENT_WAVEFORM. Returns the waveform. */
+uint64_t ps_ui_waveform_create(const char *location, int32_t buckets);
+/* The peak of part `index`, 0 to 1 (0 before the event or after a failure). */
+double ps_ui_waveform_value(uint64_t waveform, int32_t index);
+bool ps_ui_waveform_free(uint64_t waveform);
+
+/* A file's tags as one record of fields separated by 0x1F: path, title, artist, album, album artist, year, genre,
+ * track number, track count, disc number, duration in seconds, format ("FLAC"), sample rate in Hz, bitrate in
+ * kbit/s. A missing tag is "". "" for a file that is not playable audio. See the lifetime note above. */
+const char *ps_ui_media_tags(const char *path);
+/* Writes the picture embedded in the file `path` to `imagePath`. False when it has none. */
+bool ps_ui_media_artwork(const char *path, const char *imagePath);
+/* Walks `folder` and its subfolders for playable files in the background, sending PS_UI_EVENT_MEDIA_FOUND for each
+ * (with its record) and PS_UI_EVENT_MEDIA_DONE at the end. Returns the scan, or 0 for a folder that is missing. */
+uint64_t ps_ui_media_scan(const char *folder);
+
+/* HTTP (PS_UI_FEATURE_HTTP) ---------------------------------------------------- */
+
+/* Starts a GET of `url` with `headers` ("Name: value" lines separated by '\n', "" for none); the program gets
+ * PS_UI_EVENT_HTTP with the body. Returns the request, or 0 for a URL that is not http or https. */
+uint64_t ps_ui_http_get(const char *url, const char *headers);
+/* The same, writing the body to the file `path` (made with its folder), for images. */
+uint64_t ps_ui_http_download(const char *url, const char *headers, const char *path);
+
 #ifdef __cplusplus
 }
 #endif

@@ -63,6 +63,8 @@ struct PendingEvent {
   int32_t progressPercent = 0;
   bool progressDone = false;
   bool progressOk = false;
+  double scrollX = 0; // the distance of a PS_UI_EVENT_SCROLL
+  double scrollY = 0;
 };
 
 struct WatchInfo {

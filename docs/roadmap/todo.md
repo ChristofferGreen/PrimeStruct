@@ -133,6 +133,10 @@ of sync with them.
 | TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | deferred | dev-ide-12 |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
+| TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
+| TODO-8002 | `+` of texts refuses a struct field operand | ready | lang-text-plus |
+| TODO-8003 | A bare `min`, `max`, `clamp` or `sin` inside a struct method resolves to a member | ready | lang-method-math |
+| TODO-8004 | Copying a vector element into an inferred local in a loop is an internal compiler error | ready | lang-local-auto |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
@@ -228,6 +232,48 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 9. Waiting on a decision or a trigger: TODO-5533, TODO-6393, TODO-6153, TODO-7334, TODO-6871 (do not start), TODO-6438, TODO-6446, TODO-6256, TODO-7211, the library leaves (TODO-5932, TODO-6276, TODO-6277), TODO-6305, TODO-6356, TODO-6306, TODO-6315 (after TODO-6318), TODO-6359 (idle machine).
 
 ### Task Blocks
+
+- [ ] TODO-8001: The AppKit canvas, audio and HTTP sections are built and checked on a Mac
+  - owner: human
+  - status: ready
+  - created_at: 2026-12-21
+  - phase: Native UI, canvases (docs/architecture/NativeUiPlan.md section 20)
+  - parallel_track: native-canvas
+  - scope: runtime/ui/src/appkit/NativeUiAppKitCanvas.mm, NativeUiAppKitAudio.mm and NativeUiAppKitMedia.mm were written on Linux, where AppKit does not build; only the headless backend (NativeUiHeadlessCanvas.cpp) was compiled and run (through the Lur player's scripted renders). Build `primec_ui_appkit_lib` on macOS, fix what does not compile, and run Lur (github.com/ChristofferGreen/Lur): drawing, text widths and tracking, the title-bar drag strip, timers, pointer/scroll/key events, AVPlayer playback of a file and an http stream, spectrum levels from the processing tap, waveforms, tags, artwork, media scans and HTTP requests.
+  - acceptance:
+    - `primec_ui_appkit_lib` builds on macOS with the three files
+    - Lur plays a local FLAC and MP3 with a moving spectrum and waveform, and plays from a Plex server
+  - stop_rule: Stop after the build and the run above; file each defect found as its own leaf.
+
+- [ ] TODO-8002: `+` of texts refuses a struct field operand
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-21
+  - parallel_track: lang-text-plus
+  - scope: `[String] s{stringFrom("x:") + box.name}` (box a struct with a `[String mut] name` field) fails with "arithmetic operators require numeric operands", while the same text in a local (`[String] n{box.name}`, then `stringFrom("x:") + n`) works. Repro: a struct with a String field and `main` returning `(stringFrom("a") + box.name).count()`. Lur works around it with a copying `own(...)`.
+  - acceptance:
+    - `stringFrom("a") + box.name` and `box.name + stringFrom("b")` compile and run on the VM and optexe
+  - stop_rule: Stop when both forms compile; a wider redesign of text `+` is its own leaf.
+
+- [ ] TODO-8003: A bare `min`, `max`, `clamp` or `sin` inside a struct method resolves to a member
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-21
+  - parallel_track: lang-method-math
+  - scope: Inside a method of `[struct] Lur`, `max(a, b)` lowers as `/Lur/max` and fails in IR lowering ("IR backend only supports arithmetic/.../min/max ... calls in expressions (call=/Lur/max)"), though `Lur` has no such member; the same call in a free function works. Repro: `[struct] S() { [f64 effects(none)] f([f64] a) { return(max(a, 1.0)) } }`.
+  - acceptance:
+    - math builtins called bare inside a struct method resolve as in a free function when the struct has no member of that name
+  - stop_rule: Stop at the name resolution fix.
+
+- [ ] TODO-8004: Copying a vector element into an inferred local in a loop is an internal compiler error
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-21
+  - parallel_track: lang-local-auto
+  - scope: In a `mut` method, `for(...) { if(...) { [mut] entry{this.entries[i]} entry.playlist = id this.entries.push(entry) } }` (entries a `vector<PlaylistEntry>`) stops `--emit=ir` with "internal compiler error: stale semantic-product local-auto fact: /Lur/duplicatePlaylist -> local entry". Writing the type (`[PlaylistEntry mut] entry{...}`) compiles. Repro in Lur's src/app.prime `duplicatePlaylist` before the type was written.
+  - acceptance:
+    - the inferred form compiles and behaves as the typed one
+  - stop_rule: Stop when the repro compiles.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai

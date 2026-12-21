@@ -1,0 +1,1067 @@
+// Canvases, timers and images of the AppKit backend (PS_UI_FEATURE_CANVAS, NativeUi.h). A canvas is an NSView that
+// keeps the last frame the program described as a list of commands and draws it with Core Graphics whenever AppKit asks,
+// so a resize or a window coming forward never waits on the program. Text is drawn with the system font at monospaced
+// digits (SF Pro on macOS); images are NSImages drawn to fill their rectangle.
+
+#include "NativeUiAppKitState.h"
+
+#import <QuartzCore/QuartzCore.h>
+
+#include <algorithm>
+#include <cmath>
+#include <list>
+#include <unordered_map>
+#include <vector>
+
+using namespace primec::ui::appkit::detail;
+
+namespace {
+
+struct CanvasCommand {
+  enum class Kind {
+    FillRect,
+    StrokeRect,
+    Gradient,
+    Shadow,
+    FillCircle,
+    StrokeCircle,
+    Line,
+    Triangle,
+    Text,
+    Image,
+    PushClip,
+    PushTransform,
+    Pop
+  } kind = Kind::FillRect;
+  double v[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+  uint32_t color = 0;
+  uint32_t second = 0;
+  int32_t weight = 400;
+  int32_t align = 0;
+  bool flag = false;
+  NSImage *image = nil;
+  NSAttributedString *text = nil;
+};
+
+CGColorRef cgColor(uint32_t color) {
+  static CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  const CGFloat parts[4] = {((color >> 24) & 0xff) / 255.0, ((color >> 16) & 0xff) / 255.0,
+                            ((color >> 8) & 0xff) / 255.0, (color & 0xff) / 255.0};
+  return CGColorCreate(space, parts);
+}
+
+NSFontWeight fontWeight(int32_t weight) {
+  if (weight <= 150) return NSFontWeightUltraLight;
+  if (weight <= 250) return NSFontWeightThin;
+  if (weight <= 350) return NSFontWeightLight;
+  if (weight <= 450) return NSFontWeightRegular;
+  if (weight <= 550) return NSFontWeightMedium;
+  if (weight <= 650) return NSFontWeightSemibold;
+  if (weight <= 750) return NSFontWeightBold;
+  if (weight <= 850) return NSFontWeightHeavy;
+  return NSFontWeightBlack;
+}
+
+NSFont *canvasFont(double size, int32_t weight) {
+  return [NSFont monospacedDigitSystemFontOfSize:size weight:fontWeight(weight)];
+}
+
+NSAttributedString *attributed(const char *text, double size, int32_t weight, uint32_t color, double tracking) {
+  NSDictionary *attributes = @{
+    NSFontAttributeName : canvasFont(size, weight),
+    NSKernAttributeName : @(tracking),
+    NSForegroundColorAttributeName : [NSColor colorWithSRGBRed:((color >> 24) & 0xff) / 255.0
+                                                         green:((color >> 16) & 0xff) / 255.0
+                                                          blue:((color >> 8) & 0xff) / 255.0
+                                                         alpha:(color & 0xff) / 255.0]
+  };
+  return [[NSAttributedString alloc] initWithString:toNSString(text) attributes:attributes];
+}
+
+void addRoundedRect(CGContextRef context, CGRect rect, CGFloat radius) {
+  radius = std::min(radius, std::min(rect.size.width, rect.size.height) / 2);
+  if (radius <= 0) {
+    CGContextAddRect(context, rect);
+    return;
+  }
+  CGPathRef path = CGPathCreateWithRoundedRect(rect, radius, radius, nullptr);
+  CGContextAddPath(context, path);
+  CGPathRelease(path);
+}
+
+int32_t modifierBitsOf(NSEventModifierFlags flags) {
+  return ((flags & NSEventModifierFlagShift) != 0 ? PS_UI_MOD_SHIFT : 0) |
+         ((flags & NSEventModifierFlagControl) != 0 ? PS_UI_MOD_CONTROL : 0) |
+         ((flags & NSEventModifierFlagOption) != 0 ? PS_UI_MOD_ALT : 0) |
+         ((flags & NSEventModifierFlagCommand) != 0 ? PS_UI_MOD_META : 0);
+}
+
+int32_t buttonOf(NSEvent *event) {
+  switch (event.buttonNumber) {
+  case 0:
+    return PS_UI_BUTTON_PRIMARY;
+  case 1:
+    return PS_UI_BUTTON_SECONDARY;
+  default:
+    return PS_UI_BUTTON_MIDDLE;
+  }
+}
+
+int32_t keyOf(NSEvent *event) {
+  switch (event.keyCode) {
+  case 36:
+  case 76:
+    return PS_UI_KEY_ENTER;
+  case 48:
+    return PS_UI_KEY_TAB;
+  case 53:
+    return PS_UI_KEY_ESCAPE;
+  case 51:
+    return PS_UI_KEY_BACKSPACE;
+  case 117:
+    return PS_UI_KEY_DELETE;
+  case 123:
+    return PS_UI_KEY_LEFT;
+  case 124:
+    return PS_UI_KEY_RIGHT;
+  case 125:
+    return PS_UI_KEY_DOWN;
+  case 126:
+    return PS_UI_KEY_UP;
+  case 115:
+    return PS_UI_KEY_HOME;
+  case 119:
+    return PS_UI_KEY_END;
+  case 116:
+    return PS_UI_KEY_PAGE_UP;
+  case 121:
+    return PS_UI_KEY_PAGE_DOWN;
+  default:
+    break;
+  }
+  const bool commandOrControl = (event.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagControl)) != 0;
+  NSString *characters = commandOrControl ? event.charactersIgnoringModifiers : event.characters;
+  if (characters.length == 0) {
+    return 0;
+  }
+  const unichar first = [characters characterAtIndex:0];
+  if (first >= 0xF700 && first <= 0xF8FF) {
+    return 0; // a function key: not reported
+  }
+  UTF32Char code = first;
+  if (CFStringIsSurrogateHighCharacter(first) && characters.length > 1) {
+    code = CFStringGetLongCharacterForSurrogatePair(first, [characters characterAtIndex:1]);
+  }
+  return static_cast<int32_t>(code);
+}
+
+// The height of the strip at the top of a canvas under the title bar that moves the window when dragged.
+constexpr CGFloat TitlebarStrip = 28;
+
+} // namespace
+
+@interface PSCanvasView : NSView
+@property(nonatomic) uint64_t handle;
+@property(nonatomic) uint64_t windowHandle;
+@property(nonatomic) BOOL underTitlebar;
+@property(nonatomic) int32_t cursorKind;
+@end
+
+namespace {
+
+struct CanvasRecord {
+  PSCanvasView *view = nil;
+  std::vector<CanvasCommand> pending;
+  std::vector<CanvasCommand> shown;
+  bool building = false;
+  int32_t open = 0;
+  bool resizePending = false;
+};
+
+struct CanvasWorld {
+  std::unordered_map<uint64_t, CanvasRecord> canvases;
+  std::unordered_map<uint64_t, NSTimer *> timers;
+  std::unordered_map<uint64_t, NSImage *> images;
+  std::unordered_map<uint64_t, uint32_t> accents;
+  std::unordered_map<std::string, double> widths; // ps_ui_canvas_text_width, keyed by size, weight and text
+  std::list<std::string> widthOrder;
+};
+
+CanvasWorld &world() {
+  static CanvasWorld instance;
+  return instance;
+}
+
+CanvasRecord *canvasRecord(uint64_t handle) {
+  if (!usable()) {
+    return nullptr;
+  }
+  auto it = world().canvases.find(handle);
+  return it != world().canvases.end() && it->second.view.window != nil ? &it->second : nullptr;
+}
+
+CanvasRecord *building(uint64_t handle) {
+  CanvasRecord *record = canvasRecord(handle);
+  return record != nullptr && record->building ? record : nullptr;
+}
+
+bool add(uint64_t handle, CanvasCommand command) {
+  CanvasRecord *record = building(handle);
+  if (record == nullptr) {
+    return false;
+  }
+  record->pending.push_back(std::move(command));
+  return true;
+}
+
+// Queues a pointer, wheel or key event of a canvas; a move replaces a move of the same canvas the program has not
+// taken yet.
+void queueCanvasEvent(PendingEvent event) {
+  State &s = state();
+  if (event.kind == PS_UI_EVENT_POINTER_MOVE && !s.pending.empty() && s.pending.back().kind == event.kind &&
+      s.pending.back().widget == event.widget) {
+    s.pending.back() = event;
+  } else {
+    s.pending.push_back(event);
+  }
+  wakeEventLoop();
+}
+
+NSCursor *cursorFor(int32_t kind) {
+  switch (kind) {
+  case PS_UI_CURSOR_HAND:
+    return NSCursor.pointingHandCursor;
+  case PS_UI_CURSOR_RESIZE_UP_DOWN:
+    return NSCursor.resizeUpDownCursor;
+  case PS_UI_CURSOR_RESIZE_LEFT_RIGHT:
+    return NSCursor.resizeLeftRightCursor;
+  case PS_UI_CURSOR_TEXT:
+    return NSCursor.IBeamCursor;
+  default:
+    return NSCursor.arrowCursor;
+  }
+}
+
+void drawImage(CGContextRef context, NSImage *image, CGRect rect, CGFloat radius, CGFloat opacity) {
+  const NSSize size = image.size;
+  if (size.width <= 0 || size.height <= 0 || rect.size.width <= 0 || rect.size.height <= 0) {
+    return;
+  }
+  // Fill the rectangle, cropping the middle of the image when the shapes differ.
+  const CGFloat scale = std::max(rect.size.width / size.width, rect.size.height / size.height);
+  const CGFloat sourceWidth = rect.size.width / scale;
+  const CGFloat sourceHeight = rect.size.height / scale;
+  const NSRect source = NSMakeRect((size.width - sourceWidth) / 2, (size.height - sourceHeight) / 2, sourceWidth,
+                                   sourceHeight);
+  CGContextSaveGState(context);
+  addRoundedRect(context, rect, radius);
+  CGContextClip(context);
+  [image drawInRect:NSRectFromCGRect(rect)
+           fromRect:source
+          operation:NSCompositingOperationSourceOver
+           fraction:opacity
+     respectFlipped:YES
+              hints:@{NSImageHintInterpolation : @(NSImageInterpolationHigh)}];
+  CGContextRestoreGState(context);
+}
+
+void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &commands) {
+  int32_t depth = 0;
+  for (const CanvasCommand &c : commands) {
+    const double *v = c.v;
+    switch (c.kind) {
+    case CanvasCommand::Kind::FillRect: {
+      CGColorRef color = cgColor(c.color);
+      CGContextSetFillColorWithColor(context, color);
+      CGColorRelease(color);
+      addRoundedRect(context, CGRectMake(v[0], v[1], v[2], v[3]), v[4]);
+      CGContextFillPath(context);
+      break;
+    }
+    case CanvasCommand::Kind::StrokeRect: {
+      CGColorRef color = cgColor(c.color);
+      CGContextSetStrokeColorWithColor(context, color);
+      CGColorRelease(color);
+      CGContextSetLineWidth(context, v[5]);
+      addRoundedRect(context, CGRectMake(v[0], v[1], v[2], v[3]), v[4]);
+      CGContextStrokePath(context);
+      break;
+    }
+    case CanvasCommand::Kind::Gradient: {
+      CGColorRef from = cgColor(c.color);
+      CGColorRef to = cgColor(c.second);
+      const void *colors[2] = {from, to};
+      CFArrayRef array = CFArrayCreate(nullptr, colors, 2, &kCFTypeArrayCallBacks);
+      CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+      CGGradientRef gradient = CGGradientCreateWithColors(space, array, nullptr);
+      CGContextSaveGState(context);
+      addRoundedRect(context, CGRectMake(v[0], v[1], v[2], v[3]), v[4]);
+      CGContextClip(context);
+      const CGPoint start = CGPointMake(v[0], v[1]);
+      const CGPoint end = c.flag ? CGPointMake(v[0], v[1] + v[3]) : CGPointMake(v[0] + v[2], v[1]);
+      CGContextDrawLinearGradient(context, gradient, start, end, 0);
+      CGContextRestoreGState(context);
+      CGGradientRelease(gradient);
+      CGColorSpaceRelease(space);
+      CFRelease(array);
+      CGColorRelease(from);
+      CGColorRelease(to);
+      break;
+    }
+    case CanvasCommand::Kind::Shadow: {
+      CGColorRef color = cgColor(c.color);
+      CGContextSaveGState(context);
+      // Shadow offsets are in the unflipped base space: a negative height moves the shadow down on screen.
+      CGContextSetShadowWithColor(context, CGSizeMake(0, -v[6]), v[5], color);
+      CGContextSetFillColorWithColor(context, color);
+      addRoundedRect(context, CGRectMake(v[0], v[1], v[2], v[3]), v[4]);
+      CGContextFillPath(context);
+      CGContextRestoreGState(context);
+      CGColorRelease(color);
+      break;
+    }
+    case CanvasCommand::Kind::FillCircle: {
+      CGColorRef color = cgColor(c.color);
+      CGContextSetFillColorWithColor(context, color);
+      CGColorRelease(color);
+      CGContextFillEllipseInRect(context, CGRectMake(v[0] - v[2], v[1] - v[2], v[2] * 2, v[2] * 2));
+      break;
+    }
+    case CanvasCommand::Kind::StrokeCircle: {
+      CGColorRef color = cgColor(c.color);
+      CGContextSetStrokeColorWithColor(context, color);
+      CGColorRelease(color);
+      CGContextSetLineWidth(context, v[3]);
+      CGContextStrokeEllipseInRect(context, CGRectMake(v[0] - v[2], v[1] - v[2], v[2] * 2, v[2] * 2));
+      break;
+    }
+    case CanvasCommand::Kind::Line: {
+      CGColorRef color = cgColor(c.color);
+      CGContextSetStrokeColorWithColor(context, color);
+      CGColorRelease(color);
+      CGContextSetLineWidth(context, v[4]);
+      CGContextSetLineCap(context, kCGLineCapRound);
+      CGContextMoveToPoint(context, v[0], v[1]);
+      CGContextAddLineToPoint(context, v[2], v[3]);
+      CGContextStrokePath(context);
+      break;
+    }
+    case CanvasCommand::Kind::Triangle: {
+      CGColorRef color = cgColor(c.color);
+      CGContextSetFillColorWithColor(context, color);
+      CGColorRelease(color);
+      CGContextMoveToPoint(context, v[0], v[1]);
+      CGContextAddLineToPoint(context, v[2], v[3]);
+      CGContextAddLineToPoint(context, v[4], v[5]);
+      CGContextClosePath(context);
+      CGContextFillPath(context);
+      break;
+    }
+    case CanvasCommand::Kind::Text: {
+      if (c.text == nil) {
+        break;
+      }
+      CGFloat x = v[0];
+      if (c.align != PS_UI_ALIGN_LEFT) {
+        // The kern also follows the last letter; it is not part of the text's width.
+        const CGFloat width = c.text.size.width - v[3];
+        x -= c.align == PS_UI_ALIGN_CENTER ? width / 2 : width;
+      }
+      // Without NSStringDrawingUsesLineFragmentOrigin the point is the baseline of the line.
+      [c.text drawWithRect:NSMakeRect(x, v[1], 0, 0) options:0 context:nil];
+      break;
+    }
+    case CanvasCommand::Kind::Image:
+      if (c.image != nil) {
+        drawImage(context, c.image, CGRectMake(v[0], v[1], v[2], v[3]), v[4], v[5]);
+      }
+      break;
+    case CanvasCommand::Kind::PushClip:
+      CGContextSaveGState(context);
+      ++depth;
+      addRoundedRect(context, CGRectMake(v[0], v[1], v[2], v[3]), v[4]);
+      CGContextClip(context);
+      break;
+    case CanvasCommand::Kind::PushTransform:
+      CGContextSaveGState(context);
+      ++depth;
+      CGContextTranslateCTM(context, v[0], v[1]);
+      CGContextRotateCTM(context, v[2]);
+      break;
+    case CanvasCommand::Kind::Pop:
+      if (depth > 0) {
+        CGContextRestoreGState(context);
+        --depth;
+      }
+      break;
+    }
+  }
+  while (depth-- > 0) {
+    CGContextRestoreGState(context);
+  }
+}
+
+} // namespace
+
+@implementation PSCanvasView {
+  NSTrackingArea *_tracking;
+  BOOL _dragging;
+}
+
+- (BOOL)isFlipped {
+  return YES;
+}
+
+- (BOOL)isOpaque {
+  return NO;
+}
+
+- (BOOL)acceptsFirstResponder {
+  return YES;
+}
+
+- (BOOL)acceptsFirstMouse:(NSEvent *)event {
+  return YES;
+}
+
+- (BOOL)mouseDownCanMoveWindow {
+  return NO;
+}
+
+- (void)drawRect:(NSRect)dirty {
+  auto it = world().canvases.find(self.handle);
+  if (it == world().canvases.end()) {
+    return;
+  }
+  CGContextRef context = NSGraphicsContext.currentContext.CGContext;
+  drawCommands(context, it->second.shown);
+}
+
+- (void)updateTrackingAreas {
+  [super updateTrackingAreas];
+  if (_tracking != nil) {
+    [self removeTrackingArea:_tracking];
+  }
+  _tracking = [[NSTrackingArea alloc]
+      initWithRect:NSZeroRect
+           options:NSTrackingMouseMoved | NSTrackingMouseEnteredAndExited | NSTrackingActiveAlways |
+                   NSTrackingInVisibleRect | NSTrackingCursorUpdate
+             owner:self
+          userInfo:nil];
+  [self addTrackingArea:_tracking];
+}
+
+- (void)cursorUpdate:(NSEvent *)event {
+  [cursorFor(self.cursorKind) set];
+}
+
+- (void)setFrameSize:(NSSize)size {
+  const NSSize old = self.frame.size;
+  [super setFrameSize:size];
+  if (NSEqualSizes(old, size)) {
+    return;
+  }
+  auto it = world().canvases.find(self.handle);
+  if (it == world().canvases.end() || it->second.resizePending) {
+    return;
+  }
+  it->second.resizePending = true;
+  PendingEvent event;
+  event.kind = PS_UI_EVENT_CANVAS_RESIZE;
+  event.window = self.windowHandle;
+  event.widget = self.handle;
+  queueCanvasEvent(event);
+}
+
+- (PendingEvent)pointer:(int32_t)kind from:(NSEvent *)event {
+  const NSPoint point = [self convertPoint:event.locationInWindow fromView:nil];
+  PendingEvent pending;
+  pending.kind = kind;
+  pending.window = self.windowHandle;
+  pending.widget = self.handle;
+  pending.x = static_cast<int32_t>(std::lround(point.x));
+  pending.y = static_cast<int32_t>(std::lround(point.y));
+  pending.modifiers = modifierBitsOf(event.modifierFlags);
+  pending.button = PS_UI_BUTTON_NONE;
+  return pending;
+}
+
+- (BOOL)inTitlebarStrip:(NSEvent *)event {
+  const NSPoint point = [self convertPoint:event.locationInWindow fromView:nil];
+  return self.underTitlebar && point.y < TitlebarStrip;
+}
+
+- (void)pressed:(NSEvent *)event {
+  [self.window makeFirstResponder:self];
+  PendingEvent pending = [self pointer:PS_UI_EVENT_MOUSE_DOWN from:event];
+  pending.button = buttonOf(event);
+  pending.clickCount = static_cast<int32_t>(event.clickCount);
+  _dragging = YES;
+  queueCanvasEvent(pending);
+}
+
+- (void)released:(NSEvent *)event {
+  PendingEvent pending = [self pointer:PS_UI_EVENT_MOUSE_UP from:event];
+  pending.button = buttonOf(event);
+  pending.clickCount = static_cast<int32_t>(event.clickCount);
+  _dragging = NO;
+  queueCanvasEvent(pending);
+}
+
+- (void)mouseDown:(NSEvent *)event {
+  if ([self inTitlebarStrip:event] && event.clickCount < 2) {
+    // The program draws the title, the window moves as with a real title bar. It still sees the press, so a
+    // button it draws there works; the release comes when the drag ends.
+    [self pressed:event];
+    [self.window performWindowDragWithEvent:event];
+    [self released:event];
+    return;
+  }
+  if ([self inTitlebarStrip:event] && event.clickCount == 2) {
+    [self.window performZoom:nil];
+    return;
+  }
+  [self pressed:event];
+}
+
+- (void)rightMouseDown:(NSEvent *)event {
+  [self pressed:event];
+}
+
+- (void)otherMouseDown:(NSEvent *)event {
+  [self pressed:event];
+}
+
+- (void)mouseUp:(NSEvent *)event {
+  [self released:event];
+}
+
+- (void)rightMouseUp:(NSEvent *)event {
+  [self released:event];
+}
+
+- (void)otherMouseUp:(NSEvent *)event {
+  [self released:event];
+}
+
+- (void)moved:(NSEvent *)event pressed:(BOOL)pressed {
+  PendingEvent pending = [self pointer:PS_UI_EVENT_POINTER_MOVE from:event];
+  if (pressed) {
+    pending.button = buttonOf(event);
+  }
+  queueCanvasEvent(pending);
+}
+
+- (void)mouseMoved:(NSEvent *)event {
+  [cursorFor(self.cursorKind) set];
+  [self moved:event pressed:NO];
+}
+
+- (void)mouseDragged:(NSEvent *)event {
+  [self moved:event pressed:YES];
+}
+
+- (void)rightMouseDragged:(NSEvent *)event {
+  [self moved:event pressed:YES];
+}
+
+- (void)mouseExited:(NSEvent *)event {
+  if (_dragging) {
+    return;
+  }
+  queueCanvasEvent([self pointer:PS_UI_EVENT_POINTER_LEAVE from:event]);
+}
+
+- (void)scrollWheel:(NSEvent *)event {
+  PendingEvent pending = [self pointer:PS_UI_EVENT_SCROLL from:event];
+  // A line of an old wheel is about three lines of text.
+  const CGFloat factor = event.hasPreciseScrollingDeltas ? 1.0 : 16.0;
+  pending.scrollX = -event.scrollingDeltaX * factor;
+  pending.scrollY = -event.scrollingDeltaY * factor;
+  State &s = state();
+  if (!s.pending.empty() && s.pending.back().kind == PS_UI_EVENT_SCROLL && s.pending.back().widget == self.handle) {
+    s.pending.back().scrollX += pending.scrollX;
+    s.pending.back().scrollY += pending.scrollY;
+    s.pending.back().x = pending.x;
+    s.pending.back().y = pending.y;
+    return;
+  }
+  queueCanvasEvent(pending);
+}
+
+- (void)keyDown:(NSEvent *)event {
+  const int32_t key = keyOf(event);
+  if (key == 0) {
+    [super keyDown:event];
+    return;
+  }
+  PendingEvent pending;
+  pending.kind = PS_UI_EVENT_KEY_DOWN;
+  pending.window = self.windowHandle;
+  pending.widget = self.handle;
+  pending.key = key;
+  pending.modifiers = modifierBitsOf(event.modifierFlags);
+  pending.repeat = event.ARepeat;
+  queueCanvasEvent(pending);
+}
+
+@end
+
+extern "C" {
+
+uint64_t ps_ui_canvas_create(uint64_t window, bool underTitlebar) {
+  requireOwnerThread("ps_ui_canvas_create");
+  NSWindow *w = usable() ? liveWindow(window) : nil;
+  if (w == nil) {
+    return 0;
+  }
+  for (const auto &[handle, record] : world().canvases) {
+    if (record.view.window == w) {
+      return handle;
+    }
+  }
+  const uint64_t handle = state().nextHandle++;
+  if (underTitlebar) {
+    w.styleMask |= NSWindowStyleMaskFullSizeContentView;
+    w.titlebarAppearsTransparent = YES;
+    w.titleVisibility = NSWindowTitleHidden;
+  }
+  w.tabbingMode = NSWindowTabbingModeDisallowed;
+  PSCanvasView *view = [[PSCanvasView alloc] initWithFrame:NSMakeRect(0, 0, w.contentView.bounds.size.width,
+                                                                      w.contentView.bounds.size.height)];
+  view.handle = handle;
+  view.windowHandle = window;
+  view.underTitlebar = underTitlebar;
+  view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  tag(view, handle);
+  CanvasRecord record;
+  record.view = view;
+  world().canvases[handle] = record;
+  w.contentView = view;
+  [w makeFirstResponder:view];
+  return handle;
+}
+
+double ps_ui_canvas_width(uint64_t canvas) {
+  requireOwnerThread("ps_ui_canvas_width");
+  CanvasRecord *record = canvasRecord(canvas);
+  if (record == nullptr) {
+    return 0;
+  }
+  record->resizePending = false;
+  return record->view.bounds.size.width;
+}
+
+double ps_ui_canvas_height(uint64_t canvas) {
+  requireOwnerThread("ps_ui_canvas_height");
+  CanvasRecord *record = canvasRecord(canvas);
+  if (record == nullptr) {
+    return 0;
+  }
+  record->resizePending = false;
+  return record->view.bounds.size.height;
+}
+
+bool ps_ui_canvas_begin(uint64_t canvas) {
+  requireOwnerThread("ps_ui_canvas_begin");
+  CanvasRecord *record = canvasRecord(canvas);
+  if (record == nullptr) {
+    return false;
+  }
+  record->building = true;
+  record->open = 0;
+  record->pending.clear();
+  return true;
+}
+
+bool ps_ui_canvas_end(uint64_t canvas) {
+  requireOwnerThread("ps_ui_canvas_end");
+  CanvasRecord *record = building(canvas);
+  if (record == nullptr) {
+    return false;
+  }
+  record->building = false;
+  record->shown.swap(record->pending);
+  record->pending.clear();
+  record->view.needsDisplay = YES;
+  return true;
+}
+
+bool ps_ui_canvas_fill_rect(uint64_t canvas, double x, double y, double width, double height, double radius,
+                            uint64_t color) {
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::FillRect;
+  c.v[0] = x, c.v[1] = y, c.v[2] = width, c.v[3] = height, c.v[4] = radius;
+  c.color = static_cast<uint32_t>(color);
+  return add(canvas, std::move(c));
+}
+
+bool ps_ui_canvas_stroke_rect(uint64_t canvas, double x, double y, double width, double height, double radius,
+                              double lineWidth, uint64_t color) {
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::StrokeRect;
+  c.v[0] = x, c.v[1] = y, c.v[2] = width, c.v[3] = height, c.v[4] = radius, c.v[5] = lineWidth;
+  c.color = static_cast<uint32_t>(color);
+  return add(canvas, std::move(c));
+}
+
+bool ps_ui_canvas_fill_gradient(uint64_t canvas, double x, double y, double width, double height, double radius,
+                                uint64_t from, uint64_t to, bool vertical) {
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::Gradient;
+  c.v[0] = x, c.v[1] = y, c.v[2] = width, c.v[3] = height, c.v[4] = radius;
+  c.color = static_cast<uint32_t>(from);
+  c.second = static_cast<uint32_t>(to);
+  c.flag = vertical;
+  return add(canvas, std::move(c));
+}
+
+bool ps_ui_canvas_shadow(uint64_t canvas, double x, double y, double width, double height, double radius, double blur,
+                         double offsetY, uint64_t color) {
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::Shadow;
+  c.v[0] = x, c.v[1] = y, c.v[2] = width, c.v[3] = height, c.v[4] = radius, c.v[5] = blur, c.v[6] = offsetY;
+  c.color = static_cast<uint32_t>(color);
+  return add(canvas, std::move(c));
+}
+
+bool ps_ui_canvas_fill_circle(uint64_t canvas, double cx, double cy, double radius, uint64_t color) {
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::FillCircle;
+  c.v[0] = cx, c.v[1] = cy, c.v[2] = radius;
+  c.color = static_cast<uint32_t>(color);
+  return add(canvas, std::move(c));
+}
+
+bool ps_ui_canvas_stroke_circle(uint64_t canvas, double cx, double cy, double radius, double lineWidth,
+                                uint64_t color) {
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::StrokeCircle;
+  c.v[0] = cx, c.v[1] = cy, c.v[2] = radius, c.v[3] = lineWidth;
+  c.color = static_cast<uint32_t>(color);
+  return add(canvas, std::move(c));
+}
+
+bool ps_ui_canvas_line(uint64_t canvas, double x1, double y1, double x2, double y2, double lineWidth,
+                       uint64_t color) {
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::Line;
+  c.v[0] = x1, c.v[1] = y1, c.v[2] = x2, c.v[3] = y2, c.v[4] = lineWidth;
+  c.color = static_cast<uint32_t>(color);
+  return add(canvas, std::move(c));
+}
+
+bool ps_ui_canvas_fill_triangle(uint64_t canvas, double x1, double y1, double x2, double y2, double x3, double y3,
+                                uint64_t color) {
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::Triangle;
+  c.v[0] = x1, c.v[1] = y1, c.v[2] = x2, c.v[3] = y2, c.v[4] = x3, c.v[5] = y3;
+  c.color = static_cast<uint32_t>(color);
+  return add(canvas, std::move(c));
+}
+
+bool ps_ui_canvas_text(uint64_t canvas, double x, double y, double size, int32_t weight, uint64_t color, int32_t align,
+                       double tracking, const char *text) {
+  if (building(canvas) == nullptr || text == nullptr || *text == '\0' || size <= 0) {
+    return building(canvas) != nullptr;
+  }
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::Text;
+  c.v[0] = x, c.v[1] = y, c.v[2] = size, c.v[3] = tracking;
+  c.weight = weight;
+  c.align = align;
+  c.color = static_cast<uint32_t>(color);
+  c.text = attributed(text, size, weight, c.color, tracking);
+  return add(canvas, std::move(c));
+}
+
+double ps_ui_canvas_text_width(uint64_t canvas, double size, int32_t weight, double tracking, const char *text) {
+  if (canvasRecord(canvas) == nullptr || text == nullptr || *text == '\0' || size <= 0) {
+    return 0;
+  }
+  CanvasWorld &w = world();
+  std::string key = std::to_string(size) + "/" + std::to_string(weight) + "/" + std::to_string(tracking) + "/" + text;
+  auto it = w.widths.find(key);
+  if (it != w.widths.end()) {
+    return it->second;
+  }
+  const double width = attributed(text, size, weight, 0xffffffff, tracking).size.width - tracking;
+  w.widths[key] = width;
+  w.widthOrder.push_back(key);
+  if (w.widthOrder.size() > 4096) {
+    w.widths.erase(w.widthOrder.front());
+    w.widthOrder.pop_front();
+  }
+  return width;
+}
+
+bool ps_ui_canvas_image(uint64_t canvas, uint64_t image, double x, double y, double width, double height,
+                        double radius, double opacity) {
+  auto it = world().images.find(image);
+  if (it == world().images.end()) {
+    return false;
+  }
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::Image;
+  c.v[0] = x, c.v[1] = y, c.v[2] = width, c.v[3] = height, c.v[4] = radius, c.v[5] = opacity;
+  c.image = it->second;
+  return add(canvas, std::move(c));
+}
+
+bool ps_ui_canvas_push_clip(uint64_t canvas, double x, double y, double width, double height, double radius) {
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::PushClip;
+  c.v[0] = x, c.v[1] = y, c.v[2] = width, c.v[3] = height, c.v[4] = radius;
+  if (!add(canvas, std::move(c))) {
+    return false;
+  }
+  ++building(canvas)->open;
+  return true;
+}
+
+bool ps_ui_canvas_push_transform(uint64_t canvas, double dx, double dy, double angle) {
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::PushTransform;
+  c.v[0] = dx, c.v[1] = dy, c.v[2] = angle;
+  if (!add(canvas, std::move(c))) {
+    return false;
+  }
+  ++building(canvas)->open;
+  return true;
+}
+
+bool ps_ui_canvas_pop(uint64_t canvas) {
+  CanvasRecord *record = building(canvas);
+  if (record == nullptr || record->open == 0) {
+    return false;
+  }
+  --record->open;
+  CanvasCommand c;
+  c.kind = CanvasCommand::Kind::Pop;
+  record->pending.push_back(std::move(c));
+  return true;
+}
+
+bool ps_ui_canvas_set_cursor(uint64_t canvas, int32_t cursor) {
+  requireOwnerThread("ps_ui_canvas_set_cursor");
+  CanvasRecord *record = canvasRecord(canvas);
+  if (record == nullptr || cursor < PS_UI_CURSOR_ARROW || cursor > PS_UI_CURSOR_TEXT) {
+    return false;
+  }
+  if (record->view.cursorKind != cursor) {
+    record->view.cursorKind = cursor;
+    [cursorFor(cursor) set];
+  }
+  return true;
+}
+
+bool ps_ui_canvas_focus(uint64_t canvas) {
+  requireOwnerThread("ps_ui_canvas_focus");
+  CanvasRecord *record = canvasRecord(canvas);
+  return record != nullptr && [record->view.window makeFirstResponder:record->view];
+}
+
+double ps_ui_event_scroll_x(void) {
+  requireOwnerThread("ps_ui_event_scroll_x");
+  const State &s = state();
+  return usable() && s.current.kind == PS_UI_EVENT_SCROLL ? s.current.scrollX : 0;
+}
+
+double ps_ui_event_scroll_y(void) {
+  requireOwnerThread("ps_ui_event_scroll_y");
+  const State &s = state();
+  return usable() && s.current.kind == PS_UI_EVENT_SCROLL ? s.current.scrollY : 0;
+}
+
+bool ps_ui_window_set_content_size(uint64_t window, int32_t width, int32_t height) {
+  requireOwnerThread("ps_ui_window_set_content_size");
+  NSWindow *w = usable() ? liveWindow(window) : nil;
+  if (w == nil || width < 0 || height < 0) {
+    return false;
+  }
+  const NSRect frame = w.frame;
+  NSRect content = [w contentRectForFrameRect:frame];
+  content.size = NSMakeSize(width, height);
+  NSRect next = [w frameRectForContentRect:content];
+  next.origin.x = frame.origin.x;
+  next.origin.y = NSMaxY(frame) - next.size.height;
+  [w setFrame:next display:YES animate:w.visible];
+  return true;
+}
+
+bool ps_ui_window_set_size_limits(uint64_t window, int32_t minWidth, int32_t minHeight, int32_t maxWidth,
+                                  int32_t maxHeight) {
+  requireOwnerThread("ps_ui_window_set_size_limits");
+  NSWindow *w = usable() ? liveWindow(window) : nil;
+  if (w == nil || minWidth < 0 || minHeight < 0 || maxWidth < minWidth || maxHeight < minHeight) {
+    return false;
+  }
+  w.contentMinSize = NSMakeSize(minWidth, minHeight);
+  w.contentMaxSize = NSMakeSize(maxWidth, maxHeight);
+  return true;
+}
+
+uint64_t ps_ui_timer_start(int32_t intervalMs) {
+  requireOwnerThread("ps_ui_timer_start");
+  if (!usable() || intervalMs < 1) {
+    return 0;
+  }
+  const uint64_t handle = state().nextHandle++;
+  NSTimer *timer = [NSTimer timerWithTimeInterval:intervalMs / 1000.0
+                                          repeats:YES
+                                            block:^(NSTimer *) {
+                                              State &s = state();
+                                              for (const PendingEvent &event : s.pending) {
+                                                if (event.kind == PS_UI_EVENT_TIMER && event.widget == handle) {
+                                                  return;
+                                                }
+                                              }
+                                              PendingEvent event;
+                                              event.kind = PS_UI_EVENT_TIMER;
+                                              event.widget = handle;
+                                              s.pending.push_back(event);
+                                              wakeEventLoop();
+                                            }];
+  timer.tolerance = intervalMs / 10000.0;
+  [NSRunLoop.mainRunLoop addTimer:timer forMode:NSDefaultRunLoopMode];
+  world().timers[handle] = timer;
+  return handle;
+}
+
+bool ps_ui_timer_stop(uint64_t timer) {
+  requireOwnerThread("ps_ui_timer_stop");
+  auto it = world().timers.find(timer);
+  if (!usable() || it == world().timers.end()) {
+    return false;
+  }
+  [it->second invalidate];
+  world().timers.erase(it);
+  return true;
+}
+
+double ps_ui_clock_ms(void) { return CACurrentMediaTime() * 1000.0; }
+
+uint64_t ps_ui_image_load(const char *path) {
+  requireOwnerThread("ps_ui_image_load");
+  if (!usable() || path == nullptr || *path == '\0') {
+    return 0;
+  }
+  NSImage *image = [[NSImage alloc] initWithContentsOfFile:toNSString(path)];
+  if (image == nil || !image.valid) {
+    return 0;
+  }
+  const uint64_t handle = state().nextHandle++;
+  world().images[handle] = image;
+  return handle;
+}
+
+bool ps_ui_image_free(uint64_t image) {
+  requireOwnerThread("ps_ui_image_free");
+  world().accents.erase(image);
+  return usable() && world().images.erase(image) > 0;
+}
+
+uint64_t ps_ui_image_accent(uint64_t image) {
+  requireOwnerThread("ps_ui_image_accent");
+  auto it = world().images.find(image);
+  if (!usable() || it == world().images.end()) {
+    return 0;
+  }
+  auto known = world().accents.find(image);
+  if (known != world().accents.end()) {
+    return known->second;
+  }
+  // Draw the image small and keep the hue most of its saturated, bright pixels share; the accent is their average.
+  constexpr int Side = 24;
+  NSBitmapImageRep *bitmap = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nullptr
+                                                                     pixelsWide:Side
+                                                                     pixelsHigh:Side
+                                                                  bitsPerSample:8
+                                                                samplesPerPixel:4
+                                                                       hasAlpha:YES
+                                                                       isPlanar:NO
+                                                                 colorSpaceName:NSDeviceRGBColorSpace
+                                                                    bytesPerRow:Side * 4
+                                                                   bitsPerPixel:32];
+  [NSGraphicsContext saveGraphicsState];
+  NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:bitmap];
+  [it->second drawInRect:NSMakeRect(0, 0, Side, Side)];
+  [NSGraphicsContext restoreGraphicsState];
+  double weight[12] = {0};
+  double sum[12][3] = {{0}};
+  double allWeight = 0;
+  double all[3] = {0, 0, 0};
+  const unsigned char *pixels = bitmap.bitmapData;
+  for (int i = 0; i < Side * Side; ++i) {
+    const double r = pixels[i * 4] / 255.0, g = pixels[i * 4 + 1] / 255.0, b = pixels[i * 4 + 2] / 255.0;
+    const double maxC = std::max({r, g, b}), minC = std::min({r, g, b});
+    const double saturation = maxC > 0 ? (maxC - minC) / maxC : 0;
+    double hue = 0;
+    if (maxC > minC) {
+      if (maxC == r) {
+        hue = std::fmod((g - b) / (maxC - minC), 6.0);
+      } else if (maxC == g) {
+        hue = (b - r) / (maxC - minC) + 2;
+      } else {
+        hue = (r - g) / (maxC - minC) + 4;
+      }
+      if (hue < 0) {
+        hue += 6;
+      }
+    }
+    const int bucket = std::clamp(static_cast<int>(hue * 2), 0, 11);
+    const double w = saturation * saturation * maxC + 0.001;
+    weight[bucket] += w;
+    sum[bucket][0] += r * w, sum[bucket][1] += g * w, sum[bucket][2] += b * w;
+    allWeight += 1;
+    all[0] += r, all[1] += g, all[2] += b;
+  }
+  int best = 0;
+  for (int i = 1; i < 12; ++i) {
+    if (weight[i] > weight[best]) {
+      best = i;
+    }
+  }
+  double r = 0.5, g = 0.5, b = 0.5;
+  if (weight[best] > 0.05 * Side * Side * 0.1) {
+    r = sum[best][0] / weight[best], g = sum[best][1] / weight[best], b = sum[best][2] / weight[best];
+  } else if (allWeight > 0) {
+    r = all[0] / allWeight, g = all[1] / allWeight, b = all[2] / allWeight;
+  }
+  auto channel = [](double v) { return static_cast<uint32_t>(std::clamp(v, 0.0, 1.0) * 255.0 + 0.5); };
+  const uint32_t accent = (channel(r) << 24) | (channel(g) << 16) | (channel(b) << 8) | 0xff;
+  world().accents[image] = accent;
+  return accent;
+}
+
+const char *ps_ui_data_folder(void) {
+  requireOwnerThread("ps_ui_data_folder");
+  State &s = state();
+  s.returnedText.clear();
+  if (!usable()) {
+    return s.returnedText.c_str();
+  }
+  NSString *name = NSBundle.mainBundle.infoDictionary[@"CFBundleName"];
+  if (name.length == 0) {
+    name = NSProcessInfo.processInfo.processName;
+  }
+  NSURL *support = [NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory
+                                                        inDomains:NSUserDomainMask].firstObject;
+  if (support == nil) {
+    return s.returnedText.c_str();
+  }
+  NSURL *folder = [support URLByAppendingPathComponent:name isDirectory:YES];
+  [NSFileManager.defaultManager createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:nil];
+  s.returnedText = folder.path.UTF8String;
+  return s.returnedText.c_str();
+}
+
+const char *ps_ui_music_folder(void) {
+  requireOwnerThread("ps_ui_music_folder");
+  State &s = state();
+  NSURL *music = [NSFileManager.defaultManager URLsForDirectory:NSMusicDirectory inDomains:NSUserDomainMask].firstObject;
+  s.returnedText = usable() && music != nil ? music.path.UTF8String : "";
+  return s.returnedText.c_str();
+}
+
+} // extern "C"

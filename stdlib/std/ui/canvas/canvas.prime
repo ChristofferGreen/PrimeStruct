@@ -1,0 +1,810 @@
+// Canvases, timers, images, audio and HTTP over the native UI C ABI (runtime/ui/include/primec/ui/NativeUi.h,
+// PS_UI_FEATURE_CANVAS, _AUDIO and _HTTP; docs/architecture/NativeUiPlan.md section 20). A program whose window is
+// its own design draws it on a `Canvas` frame by frame, wakes itself with a `Timer` for animation, and reads its
+// pointer, wheel and key input as `UiEvent`s from `wait_ui_event`. `AudioPlayer` plays files and http(s) streams and
+// reports what plays as levels and samples; `Waveform` reads the loudness of a whole file; `scan_media` walks a folder
+// for music; `http_get` and `http_download` fetch from web services. Colors are 0xRRGGBBAA.
+
+import /std/text/*
+import /std/ui/native/*
+
+[host return<u64>]
+ps_ui_canvas_create([u64] window, [bool] underTitlebar) {
+}
+
+[host return<f64>]
+ps_ui_canvas_width([u64] canvas) {
+}
+
+[host return<f64>]
+ps_ui_canvas_height([u64] canvas) {
+}
+
+[host return<bool>]
+ps_ui_canvas_begin([u64] canvas) {
+}
+
+[host return<bool>]
+ps_ui_canvas_end([u64] canvas) {
+}
+
+[host return<bool>]
+ps_ui_canvas_fill_rect([u64] canvas, [f64] x, [f64] y, [f64] width, [f64] height, [f64] radius, [u64] color) {
+}
+
+[host return<bool>]
+ps_ui_canvas_stroke_rect([u64] canvas, [f64] x, [f64] y, [f64] width, [f64] height, [f64] radius, [f64] lineWidth,
+                         [u64] color) {
+}
+
+[host return<bool>]
+ps_ui_canvas_fill_gradient([u64] canvas, [f64] x, [f64] y, [f64] width, [f64] height, [f64] radius, [u64] from,
+                           [u64] to, [bool] vertical) {
+}
+
+[host return<bool>]
+ps_ui_canvas_shadow([u64] canvas, [f64] x, [f64] y, [f64] width, [f64] height, [f64] radius, [f64] blur,
+                    [f64] offsetY, [u64] color) {
+}
+
+[host return<bool>]
+ps_ui_canvas_fill_circle([u64] canvas, [f64] cx, [f64] cy, [f64] radius, [u64] color) {
+}
+
+[host return<bool>]
+ps_ui_canvas_stroke_circle([u64] canvas, [f64] cx, [f64] cy, [f64] radius, [f64] lineWidth, [u64] color) {
+}
+
+[host return<bool>]
+ps_ui_canvas_line([u64] canvas, [f64] x1, [f64] y1, [f64] x2, [f64] y2, [f64] lineWidth, [u64] color) {
+}
+
+[host return<bool>]
+ps_ui_canvas_fill_triangle([u64] canvas, [f64] x1, [f64] y1, [f64] x2, [f64] y2, [f64] x3, [f64] y3, [u64] color) {
+}
+
+[host return<bool>]
+ps_ui_canvas_text([u64] canvas, [f64] x, [f64] y, [f64] size, [i32] weight, [u64] color, [i32] align, [f64] tracking,
+                  [/std/text/String] text) {
+}
+
+[host return<f64>]
+ps_ui_canvas_text_width([u64] canvas, [f64] size, [i32] weight, [f64] tracking, [/std/text/String] text) {
+}
+
+[host return<bool>]
+ps_ui_canvas_image([u64] canvas, [u64] image, [f64] x, [f64] y, [f64] width, [f64] height, [f64] radius,
+                   [f64] opacity) {
+}
+
+[host return<bool>]
+ps_ui_canvas_push_clip([u64] canvas, [f64] x, [f64] y, [f64] width, [f64] height, [f64] radius) {
+}
+
+[host return<bool>]
+ps_ui_canvas_push_transform([u64] canvas, [f64] dx, [f64] dy, [f64] angle) {
+}
+
+[host return<bool>]
+ps_ui_canvas_pop([u64] canvas) {
+}
+
+[host return<bool>]
+ps_ui_canvas_set_cursor([u64] canvas, [i32] cursor) {
+}
+
+[host return<bool>]
+ps_ui_canvas_focus([u64] canvas) {
+}
+
+[host return<f64>]
+ps_ui_event_scroll_x() {
+}
+
+[host return<f64>]
+ps_ui_event_scroll_y() {
+}
+
+[host return<bool>]
+ps_ui_window_set_content_size([u64] window, [i32] width, [i32] height) {
+}
+
+[host return<bool>]
+ps_ui_window_set_size_limits([u64] window, [i32] minWidth, [i32] minHeight, [i32] maxWidth, [i32] maxHeight) {
+}
+
+[host return<u64>]
+ps_ui_timer_start([i32] intervalMs) {
+}
+
+[host return<bool>]
+ps_ui_timer_stop([u64] timer) {
+}
+
+[host return<f64>]
+ps_ui_clock_ms() {
+}
+
+[host return<u64>]
+ps_ui_image_load([/std/text/String] path) {
+}
+
+[host return<bool>]
+ps_ui_image_free([u64] image) {
+}
+
+[host return<u64>]
+ps_ui_image_accent([u64] image) {
+}
+
+[host return</std/text/String>]
+ps_ui_data_folder() {
+}
+
+[host return</std/text/String>]
+ps_ui_music_folder() {
+}
+
+[host return<u64>]
+ps_ui_audio_create() {
+}
+
+[host return<bool>]
+ps_ui_audio_open([u64] player, [/std/text/String] location) {
+}
+
+[host return<bool>]
+ps_ui_audio_play([u64] player) {
+}
+
+[host return<bool>]
+ps_ui_audio_pause([u64] player) {
+}
+
+[host return<bool>]
+ps_ui_audio_stop([u64] player) {
+}
+
+[host return<bool>]
+ps_ui_audio_seek([u64] player, [f64] seconds) {
+}
+
+[host return<bool>]
+ps_ui_audio_set_volume([u64] player, [f64] volume) {
+}
+
+[host return<i32>]
+ps_ui_audio_state([u64] player) {
+}
+
+[host return<f64>]
+ps_ui_audio_position([u64] player) {
+}
+
+[host return<f64>]
+ps_ui_audio_duration([u64] player) {
+}
+
+[host return<f64>]
+ps_ui_audio_level([u64] player, [i32] band, [i32] bands) {
+}
+
+[host return<f64>]
+ps_ui_audio_sample([u64] player, [i32] index, [i32] count) {
+}
+
+[host return<u64>]
+ps_ui_waveform_create([/std/text/String] location, [i32] buckets) {
+}
+
+[host return<f64>]
+ps_ui_waveform_value([u64] waveform, [i32] index) {
+}
+
+[host return<bool>]
+ps_ui_waveform_free([u64] waveform) {
+}
+
+[host return</std/text/String>]
+ps_ui_media_tags([/std/text/String] path) {
+}
+
+[host return<bool>]
+ps_ui_media_artwork([/std/text/String] path, [/std/text/String] imagePath) {
+}
+
+[host return<u64>]
+ps_ui_media_scan([/std/text/String] folder) {
+}
+
+[host return<u64>]
+ps_ui_http_get([/std/text/String] url, [/std/text/String] headers) {
+}
+
+[host return<u64>]
+ps_ui_http_download([/std/text/String] url, [/std/text/String] headers, [/std/text/String] path) {
+}
+
+namespace std {
+namespace ui {
+namespace canvas {
+
+// What `wait_ui_event` reports. The kinds a canvas program sees: the rest of the native UI's events arrive as `other`
+// with their number in `code`.
+[public enum]
+UiEventKind {
+  none
+  command
+  closeRequested
+  quitRequested
+  mouseDown
+  mouseUp
+  keyDown
+  pointerMove
+  pointerLeave
+  scroll
+  resize
+  timer
+  audio
+  waveform
+  mediaFound
+  mediaDone
+  http
+  other
+}
+
+[public UiEventKind effects(none)]
+ui_event_kind([i32] code) {
+  [mut] kind{UiEventKind.other}
+  if(code == 0) {
+    kind = UiEventKind.none
+  }
+  if(code == 1) {
+    kind = UiEventKind.command
+  }
+  if(code == 2) {
+    kind = UiEventKind.closeRequested
+  }
+  if(code == 4) {
+    kind = UiEventKind.quitRequested
+  }
+  if(code == 9) {
+    kind = UiEventKind.mouseDown
+  }
+  if(code == 10) {
+    kind = UiEventKind.mouseUp
+  }
+  if(code == 11) {
+    kind = UiEventKind.keyDown
+  }
+  if(code == 8) {
+    kind = UiEventKind.pointerLeave
+  }
+  if(code == 33) {
+    kind = UiEventKind.pointerMove
+  }
+  if(code == 34) {
+    kind = UiEventKind.scroll
+  }
+  if(code == 35) {
+    kind = UiEventKind.resize
+  }
+  if(code == 32) {
+    kind = UiEventKind.timer
+  }
+  if(code == 36) {
+    kind = UiEventKind.audio
+  }
+  if(code == 37) {
+    kind = UiEventKind.waveform
+  }
+  if(code == 38) {
+    kind = UiEventKind.mediaFound
+  }
+  if(code == 39) {
+    kind = UiEventKind.mediaDone
+  }
+  if(code == 40) {
+    kind = UiEventKind.http
+  }
+  return(kind)
+}
+
+// One event and its fields; the text of an event (a record, a body) is read with `ui_event_text`.
+[public struct]
+UiEvent() {
+  [public UiEventKind] kind{UiEventKind.none}
+  [public i32] code{0}
+  [public u64] window{0}
+  [public u64] widget{0}
+  [public i32] command{0}
+  [public f64] x{0.0}
+  [public f64] y{0.0}
+  [public i32] button{-1}
+  [public i32] modifiers{0}
+  [public i32] clicks{0}
+  [public i32] key{0}
+  [public f64] scrollY{0.0}
+}
+
+// Waits for the next event.
+[public UiEvent effects(none)]
+wait_ui_event() {
+  [i32] code{ps_ui_wait_event()}
+  [UiEvent] event{
+    [kind] ui_event_kind(code),
+    [code] code,
+    [window] ps_ui_event_window(),
+    [widget] ps_ui_event_widget(),
+    [command] ps_ui_event_command(),
+    [x] convert<f64>(ps_ui_event_x()),
+    [y] convert<f64>(ps_ui_event_y()),
+    [button] ps_ui_event_button(),
+    [modifiers] ps_ui_event_modifiers(),
+    [clicks] ps_ui_event_click_count(),
+    [key] ps_ui_event_key(),
+    [scrollY] ps_ui_event_scroll_y()
+  }
+  return(event)
+}
+
+[public String effects(heap_alloc)]
+ui_event_text() {
+  return(ps_ui_event_text())
+}
+
+// Keys of `UiEvent.key` below 0 (a character key is its code point).
+[public i32 effects(none)]
+key_enter() {
+  return(-1)
+}
+
+[public i32 effects(none)]
+key_escape() {
+  return(-3)
+}
+
+[public i32 effects(none)]
+key_backspace() {
+  return(-4)
+}
+
+[public i32 effects(none)]
+key_delete() {
+  return(-5)
+}
+
+[public i32 effects(none)]
+key_left() {
+  return(-6)
+}
+
+[public i32 effects(none)]
+key_right() {
+  return(-7)
+}
+
+[public i32 effects(none)]
+key_up() {
+  return(-8)
+}
+
+[public i32 effects(none)]
+key_down() {
+  return(-9)
+}
+
+// Modifier bits of `UiEvent.modifiers`.
+[public i32 effects(none)]
+modifier_shift() {
+  return(1)
+}
+
+[public i32 effects(none)]
+modifier_command() {
+  return(8)
+}
+
+// Text alignment of `Canvas.text`.
+[public enum]
+TextAlign {
+  left
+  center
+  right
+}
+
+[public i32 effects(none)]
+align_code([TextAlign] align) {
+  [mut] code{0}
+  if(align == TextAlign.center) {
+    code = 1
+  }
+  if(align == TextAlign.right) {
+    code = 2
+  }
+  return(code)
+}
+
+// Pointer shapes of `Canvas.setCursor`.
+[public enum]
+CursorShape {
+  arrow
+  hand
+  resizeUpDown
+  resizeLeftRight
+  text
+}
+
+[public i32 effects(none)]
+cursor_code([CursorShape] shape) {
+  [mut] code{0}
+  if(shape == CursorShape.hand) {
+    code = 1
+  }
+  if(shape == CursorShape.resizeUpDown) {
+    code = 2
+  }
+  if(shape == CursorShape.resizeLeftRight) {
+    code = 3
+  }
+  if(shape == CursorShape.text) {
+    code = 4
+  }
+  return(code)
+}
+
+// A view the program draws itself: describe a frame between `begin` and `end`.
+[public struct]
+Canvas() {
+  [public u64] handle{0}
+
+  [public f64 effects(none)]
+  width() {
+    return(ps_ui_canvas_width(this.handle))
+  }
+
+  [public f64 effects(none)]
+  height() {
+    return(ps_ui_canvas_height(this.handle))
+  }
+
+  [public bool effects(none)]
+  begin() {
+    return(ps_ui_canvas_begin(this.handle))
+  }
+
+  [public bool effects(none)]
+  end() {
+    return(ps_ui_canvas_end(this.handle))
+  }
+
+  [public bool effects(none)]
+  fillRect([f64] x, [f64] y, [f64] width, [f64] height, [f64] radius, [u64] color) {
+    return(ps_ui_canvas_fill_rect(this.handle, x, y, width, height, radius, color))
+  }
+
+  [public bool effects(none)]
+  strokeRect([f64] x, [f64] y, [f64] width, [f64] height, [f64] radius, [f64] lineWidth, [u64] color) {
+    return(ps_ui_canvas_stroke_rect(this.handle, x, y, width, height, radius, lineWidth, color))
+  }
+
+  [public bool effects(none)]
+  gradient([f64] x, [f64] y, [f64] width, [f64] height, [f64] radius, [u64] from, [u64] to, [bool] vertical) {
+    return(ps_ui_canvas_fill_gradient(this.handle, x, y, width, height, radius, from, to, vertical))
+  }
+
+  [public bool effects(none)]
+  shadow([f64] x, [f64] y, [f64] width, [f64] height, [f64] radius, [f64] blur, [f64] offsetY, [u64] color) {
+    return(ps_ui_canvas_shadow(this.handle, x, y, width, height, radius, blur, offsetY, color))
+  }
+
+  [public bool effects(none)]
+  fillCircle([f64] cx, [f64] cy, [f64] radius, [u64] color) {
+    return(ps_ui_canvas_fill_circle(this.handle, cx, cy, radius, color))
+  }
+
+  [public bool effects(none)]
+  strokeCircle([f64] cx, [f64] cy, [f64] radius, [f64] lineWidth, [u64] color) {
+    return(ps_ui_canvas_stroke_circle(this.handle, cx, cy, radius, lineWidth, color))
+  }
+
+  [public bool effects(none)]
+  line([f64] x1, [f64] y1, [f64] x2, [f64] y2, [f64] lineWidth, [u64] color) {
+    return(ps_ui_canvas_line(this.handle, x1, y1, x2, y2, lineWidth, color))
+  }
+
+  [public bool effects(none)]
+  triangle([f64] x1, [f64] y1, [f64] x2, [f64] y2, [f64] x3, [f64] y3, [u64] color) {
+    return(ps_ui_canvas_fill_triangle(this.handle, x1, y1, x2, y2, x3, y3, color))
+  }
+
+  // One line of text in the system font; `y` is its baseline and `x` the edge or center `align` names.
+  [public bool effects(none)]
+  text([f64] x, [f64] y, [f64] size, [i32] weight, [u64] color, [TextAlign] align, [String] text) {
+    return(ps_ui_canvas_text(this.handle, x, y, size, weight, color, align_code(align), 0.0f64, text))
+  }
+
+  // The same with `tracking` points between letters (spaced capitals).
+  [public bool effects(none)]
+  trackedText([f64] x, [f64] y, [f64] size, [i32] weight, [u64] color, [TextAlign] align, [f64] tracking,
+              [String] text) {
+    return(ps_ui_canvas_text(this.handle, x, y, size, weight, color, align_code(align), tracking, text))
+  }
+
+  [public f64 effects(none)]
+  textWidth([f64] size, [i32] weight, [String] text) {
+    return(ps_ui_canvas_text_width(this.handle, size, weight, 0.0f64, text))
+  }
+
+  [public f64 effects(none)]
+  trackedWidth([f64] size, [i32] weight, [f64] tracking, [String] text) {
+    return(ps_ui_canvas_text_width(this.handle, size, weight, tracking, text))
+  }
+
+  [public bool effects(none)]
+  image([Image] image, [f64] x, [f64] y, [f64] width, [f64] height, [f64] radius, [f64] opacity) {
+    return(ps_ui_canvas_image(this.handle, image.handle, x, y, width, height, radius, opacity))
+  }
+
+  [public bool effects(none)]
+  pushClip([f64] x, [f64] y, [f64] width, [f64] height, [f64] radius) {
+    return(ps_ui_canvas_push_clip(this.handle, x, y, width, height, radius))
+  }
+
+  // Moves what follows by (dx, dy) and turns it `angle` radians clockwise around that point.
+  [public bool effects(none)]
+  pushTransform([f64] dx, [f64] dy, [f64] angle) {
+    return(ps_ui_canvas_push_transform(this.handle, dx, dy, angle))
+  }
+
+  [public bool effects(none)]
+  pop() {
+    return(ps_ui_canvas_pop(this.handle))
+  }
+
+  [public bool effects(none)]
+  setCursor([CursorShape] shape) {
+    return(ps_ui_canvas_set_cursor(this.handle, cursor_code(shape)))
+  }
+
+  [public bool effects(none)]
+  focus() {
+    return(ps_ui_canvas_focus(this.handle))
+  }
+}
+
+// Makes a canvas the content of `window`; with `underTitlebar` it fills the title bar too.
+[public Canvas effects(none)]
+canvas_in([u64] window, [bool] underTitlebar) {
+  [Canvas] canvas{[handle] ps_ui_canvas_create(window, underTitlebar)}
+  return(canvas)
+}
+
+[public bool effects(none)]
+set_window_content_size([u64] window, [i32] width, [i32] height) {
+  return(ps_ui_window_set_content_size(window, width, height))
+}
+
+[public bool effects(none)]
+set_window_size_limits([u64] window, [i32] minWidth, [i32] minHeight, [i32] maxWidth, [i32] maxHeight) {
+  return(ps_ui_window_set_size_limits(window, minWidth, minHeight, maxWidth, maxHeight))
+}
+
+// Milliseconds from an arbitrary start, for animation.
+[public f64 effects(none)]
+clock_ms() {
+  return(ps_ui_clock_ms())
+}
+
+[public struct]
+Timer() {
+  [public u64] handle{0}
+
+  [public bool effects(none)]
+  stop() {
+    return(ps_ui_timer_stop(this.handle))
+  }
+}
+
+// A timer whose events come every `intervalMs` milliseconds.
+[public Timer effects(none)]
+start_timer([i32] intervalMs) {
+  [Timer] timer{[handle] ps_ui_timer_start(intervalMs)}
+  return(timer)
+}
+
+[public struct]
+Image() {
+  [public u64] handle{0}
+
+  [public bool effects(none)]
+  loaded() {
+    return(this.handle != 0)
+  }
+
+  // A color typical of the image, 0xRRGGBBFF.
+  [public u64 effects(none)]
+  accent() {
+    return(ps_ui_image_accent(this.handle))
+  }
+
+  [public bool effects(none)]
+  free() {
+    return(ps_ui_image_free(this.handle))
+  }
+}
+
+[public Image effects(none)]
+load_image([String] path) {
+  [Image] image{[handle] ps_ui_image_load(path)}
+  return(image)
+}
+
+// The folder where the app keeps its own files, and the user's music folder.
+[public String effects(heap_alloc)]
+data_folder() {
+  return(ps_ui_data_folder())
+}
+
+[public String effects(heap_alloc)]
+music_folder() {
+  return(ps_ui_music_folder())
+}
+
+// The states of an `AudioPlayer`.
+[public enum]
+PlaybackState {
+  idle
+  loading
+  playing
+  paused
+  ended
+  failed
+}
+
+[public PlaybackState effects(none)]
+playback_state([i32] code) {
+  [mut] state{PlaybackState.idle}
+  if(code == 1) {
+    state = PlaybackState.loading
+  }
+  if(code == 2) {
+    state = PlaybackState.playing
+  }
+  if(code == 3) {
+    state = PlaybackState.paused
+  }
+  if(code == 4) {
+    state = PlaybackState.ended
+  }
+  if(code == 5) {
+    state = PlaybackState.failed
+  }
+  return(state)
+}
+
+[public struct]
+AudioPlayer() {
+  [public u64] handle{0}
+
+  // Loads a file path or http(s) URL and plays it when it is ready.
+  [public bool effects(none)]
+  open([String] location) {
+    return(ps_ui_audio_open(this.handle, location))
+  }
+
+  [public bool effects(none)]
+  play() {
+    return(ps_ui_audio_play(this.handle))
+  }
+
+  [public bool effects(none)]
+  pause() {
+    return(ps_ui_audio_pause(this.handle))
+  }
+
+  [public bool effects(none)]
+  stop() {
+    return(ps_ui_audio_stop(this.handle))
+  }
+
+  [public bool effects(none)]
+  seek([f64] seconds) {
+    return(ps_ui_audio_seek(this.handle, seconds))
+  }
+
+  [public bool effects(none)]
+  setVolume([f64] volume) {
+    return(ps_ui_audio_set_volume(this.handle, volume))
+  }
+
+  [public PlaybackState effects(none)]
+  state() {
+    return(playback_state(ps_ui_audio_state(this.handle)))
+  }
+
+  [public f64 effects(none)]
+  position() {
+    return(ps_ui_audio_position(this.handle))
+  }
+
+  [public f64 effects(none)]
+  duration() {
+    return(ps_ui_audio_duration(this.handle))
+  }
+
+  // The loudness of band `band` of `bands` (low to high) in what plays now, 0 to 1.
+  [public f64 effects(none)]
+  level([i32] band, [i32] bands) {
+    return(ps_ui_audio_level(this.handle, band, bands))
+  }
+
+  // Sample `index` of the last `count` samples that played, -1 to 1.
+  [public f64 effects(none)]
+  sample([i32] index, [i32] count) {
+    return(ps_ui_audio_sample(this.handle, index, count))
+  }
+}
+
+[public AudioPlayer effects(none)]
+create_audio_player() {
+  [AudioPlayer] player{[handle] ps_ui_audio_create()}
+  return(player)
+}
+
+// The loudness of a whole file in parts, read in the background (a `waveform` event says when it is ready).
+[public struct]
+Waveform() {
+  [public u64] handle{0}
+
+  [public f64 effects(none)]
+  value([i32] index) {
+    return(ps_ui_waveform_value(this.handle, index))
+  }
+
+  [public bool effects(none)]
+  free() {
+    return(ps_ui_waveform_free(this.handle))
+  }
+}
+
+[public Waveform effects(none)]
+read_waveform([String] location, [i32] buckets) {
+  [Waveform] waveform{[handle] ps_ui_waveform_create(location, buckets)}
+  return(waveform)
+}
+
+// A file's tags as fields separated by 0x1F: path, title, artist, album, album artist, year, genre, track, track
+// count, disc, duration, format, sample rate, bitrate. Empty for a file that is not playable audio.
+[public String effects(heap_alloc)]
+media_tags([String] path) {
+  return(ps_ui_media_tags(path))
+}
+
+[public bool effects(none)]
+media_artwork([String] path, [String] imagePath) {
+  return(ps_ui_media_artwork(path, imagePath))
+}
+
+// Walks a folder for music in the background: a `mediaFound` event for each file (its record is the event's text),
+// then `mediaDone`. Returns the scan's handle, 0 for a missing folder.
+[public u64 effects(none)]
+scan_media([String] folder) {
+  return(ps_ui_media_scan(folder))
+}
+
+// Starts a GET; its `http` event carries the status (`command`) and the body (the event's text). `headers` are
+// "Name: value" lines.
+[public u64 effects(none)]
+http_get([String] url, [String] headers) {
+  return(ps_ui_http_get(url, headers))
+}
+
+[public u64 effects(none)]
+http_download([String] url, [String] headers, [String] path) {
+  return(ps_ui_http_download(url, headers, path))
+}
+
+}
+}
+}

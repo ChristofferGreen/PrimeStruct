@@ -12,6 +12,8 @@
 #include "primec/ui/NativeUiHeadless.h"
 #include "primec/ui/TerminalScreen.h"
 
+#include "NativeUiHeadlessCanvas.h"
+
 #include <atomic>
 #include <cstdint>
 #include <algorithm>
@@ -237,6 +239,13 @@ struct InputFields {
   bool repeat = false;
 };
 
+struct Action;
+// Turns a Canvas action into its event (NativeUiHeadlessCanvas.cpp); false when it makes none.
+bool deliverCanvasAction(const Action &action);
+// Delivers an event a call of the canvas section raised (a player that started, a request that ended) ahead of the
+// scripted actions; false when none waits.
+bool deliverImmediateCanvasEvent();
+
 struct Action {
   enum class Kind {
     Command,
@@ -277,7 +286,8 @@ struct Action {
     TabCloseRequest,
     TabContextMenu,
     TerminalOutput,
-    TerminalExit
+    TerminalExit,
+    Canvas // a canvas, timer, player or request event, or a `snap` of the canvas script (NativeUiHeadlessCanvas.cpp)
   } kind = Kind::Quit;
   int32_t command =
       0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
@@ -339,6 +349,7 @@ struct State {
   std::map<uint64_t, HeadlessTerminal> terminals;                    // ps_ui_terminal_create
   uint64_t focusedWidget = 0;                                        // ps_ui_widget_focus
   std::map<uint64_t, Display> displays;                              // ps_ui_display_create
+  CanvasWorld canvas;                                                // ps_ui_canvas_create and the rest of its section
   std::deque<int32_t> alertAnswers;
   std::map<std::string, std::string> defaultApps;   // extension -> the application that opens it by default
   std::map<std::string, bool> prefs;
@@ -791,6 +802,9 @@ inline bool deliverFirstFrame() {
 
 inline bool deliverNextEvent() {
   State &s = state();
+  if (deliverImmediateCanvasEvent()) {
+    return true;
+  }
   if (!s.firstFramePlaced && deliverFirstFrame()) {
     return true;
   }
@@ -970,6 +984,11 @@ inline bool deliverNextEvent() {
       }
       break;
     }
+    case Action::Kind::Canvas:
+      if (deliverCanvasAction(action)) {
+        return true;
+      }
+      break;
     case Action::Kind::Input:
       if (deliverInputAction(action)) {
         return true;

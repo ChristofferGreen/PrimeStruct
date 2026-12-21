@@ -8,7 +8,25 @@ namespace primec::vm_detail {
 
 namespace {
 
+// One heap slot as an atomic: std::atomic_ref, or the compiler's atomic builtins where the standard library has no
+// atomic_ref yet (libc++ before 19), as the C++ emitter's runtime does (IrToOptCppRuntime.h).
+#if defined(__cpp_lib_atomic_ref)
 using Cell = std::atomic_ref<uint64_t>;
+#else
+struct Cell {
+  uint64_t *slot;
+  explicit Cell(uint64_t &value) : slot(&value) {}
+  uint64_t load() const { return __atomic_load_n(slot, __ATOMIC_SEQ_CST); }
+  void store(uint64_t value) const { __atomic_store_n(slot, value, __ATOMIC_SEQ_CST); }
+  uint64_t exchange(uint64_t value) const { return __atomic_exchange_n(slot, value, __ATOMIC_SEQ_CST); }
+  bool compare_exchange_strong(uint64_t &expected, uint64_t desired) const {
+    return __atomic_compare_exchange_n(slot, &expected, desired, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+  }
+  bool compare_exchange_weak(uint64_t &expected, uint64_t desired) const {
+    return __atomic_compare_exchange_n(slot, &expected, desired, true, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+  }
+};
+#endif
 
 } // namespace
 

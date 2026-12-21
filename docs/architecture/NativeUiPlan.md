@@ -1060,3 +1060,42 @@ file icons, and watches it (`App.watchFolder`).
   list. No test run starts for it; before the first good Run Tests it says `no coverage`.
 - **Not here.** The outline rebuild (TODO-6382), a Close Folder item, a "reveal in tree" for the active tab, and a
   drawn "changed on disk" bar: the mark is the tab's title.
+
+## 20. Canvases, audio and HTTP
+
+A program whose whole window is its own design (a media player, a game board) draws it itself instead of composing
+native controls. Three features of the C ABI serve it (`runtime/ui/include/primec/ui/NativeUi.h`, section "Canvases");
+`/std/ui/canvas` (`stdlib/std/ui/canvas/canvas.prime`) wraps them. The first program built on them is the Lur music player
+(github.com/ChristofferGreen/Lur).
+
+- **Canvas (`PS_UI_FEATURE_CANVAS`, 8).** `ps_ui_canvas_create(window, underTitlebar)` makes a view that fills the window
+  (with `underTitlebar` also its title bar, made transparent, the platform's window buttons kept on top, and the top 28
+  points moving the window when dragged). The program describes a frame between `ps_ui_canvas_begin` and
+  `ps_ui_canvas_end` as rounded rectangles (filled, stroked, gradients, soft shadows), circles, lines, triangles, one-line
+  text in the system font with tabular digits (`ps_ui_canvas_text_width` measures it), images, and nested clips and
+  transforms (`push_clip`, `push_transform`, `pop`). The backend keeps the frame and redraws it itself, so a resize or
+  exposure never waits on the program. Positions are points as doubles; colors are `0xRRGGBBAA` in a `u64`, because the
+  C++ emitter's host types have no `u32`. A canvas gets its pointer, wheel and key events without `ps_ui_widget_watch`:
+  `MOUSE_DOWN`/`UP` (with the click count), `POINTER_MOVE` (33, coalesced; carries the pressed button while a press lasts),
+  `POINTER_LEAVE`, `SCROLL` (34, distances `ps_ui_event_scroll_x`/`_y` in points), `KEY_DOWN`, `CANVAS_RESIZE` (35).
+  Timers (`ps_ui_timer_start`, `PS_UI_EVENT_TIMER` 32, never more than one queued per timer) and `ps_ui_clock_ms` drive
+  animation; `ps_ui_image_load` and `ps_ui_image_accent` (the image's dominant saturated hue) load pictures;
+  `ps_ui_window_set_content_size` and `ps_ui_window_set_size_limits` size the window; `ps_ui_data_folder` and
+  `ps_ui_music_folder` name the app's and the user's folders.
+- **Audio (`PS_UI_FEATURE_AUDIO`, 9).** `ps_ui_audio_*` plays one file or http(s) stream at a time (AVPlayer on macOS) and
+  reports state changes as `PS_UI_EVENT_AUDIO` (36). `ps_ui_audio_level(player, band, bands)` gives log-spaced spectrum
+  levels and `ps_ui_audio_sample` the newest samples, from an `MTAudioProcessingTap` and a vDSP FFT. `ps_ui_waveform_create`
+  reads a local file's loudness in the background (`PS_UI_EVENT_WAVEFORM`, 37). `ps_ui_media_tags` reads a file's tags as one
+  0x1F-separated record, `ps_ui_media_artwork` writes its embedded picture, and `ps_ui_media_scan` walks a folder in the
+  background (`PS_UI_EVENT_MEDIA_FOUND` 38 per file, `PS_UI_EVENT_MEDIA_DONE` 39).
+- **HTTP (`PS_UI_FEATURE_HTTP`, 10).** `ps_ui_http_get` and `ps_ui_http_download` run on NSURLSession and end with
+  `PS_UI_EVENT_HTTP` (40: status, body or path), so a program talks to a web service (Plex, Jellyfin) without blocking its
+  loop.
+- **Headless.** `runtime/ui/src/headless/NativeUiHeadlessCanvas.cpp` keeps each frame as commands and writes it as SVG.
+  `PS_UI_CANVAS_SCRIPT` plays a session against the first canvas (`tick:N`, `down:X:Y[:CLICKS]`, `move:X:Y[:BUTTON]`,
+  `wheel:DY`, `key:K`, `size:W:H`, `ended`, `snap:NAME`, `quit`) and `PS_UI_CANVAS_SNAPSHOTS` names the folder `snap` writes
+  to, so a compiled program's frames can be looked at on a machine without a screen. Time is the delivered timer events, so
+  the frames are the same on every run. Tags come from `<file>.tags` sidecars, image accents from `<image>.accent`, HTTP
+  answers from the files of `PS_UI_HTTP_FIXTURES`.
+- **Not yet.** A canvas on Windows or Linux backends, text input inside a canvas (a program draws its own field from
+  `KEY_DOWN`), drag and drop from other apps onto a canvas, waveforms of remote streams, and gapless playback.

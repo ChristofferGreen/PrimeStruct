@@ -577,7 +577,8 @@ bool ps_ui_supports(int32_t feature) {
   return feature == PS_UI_FEATURE_INPUT_EVENTS || feature == PS_UI_FEATURE_FIRST_FRAME ||
          feature == PS_UI_FEATURE_FOLDER_WATCH || feature == PS_UI_FEATURE_FOLDER_TREE ||
          feature == PS_UI_FEATURE_PROCESS || feature == PS_UI_FEATURE_DISPLAY ||
-         feature == PS_UI_FEATURE_TEXT_MARKS;
+         feature == PS_UI_FEATURE_TEXT_MARKS || feature == PS_UI_FEATURE_CANVAS || feature == PS_UI_FEATURE_AUDIO ||
+         feature == PS_UI_FEATURE_HTTP;
 }
 
 bool ps_ui_watch_first_frame(void) {

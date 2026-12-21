@@ -33,7 +33,8 @@ add_library(primec_ui_headless_lib ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/Nati
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessDisplay.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessProcess.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessInput.cpp
-                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessTerminal.cpp)
+                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessTerminal.cpp
+                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessCanvas.cpp)
 target_include_directories(primec_ui_headless_lib PUBLIC
   ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
 target_link_libraries(primec_ui_headless_lib PUBLIC primec_ui_highlight_lib)
@@ -72,13 +73,20 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitText.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitTextFields.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitTree.mm
-      ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitWindows.mm)
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitWindows.mm
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitCanvas.mm
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitAudio.mm
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitMedia.mm)
+  # The canvas, audio and HTTP sections (PS_UI_FEATURE_CANVAS, _AUDIO, _HTTP) use these besides AppKit.
+  set(PRIMESTRUCT_UI_APPKIT_MEDIA_FRAMEWORKS "-framework AVFoundation" "-framework CoreMedia" "-framework MediaToolbox"
+      "-framework AudioToolbox" "-framework Accelerate" "-framework QuartzCore")
   add_library(primec_ui_appkit_lib STATIC ${PRIMESTRUCT_UI_APPKIT_SOURCES})
   set_target_properties(primec_ui_appkit_lib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
   target_compile_options(primec_ui_appkit_lib PRIVATE -fobjc-arc)
   target_include_directories(primec_ui_appkit_lib PUBLIC ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
   target_link_libraries(primec_ui_appkit_lib PUBLIC primec_ui_highlight_lib "-framework AppKit" "-framework Foundation"
-                        "-framework CoreServices" "-framework UniformTypeIdentifiers")
+                        "-framework CoreServices" "-framework UniformTypeIdentifiers"
+                        ${PRIMESTRUCT_UI_APPKIT_MEDIA_FRAMEWORKS})
 
   # The same backend as a dynamic library, for programs compiled by `primec --emit=native` (which has no
   # linker): the executable loads it and binds its `ps_ui_*` host functions at launch.
@@ -91,7 +99,8 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   target_compile_options(primec_ui_appkit_dylib PRIVATE -fobjc-arc)
   target_include_directories(primec_ui_appkit_dylib PUBLIC ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
   target_link_libraries(primec_ui_appkit_dylib PRIVATE primec_ui_highlight_lib "-framework AppKit"
-                                                       "-framework Foundation" "-framework CoreServices" "-framework UniformTypeIdentifiers")
+                                                       "-framework Foundation" "-framework CoreServices" "-framework UniformTypeIdentifiers"
+                                                       ${PRIMESTRUCT_UI_APPKIT_MEDIA_FRAMEWORKS})
 
   # Development runner: compiles .prime at launch, or runs .psir bytecode.
   add_executable(primestruct_app ${CMAKE_SOURCE_DIR}/tools/primestruct_app/main.cpp)
