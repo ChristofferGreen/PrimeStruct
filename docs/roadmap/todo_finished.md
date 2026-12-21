@@ -3339,6 +3339,7 @@ are left unarchived.
 | TODO-7406 | The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7407 | `--emit=wasm -O1` fails with `unsupported control-flow pattern` for programs that emit at `-O0` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7408 | Wasm derives its structured control flow from the `SsaFunction` CFG | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
+| TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7411 | A `RegAllocFunctionPlan` builder over an `SsaFunction` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7412 | The ARM64 register-allocating emitter walks SSA instructions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7420 | The VM backend's whole-module SSA-to-PSIR conversion costs about 0.5 ms of start-up at -O1/-O2 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
@@ -3567,6 +3568,8 @@ are left unarchived.
 | TODO-7985 | A string literal pushed into a builtin `vector<String>` (`v.push("aa")`) is stored as a raw string handle,... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7988 | The structured Wasm path copies no block parameter that a single edge feeds, and writes a value made in the... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7989 | The Wasm emitter takes its local layout and local types from the `SsaFunction` instead of scanning PSIR and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7990 | Wasm emits constants, arithmetic, comparisons, conversions and casts from the `SSA` types of the operands | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7991 | Wasm emits local, memory, indirect and call instructions from SSA values | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 
 <!-- INDEX-END -->
 

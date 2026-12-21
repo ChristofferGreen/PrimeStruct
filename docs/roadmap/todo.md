@@ -159,11 +159,8 @@ of sync with them.
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
-| TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
-| TODO-7990 | Wasm emits scalar opcodes from the `SSA` types of the operands | ready | ssa-backends |
-| TODO-7991 | Wasm emits local, memory, indirect and call instructions from SSA values | blocked | ssa-backends |
+| TODO-7409 | A structured Wasm function is emitted from its `SsaFunction`, the tracked type stack and the PSIR walk deleted | ready | ssa-backends |
 | TODO-7992 | The joins of the structured Wasm path copy no argument whose value dies at the edge | ready | ssa-backends |
-| TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
@@ -202,7 +199,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
 - Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): ready  (IrLowerer consumes HirModule; the root of the lane) (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain);  last (after 's other children)
-- SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); blocked: TODO-7381 (after TODO-6861) then TODO-7409 then TODO-7410 (Wasm chain) (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after )
+- SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); blocked: TODO-7381 (after TODO-6861) then TODO-7409 then  (Wasm chain) (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after )
 - Native runtime and numeric parity (gemini-audit): ready  (shared C-ABI runtime), TODO-6866 (numeric semantics) (ARM64 allocator ABI); blocked:  then  then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
 - Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs) (snapshot picture memory) (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
@@ -757,47 +754,20 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: Wasm only.
   - notes: split 2026-12-12 into TODO-7408 (control flow from the SSA CFG), TODO-7409 (scalar, memory and call instructions) and TODO-7410 (helper opcodes, PSIR walk deleted); the emitter is about 15,000 lines of PSIR-opcode translation, so one commit cannot move it. `buildIrCfg` is already absent from `compiler/backends/wasm`. This leaf finishes when they do.
 
-- [~] TODO-7409: Wasm translates the scalar, memory and call instructions of an `SsaFunction`
+- [~] TODO-7409: A structured Wasm function is emitted from its `SsaFunction`, and the tracked type stack and the PSIR walk are deleted for it
   - owner: ai
-  - status: blocked
+  - status: ready
   - claimed_by: lang-b, 2026-12-20
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
-  - scope: Second part of TODO-7388. An SSA value becomes a wasm local (a block parameter is assigned on the edge), so the emitter's operand-depth bookkeeping and its stack type inference for these opcodes are replaced by the values' SSA types. About 450 opcode sites in `compiler/backends/wasm/src/`; split by opcode family (arithmetic and conversions, locals and memory, calls) when starting.
+  - scope: Second and third part of TODO-7388, taken whole (TODO-7990, TODO-7991 and TODO-7410 were merged into it on 2026-12-21: the emitter's typed stack, its operand-conversion and scratch-local bookkeeping, and the PSIR walk are one mechanism, so no opcode family can leave it alone; see todo_log.md). For a function the structurer accepts, every opcode (scalar, local, memory, indirect, call, atomic, sync, and the helper opcodes of print, file, heap, text, host) is emitted from the `SsaFunction`: an operand's wasm type is the type of its SSA value (`WasmEmitterSsaTypes.cpp` already derives them), a value lives in a wasm local or on the stack as the plan decides, and a value-yielding `if` or `loop` carries its result as a block result instead of a local. The tracked stack (`WasmLocalLayout` stack, `coerceOperands`, `acquireScratch`) and `emitInstructionRange` are then deleted for those functions. A function the structurer rejects (`End` terminators, address of a local) keeps the old emitter until it is structured.
   - acceptance:
-    - the Wasm tests and the six example apps pass with these instructions emitted from SSA values
-  - stop_rule: the scalar, memory and call opcodes.
-  - blocked_on: TODO-7990, TODO-7991
-  - notes_2026_12_21: attempted by lang-b; split into TODO-7989, TODO-7990, TODO-7991 and TODO-7992 (see todo_log.md). The block-parameter copies the leaf expected to remove were removed first as TODO-7988 (-O2 sum 60,912 to 60,886 bytes; patterns 60,858). This leaf finishes when 7989 to 7991 do.
-
-
-- [ ] TODO-7990: Wasm emits constants, arithmetic, comparisons, conversions and casts from the `SSA` types of the operands
-  - owner: ai
-  - status: ready
-  - notes_2026_12_21: lang-b read the typed emitter against this scope (see todo_log.md) and released the claim without a code attempt: the scalar opcodes already take their operand types from `opSignature`, and only the conversion of an operand that arrives with another type reads the tracked stack, which a block with any other opcode still needs. Needs an owner decision before it is started.
-  - created_at: 2026-12-21
-  - phase: Gemini independent audit, typed SSA IR, part of TODO-7409
-  - parallel_track: ssa-backends
-  - scope: `opSignature` and `coerceOperands` (`WasmEmitterTypes.cpp`) pick the operand conversions from a stack of types tracked while emitting; an SSA instruction already says each operand's `SsaType`, so `ssaOpSignature` plus the operand types give the conversions (wrap, extend, slot conversion) without the stack. A block of a structured function emits these opcode families directly from its `SsaBlock`; the other opcodes of the block still go through the PSIR walk until TODO-7991.
-  - acceptance:
-    - the Wasm tests, the corpus and the -O2 benchmark module sum (not above 60,886 bytes) hold
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the scalar opcode families; locals, memory and calls are TODO-7991.
-
-- [ ] TODO-7991: Wasm emits local, memory, indirect and call instructions from SSA values
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7990
-  - depends_on: TODO-7990
-  - created_at: 2026-12-21
-  - phase: Gemini independent audit, typed SSA IR, part of TODO-7409
-  - parallel_track: ssa-backends
-  - scope: `LoadLocal`, `StoreLocal`, `LoadIndirect`, `StoreIndirect`, `Call`, `CallIndirect`, `FunctionAddress` and the atomic and sync opcodes in `emitTypedInstruction` read their operands from SSA values; a value lives in a wasm local or stays on the stack as `SsaToPsir`'s plan decides today, but the type of every operand comes from its `SsaType`.
-  - acceptance:
-    - the Wasm tests and the corpus pass, the six apps that compile to Wasm run identically
-    - `./scripts/compile.sh --release` green
-  - stop_rule: these opcode families; helper opcodes are TODO-7410.
+    - the Wasm emitter for structured functions emits every opcode from the `SsaFunction` and its SSA types; the tracked type stack and the PSIR walk are deleted for them
+    - the -O2 benchmark module sum is not above 60,873 bytes (the sum after TODO-7992; jump patterns 60,858)
+    - the differential corpus (`--wasm --wasm-structured`) has 0 differing, the Wasm tests, runtime checks and `./scripts/compile.sh --release` are green
+  - stop_rule: Wasm only; a failed attempt is split along what it showed, with a `todo_log.md` note.
+  - notes_2026_12_21: lang-b attempts it next. Done on the way: TODO-7988 (single-edge block parameters), TODO-7989 (local types from the SSA), TODO-7992 (constant join parameters). The 15 bytes over the jump patterns that remain are `if` results held in locals.
 
 - [~] TODO-7992: The joins of the structured Wasm path copy no argument whose value dies at the edge
   - owner: ai
@@ -811,19 +781,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the -O2 benchmark module sum is not above the jump patterns' 60,858 bytes and the corpus runs identically
     - `./scripts/compile.sh --release` green
   - stop_rule: slot coalescing in `SsaToPsir` with `emptyStackBetweenBlocks`.
-
-- [ ] TODO-7410: Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted
-  - owner: ai
-  - status: blocked
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
-  - parallel_track: ssa-backends
-  - blocked_on: TODO-7409
-  - depends_on: TODO-7409
-  - scope: Third part of TODO-7388. The opcodes that call the emitter's runtime helpers (`WasmEmitterIo`, `WasmEmitterHeap`, `WasmEmitterTextHeap`, `WasmEmitterByteHeap`, sync, tasks) read their operands from SSA values; `WasmIrBackend` takes the `SsaModule` (`emitsFromSsa`) and `WasmEmitter::emitModule(const IrModule &)` is deleted.
-  - acceptance:
-    - `rg 'IrFunction' compiler/backends/wasm` prints nothing; the Wasm tests, the runtime checks and the six example apps pass
-  - stop_rule: Wasm only.
 
 - [ ] TODO-7391: x86_64 register allocation plans from an `SsaModule`
   - owner: ai

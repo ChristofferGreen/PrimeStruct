@@ -219,3 +219,11 @@ the positions of deep operands come from the stack shape, not from types. A scal
 source for a fact the first still supplies, with no deletion and no byte change. The stack can only go when all three
 leaves move together. Compile time of a Wasm emit of the 7 benchmark modules at -O2 (best of 5, process start included):
 419 ms before TODO-7988/7989, 408 ms after (the dry-run inference of structured functions is gone; startup dominates).
+
+## TODO-7409 (2026-12-21, lang-b: merged TODO-7990, TODO-7991 and TODO-7410 back)
+
+The split into scalar opcodes (7990), local/memory/call opcodes (7991) and helper opcodes (7410) cut across one mechanism:
+the emitter's tracked type stack and the PSIR walk that feeds it. A block with any opcode of the next family still needs
+the stack, so no family could delete anything alone (finding of the TODO-7990 read, above). Decision 2026-12-21: take it
+whole as TODO-7409; 7990, 7991 and 7410 are finished by merge, not done. TODO-7992 left 15 bytes over the jump patterns,
+which are `if` results held in locals; the merged leaf removes them by yielding block results.
