@@ -280,14 +280,12 @@ inline bool tryResolveCanonicalStructTypePath(
     return false;
   }
 
-  HirBuiltExpr syntheticExpr;
-  syntheticExpr.setKind(HirExprKind::Call);
-  syntheticExpr.setName(trimTemplateTypeText(typeText));
-  if (syntheticExpr.name().empty()) {
+  const std::string typeName = trimTemplateTypeText(typeText);
+  if (typeName.empty()) {
     return false;
   }
 
-  HirDefinitionPtr definition = resolveDefinitionCall(syntheticExpr);
+  HirDefinitionPtr definition = resolveDefinitionCall(syntheticNamedCall(typeName));
   if (definition == nullptr || !isStructDefinition(*definition)) {
     return false;
   }

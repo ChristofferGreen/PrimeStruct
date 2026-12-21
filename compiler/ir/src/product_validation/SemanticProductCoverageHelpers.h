@@ -89,13 +89,17 @@ inline std::string resolveSemanticCollectionSpecializationText(
   return resolveSemanticProductTypeText(semanticProgram, text, textId);
 }
 
+// The validation reads the syntax tree it checks the product against, so this reads the transforms of the `Expr`
+// itself: the first one that spells a type (as `extractFirstBindingTypeTransform` finds it).
 inline bool isLocalAutoBindingCandidate(const Expr &expr) {
-  std::string typeName;
-  std::vector<std::string> templateArgs;
-  if (!extractFirstBindingTypeTransform(expr, typeName, templateArgs)) {
-    return true;
+  for (const auto &transform : expr.transforms()) {
+    if (transform.name == "effects" || transform.name == "capabilities" ||
+        isBindingQualifierName(transform.name) || !transform.arguments.empty()) {
+      continue;
+    }
+    return trimTemplateTypeText(transform.name) == "auto";
   }
-  return trimTemplateTypeText(typeName) == "auto";
+  return true;
 }
 
 inline std::string compactTypeTextForComparison(const std::string &typeText) {

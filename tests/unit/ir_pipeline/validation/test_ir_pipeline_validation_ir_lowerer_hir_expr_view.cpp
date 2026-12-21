@@ -278,8 +278,9 @@ TEST_CASE(
   CHECK(view.hirNodeId() == originalId);
   ViewTally tally;
   checkView(view, rewritten, tally);
-  // A view of an expression answers from the expression, however it was rewritten.
-  CHECK(tally.fromHir == 0);
+  // The rewritten copy answers from itself; its two literal arguments are unchanged leaves that still match their
+  // nodes, so they answer from the HIR.
+  CHECK(tally.fromHir == 2);
   // The program's own node still answers from the HIR, under the id the copy kept.
   const HirExprView original = HirExprView::of(main->returnExpr->toExpr());
   CHECK(original.fromHir());
