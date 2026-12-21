@@ -160,6 +160,7 @@ of sync with them.
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
 | TODO-7409 | A structured Wasm function is emitted from its `SsaFunction`, the tracked type stack and the PSIR walk deleted | blocked | ssa-backends |
 | TODO-7995 | A structured Wasm function keeps a value on the stack across a block that does not read it | ready | ssa-backends |
+| TODO-7996 | The Wasm differential check compares the structured -O0 module with the jump patterns too | ready | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
@@ -756,9 +757,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - notes_2026_12_21_b: attempted whole by lang-b, split (see todo_log.md). What the attempt landed: TODO-7994 (an `if` that yields a value is an `if (result t)`; -O2 sum 60,873 to 60,861). What it showed: the tracked stack cannot go family by family, and rewriting every helper opcode (print, file, heap, text, host: about 7,000 lines in `WasmEmitter*.cpp` that pop their operands from the tracked stack and use scratch locals) to take explicit operand locals needs a design decision before code: either an emitter that loads every operand from its SSA value's wasm local and peepholes the loads away (bytes must not grow), or a stack scheduler over the SSA values. This leaf stays open for that decision; TODO-7995 is the byte gap that does not depend on it.
 
 
-- [ ] TODO-7995: A structured Wasm function keeps a value on the stack across a block that does not read it
+- [~] TODO-7995: A structured Wasm function keeps a value on the stack across a block that does not read it
   - owner: ai
   - status: ready
+  - claimed_by: lang-b, 2026-12-21
   - created_at: 2026-12-21
   - phase: Gemini independent audit, typed SSA IR, residue of TODO-7992 and TODO-7994
   - parallel_track: ssa-backends
@@ -767,6 +769,18 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the -O2 benchmark module sum is at or below 60,858 bytes and the corpus runs identically
     - `./scripts/compile.sh --release` green
   - stop_rule: `SsaToPsir` stack planning and the structured emitter only.
+
+- [ ] TODO-7996: The Wasm differential check compares the structured -O0 module with the jump patterns too
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-21
+  - phase: Gemini independent audit, typed SSA IR, found by lang-b in TODO-7994
+  - parallel_track: ssa-backends
+  - scope: `scripts/checks/differential_opt_check.py --wasm --wasm-structured` takes the -O0 module from the jump patterns as the reference and compares only the levels of `--wasm-levels` (1,2 in the documented command) with it. A structured -O0 module is never run, so an emitter bug that only the structured path has on a program (TODO-7994's empty-block range: "expected 0 elements on the stack for fallthru" on the `classify` program of `test_compile_run_smoke_wasm_node.cpp`) passes the check and shows up only in the gate. Include level 0 (structured) in the compared levels when `--wasm-structured` is given, and document it in the script header and in AGENTS.md's Wasm helper line if one names the command.
+  - acceptance:
+    - with the 7994 bug put back, the check reports a differing program
+    - the check on the current tree has 0 differing
+  - stop_rule: the script and its documentation only.
 
 - [ ] TODO-7391: x86_64 register allocation plans from an `SsaModule`
   - owner: ai
