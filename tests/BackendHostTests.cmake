@@ -83,10 +83,10 @@ primestructAddDoctestShards(PrimeStruct_cpp_narrow_memory PrimeStruct_cpp_host_c
 # The String / StringView differential suite (tests/unit/backend_host/test_string_conformance.cpp). Most of its time is
 # the host C++ compiler building optexe programs, so the cases that go through optexe are entries of their own and
 # run beside the VM ones.
-primestructAddDoctestShards(PrimeStruct_string_conformance_vm PrimeStruct_cpp_host_call_tests 57 3 600
+primestructAddDoctestShards(PrimeStruct_string_conformance_vm PrimeStruct_cpp_host_call_tests 59 3 600
                             "--test-suite=primestruct.backend.string_conformance"
                             "--test-case-exclude=*through optexe*")
-primestructAddDoctestShards(PrimeStruct_string_conformance_optexe PrimeStruct_cpp_host_call_tests 43 2 600
+primestructAddDoctestShards(PrimeStruct_string_conformance_optexe PrimeStruct_cpp_host_call_tests 44 2 600
                             "--test-suite=primestruct.backend.string_conformance"
                             "--test-case=*through optexe*")
 # The five editor cases build the same optexe editor program (about 25 s of host compiler time) and a process caches

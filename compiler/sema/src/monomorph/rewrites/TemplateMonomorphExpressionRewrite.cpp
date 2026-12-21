@@ -532,11 +532,12 @@ bool rewriteStructOperatorCallToMethod(Expr &expr,
         operand, namespacePrefix, ctx, locals, params, allowMathBare);
   }
   // Only operands whose type the inference reports reliably: names, calls of free functions, and operator
-  // results; a field access or an arbitrary method chain is left alone (bind it to a local to use an operator).
+  // results, and field reads off a name; an arbitrary method chain is left alone (bind it to a local to use an
+  // operator).
   for (const Expr &operand : expr.args()) {
     const bool operatorResult = operand.isMethodCall && operand.name().rfind("op", 0) == 0;
     const bool plainOperand =
-        operand.kind() == Expr::Kind::Name ||
+        operand.kind() == Expr::Kind::Name || isNamedFieldChain(operand) ||
         (operand.kind() == Expr::Kind::Call && !operand.isMethodCall && !operand.isFieldAccess);
     // One method on a named receiver (`owned.view() == wanted`): the receiver's type gives the method's result.
     const bool namedMethodOperand = operand.kind() == Expr::Kind::Call && operand.isMethodCall &&

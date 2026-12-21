@@ -39,9 +39,21 @@ bool isTextOfCall(const Expr &expr) {
          expr.args().size() == 1;
 }
 
+} // namespace
+
+bool isNamedFieldChain(const Expr &operand) {
+  if (operand.kind() != Expr::Kind::Call || !operand.isFieldAccess || operand.args().size() != 1) {
+    return false;
+  }
+  const Expr &receiver = operand.args().front();
+  return receiver.kind() == Expr::Kind::Name || isNamedFieldChain(receiver);
+}
+
+namespace {
+
 // Only operands whose type the inference reports reliably take part, as for the other struct operators.
 bool hasReliableShape(const Expr &operand) {
-  if (operand.kind() == Expr::Kind::Name) {
+  if (operand.kind() == Expr::Kind::Name || isNamedFieldChain(operand)) {
     return true;
   }
   if (operand.kind() != Expr::Kind::Call || operand.isFieldAccess) {

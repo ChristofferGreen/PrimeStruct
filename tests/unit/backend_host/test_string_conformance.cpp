@@ -2925,6 +2925,83 @@ TEST_CASE("a text chain with a number or without heap_alloc is still an error") 
 }
 
 namespace {
+// A String field as an operand of `+`, on either side, nested, through `this`, in a chain, and still readable after.
+std::string textFieldOperandProgram() {
+  return R"(import /std/text/*
+
+[struct]
+Inner() {
+  [String mut] name{stringFrom("in")}
+}
+
+[struct]
+Box() {
+  [String mut] name{stringFrom("bob")}
+  [Inner mut] inner{Inner{}}
+
+  [return<String> effects(heap_alloc)]
+  greet() {
+    return(stringFrom("<") + this.name)
+  }
+
+  [return<String> effects(heap_alloc)]
+  both() {
+    return(this.name + this.inner.name)
+  }
+}
+
+[return<void> effects(io_out)]
+show([String] s) {
+  print_line(s.count())
+  print_line(s)
+}
+
+[return<int> effects(heap_alloc, io_out)]
+main() {
+  [Box mut] box{Box{}}
+  show(stringFrom("a") + box.name)
+  show(box.name + stringFrom("b"))
+  show(box.name + box.name)
+  show(box.inner.name + stringFrom("!") + box.name)
+  show(stringFrom("x") + box.name + stringFrom("y") + box.inner.name)
+  show(box.name + "-" + box.inner.name)
+  show("<" + box.name)
+  show(box.greet())
+  show(box.both())
+  show(box.name)
+  show(box.inner.name)
+  return(0i32)
+}
+)";
+}
+
+const char *TextFieldOperandExpected =
+    "4\nabob\n4\nbobb\n6\nbobbob\n6\nin!bob\n7\nxbobyin\n6\nbob-in\n4\n<bob\n4\n<bob\n5\nbobin\n3\nbob\n2\nin\n";
+} // namespace
+
+TEST_CASE("a String field is a text operand of plus on the VM") {
+  CHECK(vmOutput(textFieldOperandProgram()) == TextFieldOperandExpected);
+}
+
+TEST_CASE("a String field is a text operand of plus through optexe") {
+  CHECK(optexeOutput("text_field_operand", textFieldOperandProgram()) == TextFieldOperandExpected);
+}
+
+TEST_CASE("plus of a String field and a number field is still an error, numeric fields still add") {
+  const std::string structs =
+      "[struct]\nBox() {\n  [String mut] name{stringFrom(\"bob\")}\n  [i32] n{3i32}\n  [i32] m{4i32}\n}\n\n";
+  CHECK_FALSE(compilesWithOnlyTextModule(
+      structs + "[return<int> effects(heap_alloc)]\nmain() {\n  [Box mut] box{Box{}}\n"
+                "  [String] s{box.name + box.n}\n  return(s.count())\n}\n"));
+  CHECK_FALSE(compilesWithOnlyTextModule(
+      structs + "[return<int> effects(heap_alloc)]\nmain() {\n  [Box mut] box{Box{}}\n"
+                "  [String] s{box.n + box.name}\n  return(s.count())\n}\n"));
+  CHECK(compilesWithOnlyTextModule(
+      structs + "[return<int> effects(heap_alloc)]\nmain() {\n  [Box mut] box{Box{}}\n"
+                "  return(box.n + box.m)\n}\n"));
+}
+
+namespace {
 // print, print_line and the error forms of a String and a StringView, between prints of a literal and a number.
 std::string printTextProgram() {
   return R"(import /std/text/*

@@ -178,7 +178,7 @@ a `Vector<u8>` or an `array<u8>` runs the same lowered loops, which keeps byteco
 | Lines and words | `lines()`, `split(string)`, `trim()`, `trimStart()`, `trimEnd()` |
 | Case (ASCII) | `toAsciiLower() -> String`, `toAsciiUpper() -> String`, `equalsIgnoreAsciiCase(string)` |
 | Parsing | `parseI32()`, `parseI64()`, `parseF64()`, each `Result<T, TextError>` |
-| Building | `+` with another `string`, `StringView` or `String` returns a new `String`, in any mix (`"/todos/" + stringFromI32(id) + "/toggle"`); `repeat(n) -> String`; `toOwned() -> String` |
+| Building | `+` with another `string`, `StringView` or `String` returns a new `String`, in any mix (`"/todos/" + stringFromI32(id) + "/toggle"`; a field read off a name is an operand too, `stringFrom("a") + box.name`, and is not moved); `repeat(n) -> String`; `toOwned() -> String` |
 
 - Comparison is byte-wise (`==`, `<`), which orders UTF-8 text by code point. Printing takes a `string`.
 

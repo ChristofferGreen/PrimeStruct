@@ -3585,6 +3585,7 @@ are left unarchived.
 | TODO-7994 | A structured Wasm `if` whose arms make one value yields it as the block result | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7995 | A structured Wasm function keeps a value on the stack across a block that does not read it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7996 | The Wasm differential check compares the structured -O0 module with the jump patterns too | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-8002 | `+` of texts refuses a struct field operand | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-8006 | Read the single-type return spelling in a `require`/`ensure` clause with a quantifier | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-8007 | Support ghost parameters on struct methods, templates and lambdas, and ghost struct fields | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-8008 | A view of an owner bound by `pick` (`ok(owner)`) assigned to an outer binding is not rejected as an escape | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
