@@ -617,6 +617,7 @@ void getsReusesRenewsAndSwaps(Backend backend) {
     CHECK(storedCertificate(state).fingerprint == swapped);
     std::filesystem::remove(state + "/broken");
     check(secondDue + 1);
+    INFO("server:\n" << server.log() << "\nPebble:\n" << pebble.log());
     CHECK(server.count("renewed") == 2);
     const StoredCertificate third = storedCertificate(state);
     CHECK(third.fingerprint != swapped);
