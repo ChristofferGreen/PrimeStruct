@@ -275,7 +275,7 @@ bool describeForeignCall(const InlineCallContext &context,
                          std::string &resultType) {
   const HirDefinitionView &callee = context.callee;
   auto &error = context.error;
-  const semantics::ExternMetadata metadata = semantics::externMetadata(callee.toDefinition());
+  const semantics::ExternMetadata metadata = externMetadata(callee);
   if (metadata.abi != "c" && metadata.abi != "cpp") {
     error = "foreign call of abi " + metadata.abi + " is not supported yet: " + callee.fullPath;
     return false;

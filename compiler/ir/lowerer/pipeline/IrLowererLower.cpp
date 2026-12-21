@@ -179,8 +179,8 @@ bool IrLowerer::lower(const HirModule &hirModule,
   bool declaresForeignFunctions = false;
   if (validationTarget == IrValidationTarget::Vm) {
     for (const ir_lowerer::HirDefinitionView definition : programView.definitions) {
-      if (semantics::isExternDefinition(definition.toDefinition()) &&
-          semantics::externMetadata(definition.toDefinition()).symbol.rfind("__ps_", 0) != 0) {
+      if (isExternDefinition(definition) &&
+          externMetadata(definition).symbol.rfind("__ps_", 0) != 0) {
         declaresForeignFunctions = true;
         break;
       }

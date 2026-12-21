@@ -464,7 +464,7 @@ private:
         auto emitAccessMethodCall = [&](const HirDefinitionView &methodCallee) -> bool {
           if (!receiverStructPath.empty() &&
               methodCallee.parameters.size() + 1 == methodExpr.args().size()) {
-            HirBuiltDefinition calleeWithThis = methodCallee.toDefinition();
+            HirBuiltDefinition calleeWithThis = methodCallee.toBuiltDefinition();
             calleeWithThis.isNested = false;
             calleeWithThis.parameters.insert(
                 calleeWithThis.parameters.begin(),

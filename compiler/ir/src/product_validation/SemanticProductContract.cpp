@@ -361,7 +361,7 @@ bool validateSemanticProductForLowering(const Program &program,
     entryDef = nullptr;
   }
   if (!ir_lowerer::validateSemanticProductCompletenessMatrix(
-          program, entryDef ? &entryDef->toDefinition() : nullptr, &semanticProgram, error)) {
+          program, entryDef ? entryDef->definitionAddress() : nullptr, &semanticProgram, error)) {
     error = markInternalCompilerError(error);
     return false;
   }

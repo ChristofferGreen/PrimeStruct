@@ -276,8 +276,14 @@ TEST_CASE("frontend syntax helpers build setup import aliases") {
       "relative",
       "/pkg/bar",
   };
-  const auto aliases = primec::buildSyntaxImportAliases(
-      imports, definitions, primec::ir_lowerer::toDefinitionPointerMap(defMap));
+  const auto aliases = primec::ir_lowerer::buildImportAliasesFromProgram(
+      imports, primec::ir_lowerer::HirDefinitionViewRange(definitions), defMap);
+  std::unordered_map<std::string, const primec::Definition *> definitionByPath;
+  for (const auto &def : definitions) {
+    definitionByPath.emplace(def.fullPath, &def);
+  }
+  // The syntax component's wrapper and the lowerer's path-based call apply one rule.
+  CHECK(primec::buildSyntaxImportAliases(imports, definitions, definitionByPath) == aliases);
   CHECK(aliases.size() == 3);
   CHECK(aliases.at("foo") == "/pkg/foo");
   CHECK(aliases.at("bar") == "/pkg/bar");
