@@ -809,9 +809,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - full release gate green
   - stop_rule: the lowering unit.
 
-- [ ] TODO-7393: The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations
+- [~] TODO-7393: The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
