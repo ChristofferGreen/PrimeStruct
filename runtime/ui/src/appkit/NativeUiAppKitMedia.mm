@@ -189,7 +189,12 @@ std::string recordOf(NSString *path) {
   }
   format = format ?: path.pathExtension.uppercaseString;
   const double duration = CMTimeGetSeconds(asset.duration);
-  const double bitrate = track.estimatedDataRate / 1000.0;
+  double bitrate = track.estimatedDataRate / 1000.0;
+  if (bitrate <= 0 && std::isfinite(duration) && duration > 0) {
+    // AVFoundation estimates no rate for FLAC: the file's size over its length is close, the pictures aside.
+    NSNumber *size = [NSFileManager.defaultManager attributesOfItemAtPath:path error:nil][NSFileSize];
+    bitrate = size.doubleValue * 8.0 / duration / 1000.0;
+  }
   const std::string us = "\x1f";
   std::string record = path.UTF8String;
   for (const std::string &part :

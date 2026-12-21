@@ -21,6 +21,11 @@ ps_ui_canvas_height([u64] canvas) {
 }
 
 [host return<bool>]
+ps_ui_canvas_set_design([u64] canvas, [f64] width, [f64] height, [f64] minHeight, [f64] maxHeight, [f64] minScale,
+                        [f64] maxScale) {
+}
+
+[host return<bool>]
 ps_ui_canvas_begin([u64] canvas) {
 }
 
@@ -466,6 +471,15 @@ Canvas() {
   [public f64 effects(none)]
   height() {
     return(ps_ui_canvas_height(this.handle))
+  }
+
+  // Gives the canvas a design size, so that its window scales: the canvas is `width` units wide whatever the width
+  // of the window, and everything drawn, measured and pointed at is in units. The canvas becomes `height` units
+  // high. The user scales the window from a corner or a side (`minScale` to `maxScale` points per unit) and changes
+  // the height in units from the top or bottom edge (`minHeight` to `maxHeight`; equal values fix it).
+  [public bool effects(none)]
+  setDesign([f64] width, [f64] height, [f64] minHeight, [f64] maxHeight, [f64] minScale, [f64] maxScale) {
+    return(ps_ui_canvas_set_design(this.handle, width, height, minHeight, maxHeight, minScale, maxScale))
   }
 
   [public bool effects(none)]

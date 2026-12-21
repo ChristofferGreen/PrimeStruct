@@ -17,6 +17,7 @@
 
 #include "NativeUiHeadlessState.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -31,6 +32,21 @@ namespace fs = std::filesystem;
 namespace {
 
 CanvasWorld &world() { return state().canvas; }
+
+// The points of the window per unit of the canvas, and the canvas's size in units (ps_ui_canvas_set_design).
+double scaleOf(const Canvas &canvas) {
+  return canvas.designWidth > 0 && canvas.width > 0 ? canvas.width / canvas.designWidth : 1;
+}
+
+double unitWidth(const Canvas &canvas) { return canvas.designWidth > 0 ? canvas.designWidth : canvas.width; }
+
+double unitHeight(const Canvas &canvas) {
+  const double scale = scaleOf(canvas);
+  if (canvas.designWidth > 0 && std::fabs(canvas.height - canvas.designHeight * scale) < 1) {
+    return canvas.designHeight;
+  }
+  return canvas.height / scale;
+}
 
 uint64_t newHandle() { return state().nextHandle++; }
 
@@ -292,8 +308,9 @@ std::string svgOf(const Canvas &canvas) {
   while (depth-- > 0) {
     body += "</g>\n";
   }
+  // The picture is the window's size in points; its view box is the canvas in units, which scales a design.
   return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + number(canvas.width) + "\" height=\"" +
-         number(canvas.height) + "\" viewBox=\"0 0 " + number(canvas.width) + " " + number(canvas.height) +
+         number(canvas.height) + "\" viewBox=\"0 0 " + number(unitWidth(canvas)) + " " + number(unitHeight(canvas)) +
          "\" font-family=\"-apple-system, 'SF Pro Text', Inter, 'Helvetica Neue', Arial, sans-serif\" "
          "style=\"font-variant-numeric: tabular-nums\">\n<defs>\n" +
          defs + "</defs>\n" + body + "</svg>\n";
@@ -570,11 +587,35 @@ bool deliverCanvasAction(const Action &action) {
   input.y = static_cast<int32_t>(field(fields, 2));
   int32_t kind = PS_UI_EVENT_NONE;
   if (key == "size") {
-    canvas->width = field(fields, 1, canvas->width);
-    canvas->height = field(fields, 2, canvas->height);
+    // The window's new size in points. With a design size a new width is a new scale (the height in units is kept,
+    // as when a user drags a corner) and a new height alone is a new height in units.
+    const double width = field(fields, 1, canvas->width);
+    const double height = field(fields, 2, canvas->height);
+    if (canvas->designWidth > 0) {
+      if (width != canvas->width) {
+        const double scale = std::clamp(width / canvas->designWidth, canvas->minScale, canvas->maxScale);
+        canvas->width = std::round(canvas->designWidth * scale);
+        canvas->height = std::round(canvas->designHeight * scale);
+      } else {
+        const double scale = scaleOf(*canvas);
+        canvas->designHeight = std::clamp(height / scale, canvas->minHeight, canvas->maxHeight);
+        canvas->height = std::round(canvas->designHeight * scale);
+      }
+    } else {
+      canvas->width = width;
+      canvas->height = height;
+    }
+    if (Window *w = liveWindow(canvas->window)) {
+      w->state.width = static_cast<int32_t>(canvas->width);
+      w->state.height = static_cast<int32_t>(canvas->height);
+    }
     setEvent(PS_UI_EVENT_CANVAS_RESIZE, canvas->window, handle);
     return true;
   }
+  // Positions and wheel distances are given in points, as a user's are, and reach the program in units.
+  const double scale = scaleOf(*canvas);
+  input.x = static_cast<int32_t>(std::lround(field(fields, 1) / scale));
+  input.y = static_cast<int32_t>(std::lround(field(fields, 2) / scale));
   if (key == "down" || key == "up") {
     kind = key == "down" ? PS_UI_EVENT_MOUSE_DOWN : PS_UI_EVENT_MOUSE_UP;
     input.button = PS_UI_BUTTON_PRIMARY;
@@ -587,8 +628,8 @@ bool deliverCanvasAction(const Action &action) {
     kind = PS_UI_EVENT_POINTER_LEAVE;
   } else if (key == "wheel") {
     kind = PS_UI_EVENT_SCROLL;
-    input.x = static_cast<int32_t>(field(fields, 2));
-    input.y = static_cast<int32_t>(field(fields, 3));
+    input.x = static_cast<int32_t>(std::lround(field(fields, 2) / scale));
+    input.y = static_cast<int32_t>(std::lround(field(fields, 3) / scale));
   } else if (key == "key") {
     kind = PS_UI_EVENT_KEY_DOWN;
     input.x = 0;
@@ -602,7 +643,7 @@ bool deliverCanvasAction(const Action &action) {
   s.eventInput = input;
   if (kind == PS_UI_EVENT_SCROLL) {
     w.scrollX = 0;
-    w.scrollY = field(fields, 1);
+    w.scrollY = field(fields, 1) / scaleOf(*canvas);
   }
   return true;
 }
@@ -635,12 +676,37 @@ uint64_t ps_ui_canvas_create(uint64_t window, bool underTitlebar) {
 
 double ps_ui_canvas_width(uint64_t canvas) {
   const Canvas *c = canvasOf(canvas);
-  return c != nullptr ? c->width : 0;
+  return c != nullptr ? unitWidth(*c) : 0;
 }
 
 double ps_ui_canvas_height(uint64_t canvas) {
   const Canvas *c = canvasOf(canvas);
-  return c != nullptr ? c->height : 0;
+  return c != nullptr ? unitHeight(*c) : 0;
+}
+
+bool ps_ui_canvas_set_design(uint64_t canvas, double width, double height, double minHeight, double maxHeight,
+                             double minScale, double maxScale) {
+  const std::string call = "ps_ui_canvas_set_design(" + std::to_string(canvas) + ", " + number(width) + ", " +
+                           number(height) + ")";
+  Canvas *c = canvasOf(canvas);
+  if (c == nullptr || !(width >= 1) || !(minHeight >= 1) || !(maxHeight >= minHeight) || !(minScale > 0) ||
+      !(maxScale >= minScale) || std::isnan(height)) {
+    return loggedFlag(call, false);
+  }
+  const double scale = std::clamp(c->width / width, minScale, maxScale);
+  c->designWidth = width;
+  c->designHeight = std::clamp(height, minHeight, maxHeight);
+  c->minHeight = minHeight;
+  c->maxHeight = maxHeight;
+  c->minScale = minScale;
+  c->maxScale = maxScale;
+  c->width = std::round(width * scale);
+  c->height = std::round(c->designHeight * scale);
+  if (Window *w = liveWindow(c->window)) {
+    w->state.width = static_cast<int32_t>(c->width);
+    w->state.height = static_cast<int32_t>(c->height);
+  }
+  return loggedFlag(call, true);
 }
 
 bool ps_ui_canvas_begin(uint64_t canvas) {

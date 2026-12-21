@@ -598,6 +598,10 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
           [](uint64_t window, bool underTitlebar) { return ps_ui_canvas_create(window, underTitlebar); });
   bindOne("ps_ui_canvas_width", [](uint64_t canvas) { return ps_ui_canvas_width(canvas); });
   bindOne("ps_ui_canvas_height", [](uint64_t canvas) { return ps_ui_canvas_height(canvas); });
+  bindOne("ps_ui_canvas_set_design", [](uint64_t canvas, double width, double height, double minHeight,
+                                        double maxHeight, double minScale, double maxScale) {
+    return ps_ui_canvas_set_design(canvas, width, height, minHeight, maxHeight, minScale, maxScale);
+  });
   bindOne("ps_ui_canvas_begin", [](uint64_t canvas) { return ps_ui_canvas_begin(canvas); });
   bindOne("ps_ui_canvas_end", [](uint64_t canvas) { return ps_ui_canvas_end(canvas); });
   bindOne("ps_ui_canvas_fill_rect",

@@ -1081,7 +1081,17 @@ native controls. Three features of the C ABI serve it (`runtime/ui/include/prime
   Timers (`ps_ui_timer_start`, `PS_UI_EVENT_TIMER` 32, never more than one queued per timer) and `ps_ui_clock_ms` drive
   animation; `ps_ui_image_load` and `ps_ui_image_accent` (the image's dominant saturated hue) load pictures;
   `ps_ui_window_set_content_size` and `ps_ui_window_set_size_limits` size the window; `ps_ui_data_folder` and
-  `ps_ui_music_folder` name the app's and the user's folders.
+  `ps_ui_music_folder` name the app's and the user's folders (`PS_UI_DATA_DIR` and `PS_UI_MUSIC_DIR` name other ones, on
+  both backends, so a test run leaves the user's alone).
+- **Design size.** `ps_ui_canvas_set_design(canvas, width, height, minHeight, maxHeight, minScale, maxScale)` makes the
+  window scale instead: the canvas is `width` units wide whatever the window's width, and drawing, event positions,
+  scroll distances and `ps_ui_canvas_width`/`_height` are in units, which the backend scales (text and lines are drawn at
+  the scaled size, not stretched). Dragging a corner or a side of the window scales it between the two scales; dragging
+  the top or bottom edge changes the height in units between the two heights (equal ones fix it); the zoom button keeps
+  the scale and takes the height the screen allows. A scaling drag never grows the window past the edge of the screen:
+  the canvas gets lower in units first, down to `minHeight`, and there the scale stops. The window's saved frame carries
+  the scale to the next launch, because the scale is the window's width over the design width. It replaces
+  `ps_ui_window_set_content_size` and `ps_ui_window_set_size_limits` for that window.
 - **Audio (`PS_UI_FEATURE_AUDIO`, 9).** `ps_ui_audio_*` plays one file or http(s) stream at a time (AVPlayer on macOS) and
   reports state changes as `PS_UI_EVENT_AUDIO` (36). `ps_ui_audio_level(player, band, bands)` gives log-spaced spectrum
   levels and `ps_ui_audio_sample` the newest samples, from an `MTAudioProcessingTap` and a vDSP FFT. `ps_ui_waveform_create`
@@ -1094,7 +1104,9 @@ native controls. Three features of the C ABI serve it (`runtime/ui/include/prime
 - **Headless.** `runtime/ui/src/headless/NativeUiHeadlessCanvas.cpp` keeps each frame as commands and writes it as SVG.
   `PS_UI_CANVAS_SCRIPT` plays a session against the first canvas (`tick:N`, `down:X:Y[:CLICKS]`, `move:X:Y[:BUTTON]`,
   `wheel:DY`, `key:K`, `size:W:H`, `ended`, `snap:NAME`, `quit`) and `PS_UI_CANVAS_SNAPSHOTS` names the folder `snap` writes
-  to, so a compiled program's frames can be looked at on a machine without a screen. Time is the delivered timer events, so
+  to, so a compiled program's frames can be looked at on a machine without a screen. With a design size, `size:W:H` with
+  another width scales the canvas and with the same width changes its height in units; pointer positions of the script
+  are points of the window, as a user's are, and the SVG's `viewBox` is in units. Time is the delivered timer events, so
   the frames are the same on every run. Tags come from `<file>.tags` sidecars, image accents from `<image>.accent`, HTTP
   answers from the files of `PS_UI_HTTP_FIXTURES`.
 - **Not yet.** A canvas on Windows or Linux backends, text input inside a canvas (a program draws its own field from

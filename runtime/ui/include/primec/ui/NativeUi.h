@@ -1186,9 +1186,23 @@ enum {
  * bar, which becomes transparent (the platform keeps its window buttons on top) and whose title is hidden, so the
  * program draws its own. Returns the canvas, or 0 for a bad window. */
 uint64_t ps_ui_canvas_create(uint64_t window, bool underTitlebar);
-/* The canvas's size in points; 0 for a bad canvas. */
+/* The canvas's size in points (in units once it has a design size, see ps_ui_canvas_set_design); 0 for a bad
+ * canvas. */
 double ps_ui_canvas_width(uint64_t canvas);
 double ps_ui_canvas_height(uint64_t canvas);
+/* Gives the canvas a design size, so that its window scales. From then on the canvas is `width` units wide whatever
+ * the width of its window: what the program draws, the positions and scroll distances of its events and the sizes
+ * ps_ui_canvas_width and _height report are in units, which the backend scales to the window (text and lines are
+ * drawn at the scaled size, not stretched). The call makes the canvas `height` units high at the scale the window
+ * has. The user scales the window by dragging a corner or a side, between `minScale` and `maxScale` points per unit
+ * and with the height in units kept, and changes the height in units between `minHeight` and `maxHeight` by dragging
+ * the top or bottom edge (equal values fix it). A scaling drag does not grow the window past the edge of the screen:
+ * the canvas gets lower in units first, down to `minHeight` (the height asked for here is the one a smaller scale
+ * comes back to), and at that height the scale stops. Call it again to change the height or its limits. It replaces
+ * ps_ui_window_set_content_size and ps_ui_window_set_size_limits for that window. False for a bad canvas, a width or
+ * minimum height below 1, or limits out of order. */
+bool ps_ui_canvas_set_design(uint64_t canvas, double width, double height, double minHeight, double maxHeight,
+                             double minScale, double maxScale);
 /* Starts the description of a new frame. The frame shown stays until ps_ui_canvas_end. */
 bool ps_ui_canvas_begin(uint64_t canvas);
 /* Shows the frame described since ps_ui_canvas_begin. */

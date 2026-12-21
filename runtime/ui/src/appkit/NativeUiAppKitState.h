@@ -372,5 +372,11 @@ void guardSnapshotRun();
 
 // Interactive PTY terminal cleanup (NativeUiAppKitTerminal.mm).
 void shutdownAllTerminals();
+// A window whose canvas has a design size (ps_ui_canvas_set_design, NativeUiAppKitCanvas.mm): the window delegate
+// asks these when the user resizes or zooms it. They leave other windows as they are.
+void canvasLiveResizeStarted(NSWindow *window);
+NSSize canvasConstrainResize(NSWindow *window, NSSize frameSize);
+bool canvasStandardFrame(NSWindow *window, NSRect available, NSRect *standard);
+void canvasFrameChanged(NSWindow *window);
 
 } // namespace primec::ui::appkit::detail

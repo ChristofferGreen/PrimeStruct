@@ -294,6 +294,21 @@ using namespace primec::ui::appkit::detail;
 
 - (void)windowDidResize:(NSNotification *)notification {
   applyWindowTitle(notification.object);
+  canvasFrameChanged(notification.object);
+}
+
+// A window whose canvas has a design size (ps_ui_canvas_set_design) scales when the user resizes it.
+- (void)windowWillStartLiveResize:(NSNotification *)notification {
+  canvasLiveResizeStarted(notification.object);
+}
+
+- (NSSize)windowWillResize:(NSWindow *)sender toSize:(NSSize)frameSize {
+  return canvasConstrainResize(sender, frameSize);
+}
+
+- (NSRect)windowWillUseStandardFrame:(NSWindow *)window defaultFrame:(NSRect)newFrame {
+  NSRect standard = newFrame;
+  return canvasStandardFrame(window, newFrame, &standard) ? standard : newFrame;
 }
 
 - (BOOL)windowShouldClose:(NSWindow *)sender {

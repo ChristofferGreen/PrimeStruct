@@ -92,6 +92,11 @@ uint64_t ps_ui_text_field_create(uint64_t parent, const char *placeholder, const
   field.bezelStyle = NSTextFieldRoundedBezel;
   field.placeholderString = toNSString(placeholder);
   field.stringValue = toNSString(initialText);
+  // One line: a text longer than the field scrolls in it instead of wrapping out of sight below its first words.
+  field.usesSingleLineMode = YES;
+  field.lineBreakMode = NSLineBreakByClipping;
+  field.cell.wraps = NO;
+  field.cell.scrollable = YES;
   if ([field.cell isKindOfClass:[NSTextFieldCell class]]) {
     ((NSTextFieldCell *)field.cell).sendsActionOnEndEditing = NO;
   }

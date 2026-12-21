@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <list>
 #include <unordered_map>
 #include <vector>
@@ -155,7 +156,7 @@ int32_t keyOf(NSEvent *event) {
   return static_cast<int32_t>(code);
 }
 
-// The height of the strip at the top of a canvas under the title bar that moves the window when dragged.
+// The height, in units, of the strip at the top of a canvas under the title bar that moves the window when dragged.
 constexpr CGFloat TitlebarStrip = 28;
 
 } // namespace
@@ -176,6 +177,17 @@ struct CanvasRecord {
   bool building = false;
   int32_t open = 0;
   bool resizePending = false;
+  // The design size of ps_ui_canvas_set_design: the canvas is `designWidth` units wide (0 for none, a unit is then a
+  // point) and should be `designHeight` units high, which a scaling resize keeps.
+  double designWidth = 0;
+  double designHeight = 0;
+  double minHeight = 0;
+  double maxHeight = 0;
+  double minScale = 1;
+  double maxScale = 1;
+  bool liveScaling = false; // the live resize under way scales (a corner or a side), else it changes the height
+  double liveStartWidth = 0; // the width of the content when that resize started
+  double liveRoom = 0; // the points of height from the edge that resize keeps to the far edge of the screen, or 0
 };
 
 struct CanvasWorld {
@@ -198,6 +210,46 @@ CanvasRecord *canvasRecord(uint64_t handle) {
   }
   auto it = world().canvases.find(handle);
   return it != world().canvases.end() && it->second.view.window != nil ? &it->second : nullptr;
+}
+
+// The points of the view per unit of the canvas.
+CGFloat scaleOf(const CanvasRecord &record) {
+  const CGFloat width = record.view.bounds.size.width;
+  return record.designWidth > 0 && width > 0 ? width / record.designWidth : 1;
+}
+
+CGFloat scaleOfView(PSCanvasView *view) {
+  auto it = world().canvases.find(view.handle);
+  return it != world().canvases.end() ? scaleOf(it->second) : 1;
+}
+
+// The height of the canvas in units: the design height while the view is as high as the scale makes it (a window is
+// a whole number of points high, the design height times the scale mostly is not).
+double unitHeightOf(const CanvasRecord &record) {
+  const CGFloat scale = scaleOf(record);
+  const CGFloat height = record.view.bounds.size.height;
+  if (record.designWidth > 0 && std::abs(height - record.designHeight * scale) < 1) {
+    return record.designHeight;
+  }
+  return height / scale;
+}
+
+// The canvas with a design size that is the content of `window`, or null.
+CanvasRecord *designCanvasOf(NSWindow *window) {
+  for (auto &[handle, record] : world().canvases) {
+    if (record.designWidth > 0 && record.view.window == window) {
+      return &record;
+    }
+  }
+  return nullptr;
+}
+
+NSSize contentSizeOf(NSWindow *window, NSSize frameSize) {
+  return [window contentRectForFrameRect:NSMakeRect(0, 0, frameSize.width, frameSize.height)].size;
+}
+
+NSSize frameSizeOf(NSWindow *window, NSSize contentSize) {
+  return [window frameRectForContentRect:NSMakeRect(0, 0, contentSize.width, contentSize.height)].size;
 }
 
 CanvasRecord *building(uint64_t handle) {
@@ -265,7 +317,9 @@ void drawImage(CGContextRef context, NSImage *image, CGRect rect, CGFloat radius
   CGContextRestoreGState(context);
 }
 
-void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &commands) {
+// Draws a frame. `scale` is the points per unit the context is already scaled by: a shadow's blur and offset are
+// the one thing Core Graphics does not scale with it.
+void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &commands, CGFloat scale) {
   int32_t depth = 0;
   for (const CanvasCommand &c : commands) {
     const double *v = c.v;
@@ -312,7 +366,7 @@ void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &comman
       CGColorRef color = cgColor(c.color);
       CGContextSaveGState(context);
       // Shadow offsets are in the unflipped base space: a negative height moves the shadow down on screen.
-      CGContextSetShadowWithColor(context, CGSizeMake(0, -v[6]), v[5], color);
+      CGContextSetShadowWithColor(context, CGSizeMake(0, -v[6] * scale), v[5] * scale, color);
       CGContextSetFillColorWithColor(context, color);
       addRoundedRect(context, CGRectMake(v[0], v[1], v[2], v[3]), v[4]);
       CGContextFillPath(context);
@@ -434,7 +488,11 @@ void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &comman
     return;
   }
   CGContextRef context = NSGraphicsContext.currentContext.CGContext;
-  drawCommands(context, it->second.shown);
+  const CGFloat scale = scaleOf(it->second);
+  CGContextSaveGState(context);
+  CGContextScaleCTM(context, scale, scale);
+  drawCommands(context, it->second.shown, scale);
+  CGContextRestoreGState(context);
 }
 
 - (void)updateTrackingAreas {
@@ -475,12 +533,13 @@ void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &comman
 
 - (PendingEvent)pointer:(int32_t)kind from:(NSEvent *)event {
   const NSPoint point = [self convertPoint:event.locationInWindow fromView:nil];
+  const CGFloat scale = scaleOfView(self);
   PendingEvent pending;
   pending.kind = kind;
   pending.window = self.windowHandle;
   pending.widget = self.handle;
-  pending.x = static_cast<int32_t>(std::lround(point.x));
-  pending.y = static_cast<int32_t>(std::lround(point.y));
+  pending.x = static_cast<int32_t>(std::lround(point.x / scale));
+  pending.y = static_cast<int32_t>(std::lround(point.y / scale));
   pending.modifiers = modifierBitsOf(event.modifierFlags);
   pending.button = PS_UI_BUTTON_NONE;
   return pending;
@@ -488,7 +547,7 @@ void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &comman
 
 - (BOOL)inTitlebarStrip:(NSEvent *)event {
   const NSPoint point = [self convertPoint:event.locationInWindow fromView:nil];
-  return self.underTitlebar && point.y < TitlebarStrip;
+  return self.underTitlebar && point.y / scaleOfView(self) < TitlebarStrip;
 }
 
 - (void)pressed:(NSEvent *)event {
@@ -575,7 +634,7 @@ void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &comman
 - (void)scrollWheel:(NSEvent *)event {
   PendingEvent pending = [self pointer:PS_UI_EVENT_SCROLL from:event];
   // A line of an old wheel is about three lines of text.
-  const CGFloat factor = event.hasPreciseScrollingDeltas ? 1.0 : 16.0;
+  const CGFloat factor = (event.hasPreciseScrollingDeltas ? 1.0 : 16.0) / scaleOfView(self);
   pending.scrollX = -event.scrollingDeltaX * factor;
   pending.scrollY = -event.scrollingDeltaY * factor;
   State &s = state();
@@ -606,6 +665,117 @@ void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &comman
 }
 
 @end
+
+extern "C" {
+
+} // extern "C"
+
+namespace primec::ui::appkit::detail {
+
+// The mouse is this near the left or right edge of the window when a resize that scales starts: the corners and the
+// sides. A resize from the middle of the top or bottom edge changes the height in units instead.
+constexpr CGFloat ScalingEdgeBand = 24;
+
+// The points of height the content of `window` can have before the edge a resize moves (the bottom one when it keeps
+// the top one) leaves the screen; 0 when there is no screen to ask.
+double roomOf(NSWindow *window, bool keepsTop) {
+  NSScreen *screen = window.screen != nil ? window.screen : NSScreen.mainScreen;
+  if (screen == nil) {
+    return 0;
+  }
+  const NSRect frame = window.frame;
+  const NSRect visible = screen.visibleFrame;
+  const CGFloat room = keepsTop ? NSMaxY(frame) - NSMinY(visible) : NSMaxY(visible) - NSMinY(frame);
+  return std::max<CGFloat>(0, contentSizeOf(window, NSMakeSize(frame.size.width, room)).height);
+}
+
+void canvasLiveResizeStarted(NSWindow *window) {
+  CanvasRecord *record = designCanvasOf(window);
+  if (record == nullptr) {
+    return;
+  }
+  // Where the press that started the resize is; the pointer itself, when the resize did not start from a press on
+  // this window.
+  NSPoint mouse = [window convertPointFromScreen:NSEvent.mouseLocation];
+  NSEvent *event = NSApp.currentEvent;
+  if (event != nil && event.window == window &&
+      (event.type == NSEventTypeLeftMouseDown || event.type == NSEventTypeLeftMouseDragged)) {
+    mouse = event.locationInWindow;
+  }
+  const NSRect frame = window.frame;
+  record->liveScaling = mouse.x < ScalingEdgeBand || mouse.x > frame.size.width - ScalingEdgeBand;
+  record->liveStartWidth = contentSizeOf(window, frame.size).width;
+  // A press in the lower half moves the bottom edge and keeps the top one, and the other way around.
+  record->liveRoom = roomOf(window, mouse.y < frame.size.height / 2);
+}
+
+NSSize canvasConstrainResize(NSWindow *window, NSSize frameSize) {
+  CanvasRecord *record = designCanvasOf(window);
+  if (record == nullptr) {
+    return frameSize;
+  }
+  const NSSize proposed = contentSizeOf(window, frameSize);
+  const NSSize current = contentSizeOf(window, window.frame.size);
+  bool scaling = std::abs(proposed.width - current.width) >= 0.5;
+  if (window.inLiveResize) {
+    // A resize that asks for another width scales, wherever it started: the top and bottom edges never do.
+    record->liveScaling = record->liveScaling || std::abs(proposed.width - record->liveStartWidth) >= 0.5;
+    scaling = record->liveScaling;
+  }
+  NSSize next = current;
+  if (scaling) {
+    double scale = std::clamp(proposed.width / record->designWidth, record->minScale, record->maxScale);
+    double height = record->designHeight;
+    const double room = window.inLiveResize ? record->liveRoom : roomOf(window, true);
+    if (room > 0 && height * scale > room) {
+      // The window does not grow past the edge of the screen: the canvas gets lower in units first (the design
+      // height stays the one to come back to), and at its least height the scale stops.
+      scale = std::min(scale, std::max(record->minScale, room / record->minHeight));
+      height = std::clamp(room / scale, record->minHeight, record->designHeight);
+    }
+    next = NSMakeSize(std::round(record->designWidth * scale), std::round(height * scale));
+  } else {
+    const double scale = current.width / record->designWidth;
+    const double height = std::clamp(proposed.height / scale, record->minHeight, record->maxHeight);
+    record->designHeight = height;
+    next.height = std::round(height * scale);
+  }
+  return frameSizeOf(window, next);
+}
+
+bool canvasStandardFrame(NSWindow *window, NSRect available, NSRect *standard) {
+  CanvasRecord *record = designCanvasOf(window);
+  if (record == nullptr) {
+    return false;
+  }
+  // Zooming keeps the scale and makes the canvas as high as its limit and the screen allow.
+  const NSRect frame = window.frame;
+  const NSSize content = contentSizeOf(window, frame.size);
+  const double scale = content.width / record->designWidth;
+  const CGFloat chrome = frame.size.height - content.height;
+  const double height = std::clamp((available.size.height - chrome) / scale, record->minHeight, record->maxHeight);
+  NSRect next = frame;
+  next.size.height = std::round(height * scale) + chrome;
+  next.origin.y = std::max(NSMinY(available), NSMaxY(frame) - next.size.height);
+  *standard = next;
+  return true;
+}
+
+void canvasFrameChanged(NSWindow *window) {
+  // A change of height that did not come through canvasConstrainResize (a zoom, a frame the program or the system
+  // set) is the design height from then on.
+  CanvasRecord *record = designCanvasOf(window);
+  if (record == nullptr || window.inLiveResize) {
+    return;
+  }
+  const double scale = scaleOf(*record);
+  const double height = record->view.bounds.size.height;
+  if (std::abs(height - record->designHeight * scale) >= 1) {
+    record->designHeight = std::clamp(height / scale, record->minHeight, record->maxHeight);
+  }
+}
+
+} // namespace primec::ui::appkit::detail
 
 extern "C" {
 
@@ -649,7 +819,7 @@ double ps_ui_canvas_width(uint64_t canvas) {
     return 0;
   }
   record->resizePending = false;
-  return record->view.bounds.size.width;
+  return record->designWidth > 0 ? record->designWidth : record->view.bounds.size.width;
 }
 
 double ps_ui_canvas_height(uint64_t canvas) {
@@ -659,7 +829,41 @@ double ps_ui_canvas_height(uint64_t canvas) {
     return 0;
   }
   record->resizePending = false;
-  return record->view.bounds.size.height;
+  return unitHeightOf(*record);
+}
+
+bool ps_ui_canvas_set_design(uint64_t canvas, double width, double height, double minHeight, double maxHeight,
+                             double minScale, double maxScale) {
+  requireOwnerThread("ps_ui_canvas_set_design");
+  CanvasRecord *record = canvasRecord(canvas);
+  if (record == nullptr || !(width >= 1) || !(minHeight >= 1) || !(maxHeight >= minHeight) || !(minScale > 0) ||
+      !(maxScale >= minScale) || std::isnan(height)) {
+    return false;
+  }
+  NSWindow *w = record->view.window;
+  // The scale is the one the window has: the width a user (or the window's saved frame) gave it.
+  const NSRect frame = w.frame;
+  const NSSize content = contentSizeOf(w, frame.size);
+  const double scale = std::clamp(content.width / width, minScale, maxScale);
+  record->designWidth = width;
+  record->designHeight = std::clamp(height, minHeight, maxHeight);
+  record->minHeight = minHeight;
+  record->maxHeight = maxHeight;
+  record->minScale = minScale;
+  record->maxScale = maxScale;
+  w.contentMinSize = NSMakeSize(std::ceil(width * minScale), std::ceil(minHeight * minScale));
+  w.contentMaxSize = NSMakeSize(std::floor(width * maxScale), std::floor(maxHeight * maxScale));
+  // A scaled design has no full-screen form: the green button zooms to the tallest fit instead.
+  w.collectionBehavior = (w.collectionBehavior & ~NSWindowCollectionBehaviorFullScreenPrimary) |
+                         NSWindowCollectionBehaviorFullScreenNone;
+  NSRect next = frame;
+  next.size = frameSizeOf(w, NSMakeSize(std::round(width * scale), std::round(record->designHeight * scale)));
+  next.origin.y = NSMaxY(frame) - next.size.height;
+  if (!NSEqualRects(next, frame)) {
+    [w setFrame:next display:YES animate:w.visible];
+  }
+  record->view.needsDisplay = YES;
+  return true;
 }
 
 bool ps_ui_canvas_begin(uint64_t canvas) {
@@ -1041,6 +1245,15 @@ const char *ps_ui_data_folder(void) {
   if (!usable()) {
     return s.returnedText.c_str();
   }
+  // PS_UI_DATA_DIR names the folder instead, as on the headless backend, so a test run leaves the user's data alone.
+  if (const char *folder = std::getenv("PS_UI_DATA_DIR"); folder != nullptr && *folder != '\0') {
+    [NSFileManager.defaultManager createDirectoryAtPath:toNSString(folder)
+                            withIntermediateDirectories:YES
+                                             attributes:nil
+                                                  error:nil];
+    s.returnedText = folder;
+    return s.returnedText.c_str();
+  }
   NSString *name = NSBundle.mainBundle.infoDictionary[@"CFBundleName"];
   if (name.length == 0) {
     name = NSProcessInfo.processInfo.processName;
@@ -1059,6 +1272,10 @@ const char *ps_ui_data_folder(void) {
 const char *ps_ui_music_folder(void) {
   requireOwnerThread("ps_ui_music_folder");
   State &s = state();
+  if (const char *folder = std::getenv("PS_UI_MUSIC_DIR"); usable() && folder != nullptr && *folder != '\0') {
+    s.returnedText = folder;
+    return s.returnedText.c_str();
+  }
   NSURL *music = [NSFileManager.defaultManager URLsForDirectory:NSMusicDirectory inDomains:NSUserDomainMask].firstObject;
   s.returnedText = usable() && music != nil ? music.path.UTF8String : "";
   return s.returnedText.c_str();

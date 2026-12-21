@@ -44,8 +44,16 @@ struct CanvasCommand {
 struct Canvas {
   uint64_t window = 0;
   bool underTitlebar = false;
-  double width = 0;
+  double width = 0; // in points
   double height = 0;
+  // The design size of ps_ui_canvas_set_design: the canvas is `designWidth` units wide (0 for none, a unit is then a
+  // point) and should be `designHeight` units high, which a change of scale keeps.
+  double designWidth = 0;
+  double designHeight = 0;
+  double minHeight = 0;
+  double maxHeight = 0;
+  double minScale = 1;
+  double maxScale = 1;
   int32_t cursor = 0;
   bool building = false;
   int32_t open = 0; // pushes not yet popped in the frame being described
