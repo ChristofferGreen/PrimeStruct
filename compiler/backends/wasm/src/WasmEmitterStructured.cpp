@@ -293,13 +293,14 @@ void structureWasmModule(IrModule &module,
   options.argumentsInLocals = true;
   for (size_t index = 0; index < module.functions.size(); ++index) {
     const IrFunction &original = module.functions[index];
-    const SsaFunction &function = ssa.functions[index];
+    SsaFunction function = ssa.functions[index];
     if (std::find(names.begin(), names.end(), original.name) == names.end() || original.isImport ||
         function.blocks.empty() || takesLocalAddress(original) || hasEndTerminator(function)) {
       continue;
     }
     WasmStructuredFunction result;
     IrFunction converted;
+    forwardSinglePredecessorParameters(function);
     if (!buildSsaStructure(function, result.structure, error) ||
         !convertSsaFunctionToPsir(function, converted, error, options, &result.layout) ||
         converted.parameterCount != original.parameterCount) {
@@ -307,6 +308,7 @@ void structureWasmModule(IrModule &module,
     }
     dropFramesWithoutExits(result.structure.nodes);
     result.structured = true;
+    result.ssa = std::move(function);
     module.functions[index] = std::move(converted);
     out[index] = std::move(result);
   }

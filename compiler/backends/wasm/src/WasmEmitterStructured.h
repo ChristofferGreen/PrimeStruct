@@ -17,6 +17,9 @@ struct WasmStructuredFunction {
   bool structured = false;
   SsaStructure structure;
   SsaPsirLayout layout;
+  // The function the structure and the layout describe: its single-predecessor block parameters are forwarded
+  // (forwardSinglePredecessorParameters), so every value's id and PSIR slot (`layout.valueSlot`) are those of it.
+  SsaFunction ssa;
 };
 
 // Converts the module to SSA, structures the functions named in `names`, and replaces each of them that can be

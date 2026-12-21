@@ -1,4 +1,5 @@
 #include "test_ir_pipeline_wasm_helpers.h"
+#include <cstdlib>
 
 using namespace ir_pipeline_wasm_test;
 
@@ -604,6 +605,44 @@ TEST_CASE("wasm emitter keeps nested value ifs typed") {
   CHECK(containsByteSequence(bytes, {0x04, 0x40, 0x41, 0x00, 0x04, 0x40, 0x41, 0x01, 0x21, 0x02,
                                      0x05, 0x41, 0x02, 0x21, 0x02, 0x0b, 0x20, 0x02, 0x21, 0x04,
                                      0x05, 0x41, 0x03, 0x21, 0x04, 0x0b, 0x20, 0x04, 0x0f}));
+}
+
+TEST_CASE("wasm emitter reads the local types of a structured function from its SSA form") {
+  // PRIMEC_WASM_CHECK_SSA_TYPES makes the emitter infer each structured function both ways (from the SsaFunction and by
+  // a dry run of the emission) and fail when they differ.
+  setenv("PRIMEC_WASM_CHECK_SSA_TYPES", "1", 1);
+  primec::WasmEmitter emitter;
+  primec::IrModule module;
+  module.entryIndex = 0;
+  primec::IrFunction mainFn;
+  mainFn.name = "/main";
+  // local 0 = 1 (i32); local 1 = if (local 0) { 7 (i32) } else { 9 (i64) } (joined as an i64); call /twice(local 1)
+  mainFn.instructions.push_back({primec::IrOpcode::PushI32, 1});
+  mainFn.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
+  mainFn.instructions.push_back({primec::IrOpcode::LoadLocal, 0});
+  mainFn.instructions.push_back({primec::IrOpcode::JumpIfZero, 6});
+  mainFn.instructions.push_back({primec::IrOpcode::PushI32, 7});
+  mainFn.instructions.push_back({primec::IrOpcode::Jump, 7});
+  mainFn.instructions.push_back({primec::IrOpcode::PushI64, 9});
+  mainFn.instructions.push_back({primec::IrOpcode::StoreLocal, 1});
+  mainFn.instructions.push_back({primec::IrOpcode::LoadLocal, 1});
+  mainFn.instructions.push_back({primec::IrOpcode::Call, 1});
+  mainFn.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
+  module.functions.push_back(std::move(mainFn));
+  primec::IrFunction twice;
+  twice.name = "/twice";
+  twice.parameterCount = 1;
+  twice.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
+  twice.instructions.push_back({primec::IrOpcode::LoadLocal, 0});
+  twice.instructions.push_back({primec::IrOpcode::LoadLocal, 0});
+  twice.instructions.push_back({primec::IrOpcode::AddI64, 0});
+  twice.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
+  module.functions.push_back(std::move(twice));
+  std::vector<uint8_t> bytes;
+  std::string error;
+  const bool emitted = emitter.emitModule(module, bytes, error);
+  unsetenv("PRIMEC_WASM_CHECK_SSA_TYPES");
+  CHECK_MESSAGE(emitted, error);
 }
 
 TEST_CASE("wasm emitter rejects an if whose arms yield an integer and a float") {

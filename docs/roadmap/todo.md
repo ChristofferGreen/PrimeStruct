@@ -160,8 +160,7 @@ of sync with them.
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
-| TODO-7989 | The Wasm emitter takes its local layout and local types from the `SsaFunction` | ready | ssa-backends |
-| TODO-7990 | Wasm emits scalar opcodes from the `SSA` types of the operands | blocked | ssa-backends |
+| TODO-7990 | Wasm emits scalar opcodes from the `SSA` types of the operands | ready | ssa-backends |
 | TODO-7991 | Wasm emits local, memory, indirect and call instructions from SSA values | blocked | ssa-backends |
 | TODO-7992 | The joins of the structured Wasm path copy no argument whose value dies at the edge | ready | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
@@ -769,28 +768,13 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - the Wasm tests and the six example apps pass with these instructions emitted from SSA values
   - stop_rule: the scalar, memory and call opcodes.
-  - blocked_on: TODO-7989, TODO-7990, TODO-7991
+  - blocked_on: TODO-7990, TODO-7991
   - notes_2026_12_21: attempted by lang-b; split into TODO-7989, TODO-7990, TODO-7991 and TODO-7992 (see todo_log.md). The block-parameter copies the leaf expected to remove were removed first as TODO-7988 (-O2 sum 60,912 to 60,886 bytes; patterns 60,858). This leaf finishes when 7989 to 7991 do.
 
 
-- [~] TODO-7989: The Wasm emitter takes its local layout and local types from the `SsaFunction` instead of scanning PSIR and inferring them by repeated emission
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b, 2026-12-21
-  - created_at: 2026-12-21
-  - phase: Gemini independent audit, typed SSA IR, part of TODO-7409
-  - parallel_track: ssa-backends
-  - scope: `computeLocalLayout` (`WasmEmitterFunctionBodies.cpp`) reads `maxLocalIndex` and the helper-opcode flags from `function.instructions`, and `inferWasmLocalTypes` finds every local and parameter type by emitting each function again until the types stop widening (`typeState.inferring`). For a structured function build the layout from the `SsaFunction` (the local slots its `LoadLocal`/`StoreLocal` instructions name, its helper opcodes) and the wasm type of each slot and parameter from the `SsaType` of the values stored and passed, merged as today (`mergeWasmTypes`).
-  - acceptance:
-    - a structured function's emission needs no `inferring` dry run for its own locals; the corpus (`differential_opt_check.py --wasm --wasm-structured` 0 differing) and the Wasm tests pass
-    - `./scripts/compile.sh --release` green
-  - stop_rule: layout and local types; the opcodes are TODO-7990 and TODO-7991.
-
 - [ ] TODO-7990: Wasm emits constants, arithmetic, comparisons, conversions and casts from the `SSA` types of the operands
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7989
-  - depends_on: TODO-7989
+  - status: ready
   - created_at: 2026-12-21
   - phase: Gemini independent audit, typed SSA IR, part of TODO-7409
   - parallel_track: ssa-backends

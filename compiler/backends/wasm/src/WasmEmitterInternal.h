@@ -839,6 +839,16 @@ bool inferWasmLocalTypes(const IrModule &module,
                          std::vector<std::vector<uint8_t>> &irLocalTypes,
                          std::string &error);
 
+// The operand types and the result type of an opcode with a fixed signature (false for an opcode the typed emitter
+// handles itself); `WasmTypeUnknown` is no result.
+bool wasmOpSignature(IrOpcode op, std::vector<uint8_t> &operands, uint8_t &result);
+// Records that a value of `type` is stored into IR local `index` while the types are inferred.
+bool observeWasmLocalStore(WasmLocalLayout &layout,
+                           uint64_t index,
+                           uint8_t type,
+                           std::string &error,
+                           const std::string &functionName);
+
 // Typed emission (WasmEmitterTypes.cpp). `emitTypedInstruction` converts the operands of `inst` to the types it wants,
 // emits it, and updates the tracked stack.
 bool emitTypedInstruction(const IrInstruction &inst,

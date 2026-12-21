@@ -3566,6 +3566,7 @@ are left unarchived.
 | TODO-7984 | A string literal passed to an explicit generic call (`gen<String>("abc")`) is rejected with `argument type... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7985 | A string literal pushed into a builtin `vector<String>` (`v.push("aa")`) is stored as a raw string handle,... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-20 |
 | TODO-7988 | The structured Wasm path copies no block parameter that a single edge feeds, and writes a value made in the... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7989 | The Wasm emitter takes its local layout and local types from the `SsaFunction` instead of scanning PSIR and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 
 <!-- INDEX-END -->
 
