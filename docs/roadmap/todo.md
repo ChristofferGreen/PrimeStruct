@@ -738,9 +738,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - notes_2026_12_21_b: attempted whole by lang-b, split (see todo_log.md). What the attempt landed: TODO-7994 (an `if` that yields a value is an `if (result t)`; -O2 sum 60,873 to 60,861). What it showed: the tracked stack cannot go family by family, and rewriting every helper opcode (print, file, heap, text, host: about 7,000 lines in `WasmEmitter*.cpp` that pop their operands from the tracked stack and use scratch locals) to take explicit operand locals needs a design decision before code: either an emitter that loads every operand from its SSA value's wasm local and peepholes the loads away (bytes must not grow), or a stack scheduler over the SSA values. This leaf stays open for that decision. The byte gap that did not depend on it, TODO-7995, was closed by grouping the structured locals by type (-O2 sum 60,827 against the patterns' 60,858).
 
 
-- [ ] TODO-7997: The ACME-against-Pebble VM test renews once where it expects twice under a loaded gate
+- [~] TODO-7997: The ACME-against-Pebble VM test renews once where it expects twice under a loaded gate
   - owner: ai
   - status: ready
+  - claimed_by: lang-b, 2026-12-21
   - created_at: 2026-12-21
   - phase: flaky test found by lang-b in a release gate
   - parallel_track: ssa-backends
