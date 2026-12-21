@@ -136,7 +136,6 @@ of sync with them.
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
 | TODO-8003 | A bare `min`, `max`, `clamp` or `sin` inside a struct method resolves to a member | ready | lang-method-math |
 | TODO-8004 | Copying a vector element into an inferred local in a loop is an internal compiler error | ready | lang-local-auto |
-| TODO-8005 | A view of a temporary text dangles after the first call on it in a compiled build | ready | lang-temp-view |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
@@ -259,17 +258,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - the inferred form compiles and behaves as the typed one
   - stop_rule: Stop when the repro compiles.
-
-- [~] TODO-8005: A view of a temporary text dangles after the first call on it in a compiled build
-  - owner: ai
-  - status: ready
-  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
-  - created_at: 2026-12-21
-  - parallel_track: lang-temp-view
-  - scope: With `make_text()` returning a `String` too long for the small buffer, `make_text().view().trim().toOwned()` and `owned_of(make_text().view().trim())` give wrong text on `--emit=optexe` (macOS arm64), while `--emit=vm` is right. One call on the view is right on both (`make_text().view().toOwned()`, `.view().toAsciiUpper()`, `.view().equals(...)`), and so is holding the text in a local first (`[String] held{make_text()}`, then `held.view().trim().toOwned()`). The temporary seems to be released after the first call made on its view, though a second view (the one `trim` returns) still points into it. Found in Lur's settings window, where `ps_ui_text_field_get_text(field).view().trim().toOwned()` saved damaged server addresses; Lur holds each text in a local now. Repro: a `main` that counts the forms above that differ from the held one and returns the count (0 on the VM, 3 on optexe).
-  - acceptance:
-    - the two chained forms give the held form's text on optexe and the VM, in a test that runs both
-  - stop_rule: Stop when the temporary lives to the end of the full expression; a wider lifetime rule for views is its own leaf.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai

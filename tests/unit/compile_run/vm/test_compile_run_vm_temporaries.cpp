@@ -266,4 +266,218 @@ TEST_CASE("a view of a String temporary after a field argument still compares") 
       "view_different", "view_size(built_text(420).view()) == 2", 1);
 }
 
+// A view that a call on a temporary returns (`make_text().view()`) stays valid while the rest of the expression reads
+// it: the temporary is destroyed once, at the end of the full expression, not when the call that took it as an
+// argument ends (`make_text().view().trim().toOwned()` read freed text after `trim`).
+static void runOnBackends(const std::string &name,
+                          const std::string &source,
+                          int expectedExit,
+                          const std::string &expectedOutput) {
+  const std::string srcPath = writeTemp("vm_temporary_chain_" + name + ".prime", source);
+  const std::string outPath = (testScratchPath("") / ("primec_temporary_chain_" + name + ".out")).string();
+  CHECK(runCommand("./primec --emit=vm " + srcPath + " --entry /main > " + outPath) == expectedExit);
+  CHECK(readFile(outPath) == expectedOutput);
+  const std::string exePath = (testScratchPath("") / ("primec_temporary_chain_" + name)).string();
+  CHECK(runCommand("./primec --emit=optexe " + srcPath + " -o " + exePath + " --entry /main") == 0);
+  CHECK(runCommand(exePath + " > " + outPath) == expectedExit);
+  CHECK(readFile(outPath) == expectedOutput);
+#if defined(__APPLE__) && (defined(__arm64__) || defined(__aarch64__))
+  const std::string nativePath = exePath + "_native";
+  CHECK(runCommand("./primec --emit=native " + srcPath + " -o " + nativePath + " --entry /main") == 0);
+  CHECK(runCommand(nativePath + " > " + outPath) == expectedExit);
+  CHECK(readFile(outPath) == expectedOutput);
+#endif
+}
+
+TEST_CASE("chained calls on a view of a temporary text give the held text") {
+  const std::string source = R"PS(import /std/text/*
+import /std/text/view/*
+
+[String effects(heap_alloc)]
+make_text() {
+  return(stringFrom("   the quick brown fox jumps over the lazy dog and keeps running on and on   "))
+}
+
+[String effects(heap_alloc)]
+owned_of([StringView] v) {
+  return(v.toOwned())
+}
+
+[int effects(heap_alloc)]
+main() {
+  [String] held{make_text()}
+  [String] want{held.view().trim().toOwned()}
+  [i32 mut] bad{0}
+  if(!make_text().view().trim().toOwned().view().equals(want.view())) {
+    bad = bad + 1
+  }
+  if(!owned_of(make_text().view().trim()).view().equals(want.view())) {
+    bad = bad + 2
+  }
+  if(!make_text().view().toOwned().view().equals(held.view())) {
+    bad = bad + 4
+  }
+  return(bad)
+}
+)PS";
+  runOnBackends("held", source, 0, "");
+}
+
+TEST_CASE("chained views of a temporary text agree with the held form in every statement shape") {
+  const std::string source = R"PS(import /std/text/*
+import /std/text/view/*
+
+[String effects(heap_alloc)]
+make_text() {
+  return(stringFrom("   the quick brown fox jumps over the lazy dog and keeps running on and on   "))
+}
+[String effects(heap_alloc)]
+want() {
+  [String] held{make_text()}
+  return(held.view().trim().toOwned())
+}
+[String effects(heap_alloc)]
+viaReturn() {
+  return(make_text().view().trim().toOwned())
+}
+[String effects(heap_alloc)]
+viaView() {
+  return(make_text().view().toOwned())
+}
+
+[int effects(heap_alloc)]
+main() {
+  [i32 mut] bad{0}
+  [String] w{want()}
+  if(!viaReturn().view().equals(w.view())) { bad = bad + 1 }
+  [String] a{make_text().view().trim().toOwned()}
+  if(!a.view().equals(w.view())) { bad = bad + 2 }
+  [String mut] c{String{}}
+  c = make_text().view().trim().toOwned()
+  if(!c.view().equals(w.view())) { bad = bad + 4 }
+  [i32] n{make_text().view().trim().count()}
+  if(n != w.count()) { bad = bad + 8 }
+  if(make_text().view().trim().equals(w.view()) == false) { bad = bad + 16 }
+  return(bad)
+}
+)PS";
+  runOnBackends("shapes", source, 0, "");
+}
+
+TEST_CASE("a temporary read through chained views is destroyed once at the end of its statement") {
+  const std::string source = R"PS(import /std/text/*
+import /std/text/view/*
+
+[struct]
+Doc() {
+  [String] body{String{}}
+
+  [public effects(io_out)]
+  Destroy() {
+    print_line(100i32)
+  }
+
+  [return</std/text/view/StringView> effects(none)]
+  text() {
+    return(this.body.view())
+  }
+}
+
+[Doc effects(heap_alloc)]
+make_doc() {
+  return(Doc{[body] stringFrom("   the quick brown fox jumps over the lazy dog and keeps running on and on   ")})
+}
+
+[String effects(heap_alloc, io_out)]
+owned_of([StringView] v) {
+  return(v.toOwned())
+}
+
+[int effects(heap_alloc, io_out)]
+main() {
+  [String] a{make_doc().text().trim().toOwned()}
+  print_line(1i32)
+  [String] b{make_doc().text().trim().trim().toOwned()}
+  print_line(2i32)
+  [String] c{owned_of(make_doc().text().trim())}
+  print_line(3i32)
+  [i32] n{make_doc().text().trim().trim().count()}
+  print_line(4i32)
+  if(make_doc().text().trim().equals(a.view())) {
+    print_line(5i32)
+  }
+  print_line(6i32)
+  [i32 mut] i{0}
+  while(make_doc().text().trim().count() > 3 && i < 2) {
+    i = i + 1
+  }
+  print_line(7i32)
+  if(make_doc().text().trim().equals(make_doc().text().trim())) {
+    print_line(8i32)
+  }
+  print_line(9i32)
+  return(0)
+}
+)PS";
+  runOnBackends("destroy_once", source, 0,
+                "100\n1\n100\n2\n100\n3\n100\n4\n5\n100\n6\n100\n100\n100\n7\n8\n100\n100\n9\n");
+}
+
+TEST_CASE("a temporary read through chained views in a return and a loop body is destroyed once") {
+  const std::string source = R"PS(import /std/text/*
+import /std/text/view/*
+
+[struct]
+Doc() {
+  [String] body{String{}}
+  [public effects(io_out)]
+  Destroy() {
+    print_line(100i32)
+  }
+  [return</std/text/view/StringView> effects(none)]
+  text() {
+    return(this.body.view())
+  }
+}
+
+[Doc effects(heap_alloc)]
+make_doc() {
+  return(Doc{[body] stringFrom("   the quick brown fox jumps over the lazy dog and keeps running on and on   ")})
+}
+
+[String effects(heap_alloc, io_out)]
+via_return() {
+  return(make_doc().text().trim().toOwned())
+}
+
+[i32 effects(heap_alloc, io_out)]
+via_loop() {
+  [i32 mut] total{0}
+  [i32 mut] i{0}
+  while(i < 2) {
+    [String] s{make_doc().text().trim().toOwned()}
+    total = total + s.count()
+    i = i + 1
+  }
+  return(total)
+}
+
+[int effects(heap_alloc, io_out)]
+main() {
+  [String] r{via_return()}
+  print_line(1i32)
+  [i32] t{via_loop()}
+  print_line(2i32)
+  [String] s2{make_doc().text().slice(3, 20).trim().toOwned()}
+  print_line(3i32)
+  [String] s3{make_doc().text().trim().slice(2, 8).toOwned()}
+  print_line(4i32)
+  if(s3.count() == 6 && r.count() == 71 && s2.count() == 17) { return(t) }
+  return(1)
+}
+)PS";
+  runOnBackends("destroy_return_loop", source, 142,
+                "100\n1\n100\n100\n2\n100\n3\n100\n4\n");
+}
+
 TEST_SUITE_END();

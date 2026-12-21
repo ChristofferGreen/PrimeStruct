@@ -152,10 +152,14 @@ bool emitStatementWithTemporaries(const StatementServices &s,
           returnedCallee != nullptr ? returnedCallee->fullPath : std::string{};
     }
   }
+  const size_t previousStatementScopeFloor = s.setupStage.statementScopeFloor;
+  s.setupStage.statementScopeFloor =
+      s.setupStage.fileScopeStack.empty() ? 0 : s.setupStage.fileScopeStack.size() - 1;
   ++s.setupStage.statementNesting;
   const bool lowered = fieldReturn.has_value() ? lowerStatement(s, *fieldReturn, fieldReturnLocals)
                                                : lowerStatement(s, stmt, localsIn);
   --s.setupStage.statementNesting;
+  s.setupStage.statementScopeFloor = previousStatementScopeFloor;
   if (returnsOwnedArray && s.activeInlineContext != nullptr) {
     s.activeInlineContext->forwardDefPath.clear();
   }

@@ -119,6 +119,11 @@ struct LowerSetupStageState {
   std::function<OwnedArrayElementHelpers(const std::string &, const LocalMap &)>
       ownedArrayElementHelpers;
   int32_t statementNesting = 0;
+  // The innermost scope of the statement being lowered (a scope of the block the statement is in), and the scopes
+  // that belong to calls being expanded in it. A hidden local that lives to the end of the statement goes into the
+  // statement's scope, not into the scope of the call whose argument it appears in, which ends with that call.
+  size_t statementScopeFloor = 0;
+  std::vector<size_t> callScopeDepths;
   std::optional<OnErrorHandler> currentOnError;
   std::optional<ResultReturnInfo> currentReturnResult;
   bool hasMathImport = false;

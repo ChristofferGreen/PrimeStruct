@@ -60,6 +60,14 @@ bool InlineExpansion::run() {
   OnErrorScope onErrorScope(currentOnError, callSetup.scopedOnError);
   ResultReturnScope resultScope(currentReturnResult, callSetup.scopedResult);
   pushFileScope();
+  // The scope of this call ends with it: a hidden local of the statement around the call must not go into it.
+  struct CallScopeMark {
+    std::vector<size_t> &depths;
+    explicit CallScopeMark(std::vector<size_t> &depthsIn, size_t depth) : depths(depthsIn) {
+      depths.push_back(depth);
+    }
+    ~CallScopeMark() { depths.pop_back(); }
+  } callScopeMark(setupStage.callScopeDepths, setupStage.fileScopeStack.size() - 1);
   if (!orderCallArguments()) {
     return false;
   }

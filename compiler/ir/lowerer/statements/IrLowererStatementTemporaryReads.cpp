@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "statements/IrLowererStatementTemporaryReads.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -48,11 +49,26 @@ bool emitStatementLifetimeBinding(LowerSetupStageState &setupStage,
   if (!emitStatement(hiddenBinding, readLocals)) {
     return false;
   }
-  const auto &scope = setupStage.fileScopeStack[scopeDepth];
-  for (size_t entry = entriesBefore; entry < scope.size(); ++entry) {
+  // The hidden local belongs to the statement, not to the call whose argument it is read in: the scope of that
+  // call ends with the call, which would destroy the temporary while a view of it is still read by the rest of
+  // the expression (`make().view().trim().toOwned()`). Home it in the scope of the statement's block.
+  size_t homeDepth = scopeDepth;
+  while (homeDepth > setupStage.statementScopeFloor &&
+         std::find(setupStage.callScopeDepths.begin(), setupStage.callScopeDepths.end(), homeDepth) !=
+             setupStage.callScopeDepths.end()) {
+    --homeDepth;
+  }
+  auto &scope = setupStage.fileScopeStack[scopeDepth];
+  for (size_t entry = entriesBefore; entry < scope.size();) {
     if (scope[entry] < 0) {
       setupStage.statementTemporaryDrops.push_back(scope[entry]);
+      if (homeDepth != scopeDepth) {
+        setupStage.fileScopeStack[homeDepth].push_back(scope[entry]);
+        scope.erase(scope.begin() + static_cast<std::ptrdiff_t>(entry));
+        continue;
+      }
     }
+    ++entry;
   }
   return true;
 }
