@@ -170,7 +170,7 @@ of sync with them.
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-8008 | A view of an owner bound by `pick` (`ok(owner)`) assigned to an outer binding is not rejected as an escape | ready | sema-borrow |
+| TODO-8008 | A view of an owner bound by `pick` (`ok(owner)`) assigned to an outer binding is not rejected as an escape | claimed | sema-borrow |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
@@ -189,14 +189,12 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
 - TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
-- TODO-8008 (sema-borrow): A view of an owner bound by `pick` (`ok(owner)`) assigned to an outer binding is not rejected as an escape
 
 ### Immediate Next 10
 
 1. TODO-6861
 2. TODO-6862
 3. TODO-6866
-4. TODO-8008
 
 ### Priority Lanes
 
@@ -931,9 +929,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
 
 
-- [ ] TODO-8008: A view of an owner bound by `pick` (`ok(owner)`) assigned to an outer binding is not rejected as an escape
+- [~] TODO-8008: A view of an owner bound by `pick` (`ok(owner)`) assigned to an outer binding is not rejected as an escape
   - owner: ai
-  - status: ready
+  - status: claimed
+  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
   - created_at: 2026-12-21
   - phase: slice loans (`docs/spec/strings-and-views.md`, Borrowing), found while taking TODO-7951
   - parallel_track: sema-borrow
