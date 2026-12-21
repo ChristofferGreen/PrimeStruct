@@ -171,7 +171,7 @@ of sync with them.
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7951 | Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members | blocked | ffi-cpp |
-| TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | deferred | ffi-cpp |
+| TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | ready | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
@@ -942,9 +942,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the view cannot outlive the handle it came from
   - stop_rule: the result bridge of the `abi="cpp"` surface; no change to ordinary `StringView` storage.
 
-- [ ] TODO-7952: Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region
+- [~] TODO-7952: Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region
   - owner: ai
-  - status: deferred
+  - status: ready
+  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`), found while taking TODO-7951
   - parallel_track: ffi-cpp
