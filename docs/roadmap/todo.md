@@ -160,7 +160,6 @@ of sync with them.
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
 | TODO-7409 | A structured Wasm function is emitted from its `SsaFunction`, the tracked type stack and the PSIR walk deleted | ready | ssa-backends |
-| TODO-7992 | The joins of the structured Wasm path copy no argument whose value dies at the edge | ready | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
@@ -768,19 +767,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the differential corpus (`--wasm --wasm-structured`) has 0 differing, the Wasm tests, runtime checks and `./scripts/compile.sh --release` are green
   - stop_rule: Wasm only; a failed attempt is split along what it showed, with a `todo_log.md` note.
   - notes_2026_12_21: lang-b attempts it next. Done on the way: TODO-7988 (single-edge block parameters), TODO-7989 (local types from the SSA), TODO-7992 (constant join parameters). The 15 bytes over the jump patterns that remain are `if` results held in locals.
-
-- [~] TODO-7992: The joins of the structured Wasm path copy no argument whose value dies at the edge
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b, 2026-12-21
-  - created_at: 2026-12-21
-  - phase: Gemini independent audit, typed SSA IR, residue of TODO-7988
-  - parallel_track: ssa-backends
-  - scope: A join block with several incoming edges still copies each edge's argument into the parameter's slot (`local.get a; local.set p`); `vector_sum` keeps six such pairs and the -O2 benchmark sum is 28 bytes above the jump patterns. Give the parameter the slot of an argument whose only reader is that edge, when no path from another edge back to this one passes the argument's definition (a loop that re-reads a value defined outside it needs a liveness check, which `SsaToPsir` does not have yet).
-  - acceptance:
-    - the -O2 benchmark module sum is not above the jump patterns' 60,858 bytes and the corpus runs identically
-    - `./scripts/compile.sh --release` green
-  - stop_rule: slot coalescing in `SsaToPsir` with `emptyStackBetweenBlocks`.
 
 - [ ] TODO-7391: x86_64 register allocation plans from an `SsaModule`
   - owner: ai

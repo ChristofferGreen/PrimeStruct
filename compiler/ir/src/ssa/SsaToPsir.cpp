@@ -511,16 +511,32 @@ bool FunctionWriter::write(std::string &error) {
 
 } // namespace
 
-// With `emptyStackBetweenBlocks` an edge copies its arguments to the slots of the target's parameters. A block with a
-// single incoming edge needs none of it: its parameter is the argument. Renames each such parameter to its argument
-// (the argument's definition dominates the block) and drops it from the block and the edge, so the value stays in its
-// own slot and nothing is copied. The value table keeps the dropped entries; they have no reader.
+// With `emptyStackBetweenBlocks` an edge copies its arguments to the slots of the target's parameters. A parameter that
+// is always the same value needs none of it: every incoming edge passes one value `a` (or the parameter itself, round a
+// loop), so the parameter is `a`. This covers a block with a single incoming edge and a join whose arms pass the same
+// value. `a` dominates the block: it is read on an edge into the block, and a block that is not the entry is reached
+// only through its edges. Renames each such parameter to its argument and drops it from the block and the edges, so the
+// value stays in its own slot and nothing is copied. The value table keeps the dropped entries; they have no reader.
 void forwardSinglePredecessorParameters(SsaFunction &function) {
   std::vector<uint32_t> incoming(function.blocks.size(), 0);
   for (const SsaBlock &block : function.blocks) {
     for (const SsaBlockId successor : ssaSuccessors(block)) {
       if (successor < incoming.size()) {
         ++incoming[successor];
+      }
+    }
+  }
+  std::vector<std::vector<const SsaBranchTarget *>> edges(function.blocks.size());
+  for (const SsaBlock &block : function.blocks) {
+    const SsaTerminator &terminator = block.terminator;
+    if (terminator.kind != SsaTerminatorKind::Br && terminator.kind != SsaTerminatorKind::CondBr) {
+      continue;
+    }
+    const size_t count = terminator.kind == SsaTerminatorKind::Br ? 1 : 2;
+    const SsaBranchTarget *targets[2] = {&terminator.onTrue, &terminator.onFalse};
+    for (size_t at = 0; at < count; ++at) {
+      if (targets[at]->block < edges.size()) {
+        edges[targets[at]->block].push_back(targets[at]);
       }
     }
   }
@@ -531,34 +547,47 @@ void forwardSinglePredecessorParameters(SsaFunction &function) {
     }
     return value;
   };
-  for (size_t blockId = 0; blockId < function.blocks.size(); ++blockId) {
-    // Blocks no path reaches have no incoming edge from a reachable block, and keep their parameters.
-    if (blockId == 0 || incoming[blockId] != 1 || function.blocks[blockId].params.empty()) {
-      continue;
-    }
-    const SsaBranchTarget *edge = nullptr;
-    SsaBlockId source = SsaNoBlock;
-    for (size_t candidate = 0; candidate < function.blocks.size(); ++candidate) {
-      const SsaTerminator &terminator = function.blocks[candidate].terminator;
-      for (const SsaBranchTarget *target : {&terminator.onTrue, &terminator.onFalse}) {
-        if (target->block == blockId && (terminator.kind == SsaTerminatorKind::Br ||
-                                         terminator.kind == SsaTerminatorKind::CondBr)) {
-          edge = target;
-          source = static_cast<SsaBlockId>(candidate);
+  bool changed = true;
+  bool any = false;
+  while (changed) {
+    changed = false;
+    for (size_t blockId = 1; blockId < function.blocks.size(); ++blockId) {
+      const SsaBlock &block = function.blocks[blockId];
+      // A block no path reaches has no incoming edge; one with an edge of another kind keeps its parameters.
+      if (incoming[blockId] == 0 || edges[blockId].size() != incoming[blockId]) {
+        continue;
+      }
+      for (size_t index = 0; index < block.params.size(); ++index) {
+        const SsaValueId parameter = block.params[index];
+        if (alias[parameter] != SsaNoValue) {
+          continue;
         }
+        SsaValueId only = SsaNoValue;
+        bool constant = true;
+        for (const SsaBranchTarget *edge : edges[blockId]) {
+          if (edge->args.size() != block.params.size()) {
+            constant = false;
+            break;
+          }
+          const SsaValueId argument = resolve(edge->args[index]);
+          if (argument == parameter) {
+            continue;
+          }
+          if (only != SsaNoValue && only != argument) {
+            constant = false;
+            break;
+          }
+          only = argument;
+        }
+        if (!constant || only == SsaNoValue ||
+            function.values[only].type != function.values[parameter].type) {
+          continue;
+        }
+        alias[parameter] = only;
+        changed = true;
+        any = true;
       }
     }
-    SsaBlock &block = function.blocks[blockId];
-    if (edge == nullptr || source == blockId || edge->args.size() != block.params.size()) {
-      continue;
-    }
-    for (size_t index = 0; index < block.params.size(); ++index) {
-      alias[block.params[index]] = edge->args[index];
-    }
-  }
-  bool any = false;
-  for (const SsaValueId target : alias) {
-    any = any || target != SsaNoValue;
   }
   if (!any) {
     return;
@@ -579,16 +608,30 @@ void forwardSinglePredecessorParameters(SsaFunction &function) {
   }
   for (size_t blockId = 0; blockId < function.blocks.size(); ++blockId) {
     SsaBlock &block = function.blocks[blockId];
-    if (block.params.empty() || alias[block.params[0]] == SsaNoValue) {
+    std::vector<bool> drop(block.params.size(), false);
+    bool dropAny = false;
+    for (size_t index = 0; index < block.params.size(); ++index) {
+      drop[index] = alias[block.params[index]] != SsaNoValue;
+      dropAny = dropAny || drop[index];
+    }
+    if (!dropAny) {
       continue;
     }
-    // Every parameter of a block with a single incoming edge was renamed; the edge passes nothing now.
-    block.params.clear();
-    for (size_t candidate = 0; candidate < function.blocks.size(); ++candidate) {
-      SsaTerminator &terminator = function.blocks[candidate].terminator;
+    const auto keep = [&](std::vector<SsaValueId> &list) {
+      std::vector<SsaValueId> kept;
+      for (size_t index = 0; index < list.size(); ++index) {
+        if (index >= drop.size() || !drop[index]) {
+          kept.push_back(list[index]);
+        }
+      }
+      list = std::move(kept);
+    };
+    keep(block.params);
+    for (SsaBlock &source : function.blocks) {
+      SsaTerminator &terminator = source.terminator;
       for (SsaBranchTarget *target : {&terminator.onTrue, &terminator.onFalse}) {
-        if (target->block == blockId) {
-          target->args.clear();
+        if (target->block == blockId && !target->args.empty()) {
+          keep(target->args);
         }
       }
     }

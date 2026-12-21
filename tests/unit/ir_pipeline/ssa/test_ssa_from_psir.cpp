@@ -106,6 +106,20 @@ TEST_CASE("a block with one incoming edge takes the value it is passed without a
   CHECK(copies.loads == 1);
 }
 
+TEST_CASE("a join whose edges all pass the same value takes it without a copy") {
+  // Both arms of the branch fall to the join with the 5 still on the stack, so the join's parameter is the 5: one
+  // store where it is made and one load where it is read, none on the edges.
+  const IrModule module = makeModule({makeFunction("/main",
+                                                   {{IrOpcode::PushI32, 5},
+                                                    {IrOpcode::PushI32, 1},
+                                                    {IrOpcode::JumpIfZero, 4},
+                                                    {IrOpcode::Jump, 4},
+                                                    {IrOpcode::ReturnI32, 0}})});
+  const EmptyStackCopies copies = emptyStackCopies(module);
+  CHECK(copies.stores == 1);
+  CHECK(copies.loads == 1);
+}
+
 TEST_CASE("straight-line code becomes one block of values") {
   const IrModule module = makeModule({makeFunction("/main",
                                                    {{IrOpcode::PushI32, 5},
