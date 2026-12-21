@@ -11,10 +11,12 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <chrono>
 #include <crt_externs.h>
 #include <csignal>
 #include <cstdlib>
 #include <fcntl.h>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -62,6 +64,7 @@ struct TerminalSession {
   dispatch_source_t writeSource = nil;
   dispatch_source_t procSource = nil;
   std::string pendingInput;
+  std::chrono::steady_clock::time_point lastOutputAt{};
 };
 
 std::unordered_map<uint64_t, std::shared_ptr<TerminalSession>> &terminalSessions() {
@@ -167,6 +170,7 @@ void drainSessionOutput(const std::shared_ptr<TerminalSession> &session, bool *o
     break;
   }
   if (totalRead > 0) {
+    session->lastOutputAt = std::chrono::steady_clock::now();
     if (PSTerminalView *view = session->view; view != nil) {
       [view notifyOutputArrived:prevSb];
     }
@@ -209,6 +213,7 @@ void completeChildExit(const std::shared_ptr<TerminalSession> &session, uint64_t
       const int prevSb = static_cast<int>(session->screen.scrollbackSize());
       session->screen.feed(std::string_view(&probe, 1));
       flushScreenResponses(session);
+      session->lastOutputAt = std::chrono::steady_clock::now();
       if (PSTerminalView *view = session->view; view != nil) {
         [view notifyOutputArrived:prevSb];
       }
@@ -753,6 +758,7 @@ bool startTerminalSession(uint64_t terminal,
   session->pid = pid;
   session->running = true;
   session->pendingInput.clear();
+  session->lastOutputAt = std::chrono::steady_clock::now();
 
   std::weak_ptr<TerminalSession> weakSess = session;
   dispatch_source_t rs =
@@ -861,6 +867,20 @@ const char *ps_ui_terminal_get_text(uint64_t terminal) {
   auto session = findSession(terminal);
   s.returnedText = session ? session->screen.getText() : std::string();
   return s.returnedText.c_str();
+}
+
+int32_t ps_ui_terminal_idle_ms(uint64_t terminal) {
+  requireOwnerThread("ps_ui_terminal_idle_ms");
+  auto session = findSession(terminal);
+  if (!session || !session->running) {
+    return -1;
+  }
+  const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                           std::chrono::steady_clock::now() - session->lastOutputAt)
+                           .count();
+  const auto clamped =
+      std::clamp<long long>(elapsed, 0, std::numeric_limits<int32_t>::max());
+  return static_cast<int32_t>(clamped);
 }
 
 } // extern "C"

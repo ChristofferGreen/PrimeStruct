@@ -4,6 +4,7 @@
 #include "NativeUiAppKitTerminalView.h"
 
 #include "NativeUiAppKitState.h"
+#include "primec/ui/TerminalLink.h"
 
 #import <dispatch/dispatch.h>
 
@@ -81,6 +82,12 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
   int _lastPtyMouseCol;
   BOOL _syncTimerArmed;
   uint64_t _syncUpdateGeneration;
+  NSTrackingArea *_hoverTrackingArea;
+  BOOL _hasHoveredLink;
+  int _hoverVisualRow;
+  int _hoverStartCol;
+  int _hoverEndCol;
+  BOOL _mouseInside;
 }
 
 - (instancetype)initWithFrame:(NSRect)frameRect {
@@ -134,7 +141,75 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
 
 - (void)resetCursorRects {
   [super resetCursorRects];
-  [self addCursorRect:self.bounds cursor:NSCursor.IBeamCursor];
+  [self addCursorRect:self.bounds
+               cursor:(_hasHoveredLink ? NSCursor.pointingHandCursor : NSCursor.IBeamCursor)];
+}
+
+- (void)updateTrackingAreas {
+  [super updateTrackingAreas];
+  if (_hoverTrackingArea != nil) {
+    [self removeTrackingArea:_hoverTrackingArea];
+  }
+  _hoverTrackingArea = [[NSTrackingArea alloc]
+      initWithRect:NSZeroRect
+           options:(NSTrackingMouseMoved | NSTrackingMouseEnteredAndExited |
+                    NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect)
+             owner:self
+          userInfo:nil];
+  [self addTrackingArea:_hoverTrackingArea];
+}
+
+- (void)clearHoveredLink {
+  if (_hasHoveredLink) {
+    _hasHoveredLink = NO;
+    [NSCursor.IBeamCursor set];
+    [self.window invalidateCursorRectsForView:self];
+    self.needsDisplay = YES;
+  }
+}
+
+- (std::optional<TerminalFileLink>)fileLinkAtLocalPoint:(NSPoint)local visualRow:(int *)outVisualRow {
+  if (_screen == nullptr || !NSPointInRect(local, self.bounds)) {
+    return std::nullopt;
+  }
+  const int rows = _screen->rows();
+  const int cols = _screen->cols();
+  const int rawRow = static_cast<int>(std::floor((local.y - kTerminalPadY) / _cellHeight));
+  const int rawCol = static_cast<int>(std::floor((local.x - kTerminalPadX) / _cellWidth));
+  if (rawRow < 0 || rawRow >= rows || rawCol < 0 || rawCol >= cols) {
+    return std::nullopt;
+  }
+  const int sbCount = static_cast<int>(_screen->scrollbackSize());
+  const int offset = std::clamp(_scrollOffset, 0, sbCount);
+  const int visualRow = (sbCount - offset) + rawRow;
+  if (outVisualRow != nullptr) {
+    *outVisualRow = visualRow;
+  }
+  return extractTerminalFileLink(_screen->visualLine(visualRow), rawCol);
+}
+
+- (void)updateHoveredLinkForLocalPoint:(NSPoint)local modifiers:(NSEventModifierFlags)flags {
+  if (!_mouseInside || (flags & NSEventModifierFlagCommand) == 0) {
+    [self clearHoveredLink];
+    return;
+  }
+  int visualRow = 0;
+  const auto link = [self fileLinkAtLocalPoint:local visualRow:&visualRow];
+  if (!link.has_value()) {
+    [self clearHoveredLink];
+    return;
+  }
+  const BOOL changed = !_hasHoveredLink || _hoverVisualRow != visualRow ||
+                       _hoverStartCol != link->startCol || _hoverEndCol != link->endCol;
+  _hasHoveredLink = YES;
+  _hoverVisualRow = visualRow;
+  _hoverStartCol = link->startCol;
+  _hoverEndCol = link->endCol;
+  [NSCursor.pointingHandCursor set];
+  if (changed) {
+    [self.window invalidateCursorRectsForView:self];
+    self.needsDisplay = YES;
+  }
 }
 
 - (void)computeGridRows:(int *)outRows cols:(int *)outCols forSize:(NSSize)size {
@@ -354,6 +429,17 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
         col += std::max<int>(1, cell.width);
       }
     }
+
+    if (_hasHoveredLink && visualRow == _hoverVisualRow) {
+      const int ulStart = std::clamp(_hoverStartCol, 0, cols);
+      const int ulEnd = std::clamp(_hoverEndCol, ulStart, cols);
+      if (ulEnd > ulStart) {
+        [srgbByte(0x38, 0xBD, 0xF8) setFill];
+        NSRectFill(NSMakeRect(kTerminalPadX + ulStart * _cellWidth,
+                              rowY + textBaselineOffset + _fontAscent + 1.0,
+                              (ulEnd - ulStart) * _cellWidth, 1.5));
+      }
+    }
   }
 
   if (offset == 0 && _screen->cursorVisible()) {
@@ -461,12 +547,55 @@ NSColor *resolveTerminalColor(const TerminalColor &color, NSColor *fallback, boo
          (event.modifierFlags & NSEventModifierFlagShift) == 0;
 }
 
+- (void)mouseEntered:(NSEvent *)event {
+  _mouseInside = YES;
+  const NSPoint local = [self convertPoint:event.locationInWindow fromView:nil];
+  [self updateHoveredLinkForLocalPoint:local modifiers:event.modifierFlags];
+}
+
+- (void)mouseMoved:(NSEvent *)event {
+  _mouseInside = YES;
+  const NSPoint local = [self convertPoint:event.locationInWindow fromView:nil];
+  [self updateHoveredLinkForLocalPoint:local modifiers:event.modifierFlags];
+}
+
+- (void)mouseExited:(NSEvent *)event {
+  _mouseInside = NO;
+  [self clearHoveredLink];
+}
+
+- (void)flagsChanged:(NSEvent *)event {
+  if (self.window != nil) {
+    const NSPoint local =
+        [self convertPoint:self.window.mouseLocationOutsideOfEventStream fromView:nil];
+    _mouseInside = NSPointInRect(local, self.bounds);
+    [self updateHoveredLinkForLocalPoint:local modifiers:event.modifierFlags];
+  } else {
+    [self clearHoveredLink];
+  }
+  [super flagsChanged:event];
+}
+
 - (void)mouseDown:(NSEvent *)event {
   if (self.window != nil) {
     [self.window makeFirstResponder:self];
   }
   if (_screen == nullptr) {
     return;
+  }
+  if ((event.modifierFlags & NSEventModifierFlagCommand) != 0) {
+    const NSPoint local = [self convertPoint:event.locationInWindow fromView:nil];
+    if (const auto link = [self fileLinkAtLocalPoint:local visualRow:nullptr]; link.has_value()) {
+      _draggingSelection = NO;
+      _forwardingMouseToPty = NO;
+      enqueue(PS_UI_EVENT_TERMINAL_LINK_CLICKED,
+              windowOfControl(_handle),
+              _handle,
+              0,
+              formatTerminalFileLinkPayload(*link));
+      wakeEventLoop();
+      return;
+    }
   }
   if ([self wantsSgrMouseForEvent:event]) {
     [self clearSelection];

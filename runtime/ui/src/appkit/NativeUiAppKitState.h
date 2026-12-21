@@ -270,6 +270,10 @@ struct State {
   size_t windowsAtFirstFrame = 0;
   std::mutex progressCancelMutex;
   std::unordered_set<uint64_t> cancelledOps;
+  dispatch_source_t appTimer = nil;
+  int32_t appTimerIntervalMs = 0;
+  int32_t appTimerCommandId = 0;
+  uint64_t appTimerGeneration = 0;
 };
 
 // Core runtime state and shared utilities (NativeUiAppKit.mm).
@@ -315,6 +319,7 @@ bool validWidgetParent(uint64_t parent);
 void attachWidgetToParent(uint64_t handle, uint64_t parent);
 
 // Text layout, scroll math, and text-area helpers (NativeUiAppKitText.mm).
+uint64_t windowOfTextView(uint64_t handle);
 LineSpot lineSpotAtIndex(NSString *text, NSUInteger index);
 LineSpot lineSpotOfLine(NSString *text, NSUInteger line);
 double textLineCount(NSTextView *view);

@@ -204,6 +204,7 @@ std::vector<std::string> toolbarOutline(uint64_t window);
 bool isMonospace(uint64_t textView);
 // True when the line number bar of the text view is shown.
 bool lineNumbersVisible(uint64_t textView);
+std::string gutterMarks(uint64_t textView);
 // True when the text view wraps long lines (the default).
 bool lineWrapping(uint64_t textView);
 // The point size set with ps_ui_text_view_set_font_size (0 when never set).
@@ -307,10 +308,19 @@ uint64_t focusedWidget();
 void feedTerminalOutput(uint64_t terminal, const std::string &bytes);
 void pushTerminalOutput(uint64_t terminal, std::string bytes);
 void pushTerminalExit(uint64_t terminal, int32_t exitStatus);
+void pushTerminalLinkClick(uint64_t terminal, std::string path, int32_t line = 0, int32_t col = 0);
+bool pushTerminalLinkClickAt(uint64_t terminal, int visualRow, int cellCol);
+void advanceTerminalIdleMs(uint64_t terminal, int32_t deltaMs);
 std::string terminalInput(uint64_t terminal);
 std::string terminalShell(uint64_t terminal);
 std::string terminalArguments(uint64_t terminal);
 std::string terminalWorkingFolder(uint64_t terminal);
 std::string terminalEnvironment(uint64_t terminal);
+
+// Periodic main-loop timer (ps_ui_timer_set): inspect state and trigger coalesced ticks.
+int32_t timerIntervalMs();
+int32_t timerCommandId();
+bool fireTimerTick();
+void pushTimerTick();
 
 } // namespace primec::ui::headless

@@ -299,6 +299,26 @@ NSUInteger utf16Offset(const std::string &utf8, size_t bytes) {
 
 } // namespace
 
+uint64_t windowOfTextView(uint64_t handle) {
+  State &s = state();
+  NSTextView *v = textView(handle);
+  if (v != nil && v.window != nil) {
+    const uint64_t win = handleOf(v.window);
+    if (win != 0) {
+      return win;
+    }
+  }
+  if (const auto parentIt = s.textViewParents.find(handle); parentIt != s.textViewParents.end()) {
+    return windowOfControl(parentIt->second);
+  }
+  for (const auto &entry : s.windowContent) {
+    if (entry.second == handle && liveWindow(entry.first) != nil) {
+      return entry.first;
+    }
+  }
+  return 0;
+}
+
 LineSpot lineSpotAtIndex(NSString *text, NSUInteger index) {
   LineSpot spot;
   const NSUInteger size = text.length;
@@ -472,9 +492,16 @@ uint64_t ps_ui_text_view_create(void) {
                     usingBlock:^(NSNotification *note) {
                       for (const auto &entry : state().textViews) {
                         NSTextView *candidate = entry.second;
-                        if (candidate.undoManager == note.object && candidate.window.firstResponder == candidate) {
+                        const auto umIt = state().undoManagers.find(entry.first);
+                        const bool ownsManager =
+                            (umIt != state().undoManagers.end() && umIt->second == note.object) ||
+                            (candidate.undoManager == note.object &&
+                             candidate.window.firstResponder == candidate);
+                        if (ownsManager) {
                           state().modified[entry.first] = true;
-                          enqueue(PS_UI_EVENT_TEXT_CHANGED, handleOf(candidate.window), entry.first);
+                          enqueue(PS_UI_EVENT_TEXT_CHANGED,
+                                  windowOfTextView(entry.first),
+                                  entry.first);
                         }
                       }
                     }];
@@ -609,12 +636,14 @@ bool ps_ui_text_view_set_line_numbers(uint64_t view, bool visible) {
       PSLineNumberRuler *ruler = [[PSLineNumberRuler alloc] initForTextView:v scrollView:scroll];
       ruler.marks = gutterMarkSet(state().gutterMarks[view]);
       ruler.onClick = ^(NSUInteger line) {
-        enqueue(PS_UI_EVENT_GUTTER_CLICKED, handleOf(v.window), view, static_cast<int32_t>(line));
+        enqueue(PS_UI_EVENT_GUTTER_CLICKED, windowOfTextView(view), view, static_cast<int32_t>(line));
       };
       scroll.verticalRulerView = ruler;
       scroll.hasVerticalRuler = YES;
     }
     scroll.rulersVisible = visible;
+    [scroll tile];
+    scroll.needsDisplay = YES;
   }
   return true;
 }
@@ -622,7 +651,7 @@ bool ps_ui_text_view_set_line_numbers(uint64_t view, bool visible) {
 bool ps_ui_text_view_set_gutter_marks(uint64_t view, const char *lines) {
   requireOwnerThread("ps_ui_text_view_set_gutter_marks");
   NSTextView *v = usable() ? textView(view) : nil;
-  if (v == nil) {
+  if (v == nil || lines == nullptr) {
     return false;
   }
   for (const char *c = lines; *c != '\0'; ++c) {

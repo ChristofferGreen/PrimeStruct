@@ -148,7 +148,11 @@ enum {
   PS_UI_EVENT_TAB_CONTEXT_MENU = 30,
   /* The shell or process inside an interactive terminal exited: ps_ui_event_widget() is the terminal,
    * ps_ui_event_window() its window, and ps_ui_event_command() its exit code (0 or more) or minus the signal number. */
-  PS_UI_EVENT_TERMINAL_EXIT = 31
+  PS_UI_EVENT_TERMINAL_EXIT = 31,
+  /* The user held Command and clicked a file[:line[:col]] token in an interactive terminal: ps_ui_event_widget() is
+   * the terminal, ps_ui_event_window() its window, and ps_ui_event_text() is "<path>\x1F<line>\x1F<col>" ("0" when
+   * unspecified). */
+  PS_UI_EVENT_TERMINAL_LINK_CLICKED = 32
 };
 
 /* ps_ui_supports() features. */
@@ -282,6 +286,10 @@ void ps_ui_quit(void);
 int32_t ps_ui_platform(void);
 /* Whether this backend has a PS_UI_FEATURE_*. */
 bool ps_ui_supports(int32_t feature);
+/* Sets or cancels the periodic main-thread timer: `intervalMs <= 0` cancels any active timer (returning true);
+ * `intervalMs > 0` clamps to >= 50 ms and repeatedly enqueues PS_UI_EVENT_COMMAND with `commandId`, coalescing ticks
+ * whenever an unconsumed PS_UI_EVENT_COMMAND with `commandId` is already waiting. Cancelled cleanly on ps_ui_quit(). */
+bool ps_ui_timer_set(int32_t intervalMs, int32_t commandId);
 
 /* Events ---------------------------------------------------------------- */
 
@@ -782,6 +790,21 @@ bool ps_ui_text_view_set_wrapping(uint64_t view, bool wrap);
  * allows text selection, scrolling and copying. Presentation/mode only: produces no event. */
 bool ps_ui_text_view_set_editable(uint64_t view, bool editable);
 bool ps_ui_text_view_is_editable(uint64_t view);
+/* The UTF-8 substring currently selected in `view` ("" when empty or invalid). See lifetime note above. */
+const char *ps_ui_text_view_selected_text(uint64_t view);
+/* The 1-based line number holding the end of `view`'s selection (equals ps_ui_text_view_cursor_line when empty; a
+ * non-empty selection ending right after line K's '\n' at column 0 of line K+1 reports line K). 0 for a bad view. */
+int32_t ps_ui_text_view_selection_end_line(uint64_t view);
+/* Searches `view` for `query` ("" returns 0) forward from selection end or backward before selection start, optionally
+ * wrapping; selects and scrolls the match into view without marking modified or emitting events, returning its 1-based
+ * start line (0 when not found). */
+int32_t ps_ui_text_view_find(uint64_t view, const char *query, bool forward, bool caseSensitive, bool wrap);
+/* Requires `view` to be valid and editable (0 if read-only, empty `query`, or null `replacement`). When `!replaceAll`,
+ * replaces the current selection as an undoable user edit if it matches `query` (returning 1) and selects the next
+ * forward match (wrapping), or just selects the next match and returns 0. When `replaceAll`, replaces all
+ * non-overlapping matches as one undoable user edit and returns the count replaced. */
+int32_t ps_ui_text_view_replace_text(
+    uint64_t view, const char *query, const char *replacement, bool caseSensitive, bool replaceAll);
 
 /* Styled text ------------------------------------------------------------ */
 
@@ -1127,6 +1150,9 @@ bool ps_ui_terminal_stop(uint64_t terminal);
 bool ps_ui_terminal_is_running(uint64_t terminal);
 /* Visible + scrollback plain text (newline-joined, trailing blank columns trimmed). See lifetime note above. */
 const char *ps_ui_terminal_get_text(uint64_t terminal);
+/* Milliseconds elapsed since the last PTY output bytes arrived (or since ps_ui_terminal_start* if none yet), clamped to
+ * [0, INT32_MAX]; -1 if `terminal` is invalid or not running. */
+int32_t ps_ui_terminal_idle_ms(uint64_t terminal);
 
 #ifdef __cplusplus
 }
