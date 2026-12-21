@@ -358,10 +358,15 @@ bool ps_ui_tab_bar_set_context_menu(uint64_t bar, const char *itemsUs) {
     c->contextMenu.clear();
     for (const std::string &entry : splitUs(itemsUs)) {
       const size_t tab = entry.find('\t');
+      const std::string actionId = tab == std::string::npos ? entry : entry.substr(0, tab);
+      if (actionId == "-") {
+        c->contextMenu.push_back(Control::ContextMenuItem{"-", "-", true});
+        continue;
+      }
       if (tab == std::string::npos || tab == 0 || tab + 1 >= entry.size()) {
         continue;
       }
-      c->contextMenu.push_back(Control::ContextMenuItem{entry.substr(0, tab), entry.substr(tab + 1)});
+      c->contextMenu.push_back(Control::ContextMenuItem{actionId, entry.substr(tab + 1), false});
     }
   }
   return loggedFlag(call, ok);

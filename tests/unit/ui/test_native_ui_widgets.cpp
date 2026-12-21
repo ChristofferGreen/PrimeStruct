@@ -1381,4 +1381,191 @@ main() {
   CHECK(result.exitCode == 1112);
 }
 
+TEST_CASE("hierarchical RichList tree rows, disclosure toggles, and context menu separators") {
+  headless::reset();
+  REQUIRE(ps_ui_init("HierarchicalRichList"));
+
+  const uint64_t win = ps_ui_window_create("Threads", 1000, 680);
+  const uint64_t vstack = ps_ui_vstack_create(win, 6, 8);
+  const uint64_t list = ps_ui_rich_list_create(vstack, PS_UI_RICH_LIST_WORKSPACE_2LINE);
+  const uint64_t table = ps_ui_table_create(vstack, "Name\x1FState");
+  const uint64_t bar = ps_ui_tab_bar_create(vstack);
+  REQUIRE(win != 0);
+  REQUIRE(list != 0);
+  REQUIRE(table != 0);
+  REQUIRE(bar != 0);
+
+  // Plain add_item behaves identically to depth=0, hasChildren=false, expanded=false.
+  CHECK(ps_ui_rich_list_add_item(list, "flat-0", "Standalone", "main", "/repo", "idle", "#64748B"));
+  CHECK(headless::richListItemDepth(list, "flat-0") == 0);
+  CHECK_FALSE(headless::richListItemHasChildren(list, "flat-0"));
+  CHECK_FALSE(headless::richListItemExpanded(list, "flat-0"));
+
+  // Parent / child / grandchild tree hierarchy + depth clamping to [0, 12].
+  CHECK(ps_ui_rich_list_add_tree_item(
+      list, "thr-root", -4, true, true, "Coordinator", "swarm", "/src/app", "2 active", "#22D3EE"));
+  CHECK(ps_ui_rich_list_add_tree_item(
+      list, "thr-child", 1, true, false, "Subagent A", "worker", "/src/app", "running", "#10B981"));
+  CHECK(ps_ui_rich_list_add_tree_item(
+      list, "thr-grand", 99, false, false, "Verifier", "check", "/src/app", "done", "#A855F7"));
+
+  CHECK(headless::richListItemCount(list) == 4);
+  CHECK(headless::richListItemDepth(list, "thr-root") == 0);
+  CHECK(headless::richListItemHasChildren(list, "thr-root"));
+  CHECK(headless::richListItemExpanded(list, "thr-root"));
+
+  CHECK(headless::richListItemDepth(list, "thr-child") == 1);
+  CHECK(headless::richListItemHasChildren(list, "thr-child"));
+  CHECK_FALSE(headless::richListItemExpanded(list, "thr-child"));
+
+  CHECK(headless::richListItemDepth(list, "thr-grand") == 12);
+  CHECK_FALSE(headless::richListItemHasChildren(list, "thr-grand"));
+  CHECK_FALSE(headless::richListItemExpanded(list, "thr-grand"));
+  CHECK(headless::richListItemDepth(list, "unknown") == -1);
+  CHECK(headless::richListItemDepth(0, "thr-root") == -1);
+
+  // Context menu "-" and "-\t-" separators across RichList, Table, and TabBar.
+  CHECK(ps_ui_rich_list_set_context_menu(
+      list, "open\tOpen Thread\x1F-\x1F" "fork\tFork Subagent\x1F-\t-\x1F" "archive\tArchive"));
+  CHECK(ps_ui_table_set_context_menu(table, "inspect\tInspect\x1F-\x1F" "kill\tTerminate"));
+  CHECK(ps_ui_tab_bar_set_context_menu(bar, "pin\tPin Tab\x1F-\t-\x1F" "close\tClose Tab"));
+  CHECK(ps_ui_table_add_row(table, "r1", "worker-1\x1Frunning"));
+  CHECK(ps_ui_tab_bar_add_tab(bar, "tab-1", "main.prime", "src/main.prime", false));
+
+  CHECK(headless::contextMenuItems(list) ==
+        std::vector<std::string>{"open\tOpen Thread", "-", "fork\tFork Subagent", "-", "archive\tArchive"});
+  CHECK(headless::contextMenuItems(table) == std::vector<std::string>{"inspect\tInspect", "-", "kill\tTerminate"});
+  CHECK(headless::contextMenuItems(bar) == std::vector<std::string>{"pin\tPin Tab", "-", "close\tClose Tab"});
+
+  // Disclosure toggles fire PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED (33) only for expandable rows;
+  // separator "-" entries never fire as selectable context menu actions while items around them do.
+  headless::pushRichListDisclosure(list, "flat-0");    // hasChildren == false -> skipped
+  headless::pushRichListDisclosure(list, "thr-grand"); // hasChildren == false -> skipped
+  headless::pushRichListDisclosure(list, "missing");   // unknown -> skipped
+  headless::pushRichListDisclosure(list, "thr-root");  // emits 33
+  headless::pushRichListDisclosure(list, "thr-child"); // emits 33
+  headless::pushTableContextMenu(list, "thr-child", "-");       // separator -> skipped
+  headless::pushTableContextMenu(list, "thr-child", "archive"); // after 2 separators -> emits 24
+  headless::pushTableContextMenu(table, "r1", "-");             // separator -> skipped
+  headless::pushTableContextMenu(table, "r1", "kill");          // after separator -> emits 24
+  headless::pushTabContextMenu(bar, "tab-1", "-");              // separator -> skipped
+  headless::pushTabContextMenu(bar, "tab-1", "close");          // after separator -> emits 30
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED);
+  CHECK(PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED == 33);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == list);
+  CHECK(std::string(ps_ui_event_text()) == "thr-root");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == list);
+  CHECK(std::string(ps_ui_event_text()) == "thr-child");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TABLE_CONTEXT_MENU);
+  CHECK(ps_ui_event_widget() == list);
+  CHECK(std::string(ps_ui_event_text()) == std::string("thr-child\x1F" "archive"));
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TABLE_CONTEXT_MENU);
+  CHECK(ps_ui_event_widget() == table);
+  CHECK(std::string(ps_ui_event_text()) == std::string("r1\x1F" "kill"));
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TAB_CONTEXT_MENU);
+  CHECK(ps_ui_event_widget() == bar);
+  CHECK(std::string(ps_ui_event_text()) == std::string("tab-1\x1F" "close"));
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+  ps_ui_quit();
+}
+
+TEST_CASE("stdlib RichList.addTreeItem, AppHandlers.onListDisclosureToggle, and context menu separators") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_tree_rich_list_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/native/*
+
+[struct]
+TreeListState() {
+  [Window] win{Window{}}
+  [RichList] list{RichList{}}
+  [bool mut] rootExpanded{true}
+  [i32 mut] toggles{0i32}
+  [i32 mut] menuHits{0i32}
+
+  [mut effects(heap_alloc)]
+  rebuild() {
+    this.list.clear()
+    this.list.addTreeItem(
+      stringFrom("root"), 0i32, true, this.rootExpanded,
+      stringFrom("Parent Thread"), stringFrom("main"), stringFrom("/src"), stringFrom("2"), stringFrom("#22D3EE"))
+    if(this.rootExpanded) {
+      this.list.addTreeItem(
+        stringFrom("child-1"), 1i32, true, true,
+        stringFrom("Child Worker"), stringFrom("sub"), stringFrom("/src"), stringFrom("1"), stringFrom("#10B981"))
+      this.list.addTreeItem(
+        stringFrom("grand-1"), 2i32, false, false,
+        stringFrom("Grandchild Task"), stringFrom("leaf"), stringFrom("/src"), stringFrom("ok"), stringFrom("#A855F7"))
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onToggle([ListDisclosureEvent] ev) {
+    if(ev.list == this.list.handle && ev.window == this.win.handle && ev.itemId.equalsText("root")) {
+      this.rootExpanded = !this.rootExpanded
+      this.toggles = this.toggles + 1i32
+      this.rebuild()
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onCtx([TableContextMenuEvent] ev) {
+    if(ev.table == this.list.handle && ev.rowId.equalsText("root") && ev.itemId.equalsText("delete")) {
+      this.menuHits = this.menuHits + 1i32
+    }
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StdlibTreeRichList")}
+  [Window] win{app.window("Hierarchy", 900i32, 600i32)}
+  [VStack] v{app.vStack(win.handle, 4i32, 8i32)}
+  [RichList] list{app.richList(v.handle, 0i32)}
+  [String mut] menu{stringFrom("open\tOpen")}
+  menu.pushByte(31u8)
+  menu.append("-")
+  menu.pushByte(31u8)
+  menu.append("-\t-")
+  menu.pushByte(31u8)
+  menu.append("delete\tDelete")
+  list.setContextMenu(menu)
+
+  [AppHandlers<TreeListState> mut] handlers{AppHandlers<TreeListState>{[state] TreeListState{
+    [win] win, [list] list}}}
+  handlers.state.rebuild()
+  handlers.onListDisclosureToggle([]([Reference<TreeListState>] s, [ListDisclosureEvent] ev) { s.onToggle(ev) })
+  handlers.onTableContextMenu([]([Reference<TreeListState>] s, [TableContextMenuEvent] ev) { s.onCtx(ev) })
+  app.run(handlers)
+  [i32 mut] expandedBit{0i32}
+  if(handlers.state.rootExpanded) {
+    expandedBit = 1i32
+  }
+  return(handlers.state.toggles * 100i32 + handlers.state.menuHits * 10i32 + expandedBit)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+
+  headless::reset();
+  // Handles: 1=win, 2=v, 3=list. Toggle "root" collapsed -> leaves 1 row; context menu "delete" -> menuHits=1.
+  headless::pushRichListDisclosure(3, "root");
+  headless::pushTableContextMenu(3, "root", "-");
+  headless::pushTableContextMenu(3, "root", "delete");
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 110);
+  CHECK(headless::richListItemCount(3) == 1);
+  CHECK_FALSE(headless::richListItemExpanded(3, "root"));
+}
+
 TEST_SUITE_END();

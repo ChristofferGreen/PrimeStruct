@@ -101,9 +101,13 @@ struct Control {
   struct ContextMenuItem {
     std::string id;
     std::string label;
+    bool separator = false;
   };
   struct RichListItem {
     std::string id;
+    int32_t depth = 0;
+    bool hasChildren = false;
+    bool expanded = false;
     std::string title;
     std::string subtitle;
     std::string meta;
@@ -280,7 +284,8 @@ struct Action {
     TerminalOutput,
     TerminalExit,
     TerminalLinkClick,
-    TimerTick
+    TimerTick,
+    RichListDisclosure
   } kind = Kind::Quit;
   int32_t command =
       0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
@@ -596,6 +601,8 @@ inline const char *eventName(int32_t kind) {
     return "terminal_exit";
   case PS_UI_EVENT_TERMINAL_LINK_CLICKED:
     return "terminal_link_clicked";
+  case PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED:
+    return "list_disclosure_toggled";
   default:
     return "none";
   }
@@ -754,6 +761,8 @@ bool deliverInputAction(const Action &action);
 bool deliverTerminalAction(const Action &action);
 // A queued periodic timer tick: true when timer is active and no unconsumed matching command is queued, NativeUiHeadlessTextSearch.cpp.
 bool deliverTimerTick();
+// A queued hierarchical RichList disclosure toggle: true when list has an item with `hasChildren`, NativeUiHeadlessControls.cpp.
+bool deliverRichListDisclosure(const Action &action);
 
 inline bool activeWindowHasPreview() {
   const Window *w = liveWindow(state().activeWindow);
@@ -1078,8 +1087,9 @@ inline bool deliverNextEvent() {
                               [&](const Control::TableRow &r) { return r.id == action.text; })
                 : std::any_of(table->richListItems.begin(), table->richListItems.end(),
                               [&](const Control::RichListItem &r) { return r.id == action.text; });
-        const auto itemFound = std::find_if(table->contextMenu.begin(), table->contextMenu.end(),
-                                            [&](const Control::ContextMenuItem &item) { return item.id == action.second; });
+        const auto itemFound = std::find_if(
+            table->contextMenu.begin(), table->contextMenu.end(),
+            [&](const Control::ContextMenuItem &item) { return !item.separator && item.id == action.second; });
         if (rowExists && itemFound != table->contextMenu.end()) {
           setEvent(PS_UI_EVENT_TABLE_CONTEXT_MENU, windowOfControl(action.handle), action.handle, 0,
                    action.text + "\x1F" + action.second);
@@ -1136,7 +1146,7 @@ inline bool deliverNextEvent() {
                                            [&](const Control::TabItem &t) { return t.id == action.text; });
         const bool itemExists = std::any_of(
             bar->contextMenu.begin(), bar->contextMenu.end(),
-            [&](const Control::ContextMenuItem &item) { return item.id == action.second; });
+            [&](const Control::ContextMenuItem &item) { return !item.separator && item.id == action.second; });
         if (tabExists && itemExists) {
           setEvent(PS_UI_EVENT_TAB_CONTEXT_MENU, windowOfControl(action.handle), action.handle, 0,
                    action.text + "\x1F" + action.second);
@@ -1154,6 +1164,11 @@ inline bool deliverNextEvent() {
       break;
     case Action::Kind::TimerTick:
       if (deliverTimerTick()) {
+        return true;
+      }
+      break;
+    case Action::Kind::RichListDisclosure:
+      if (deliverRichListDisclosure(action)) {
         return true;
       }
       break;

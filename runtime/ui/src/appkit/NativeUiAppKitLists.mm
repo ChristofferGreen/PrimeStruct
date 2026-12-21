@@ -3,6 +3,7 @@
 #include "NativeUiAppKitState.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -98,6 +99,10 @@ using namespace primec::ui::appkit::detail;
     return;
   }
   for (NSArray<NSString *> *pair in self.contextMenuItems) {
+    if (pair.count >= 1 && [pair[0] isEqualToString:@"-"]) {
+      [menu addItem:[NSMenuItem separatorItem]];
+      continue;
+    }
     if (pair.count < 2) {
       continue;
     }
@@ -126,6 +131,9 @@ using namespace primec::ui::appkit::detail;
 // Item entry for PSRichListModel.
 @interface PSRichListItemObj : NSObject
 @property(nonatomic, copy) NSString *itemId;
+@property(nonatomic) int32_t depth;
+@property(nonatomic) BOOL hasChildren;
+@property(nonatomic) BOOL expanded;
 @property(nonatomic, copy) NSString *title;
 @property(nonatomic, copy) NSString *subtitle;
 @property(nonatomic, copy) NSString *meta;
@@ -138,17 +146,33 @@ using namespace primec::ui::appkit::detail;
 
 // View-based rich list cell and row views (styles: 0 = workspace_2line, 1 = sidebar_compact, 2 = repo_compact).
 @interface PSRichListCellView : NSTableCellView
+@property(nonatomic, weak) NSButton *disclosureButton;
 @property(nonatomic, weak) NSTextField *titleLabel;
 @property(nonatomic, weak) NSTextField *subtitleLabel;
 @property(nonatomic, weak) NSTextField *metaLabel;
 @property(nonatomic, weak) NSTextField *badgeLabel;
 @property(nonatomic) BOOL hasBadgePill;
+@property(nonatomic) BOOL emphasizedRow;
+@property(nonatomic) int32_t treeDepth;
+@property(nonatomic) CGFloat baseLeadingPad;
 @end
 
 @implementation PSRichListCellView
 - (void)setBackgroundStyle:(NSBackgroundStyle)backgroundStyle {
   [super setBackgroundStyle:backgroundStyle];
   const BOOL emphasized = (backgroundStyle == NSBackgroundStyleEmphasized);
+  if (self.emphasizedRow != emphasized) {
+    self.emphasizedRow = emphasized;
+    if (self.treeDepth > 0) {
+      self.needsDisplay = YES;
+    }
+  }
+  if (self.disclosureButton != nil) {
+    if (@available(macOS 10.14, *)) {
+      self.disclosureButton.contentTintColor =
+          emphasized ? NSColor.alternateSelectedControlTextColor : NSColor.secondaryLabelColor;
+    }
+  }
   if (self.titleLabel != nil) {
     self.titleLabel.textColor = emphasized ? NSColor.alternateSelectedControlTextColor : NSColor.labelColor;
   }
@@ -173,6 +197,30 @@ using namespace primec::ui::appkit::detail;
               .CGColor;
     }
   }
+}
+
+- (void)drawRect:(NSRect)dirtyRect {
+  [super drawRect:dirtyRect];
+  if (self.treeDepth <= 0) {
+    return;
+  }
+  NSColor *guideColor = self.emphasizedRow ? [NSColor colorWithSRGBRed:1.0 green:1.0 blue:1.0 alpha:0.35]
+                                           : [NSColor.separatorColor colorWithAlphaComponent:0.55];
+  [guideColor setStroke];
+  const NSRect bounds = self.bounds;
+  const CGFloat midY = std::floor(NSMidY(bounds)) + 0.5;
+  NSBezierPath *guides = [NSBezierPath bezierPath];
+  guides.lineWidth = 1.0;
+  for (int32_t level = 0; level < self.treeDepth; ++level) {
+    const CGFloat gx = self.baseLeadingPad + static_cast<CGFloat>(level) * 16.0 + 7.5;
+    [guides moveToPoint:NSMakePoint(gx, NSMinY(bounds))];
+    [guides lineToPoint:NSMakePoint(gx, NSMaxY(bounds))];
+    if (level == self.treeDepth - 1) {
+      [guides moveToPoint:NSMakePoint(gx, midY)];
+      [guides lineToPoint:NSMakePoint(gx + 6.0, midY)];
+    }
+  }
+  [guides stroke];
 }
 @end
 
@@ -209,7 +257,30 @@ using namespace primec::ui::appkit::detail;
 @property(nonatomic) BOOL quiet;
 - (void)updateCompactHeight;
 - (void)rowDoubleClicked:(id)sender;
+- (void)disclosureClicked:(NSButton *)sender;
+- (BOOL)handleHorizontalArrow:(BOOL)isRight;
 - (void)contextMenuAction:(NSMenuItem *)sender;
+@end
+
+@interface PSRichListTableView : NSTableView
+@property(nonatomic, weak) PSRichListModel *richModel;
+@end
+
+@implementation PSRichListTableView
+- (void)keyDown:(NSEvent *)event {
+  const NSEventModifierFlags disallowed =
+      NSEventModifierFlagCommand | NSEventModifierFlagOption | NSEventModifierFlagControl;
+  if (self.richModel != nil && (event.modifierFlags & disallowed) == 0) {
+    NSString *chars = event.charactersIgnoringModifiers;
+    const unichar ch = chars.length > 0 ? [chars characterAtIndex:0] : 0;
+    const BOOL isLeft = (event.keyCode == 123 || ch == NSLeftArrowFunctionKey);
+    const BOOL isRight = (event.keyCode == 124 || ch == NSRightArrowFunctionKey);
+    if ((isLeft || isRight) && [self.richModel handleHorizontalArrow:isRight]) {
+      return;
+    }
+  }
+  [super keyDown:event];
+}
 @end
 
 @implementation PSRichListModel
@@ -258,6 +329,11 @@ using namespace primec::ui::appkit::detail;
     dotColor = NSColor.tertiaryLabelColor;
   }
 
+  const CGFloat basePad = (self.style == PS_UI_RICH_LIST_WORKSPACE_2LINE) ? 12.0 : 10.0;
+  const CGFloat leadingOffset = basePad + static_cast<CGFloat>(item.depth) * 16.0;
+  cell.treeDepth = item.depth;
+  cell.baseLeadingPad = basePad;
+
   const CGFloat dotSize = (self.style == PS_UI_RICH_LIST_WORKSPACE_2LINE) ? 10.0 : 8.0;
   NSView *dot = [[NSView alloc] initWithFrame:NSZeroRect];
   dot.translatesAutoresizingMaskIntoConstraints = NO;
@@ -265,6 +341,58 @@ using namespace primec::ui::appkit::detail;
   dot.layer.cornerRadius = dotSize / 2.0;
   dot.layer.backgroundColor = dotColor.CGColor;
   [cell addSubview:dot];
+
+  NSLayoutXAxisAnchor *dotLeadingAnchor = cell.leadingAnchor;
+  CGFloat dotLeadingConstant = leadingOffset;
+  if (item.hasChildren) {
+    NSButton *chevron = [[NSButton alloc] initWithFrame:NSZeroRect];
+    chevron.translatesAutoresizingMaskIntoConstraints = NO;
+    chevron.bordered = NO;
+    chevron.bezelStyle = NSBezelStyleRegularSquare;
+    [chevron setButtonType:NSButtonTypeMomentaryChange];
+    chevron.refusesFirstResponder = YES;
+    chevron.identifier = item.itemId ?: @"";
+    chevron.target = self;
+    chevron.action = @selector(disclosureClicked:);
+    NSImage *chevronImg = nil;
+    if (@available(macOS 11.0, *)) {
+      NSString *sym = item.expanded ? @"chevron.down" : @"chevron.right";
+      chevronImg = [NSImage imageWithSystemSymbolName:sym
+                             accessibilityDescription:item.expanded ? @"Collapse" : @"Expand"];
+      if (chevronImg != nil) {
+        NSImageSymbolConfiguration *cfg =
+            [NSImageSymbolConfiguration configurationWithPointSize:10.0 weight:NSFontWeightSemibold];
+        chevronImg = [chevronImg imageWithSymbolConfiguration:cfg];
+      }
+    }
+    if (chevronImg != nil) {
+      chevron.image = chevronImg;
+      chevron.imagePosition = NSImageOnly;
+      chevron.imageScaling = NSImageScaleProportionallyDown;
+    } else {
+      chevron.title = item.expanded ? @"▾" : @"▸";
+      chevron.font = [NSFont systemFontOfSize:11.0 weight:NSFontWeightSemibold];
+    }
+    if (@available(macOS 10.14, *)) {
+      chevron.contentTintColor = NSColor.secondaryLabelColor;
+    }
+    [cell addSubview:chevron];
+    cell.disclosureButton = chevron;
+    [NSLayoutConstraint activateConstraints:@[
+      [chevron.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor constant:leadingOffset],
+      [chevron.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
+      [chevron.widthAnchor constraintEqualToConstant:18.0],
+      [chevron.heightAnchor constraintEqualToConstant:18.0],
+    ]];
+    dotLeadingAnchor = chevron.trailingAnchor;
+    dotLeadingConstant = 2.0;
+  }
+  [NSLayoutConstraint activateConstraints:@[
+    [dot.leadingAnchor constraintEqualToAnchor:dotLeadingAnchor constant:dotLeadingConstant],
+    [dot.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
+    [dot.widthAnchor constraintEqualToConstant:dotSize],
+    [dot.heightAnchor constraintEqualToConstant:dotSize],
+  ]];
 
   if (self.style == PS_UI_RICH_LIST_WORKSPACE_2LINE) {
     NSTextField *titleLabel = [NSTextField labelWithString:item.title ?: @""];
@@ -310,11 +438,6 @@ using namespace primec::ui::appkit::detail;
     cell.metaLabel = metaLabel;
 
     [NSLayoutConstraint activateConstraints:@[
-      [dot.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor constant:12],
-      [dot.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
-      [dot.widthAnchor constraintEqualToConstant:dotSize],
-      [dot.heightAnchor constraintEqualToConstant:dotSize],
-
       [titleLabel.leadingAnchor constraintEqualToAnchor:dot.trailingAnchor constant:10],
       [titleLabel.topAnchor constraintEqualToAnchor:cell.topAnchor constant:9],
 
@@ -361,11 +484,6 @@ using namespace primec::ui::appkit::detail;
     cell.hasBadgePill = (item.badge.length > 0);
 
     [NSLayoutConstraint activateConstraints:@[
-      [dot.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor constant:10],
-      [dot.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
-      [dot.widthAnchor constraintEqualToConstant:dotSize],
-      [dot.heightAnchor constraintEqualToConstant:dotSize],
-
       [titleLabel.leadingAnchor constraintEqualToAnchor:dot.trailingAnchor constant:8],
       [titleLabel.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
       [titleLabel.trailingAnchor constraintLessThanOrEqualToAnchor:badgeLabel.leadingAnchor constant:-8],
@@ -411,11 +529,6 @@ using namespace primec::ui::appkit::detail;
     cell.badgeLabel = badgeLabel;
 
     [NSLayoutConstraint activateConstraints:@[
-      [dot.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor constant:10],
-      [dot.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
-      [dot.widthAnchor constraintEqualToConstant:dotSize],
-      [dot.heightAnchor constraintEqualToConstant:dotSize],
-
       [titleLabel.leadingAnchor constraintEqualToAnchor:dot.trailingAnchor constant:8],
       [titleLabel.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
 
@@ -445,6 +558,37 @@ using namespace primec::ui::appkit::detail;
   enqueue(PS_UI_EVENT_TABLE_SELECTION_CHANGED, windowOfControl(self.handle), self.handle, 0, std::move(itemId));
 }
 
+- (void)disclosureClicked:(NSButton *)sender {
+  NSString *itemId = nil;
+  const NSInteger row = self.table != nil ? [self.table rowForView:sender] : -1;
+  if (row >= 0 && static_cast<NSUInteger>(row) < self.items.count) {
+    itemId = self.items[static_cast<NSUInteger>(row)].itemId;
+  } else {
+    itemId = sender.identifier;
+  }
+  if (itemId == nil) {
+    return;
+  }
+  const char *utf8 = itemId.UTF8String;
+  enqueue(PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED, windowOfControl(self.handle), self.handle, 0, utf8 != nullptr ? utf8 : "");
+  wakeEventLoop();
+}
+
+- (BOOL)handleHorizontalArrow:(BOOL)isRight {
+  const NSInteger row = self.table != nil ? self.table.selectedRow : -1;
+  if (row < 0 || static_cast<NSUInteger>(row) >= self.items.count) {
+    return NO;
+  }
+  PSRichListItemObj *item = self.items[static_cast<NSUInteger>(row)];
+  if (!item.hasChildren || ((isRight && item.expanded) || (!isRight && !item.expanded))) {
+    return NO;
+  }
+  const char *utf8 = item.itemId.UTF8String;
+  enqueue(PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED, windowOfControl(self.handle), self.handle, 0, utf8 != nullptr ? utf8 : "");
+  wakeEventLoop();
+  return YES;
+}
+
 - (void)rowDoubleClicked:(id)sender {
   NSInteger row = self.table.clickedRow;
   if (row < 0) {
@@ -465,6 +609,10 @@ using namespace primec::ui::appkit::detail;
     return;
   }
   for (NSArray<NSString *> *pair in self.contextMenuItems) {
+    if (pair.count >= 1 && [pair[0] isEqualToString:@"-"]) {
+      [menu addItem:[NSMenuItem separatorItem]];
+      continue;
+    }
     if (pair.count < 2) {
       continue;
     }
@@ -505,6 +653,53 @@ PSTableModel *tableModel(uint64_t table) {
 PSRichListModel *richListModel(uint64_t list) {
   ControlInfo *info = controlOfKind(list, ControlInfo::Kind::RichList);
   return info != nullptr ? (PSRichListModel *)info->model : nil;
+}
+
+void parseContextMenuItems(const char *itemsUs, NSMutableArray<NSArray<NSString *> *> *out) {
+  [out removeAllObjects];
+  for (const std::string &entry : splitUs(itemsUs)) {
+    const size_t tab = entry.find('\t');
+    const std::string actionId = tab == std::string::npos ? entry : entry.substr(0, tab);
+    if (actionId == "-") {
+      [out addObject:@[ @"-" ]];
+      continue;
+    }
+    if (tab == std::string::npos || tab == 0 || tab + 1 >= entry.size()) {
+      continue;
+    }
+    [out addObject:@[ toNSString(actionId.c_str()), toNSString(entry.substr(tab + 1).c_str()) ]];
+  }
+}
+
+bool addRichListItem(PSRichListModel *model,
+                     const char *itemId,
+                     int32_t depth,
+                     bool hasChildren,
+                     bool expanded,
+                     const char *title,
+                     const char *subtitle,
+                     const char *meta,
+                     const char *badge,
+                     const char *colorHex) {
+  if (model == nil || itemId == nullptr || title == nullptr) {
+    return false;
+  }
+  PSRichListItemObj *item = [[PSRichListItemObj alloc] init];
+  item.itemId = toNSString(itemId);
+  item.depth = std::clamp<int32_t>(depth, 0, 12);
+  item.hasChildren = hasChildren ? YES : NO;
+  item.expanded = expanded ? YES : NO;
+  item.title = toNSString(title);
+  item.subtitle = toNSString(subtitle);
+  item.meta = toNSString(meta);
+  item.badge = toNSString(badge);
+  item.colorHex = toNSString(colorHex);
+  model.quiet = YES;
+  [model.items addObject:item];
+  [model.table reloadData];
+  [model updateCompactHeight];
+  model.quiet = NO;
+  return true;
 }
 
 } // namespace
@@ -741,17 +936,7 @@ bool ps_ui_table_set_context_menu(uint64_t table, const char *itemsUs) {
   if (model == nil || itemsUs == nullptr) {
     return false;
   }
-  [model.contextMenuItems removeAllObjects];
-  const std::vector<std::string> entries = splitUs(itemsUs);
-  for (const std::string &entry : entries) {
-    const size_t tab = entry.find('\t');
-    if (tab == std::string::npos || tab == 0 || tab + 1 >= entry.size()) {
-      continue;
-    }
-    NSString *itemId = toNSString(entry.substr(0, tab).c_str());
-    NSString *label = toNSString(entry.substr(tab + 1).c_str());
-    [model.contextMenuItems addObject:@[ itemId, label ]];
-  }
+  parseContextMenuItems(itemsUs, model.contextMenuItems);
   return true;
 }
 
@@ -769,7 +954,8 @@ uint64_t ps_ui_rich_list_create(uint64_t parent, int32_t style) {
   model.style = style;
   model.clickedRow = -1;
 
-  NSTableView *table = [[NSTableView alloc] initWithFrame:NSZeroRect];
+  PSRichListTableView *table = [[PSRichListTableView alloc] initWithFrame:NSZeroRect];
+  table.richModel = model;
   NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:@"main"];
   column.editable = NO;
   column.resizingMask = NSTableColumnAutoresizingMask;
@@ -845,23 +1031,22 @@ bool ps_ui_rich_list_add_item(uint64_t list,
                               const char *badge,
                               const char *colorHex) {
   requireOwnerThread("ps_ui_rich_list_add_item");
-  PSRichListModel *model = richListModel(list);
-  if (model == nil || itemId == nullptr || title == nullptr) {
-    return false;
-  }
-  PSRichListItemObj *item = [[PSRichListItemObj alloc] init];
-  item.itemId = toNSString(itemId);
-  item.title = toNSString(title);
-  item.subtitle = toNSString(subtitle);
-  item.meta = toNSString(meta);
-  item.badge = toNSString(badge);
-  item.colorHex = toNSString(colorHex);
-  model.quiet = YES;
-  [model.items addObject:item];
-  [model.table reloadData];
-  [model updateCompactHeight];
-  model.quiet = NO;
-  return true;
+  return addRichListItem(richListModel(list), itemId, 0, false, false, title, subtitle, meta, badge, colorHex);
+}
+
+bool ps_ui_rich_list_add_tree_item(uint64_t list,
+                                   const char *itemId,
+                                   int32_t depth,
+                                   bool hasChildren,
+                                   bool expanded,
+                                   const char *title,
+                                   const char *subtitle,
+                                   const char *meta,
+                                   const char *badge,
+                                   const char *colorHex) {
+  requireOwnerThread("ps_ui_rich_list_add_tree_item");
+  return addRichListItem(
+      richListModel(list), itemId, depth, hasChildren, expanded, title, subtitle, meta, badge, colorHex);
 }
 
 const char *ps_ui_rich_list_selected_id(uint64_t list) {
@@ -918,16 +1103,7 @@ bool ps_ui_rich_list_set_context_menu(uint64_t list, const char *itemsUs) {
   if (model == nil || itemsUs == nullptr) {
     return false;
   }
-  [model.contextMenuItems removeAllObjects];
-  for (const std::string &entry : splitUs(itemsUs)) {
-    const size_t tab = entry.find('\t');
-    if (tab == std::string::npos || tab == 0 || tab + 1 >= entry.size()) {
-      continue;
-    }
-    NSString *itemId = toNSString(entry.substr(0, tab).c_str());
-    NSString *label = toNSString(entry.substr(tab + 1).c_str());
-    [model.contextMenuItems addObject:@[ itemId, label ]];
-  }
+  parseContextMenuItems(itemsUs, model.contextMenuItems);
   return true;
 }
 

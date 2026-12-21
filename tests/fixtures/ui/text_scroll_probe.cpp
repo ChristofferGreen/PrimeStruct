@@ -132,6 +132,20 @@ int main(int argc, char **) {
   check(ev == PS_UI_EVENT_COMMAND && ps_ui_event_command() == 777, "timer delivered command 777");
   check(ps_ui_timer_set(0, 777), "cancel timer");
 
+  // Verify AppKit RichList hierarchical tree rows and "-" context menu separators across RichList, Table, and TabBar.
+  const uint64_t rl = ps_ui_rich_list_create(pane, PS_UI_RICH_LIST_WORKSPACE_2LINE);
+  const uint64_t tbl = ps_ui_table_create(pane, "Name\x1FState");
+  const uint64_t tbar = ps_ui_tab_bar_create(pane);
+  check(rl != 0 && tbl != 0 && tbar != 0, "create AppKit rich_list, table, and tab_bar");
+  check(ps_ui_rich_list_add_tree_item(rl, "root", 0, true, true, "Root", "main", "/src", "2", "#22D3EE"), "tree root");
+  check(ps_ui_rich_list_add_tree_item(rl, "child", 1, true, false, "Child", "sub", "/src", "1", "#10B981"), "tree child");
+  check(ps_ui_rich_list_add_tree_item(rl, "leaf", 2, false, false, "Leaf", "done", "/src", "ok", "#A855F7"), "tree leaf");
+  check(ps_ui_rich_list_set_selected_id(rl, "child") && std::string(ps_ui_rich_list_selected_id(rl)) == "child",
+        "select AppKit tree item");
+  check(ps_ui_rich_list_set_context_menu(rl, "open\tOpen\x1F-\x1F-\t-\x1F" "del\tDelete"), "rich_list menu separators");
+  check(ps_ui_table_set_context_menu(tbl, "open\tOpen\x1F-\x1F" "del\tDelete"), "table menu separators");
+  check(ps_ui_tab_bar_set_context_menu(tbar, "pin\tPin\x1F-\t-\x1F" "close\tClose"), "tab_bar menu separators");
+
   check(ps_ui_window_close(window), "the window closes");
   ps_ui_quit();
   fs::remove_all(root, error);

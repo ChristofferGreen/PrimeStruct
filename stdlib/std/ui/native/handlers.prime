@@ -532,6 +532,18 @@ namespace native {
       })
     }
 
+    // Registers the handler of a hierarchical RichList disclosure toggle (`PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED`).
+    [mut effects(heap_alloc)]
+    onListDisclosureToggle([Function<void, Reference<State>, ListDisclosureEvent> move] handler) {
+      this.addEvent(33i32, [mut handler]([Reference<State>] state, [i32] kind) {
+        [ListDisclosureEvent] payload{ListDisclosureEvent{
+          [list] ps_ui_event_widget(),
+          [window] ps_ui_event_window(),
+          [itemId] ps_ui_event_text()}}
+        handler(state, payload)
+      })
+    }
+
     // Adds a handler of the events of kind `kind` that carry a payload (the last one added is called).
     [mut effects(heap_alloc)]
     addEvent([i32] kind, [Function<void, Reference<State>, i32> move] handler) {
@@ -733,7 +745,7 @@ namespace native {
             index = index - 1i32
           }
         }
-        if(kind == 4i32 || kind < 1i32 || kind > 32i32) {
+        if(kind == 4i32 || kind < 1i32 || kind > 33i32) {
           quitting = true
         }
 
@@ -811,7 +823,7 @@ namespace native {
     if(kind >= 14i32 && kind <= 18i32) {
       return(true)
     }
-    return(kind == 6i32 || (kind >= 20i32 && kind <= 32i32))
+    return(kind == 6i32 || (kind >= 20i32 && kind <= 33i32))
   }
 
   // The kind that the handler of the event kind `kind` is registered under: the end of a process (17) is the output's (16).

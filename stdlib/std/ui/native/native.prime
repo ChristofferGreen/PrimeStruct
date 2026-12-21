@@ -849,6 +849,10 @@ ps_ui_rich_list_clear([u64] list) {
 ps_ui_rich_list_add_item([u64] list, [/std/text/String] itemId, [/std/text/String] title, [/std/text/String] subtitle, [/std/text/String] meta, [/std/text/String] badge, [/std/text/String] colorHex) {
 }
 
+[host return<bool>]
+ps_ui_rich_list_add_tree_item([u64] list, [/std/text/String] itemId, [i32] depth, [bool] hasChildren, [bool] expanded, [/std/text/String] title, [/std/text/String] subtitle, [/std/text/String] meta, [/std/text/String] badge, [/std/text/String] colorHex) {
+}
+
 [host return</std/text/String>]
 ps_ui_rich_list_selected_id([u64] list) {
 }
@@ -2130,6 +2134,11 @@ RichList() {
     return(ps_ui_rich_list_add_item(this.handle, itemId, title, subtitle, meta, badge, colorHex))
   }
 
+  [public return<bool> effects(none)]
+  addTreeItem([/std/text/String] itemId, [i32] depth, [bool] hasChildren, [bool] expanded, [/std/text/String] title, [/std/text/String] subtitle, [/std/text/String] meta, [/std/text/String] badge, [/std/text/String] colorHex) {
+    return(ps_ui_rich_list_add_tree_item(this.handle, itemId, depth, hasChildren, expanded, title, subtitle, meta, badge, colorHex))
+  }
+
   [public return</std/text/String> effects(none)]
   selectedId() {
     return(ps_ui_rich_list_selected_id(this.handle))
@@ -2393,6 +2402,14 @@ TableRowEvent() {
 TableContextMenuEvent() {
   [public u64] table{0u64}
   [public String] rowId{stringFrom("")}
+  [public String] itemId{stringFrom("")}
+}
+
+// Event payload for hierarchical RichList disclosure chevron / Left-Right toggle (`PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED`).
+[public struct]
+ListDisclosureEvent() {
+  [public u64] list{0u64}
+  [public u64] window{0u64}
   [public String] itemId{stringFrom("")}
 }
 

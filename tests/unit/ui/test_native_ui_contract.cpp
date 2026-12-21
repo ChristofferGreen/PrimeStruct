@@ -470,7 +470,7 @@ TEST_CASE("contract: text fields, tables, sheets and progress indicators reject 
   CHECK_FALSE(ps_ui_table_set_selected_row(table, "missing"));
   CHECK(ps_ui_table_set_selected_row(table, ""));
   CHECK(std::string(ps_ui_table_selected_row(table)).empty());
-  CHECK(ps_ui_table_set_context_menu(table, "open\tOpen\x1F" "del\tDelete"));
+  CHECK(ps_ui_table_set_context_menu(table, "open\tOpen\x1F-\x1F-\t-\x1F" "del\tDelete"));
   CHECK(ps_ui_table_clear(table));
   CHECK_FALSE(ps_ui_table_clear(0));
   CHECK_FALSE(ps_ui_table_add_row(0, "r1", "a"));
@@ -536,12 +536,22 @@ TEST_CASE("contract: text fields, tables, sheets and progress indicators reject 
   const uint64_t rl = ps_ui_rich_list_create(vstack, PS_UI_RICH_LIST_WORKSPACE_2LINE);
   REQUIRE(rl != 0);
   CHECK(ps_ui_rich_list_add_item(rl, "ws-1", "pvs", "main", "/src/pvs", "4.2 GB", "#22D3EE"));
+  CHECK(ps_ui_rich_list_add_tree_item(
+      rl, "ws-1-child", 1, true, true, "subagent-1", "worker", "/src/pvs", "running", "#10B981"));
+  CHECK(ps_ui_rich_list_add_tree_item(rl, "ws-1-leaf", 25, false, false, "leaf", nullptr, nullptr, nullptr, nullptr));
+  CHECK(ps_ui_rich_list_add_tree_item(rl, "ws-neg", -3, false, false, "root-clamped", "", "", "", ""));
+  CHECK_FALSE(ps_ui_rich_list_add_tree_item(0, "bad", 0, false, false, "Title", "", "", "", ""));
+  CHECK_FALSE(ps_ui_rich_list_add_tree_item(table, "bad", 0, false, false, "Title", "", "", "", ""));
+  CHECK_FALSE(ps_ui_rich_list_add_tree_item(rl, nullptr, 0, false, false, "Title", "", "", "", ""));
+  CHECK_FALSE(ps_ui_rich_list_add_tree_item(rl, "bad", 0, false, false, nullptr, "", "", "", ""));
+  CHECK(ps_ui_rich_list_set_selected_id(rl, "ws-1-child"));
+  CHECK(std::string(ps_ui_rich_list_selected_id(rl)) == "ws-1-child");
   CHECK(ps_ui_rich_list_set_selected_id(rl, "ws-1"));
   CHECK(std::string(ps_ui_rich_list_selected_id(rl)) == "ws-1");
   CHECK_FALSE(ps_ui_rich_list_set_selected_id(rl, "missing"));
   CHECK(ps_ui_rich_list_set_selected_id(rl, ""));
   CHECK(std::string(ps_ui_rich_list_selected_id(rl)).empty());
-  CHECK(ps_ui_rich_list_set_context_menu(rl, "open\tOpen"));
+  CHECK(ps_ui_rich_list_set_context_menu(rl, "open\tOpen\x1F-\x1F-\t-\x1F" "del\tDelete"));
   CHECK(ps_ui_rich_list_clear(rl));
   CHECK_FALSE(ps_ui_rich_list_clear(0));
 
@@ -731,7 +741,7 @@ TEST_CASE("contract: tab bar, slot container, and text view destruction validate
   CHECK_FALSE(ps_ui_tab_bar_set_tab_dirty(bar, "", true));
   CHECK_FALSE(ps_ui_tab_bar_set_tab_dirty(0, "t1", true));
 
-  CHECK(ps_ui_tab_bar_set_context_menu(bar, "close\tClose\x1F" "close_others\tClose Others"));
+  CHECK(ps_ui_tab_bar_set_context_menu(bar, "close\tClose\x1F-\x1F-\t-\x1F" "close_others\tClose Others"));
   CHECK(ps_ui_tab_bar_set_context_menu(bar, ""));
   CHECK_FALSE(ps_ui_tab_bar_set_context_menu(bar, nullptr));
   CHECK_FALSE(ps_ui_tab_bar_set_context_menu(0, ""));
@@ -901,6 +911,7 @@ TEST_CASE("contract: terminal idle telemetry, coalesced timer, TextView selectio
   CHECK(ps_ui_text_view_selection_end_line(1) == 0);
   CHECK(ps_ui_text_view_find(1, "x", true, true, true) == 0);
   CHECK(ps_ui_text_view_replace_text(1, "x", "y", true, false) == 0);
+  CHECK_FALSE(ps_ui_rich_list_add_tree_item(1, "id", 1, true, false, "title", "", "", "", ""));
 
   REQUIRE(ps_ui_init("ContractSearchTimer"));
 
@@ -998,6 +1009,11 @@ TEST_CASE("contract: terminal idle telemetry, coalesced timer, TextView selectio
   CHECK(backend.callFromSecondThread(
             [tv] { (void)ps_ui_text_view_replace_text(tv, "a", "b", true, false); }) ==
         "ui call off the main thread: ps_ui_text_view_replace_text");
+  const uint64_t rl = ps_ui_rich_list_create(vstack, PS_UI_RICH_LIST_SIDEBAR_COMPACT);
+  REQUIRE(rl != 0);
+  CHECK(backend.callFromSecondThread(
+            [rl] { (void)ps_ui_rich_list_add_tree_item(rl, "n1", 1, true, false, "Node", "", "", "", ""); }) ==
+        "ui call off the main thread: ps_ui_rich_list_add_tree_item");
 
   // ps_ui_quit cancels active timer cleanly.
   CHECK(ps_ui_timer_set(120, 902));

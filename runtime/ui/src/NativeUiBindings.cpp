@@ -504,6 +504,28 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
                                             text(badge).c_str(),
                                             text(colorHex).c_str());
           });
+  bindOne("ps_ui_rich_list_add_tree_item",
+          [](uint64_t list,
+             embed::HostTextView itemId,
+             int32_t depth,
+             bool hasChildren,
+             bool expanded,
+             embed::HostTextView title,
+             embed::HostTextView subtitle,
+             embed::HostTextView meta,
+             embed::HostTextView badge,
+             embed::HostTextView colorHex) {
+            return ps_ui_rich_list_add_tree_item(list,
+                                                 text(itemId).c_str(),
+                                                 depth,
+                                                 hasChildren,
+                                                 expanded,
+                                                 text(title).c_str(),
+                                                 text(subtitle).c_str(),
+                                                 text(meta).c_str(),
+                                                 text(badge).c_str(),
+                                                 text(colorHex).c_str());
+          });
   bindOne("ps_ui_rich_list_selected_id",
           [](uint64_t list) { return embed::HostText(ps_ui_rich_list_selected_id(list)); });
   bindOne("ps_ui_rich_list_set_selected_id", [](uint64_t list, embed::HostTextView itemId) {
