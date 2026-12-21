@@ -788,21 +788,11 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
         error = "unsupported --wasm-profile value: " + value + " (expected wasi|browser)";
         return false;
       }
-    } else if (isPrimecMode && (arg == "--test-seed" || arg == "--test-trials") && i + 1 < argc) {
+    } else if (isPrimecMode && i + 1 < argc &&
+               (arg == "--test-seed" || arg == "--test-trials" || arg == "--prove-rlimit" || arg == "--prove-solver")) {
       if (!parseTestCountFlag(arg, argv[++i], out, error)) {
         return false;
       }
-    } else if (isPrimecMode && arg == "--prove-rlimit" && i + 1 < argc) {
-      char *end = nullptr;
-      const char *text = argv[++i];
-      const unsigned long long number = std::strtoull(text, &end, 10);
-      if (end == text || *end != '\0' || number == 0) {
-        error = std::string("invalid value for --prove-rlimit: ") + text;
-        return false;
-      }
-      out.proveRlimit = number;
-    } else if (isPrimecMode && arg == "--prove-solver" && i + 1 < argc) {
-      out.proveSolver = argv[++i];
     } else if (arg == "--entry" && i + 1 < argc) {
       out.entryPath = argv[++i];
     } else if (arg.rfind("--entry=", 0) == 0) {
