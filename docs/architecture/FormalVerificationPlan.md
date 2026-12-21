@@ -51,7 +51,7 @@ index_of_max([vector<i32>] values) {
 - **Implicit safety obligations:** `[prove]` automatically generates VCs for array/vector/slice bounds, division/modulo by zero, and unreachable trap paths. Integer overflow is not one of them: every integer type wraps two's-complement by definition (`docs/spec/type-system.md`, decided 2026-12-15 in `TODO-7740`), so overflow is an intent check the user writes in `ensure(...)` (for example `ensure(result >= lo)` on a midpoint), and there is no runtime overflow check to erase. Check erasure is the last phase and is opt-in (section 5).
 - **Module-level policy:** `[namespace pure prove]` enforces proof across all definitions in a namespace.
 
-**As implemented (`TODO-7723`):** a definition carries one `ensure(...)` and `return<T>` names its result type (the compiler rejects a second `ensure` and does not read a bare `i32` as the return type when an `ensure` holds a quantifier), so the example above reads `[return<i32> pure prove require(...) ensure(a, b, forall(...) {...})]`. `old(...)`, `modifies(...)`, struct invariants, refinement aliases and `[lemma]` are later phases.
+**As implemented (`TODO-7723`):** a definition carries one `ensure(...)` and the result type is written as `return<T>` or as the single bare type (`[i32 pure prove require(...) ensure(...)]`), and both spellings work for an `ensure` that holds a quantifier (`TODO-8006`); the compiler rejects a second `ensure`. `old(...)`, `modifies(...)`, struct invariants, refinement aliases and `[lemma]` are later phases.
 
 ### 3.2 Parameterized `[test]` and One-Word Promotion to `[test prove]`
 

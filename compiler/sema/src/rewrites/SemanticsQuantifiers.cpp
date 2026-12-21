@@ -3,6 +3,7 @@
 #include "helpers/SemanticsAstBuilders.h"
 #include "primec/frontend/Lexer.h"
 #include "primec/frontend/Parser.h"
+#include "primec/semantics/SemanticsValidateTransforms.h"
 
 #include <algorithm>
 #include <memory>
@@ -184,9 +185,15 @@ bool holdsQuantifierOrImplication(const Expr &expr) {
   return false;
 }
 
-// The type a definition names in `return<T>`, or empty.
+// The type a definition names in `return<T>` or as its single type transform (`[i32]`), or empty. The contract
+// rewrite runs before `single_type_to_return`, so the short spelling is read through the same rule here.
 std::string returnTypeText(const Definition &def) {
-  for (const Transform &transform : def.transforms) {
+  std::vector<Transform> transforms = def.transforms;
+  std::string ignored;
+  if (!applySingleTypeToReturn(transforms, true, def.fullPath, ignored)) {
+    transforms = def.transforms;
+  }
+  for (const Transform &transform : transforms) {
     if (transform.name == "return" && transform.templateArgs.size() == 1) {
       return transform.templateArgs.front();
     }

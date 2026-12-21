@@ -138,7 +138,6 @@ of sync with them.
 | TODO-8003 | A bare `min`, `max`, `clamp` or `sin` inside a struct method resolves to a member | ready | lang-method-math |
 | TODO-8004 | Copying a vector element into an inferred local in a loop is an internal compiler error | ready | lang-local-auto |
 | TODO-8005 | A view of a temporary text dangles after the first call on it in a compiled build | ready | lang-temp-view |
-| TODO-8006 | Read the single-type return spelling in a `require`/`ensure` clause with a quantifier | in progress | verify-contracts |
 | TODO-8007 | Support ghost parameters on struct methods, templates and lambdas, and ghost struct fields | ready | verify-contracts |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
@@ -282,19 +281,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - the two chained forms give the held form's text on optexe and the VM, in a test that runs both
   - stop_rule: Stop when the temporary lives to the end of the full expression; a wider lifetime rule for views is its own leaf.
-
-- [~] TODO-8006: Read the single-type return spelling in a `require`/`ensure` clause with a quantifier
-  - owner: ai
-  - status: in progress
-  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
-  - created_at: 2026-12-21
-  - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`), found in TODO-7723
-  - parallel_track: verify-contracts
-  - scope: `[i32 pure ensure(forall(k in 0..3) { result >= 0 })] f() { return(1) }` fails with `ensure clause with a quantifier or `->` needs a return type on /f`, because `returnTypeText` (`compiler/sema/src/rewrites/SemanticsQuantifiers.cpp`) reads only `return<T>` and the contract clause rewrite runs before `single_type_to_return`; the spelling `[return<i32> ...]` works. The plan example in section 3.1 of `docs/architecture/FormalVerificationPlan.md` uses the short spelling. Read the single bare type transform too (the one `single_type_to_return` would take), for a definition and for a template instance.
-  - acceptance:
-    - the repro compiles, the clause is checked on the VM and optexe, and a failing clause exits with code 3
-    - `[return<i32> ...]` and a definition with no return type still behave as before (a missing type is still the named error)
-  - stop_rule: the return type the clause check function takes only; repeating `ensure` stays one `ensure(...)` per definition.
 
 - [ ] TODO-8007: Support ghost parameters on struct methods, templates and lambdas, and ghost struct fields
   - owner: ai

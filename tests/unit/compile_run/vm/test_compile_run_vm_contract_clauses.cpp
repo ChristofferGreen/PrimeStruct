@@ -223,4 +223,68 @@ main() {
   CHECK(outcome.errors.find("/f__require_clause_0") != std::string::npos);
 }
 
+TEST_CASE("an ensure clause with a quantifier reads the single-type return spelling") {
+  const std::string source = R"(
+[ensure(forall(k in 0..3) { k < result }), i32]
+checked([i32] n) {
+  return(n)
+}
+
+[i32]
+main() {
+  return(checked(MAIN_ARGUMENT))
+}
+)";
+  for (const std::string &backend : {std::string("vm"), std::string("optexe")}) {
+    std::string holds = source;
+    holds.replace(holds.find("MAIN_ARGUMENT"), 13, "4");
+    CHECK(runOn(backend, "short_holds_" + backend, holds).code == 4);
+    std::string fails = source;
+    fails.replace(fails.find("MAIN_ARGUMENT"), 13, "2");
+    const RunOutcome outcome = runOn(backend, "short_fails_" + backend, fails);
+    CHECK(outcome.code == 3);
+    CHECK(outcome.errors.find("ensure contract failed on /checked: ") != std::string::npos);
+  }
+}
+
+TEST_CASE("an ensure clause with a quantifier on a template reads the single-type spelling") {
+  const std::string source = R"(
+[ensure(forall(k in 0..3) { k < result }), i32]
+widen<T>([T] value) {
+  return(ARGUMENT)
+}
+
+[i32]
+main() {
+  return(widen<i32>(1))
+}
+)";
+  for (const std::string &backend : {std::string("vm"), std::string("optexe")}) {
+    std::string holds = source;
+    holds.replace(holds.find("ARGUMENT"), 8, "4");
+    CHECK(runOn(backend, "short_template_holds_" + backend, holds).code == 4);
+    std::string fails = source;
+    fails.replace(fails.find("ARGUMENT"), 8, "2");
+    const RunOutcome outcome = runOn(backend, "short_template_fails_" + backend, fails);
+    CHECK(outcome.code == 3);
+  }
+}
+
+TEST_CASE("an ensure clause with a quantifier and no return type is still the named error") {
+  const std::string source = R"(
+[ensure(forall(k in 0..3) { k < 5 })]
+f() {
+  return(1)
+}
+
+[i32]
+main() {
+  return(f())
+}
+)";
+  const RunOutcome outcome = runOn("vm", "no_return_type", source);
+  CHECK(outcome.code != 0);
+  CHECK(outcome.errors.find("needs a return type on /f") != std::string::npos);
+}
+
 TEST_SUITE_END();
