@@ -1,5 +1,8 @@
 #include "rewrites/SemanticsProofConstructs.h"
 
+#include "helpers/SemanticsHelpers.h"
+#include "rewrites/SemanticsProofSites.h"
+
 #include "helpers/SemanticsAstBuilders.h"
 #include "primec/frontend/Lexer.h"
 #include "primec/frontend/Parser.h"
@@ -198,9 +201,6 @@ public:
       if (def.name == "assert" || def.name == "assume") {
         userDefined_.insert(def.name);
       }
-      if (isStructLikeDefinition(def)) {
-        structPaths_.insert(def.fullPath);
-      }
     }
     propagateNamespacePolicy();
     for (Definition &def : program_.definitions) {
@@ -314,11 +314,6 @@ private:
     if (!lowerDefinitionTransforms(def)) {
       return false;
     }
-    const bool isMethod = [&]() {
-      const size_t slash = def.fullPath.rfind('/');
-      return slash != std::string::npos && slash > 0 &&
-             structPaths_.count(def.fullPath.substr(0, slash)) != 0;
-    }();
     for (Expr &parameter : def.parameters) {
       if (!checkTransforms(parameter.transforms(), "parameter")) {
         return false;
@@ -330,11 +325,11 @@ private:
       if (!ghost->arguments.empty() || !ghost->templateArgs.empty()) {
         return failAt(*ghost, "ghost does not accept arguments");
       }
-      if (!def.templateArgs.empty() || isMethod || hasTransformNamed(def.transforms, "extern") ||
-          def.isGeneratedLambdaClosure) {
+      if (hasTransformNamed(def.transforms, "extern")) {
         return failAt(*ghost,
-                      "ghost parameters are only supported on functions that are not templates, methods or extern "
-                      "declarations: " +
+                      "ghost parameters are not supported on extern declarations, the foreign "
+                      "function has no ghost "
+                      "argument: " +
                           def.fullPath);
       }
       record("ghost", def, parameter.name(), "", ghost->sourceLine, ghost->sourceColumn);
@@ -342,7 +337,10 @@ private:
     if (isStructLikeDefinition(def)) {
       for (const Expr &field : def.statements) {
         if (const Transform *ghost = findTransformNamed(field.transforms(), "ghost")) {
-          return failAt(*ghost, "ghost fields are not supported yet: " + def.fullPath);
+          if (!ghost->arguments.empty() || !ghost->templateArgs.empty()) {
+            return failAt(*ghost, "ghost does not accept arguments");
+          }
+          record("ghost", def, field.name(), "", ghost->sourceLine, ghost->sourceColumn);
         }
       }
     }
@@ -522,6 +520,16 @@ private:
       }
     }
     const bool isLoop = !expr.isMethodCall && !expr.isBinding && (expr.name() == "for" || expr.name() == "while");
+    if (expr.isLambda) {
+      for (const Expr &parameter : expr.args()) {
+        if (const Transform *ghost = findTransformNamed(parameter.transforms(), "ghost")) {
+          if (!ghost->arguments.empty() || !ghost->templateArgs.empty()) {
+            return failAt(*ghost, "ghost does not accept arguments");
+          }
+          record("ghost", *current_, parameter.name(), "", ghost->sourceLine, ghost->sourceColumn);
+        }
+      }
+    }
     if (isLoop) {
       if (!lowerLoop(expr)) {
         return false;
@@ -529,13 +537,6 @@ private:
     } else if (!checkTransforms(expr.transforms(),
                                  expr.isBinding ? "binding" : (expr.name() == "loop" ? "loop statement" : "call"))) {
       return false;
-    }
-    if (expr.isLambda) {
-      for (const Expr &parameter : expr.args()) {
-        if (const Transform *ghost = findTransformNamed(parameter.transforms(), "ghost")) {
-          return failAt(*ghost, "ghost parameters are not supported on lambdas");
-        }
-      }
     }
     return walkArguments(expr);
   }
@@ -613,7 +614,6 @@ private:
   bool recording_ = true;
   size_t nextId_ = 0;
   std::unordered_set<std::string> userDefined_;
-  std::unordered_set<std::string> structPaths_;
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -658,23 +658,42 @@ bool isEffectfulBuiltinName(const std::string &name) {
 
 class Eraser {
 public:
-  Eraser(Program &program, std::string &error, int &errorLine, int &errorColumn)
-      : program_(program), error_(error), errorLine_(errorLine), errorColumn_(errorColumn) {
+  Eraser(Program &program,
+         const ProofSites &sites,
+         std::string &error,
+         int &errorLine,
+         int &errorColumn)
+      : program_(program), sites_(sites), error_(error), errorLine_(errorLine),
+        errorColumn_(errorColumn) {
   }
 
   bool run() {
     for (const Definition &def : program_.definitions) {
-      std::vector<bool> ghost;
+      Slots slots;
       bool any = false;
-      for (const Expr &parameter : def.parameters) {
-        ghost.push_back(hasTransformNamed(parameter.transforms(), "ghost"));
-        any = any || ghost.back();
+      if (isStructLikeDefinition(def)) {
+        // The slots of a construction are the fields a brace maps its arguments to.
+        for (const Expr &field : def.statements) {
+          if (!field.isBinding || isCompileTimeTypeBinding(field) ||
+              hasTransformNamed(field.transforms(), "static")) {
+            continue;
+          }
+          slots.names.push_back(field.name());
+          slots.ghost.push_back(isGhostField(field));
+          any = any || slots.ghost.back();
+        }
+      } else {
+        for (const Expr &parameter : def.parameters) {
+          slots.names.push_back(parameter.name());
+          slots.ghost.push_back(hasTransformNamed(parameter.transforms(), "ghost"));
+          any = any || slots.ghost.back();
+        }
       }
       if (any) {
-        ghostParameters_[def.fullPath] = std::move(ghost);
+        slots_[def.fullPath] = std::move(slots);
       }
-      definitionParameters_[def.fullPath] = &def;
     }
+    publishInstanceAnnotations();
     for (Definition &def : program_.definitions) {
       if (!eraseDefinition(def)) {
         return false;
@@ -700,11 +719,51 @@ public:
                                         return hasTransformNamed(parameter.transforms(), "ghost");
                                       }),
                        parameters.end());
+      if (isStructLikeDefinition(def)) {
+        def.statements.erase(
+            std::remove_if(def.statements.begin(), def.statements.end(), isGhostField),
+            def.statements.end());
+      }
     }
     return true;
   }
 
 private:
+  // The places a call or a construction binds its arguments to, in order: the parameters of a function and the fields
+  // of a struct.
+  struct Slots {
+    std::vector<std::string> names;
+    std::vector<bool> ghost;
+  };
+
+  // Monomorphization wrote the proof constructs of a template once, under the template; the definitions a prover reads
+  // are its instances, so each instance carries a copy under its own path and the template's own entries go.
+  void publishInstanceAnnotations() {
+    std::unordered_map<std::string, std::vector<const Definition *>> instances;
+    for (const Definition &def : program_.definitions) {
+      if (!def.instanceOfTemplate.empty()) {
+        instances[def.instanceOfTemplate].push_back(&def);
+      }
+    }
+    if (instances.empty()) {
+      return;
+    }
+    std::vector<ProofAnnotation> published;
+    published.reserve(program_.proofAnnotations.size());
+    for (const ProofAnnotation &annotation : program_.proofAnnotations) {
+      const auto found = instances.find(annotation.definitionPath);
+      if (found == instances.end()) {
+        published.push_back(annotation);
+        continue;
+      }
+      for (const Definition *instance : found->second) {
+        published.push_back(annotation);
+        published.back().definitionPath = instance->fullPath;
+      }
+    }
+    program_.proofAnnotations = std::move(published);
+  }
+
   bool fail(int line, int column, std::string message) {
     error_ = std::move(message);
     errorLine_ = line;
@@ -731,6 +790,7 @@ private:
   }
 
   bool eraseDefinition(Definition &def) {
+    currentDefinition_ = def.fullPath;
     scopes_.clear();
     scopes_.emplace_back();
     std::vector<std::string> ghostNames;
@@ -780,8 +840,17 @@ private:
         statement.args().empty()) {
       return false;
     }
+    // A ghost field is ghost wherever its struct lives: writing it is ghost code, like writing a ghost local.
+    if (isGhostFieldAccess(statement.args().front())) {
+      return true;
+    }
     const std::string root = placeRoot(statement.args().front());
     return !root.empty() && isGhostName(root);
+  }
+
+  bool isGhostFieldAccess(const Expr &expr) const {
+    return expr.isCall() && expr.isFieldAccess &&
+           sites_.isGhostFieldAccess(currentDefinition_, expr);
   }
 
   bool processBody(std::vector<Expr> &statements) {
@@ -812,47 +881,75 @@ private:
     return true;
   }
 
-  // Drops the arguments a call passes to ghost parameters.
+  // Drops the arguments a call passes to ghost parameters, and a construction passes to ghost fields.
   bool dropGhostArguments(Expr &call) {
-    if (call.isMethodCall || call.resolvedCallPath().empty()) {
+    std::string path;
+    size_t receivers = 0;
+    if (const ProofSites::Callee *callee = sites_.calleeOf(currentDefinition_, call)) {
+      path = callee->path;
+      receivers = callee->implicitThis ? 1 : 0;
+    } else if (!call.isMethodCall) {
+      path = call.resolvedCallPath();
+    }
+    const auto slots = slots_.find(path);
+    if (slots == slots_.end()) {
       return true;
     }
-    const auto ghost = ghostParameters_.find(call.resolvedCallPath());
-    if (ghost == ghostParameters_.end()) {
-      return true;
-    }
-    const Definition &callee = *definitionParameters_.at(call.resolvedCallPath());
-    std::vector<bool> drop(call.args().size(), false);
-    size_t positional = 0;
-    for (size_t i = 0; i < call.args().size(); ++i) {
-      size_t parameter = positional;
-      if (i < call.argNames().size() && call.argNames()[i].has_value()) {
-        parameter = callee.parameters.size();
-        for (size_t p = 0; p < callee.parameters.size(); ++p) {
-          if (callee.parameters[p].name() == *call.argNames()[i]) {
-            parameter = p;
-            break;
-          }
-        }
-      } else {
-        ++positional;
+    // `Type{a, b}` is written `Type(block() { a b })`: the values are the statements of the block.
+    std::vector<Expr> *args = &call.mutableArgs();
+    std::vector<std::optional<std::string>> *argNames = &call.mutableArgNames();
+    std::vector<std::optional<std::string>> blockNames;
+    if (args->size() == 1 && (*args)[0].isCall() && (*args)[0].name() == "block" &&
+        (*args)[0].hasBodyArguments && (*args)[0].args().empty() &&
+        !(argNames->size() == 1 && (*argNames)[0].has_value())) {
+      Expr &block = (*args)[0];
+      const bool plainValues = std::none_of(block.bodyArguments().begin(),
+                                            block.bodyArguments().end(),
+                                            [](const Expr &e) { return e.isBinding; });
+      if (plainValues) {
+        args = &block.mutableBodyArguments();
+        blockNames.assign(args->size(), std::nullopt);
+        argNames = &blockNames;
       }
-      drop[i] = parameter < ghost->second.size() && ghost->second[parameter];
     }
-    std::vector<Expr> args;
-    std::vector<std::optional<std::string>> names;
-    for (size_t i = 0; i < call.args().size(); ++i) {
-      if (drop[i]) {
-        if (!checkPure(call.args()[i])) {
+    std::vector<Expr> kept;
+    std::vector<std::optional<std::string>> keptNames;
+    size_t positional = 0;
+    for (size_t i = 0; i < args->size(); ++i) {
+      const std::optional<std::string> name = i < argNames->size() ? (*argNames)[i] : std::nullopt;
+      bool drop = false;
+      if (i >= receivers) {
+        size_t slot = positional;
+        if (name.has_value()) {
+          slot = slots->second.names.size();
+          for (size_t s = 0; s < slots->second.names.size(); ++s) {
+            if (slots->second.names[s] == *name) {
+              slot = s;
+              break;
+            }
+          }
+        } else {
+          ++positional;
+        }
+        drop = slot < slots->second.ghost.size() && slots->second.ghost[slot];
+      }
+      if (drop) {
+        if (!checkPure((*args)[i])) {
           return false;
         }
         continue;
       }
-      args.push_back(std::move(call.mutableArgs()[i]));
-      names.push_back(i < call.argNames().size() ? call.argNames()[i] : std::nullopt);
+      kept.push_back(std::move((*args)[i]));
+      keptNames.push_back(name);
     }
-    call.mutableArgs() = std::move(args);
-    call.mutableArgNames() = std::move(names);
+    if (kept.size() == args->size()) {
+      args->swap(kept);
+      return true;
+    }
+    *args = std::move(kept);
+    if (argNames != &blockNames) {
+      *argNames = std::move(keptNames);
+    }
     return true;
   }
 
@@ -869,6 +966,13 @@ private:
     }
     if (!expr.isCall()) {
       return true;
+    }
+    if (isGhostFieldAccess(expr)) {
+      return failAt(expr,
+                    "ghost field " + expr.name() +
+                        " is used in a run-time expression; a ghost field may appear only in ghost "
+                        "code, assert, "
+                        "assume, invariant and decreases");
     }
     if (expr.isBinding) {
       if (hasTransformNamed(expr.transforms(), "ghost")) {
@@ -957,11 +1061,12 @@ private:
   }
 
   Program &program_;
+  const ProofSites &sites_;
   std::string &error_;
   int &errorLine_;
   int &errorColumn_;
-  std::unordered_map<std::string, std::vector<bool>> ghostParameters_;
-  std::unordered_map<std::string, const Definition *> definitionParameters_;
+  std::string currentDefinition_;
+  std::unordered_map<std::string, Slots> slots_;
   std::vector<std::unordered_map<std::string, bool>> scopes_;
 };
 
@@ -972,11 +1077,15 @@ bool lowerProofConstructs(Program &program, std::string &error, int &errorLine, 
   return lowerer.run();
 }
 
-bool eraseProofConstructs(Program &program, std::string &error, int &errorLine, int &errorColumn) {
+bool eraseProofConstructs(Program &program,
+                          const ProofSites &sites,
+                          std::string &error,
+                          int &errorLine,
+                          int &errorColumn) {
   if (program.proofAnnotations.empty()) {
     return true;
   }
-  Eraser eraser(program, error, errorLine, errorColumn);
+  Eraser eraser(program, sites, error, errorLine, errorColumn);
   return eraser.run();
 }
 

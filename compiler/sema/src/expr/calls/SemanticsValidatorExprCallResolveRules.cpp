@@ -519,6 +519,15 @@ PhaseStatus TypeCheckerExprs::validateResolvedCall(ExprCallContext &cc) {
     return cc.done(false);
   }
   const auto &calleeParams = calleeParamsIt->second;
+  if (!state_.program.proofAnnotations.empty() && definitionHasGhost(*resolvedDefinition)) {
+    // Erasure drops the ghost arguments of this call, and it cannot type a method receiver to find the callee.
+    state_.proofSites.noteCall(
+        state_.currentValidationState.context.definitionPath,
+        expr,
+        ProofSites::Callee{resolvedDefinition->fullPath,
+                           calleeParams.size() > resolvedDefinition->parameters.size() &&
+                               !calleeParams.empty() && calleeParams.front().name == "this"});
+  }
   ExprResolvedCallSetup resolvedCallSetup;
   prepareExprResolvedCallSetup(params,
                                locals,

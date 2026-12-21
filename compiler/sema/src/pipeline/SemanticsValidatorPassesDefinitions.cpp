@@ -821,14 +821,10 @@ bool TypeChecker::validateDefinitions() {
       std::rethrow_exception(workerException);
     }
   }
-  std::sort(workerResults.begin(),
-            workerResults.end(),
-            [](const SemanticDefinitionWorkerResultBundle &left,
-               const SemanticDefinitionWorkerResultBundle &right) {
-              return left.partitionKey < right.partitionKey;
-            });
+  std::ranges::sort(workerResults, {}, &SemanticDefinitionWorkerResultBundle::partitionKey);
   for (const SemanticDefinitionWorkerResultBundle &result : workerResults) {
     state_.vectorElementPlaceSites.merge(result.vectorElementPlaceSites);
+    state_.proofSites.merge(result.proofSites);
     // Sorted sets: the merge does not depend on which worker finished first.
     state_.operatorRewriteDemand.insert(result.operatorRewriteDemand.begin(),
                                         result.operatorRewriteDemand.end());

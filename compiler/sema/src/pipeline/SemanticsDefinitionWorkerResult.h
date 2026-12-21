@@ -3,6 +3,7 @@
 #include "primec/semantics/EffectInference.h"
 #include "product/SemanticPublicationSurface.h"
 #include "ownership/SemanticsVectorElementPlaces.h"
+#include "rewrites/SemanticsProofSites.h"
 #include "primec/semantics/Semantics.h"
 #include "primec/frontend/SymbolInterner.h"
 
@@ -26,6 +27,7 @@ struct SemanticDefinitionWorkerResultBundle {
   SemanticPublicationSurface publicationFacts;
   WorkerSymbolInternerSnapshot publicationStringSnapshot;
   VectorElementPlaceSites vectorElementPlaceSites;
+  ProofSites proofSites;
   std::set<std::string> operatorRewriteDemand;
   EffectDemandGraph effectDemands;
 };

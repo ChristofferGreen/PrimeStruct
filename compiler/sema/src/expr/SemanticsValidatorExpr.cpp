@@ -208,6 +208,22 @@ bool TypeCheckerExprs::validateExprFieldAccess(
     return diagnostics_.failExprDiagnostic(expr, diagnostics_.error());
   }
   diagnostics_.error().clear();
+  if (!state_.program.proofAnnotations.empty()) {
+    std::string receiverStructPath;
+    if (nameResolver_.resolveStructFieldReceiverPath(
+            params, locals, expr.args().front(), receiverStructPath)) {
+      const auto structDef = state_.defMap.find(receiverStructPath);
+      if (structDef != state_.defMap.end() && std::any_of(structDef->second->statements.begin(),
+                                                          structDef->second->statements.end(),
+                                                          [&](const Expr &field) {
+                                                            return isGhostField(field) &&
+                                                                   field.name() == expr.name();
+                                                          })) {
+        state_.proofSites.noteGhostFieldAccess(state_.currentValidationState.context.definitionPath,
+                                               expr);
+      }
+    }
+  }
   return nameResolver_.checkPrivateFieldAccess(
       params, locals, expr.args().front(), expr.name(), expr);
 }

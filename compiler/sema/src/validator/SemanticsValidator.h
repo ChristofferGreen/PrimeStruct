@@ -57,6 +57,9 @@ public:
   const VectorElementPlaceSites &vectorElementPlaceSites() const {
     return state_.vectorElementPlaceSites;
   }
+  const ProofSites &proofSites() const {
+    return state_.proofSites;
+  }
   const std::unordered_map<std::string, std::string> &importAliases() const {
     return nameResolver_.importAliases();
   }

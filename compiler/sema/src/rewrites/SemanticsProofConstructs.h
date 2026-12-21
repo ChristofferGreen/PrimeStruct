@@ -3,6 +3,7 @@
 #include <string>
 
 #include "primec/semantics/Semantics.h"
+#include "rewrites/SemanticsProofSites.h"
 
 namespace primec::semantics {
 
@@ -29,6 +30,10 @@ bool lowerProofConstructs(Program &program, std::string &error, int &errorLine, 
 // assignment to a ghost local, and every ghost parameter together with the argument of each call that passes it, so
 // that no pass after this one and no backend sees a proof construct. `[prove]` stays on its definition (it generates no
 // code). Does nothing for a program without proof constructs.
-bool eraseProofConstructs(Program &program, std::string &error, int &errorLine, int &errorColumn);
+bool eraseProofConstructs(Program &program,
+                          const ProofSites &sites,
+                          std::string &error,
+                          int &errorLine,
+                          int &errorColumn);
 
 } // namespace primec::semantics

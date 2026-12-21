@@ -201,17 +201,10 @@ TEST_CASE("a proof predicate must type-check and have no effects") {
                 "a ghost expression calls /noisy, which is not pure");
 }
 
-TEST_CASE("ghost is limited to locals and parameters of plain functions") {
+TEST_CASE("ghost is limited to locals, parameters and struct fields") {
   checkRejected("ghost_definition", "[return<int> ghost]\nmain() { return(0) }\n", "ghost is only valid on a local or a parameter");
   checkRejected("ghost_argument", mainWith("  [ghost<i32>] g{1}\n"), "ghost does not accept arguments");
-  checkRejected("ghost_field",
-                "[struct]\nPair() {\n  [ghost i32] a{1}\n}\n[return<int>]\nmain() { return(0) }\n",
-                "ghost fields are not supported yet");
-  checkRejected("ghost_method",
-                "[struct]\nCounter() {\n  [i32 mut] n{0}\n  [return<void> mut]\n  bump([ghost i32] amount) { n = n + 1 }\n}\n"
-                "[return<int>]\nmain() { return(0) }\n",
-                "ghost parameters are only supported on functions");
-  checkRejected("ghost_lambda",
-                mainWith("  [auto] f{[]([ghost i32] x) { return(1) }}\n"),
-                "ghost parameters are not supported on lambdas");
+  checkRejected("ghost_on_a_call",
+                mainWith("  [ghost] noop()\n"),
+                "ghost is only valid on a local or a parameter");
 }

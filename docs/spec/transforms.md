@@ -33,7 +33,7 @@
   - **Functions and methods only:** `pure` (asserts the purity level `pure`, below); `test` (marks a test, below); `prove`
     (proof mode, needs `pure`; also valid on a namespace, which hands it to its functions).
   - **Loops only (`for`, `while`):** `invariant(...)` and `decreases(...)`, written between the loop header and its body.
-  - **Bindings and parameters only:** `ghost` (a proof-only value that is erased before codegen). All four are proof
+  - **Bindings, parameters and struct fields only:** `ghost` (a proof-only value that is erased before codegen). All four are proof
     constructs: `docs/spec/host-and-core-library.md`, Proof constructs.
   - **Definitions/bindings:** access/visibility markers (`public`, `private`). `static` is valid on bindings and struct
     helpers (disables implicit `this` on helpers).

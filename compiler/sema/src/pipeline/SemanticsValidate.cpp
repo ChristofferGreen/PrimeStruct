@@ -530,7 +530,8 @@ bool runSemanticValidationManifestPass(
       }
       int errorLine = 0;
       int errorColumn = 0;
-      if (!semantics::eraseProofConstructs(state.program, state.error, errorLine, errorColumn)) {
+      if (!semantics::eraseProofConstructs(
+              state.program, state.validator->proofSites(), state.error, errorLine, errorColumn)) {
         if (errorLine > 0) {
           DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
         }

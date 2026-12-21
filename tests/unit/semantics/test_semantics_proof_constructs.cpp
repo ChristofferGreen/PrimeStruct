@@ -56,6 +56,20 @@ size_t countKind(const std::vector<primec::ProofAnnotation> &annotations, const 
   return count;
 }
 
+const primec::ProofAnnotation *
+findAnnotation(const std::vector<primec::ProofAnnotation> &annotations,
+               const std::string &kind,
+               const std::string &definitionPath,
+               const std::string &text) {
+  for (const primec::ProofAnnotation &annotation : annotations) {
+    if (annotation.kind == kind && annotation.definitionPath == definitionPath &&
+        annotation.text == text) {
+      return &annotation;
+    }
+  }
+  return nullptr;
+}
+
 const primec::Definition *findDefinition(const primec::Program &program, const std::string &path) {
   for (const primec::Definition &def : program.definitions) {
     if (def.fullPath == path) {
@@ -235,4 +249,111 @@ main() {
 )";
   const Validated result = validate(source);
   CHECK_MESSAGE(result.ok, result.error);
+}
+
+namespace {
+
+const char *ShapesSource = R"(
+[struct]
+Pair() {
+  [i32] first{1i32}
+  [ghost i32] note{0i32}
+  [i32] second{2i32}
+}
+
+[struct]
+Counter() {
+  [i32 mut] total{0i32}
+  [return<void> mut]
+  bump([i32] amount, [ghost i32] bound) {
+    assign(this.total, plus(this.total, amount))
+  }
+}
+
+[return<T>]
+keep<T>([T] value, [ghost T] bound) {
+  return(value)
+}
+
+[return<int>]
+main() {
+  [ghost i32] bound{9i32}
+  [Counter mut] counter{Counter{}}
+  counter.bump(3i32, bound)
+  [auto] add{[]([i32] left, [ghost i32] limit, [i32] right) { return(plus(left, right)) }}
+  [Pair] pair{Pair{7i32, 100i32, 8i32}}
+  return(plus(plus(keep<i32>(5i32, bound), add(2i32, bound, 3i32)), pair.first))
+}
+)";
+
+} // namespace
+
+TEST_CASE(
+    "ghost parameters and fields are recorded and published under the definition that has them") {
+  const Validated result = validate(ShapesSource);
+  REQUIRE_MESSAGE(result.ok, result.error);
+  const auto &annotations = result.program.proofAnnotations;
+  CHECK(findAnnotation(annotations, "ghost", "/Counter/bump", "bound") != nullptr);
+  CHECK(findAnnotation(annotations, "ghost", "/Pair", "note") != nullptr);
+  CHECK(findAnnotation(annotations, "ghost", "/main", "limit") != nullptr);
+  CHECK(findAnnotation(annotations, "ghost", "/main", "bound") != nullptr);
+  // A template instance carries the annotation under its own path, and the template's own entry is gone.
+  const primec::Definition *instance = nullptr;
+  for (const primec::Definition &def : result.program.definitions) {
+    if (def.instanceOfTemplate == "/keep") {
+      instance = &def;
+    }
+  }
+  REQUIRE(instance != nullptr);
+  CHECK(findAnnotation(annotations, "ghost", instance->fullPath, "bound") != nullptr);
+  CHECK(findAnnotation(annotations, "ghost", "/keep", "bound") == nullptr);
+  const std::string dump = primec::formatSemanticProgram(result.product);
+  CHECK(dump.find("kind=\"ghost\" definition_path=\"/Counter/bump\" text=\"bound\"") !=
+        std::string::npos);
+  CHECK(dump.find("kind=\"ghost\" definition_path=\"/Pair\" text=\"note\"") != std::string::npos);
+  CHECK(dump.find("kind=\"ghost\" definition_path=\"" + instance->fullPath + "\" text=\"bound\"") !=
+        std::string::npos);
+}
+
+TEST_CASE("ghost parameters and fields are erased from methods, templates, lambdas and structs") {
+  const Validated result = validate(ShapesSource);
+  REQUIRE_MESSAGE(result.ok, result.error);
+  const primec::Definition *bump = findDefinition(result.program, "/Counter/bump");
+  REQUIRE(bump != nullptr);
+  CHECK(bump->parameters.size() == 1);
+  const primec::Definition *pair = findDefinition(result.program, "/Pair");
+  REQUIRE(pair != nullptr);
+  REQUIRE(pair->statements.size() == 2);
+  CHECK(pair->statements[0].name() == "first");
+  CHECK(pair->statements[1].name() == "second");
+  for (const primec::Definition &def : result.program.definitions) {
+    for (const primec::Expr &parameter : def.parameters) {
+      CHECK_FALSE(mentionsGhost(parameter));
+    }
+    if (def.fullPath == "/main") {
+      continue;
+    }
+    for (const primec::Expr &statement : def.statements) {
+      CHECK_FALSE(mentionsGhost(statement));
+    }
+  }
+  const primec::Definition *closureCall = findDefinition(result.program, "/main__lambda0/call");
+  REQUIRE(closureCall != nullptr);
+  CHECK(closureCall->parameters.size() == 2);
+}
+
+TEST_CASE("a ghost field read outside ghost code is rejected") {
+  const std::string pair = "[struct]\nPair() {\n  [i32] first{1i32}\n  [ghost i32] note{0i32}\n}\n";
+  checkRejected(pair + "[return<int>]\nmain() {\n  [Pair] p{Pair{}}\n  return(p.note)\n}\n",
+                "ghost field note is used in a run-time expression");
+  const Validated allowed =
+      validate(pair + "[return<int>]\nmain() {\n  [Pair mut] p{Pair{}}\n  assign(p.note, 3i32)\n"
+                      "  assert(equal(p.note, 3i32))\n  return(p.first)\n}\n");
+  CHECK_MESSAGE(allowed.ok, allowed.error);
+}
+
+TEST_CASE("ghost parameters keep their rejection on extern declarations") {
+  checkRejected("[extern return<int>]\nforeign([i32] a, [ghost i32] g) {}\n[return<int>]\nmain() { "
+                "return(0i32) }\n",
+                "ghost parameters are not supported on extern declarations");
 }

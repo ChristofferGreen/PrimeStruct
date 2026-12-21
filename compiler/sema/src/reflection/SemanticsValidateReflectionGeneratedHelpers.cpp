@@ -225,10 +225,11 @@ bool rewriteReflectionGeneratedHelpersImpl(Program &program,
         if (!stmt.isBinding) {
           continue;
         }
-        const bool isStaticField =
-            std::any_of(stmt.transforms().begin(),
-                        stmt.transforms().end(),
-                        [](const Transform &transform) { return transform.name == "static"; });
+        // A ghost field is erased from the struct, so a generated helper has no member to read.
+        const bool isStaticField = std::any_of(
+            stmt.transforms().begin(), stmt.transforms().end(), [](const Transform &transform) {
+              return transform.name == "static" || transform.name == "ghost";
+            });
         if (!isStaticField) {
           fieldNames.push_back(stmt.name());
           bool ambiguousFieldType = false;

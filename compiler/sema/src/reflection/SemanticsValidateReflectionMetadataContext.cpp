@@ -1,6 +1,7 @@
 #include "reflection/SemanticsValidateReflectionMetadataInternal.h"
 
 #include "helpers/SemanticsHelpers.h"
+#include "rewrites/SemanticsProofSites.h"
 
 #include <algorithm>
 #include <cctype>
@@ -94,10 +95,12 @@ struct LayoutInfo {
   uint32_t alignmentBytes = 1;
 };
 
+// A static field is no part of an instance, and a ghost field is erased from it: neither takes layout.
 bool isStaticReflectionField(const Expr &stmt) {
-  return std::any_of(stmt.transforms().begin(),
-                     stmt.transforms().end(),
-                     [](const Transform &transform) { return transform.name == "static"; });
+  return std::any_of(
+      stmt.transforms().begin(), stmt.transforms().end(), [](const Transform &transform) {
+        return transform.name == "static" || transform.name == "ghost";
+      });
 }
 
 uint32_t alignReflectionValue(uint32_t value, uint32_t alignment) {
@@ -506,7 +509,7 @@ ReflectionMetadataRewriteContext buildReflectionMetadataRewriteContext(const Pro
     std::vector<ReflectionFieldMetadata> fields;
     fields.reserve(def.statements.size());
     for (const auto &stmt : def.statements) {
-      if (!stmt.isBinding) {
+      if (!stmt.isBinding || isGhostField(stmt)) {
         continue;
       }
       ReflectionFieldMetadata field;

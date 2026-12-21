@@ -16,6 +16,7 @@
 #include "pipeline/SemanticsDefinitionWorkerResult.h"
 #include "helpers/SemanticsHelpers.h"
 #include "ownership/SemanticsVectorElementPlaces.h"
+#include "rewrites/SemanticsProofSites.h"
 #include "primec/semantics/SemanticValidationPlan.h"
 #include "primec/semantics/Semantics.h"
 
@@ -179,6 +180,7 @@ struct SemanticValidatorState {
   ValidationState currentValidationState;
   std::set<std::string> operatorRewriteDemand;
   VectorElementPlaceSites vectorElementPlaceSites;
+  ProofSites proofSites;
   std::string entryArgsName;
   bool allowEntryArgStringUse = false;
   bool skipLocalAwareCallRefinement = false;

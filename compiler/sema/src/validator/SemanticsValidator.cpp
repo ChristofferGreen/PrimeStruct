@@ -326,6 +326,7 @@ SemanticsValidator::SemanticsValidator(
                                                                                stableOrderCount);
             result.counters = worker.validationCounters();
             result.vectorElementPlaceSites = worker.vectorElementPlaceSites();
+            result.proofSites = worker.proofSites();
             result.operatorRewriteDemand = worker.operatorRewriteDemand();
             result.effectDemands = worker.effectDemands();
             if (result.ok) {

@@ -1,0 +1,66 @@
+// Ghost parameters on struct methods, templates and lambdas, and ghost struct fields, run as if they were not there:
+// the ghost argument of each call and the ghost field of each construction are erased before any backend sees them.
+// main returns 0 when every value is right.
+[struct]
+Counter() {
+  [i32 mut] total{0}
+  [ghost i32 mut] calls{0}
+
+  [return<void> mut]
+  bump([i32] amount, [ghost i32] bound) {
+    assume("the caller passes a bound of at least amount", bound >= amount)
+    this.total = this.total + amount
+    this.calls = this.calls + 1
+  }
+
+  [return<i32>]
+  current() {
+    assert(this.calls >= 0)
+    return(this.total)
+  }
+}
+
+[struct]
+Pair() {
+  [i32] first{1}
+  [ghost i32] note{0}
+  [i32] second{2}
+}
+
+[return<T>]
+keep_first<T>([T] first, [ghost T] bound) {
+  [ghost T] doubled{bound + bound}
+  assert(doubled >= bound)
+  return(first)
+}
+
+[return<int>]
+main() {
+  [Counter mut] counter{Counter{}}
+  [ghost i32] bound{9}
+  counter.bump(3, bound)
+  counter.bump([bound] 8, [amount] 4)
+  if(counter.current() != 7) { return(1) }
+
+  if(keep_first<i32>(5, bound) != 5) { return(2) }
+  if(keep_first<i64>(6i64, 1i64) != 6i64) { return(3) }
+
+  [auto] add{[]([i32] left, [ghost i32] limit, [i32] right) {
+    assume("the limit covers the sum", limit >= left + right)
+    return(left + right)
+  }}
+  if(add(2, bound, 3) != 5) { return(4) }
+
+  [Pair] positional{Pair{10, 11, 12}}
+  [Pair] labeled{Pair{[second] 20}}
+  [Pair] defaults{Pair{}}
+  if(positional.first + positional.second != 22) { return(5) }
+  if(labeled.first + labeled.second != 21) { return(6) }
+  if(defaults.first + defaults.second != 3) { return(7) }
+  [Pair mut] changed{positional}
+  changed.note = 99
+  assert(changed.note == 99)
+  changed.first = 4
+  if(changed.first + positional.first != 14) { return(8) }
+  return(0)
+}
