@@ -227,3 +227,15 @@ the emitter's tracked type stack and the PSIR walk that feeds it. A block with a
 the stack, so no family could delete anything alone (finding of the TODO-7990 read, above). Decision 2026-12-21: take it
 whole as TODO-7409; 7990, 7991 and 7410 are finished by merge, not done. TODO-7992 left 15 bytes over the jump patterns,
 which are `if` results held in locals; the merged leaf removes them by yielding block results.
+
+## TODO-7409 attempt, 2026-12-21 (lang-b): what failed and what landed
+
+Attempted whole. What worked: TODO-7994 (an `if` whose arms store one local that the next code loads first and nothing
+else touches becomes an `if (result t)`; checked per `if` with rollback, so a case it does not fit is emitted as before).
+It took the -O2 sum from 60,873 to 60,861 and the differential corpus stays at 0 differing. What did not: deleting the
+tracked stack. It is read by every opcode emitter, not only the scalar ones: the helper opcodes of `WasmEmitterIo`,
+`WasmEmitterHeap`, `WasmEmitterByteHeap`, `WasmEmitterTextHeap`, `WasmEmitterTextOps` and the sync and atomic code pop
+their operands from it and take scratch locals (`acquireScratch`) from the emitter state, so no family can be moved
+alone, and moving all of them is a rewrite of about 7,000 lines whose design is open (explicit operand locals plus a
+peephole, or a stack scheduler over SSA values). The byte target stays short by 3 bytes in `vector_sum`; TODO-7995 holds it.
+Slot numbering grouped by type was tried for the local declaration runs and changed no byte, so it was not kept.
