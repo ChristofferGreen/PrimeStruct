@@ -1,5 +1,6 @@
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererHirExprView.h"
+#include "core/IrLowererHirFacts.h"
 #include "primec/support/MathNames.h"
 
 #include <algorithm>
@@ -186,8 +187,19 @@ bool classifyMathName(const HirExprView &expr,
   if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
-  return primec::classifyMathName(
-      normalizeInternalSoaStorageBuiltinAlias(resolveMathExprName(expr)), out, {allowBare}, family);
+  if (primec::classifyMathName(normalizeInternalSoaStorageBuiltinAlias(resolveMathExprName(expr)),
+                               out,
+                               {allowBare},
+                               family)) {
+    return true;
+  }
+  // A bare call inside a struct or namespace carries that scope as its prefix. When the scope has no
+  // definition of that name, the call means the builtin, as it does in a free function.
+  if (!expr.namespacePrefix().empty() && expr.name().find('/') == std::string::npos &&
+      findHirDefinition(resolveScopedExprName(expr)) == nullptr) {
+    return primec::classifyMathName(expr.name(), out, {allowBare}, family);
+  }
+  return false;
 }
 
 } // namespace

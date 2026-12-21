@@ -24,7 +24,7 @@
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.bindings": 12,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.emitters.cpp|--source-file=*test_compile_run_emitters_*.cpp": 457,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.examples|--source-file=*test_compile_run_examples_*.cpp": 82,
-    "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.generic_requirements": 33,
+    "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.generic_requirements": 37,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.glsl": 50,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.imports|--source-file=*test_compile_run_imports_blocks.cpp": 26,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.imports|--source-file=*test_compile_run_imports_operations.cpp": 58,

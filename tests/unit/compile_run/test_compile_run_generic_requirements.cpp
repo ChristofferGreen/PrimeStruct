@@ -20,12 +20,25 @@ void expectBackendsExit(std::string_view nameStem,
       "./primec --emit=vm " + quoteShellArg(srcPath) + " --entry /main";
   CHECK(runCommand(vmCmd) == expectedExit);
 
-  const std::string nativeCmd = "./primec --emit=native " +
-                                quoteShellArg(srcPath) + " -o " +
-                                quoteShellArg(nativePath) +
-                                " --entry /main";
+  const std::string nativeCmd = "./primec --emit=native " + quoteShellArg(srcPath) + " -o " +
+                                quoteShellArg(nativePath) + " --entry /main";
   CHECK(runCommand(nativeCmd) == 0);
   CHECK(runCommand(quoteShellArg(nativePath)) == expectedExit);
+}
+
+void expectVmOptexeNativeExit(std::string_view nameStem,
+                              const std::string &source,
+                              int expectedExit) {
+  const std::string stem{nameStem};
+  const std::string srcPath = writeTemp(stem + ".prime", source);
+  CHECK(runCommand("./primec --emit=vm " + quoteShellArg(srcPath) + " --entry /main") ==
+        expectedExit);
+  for (const char *kind : {"optexe", "native"}) {
+    const std::string outPath = (testScratchPath("") / ("primec_" + stem + "_" + kind)).string();
+    CHECK(runCommand("./primec --emit=" + std::string(kind) + " " + quoteShellArg(srcPath) +
+                     " -o " + quoteShellArg(outPath) + " --entry /main") == 0);
+    CHECK(runCommand(quoteShellArg(outPath)) == expectedExit);
+  }
 }
 
 void expectPrimecDiagnostic(std::string_view nameStem,
@@ -992,6 +1005,123 @@ main() {
 }
 )",
                          {"ensure predicate on /g must read the result or a parameter"});
+}
+
+TEST_CASE("a bare math builtin in a struct method resolves as in a free function") {
+  const std::string source = R"(
+import /std/math/*
+
+[struct]
+Box<T>() {
+  [public T mut] v
+
+  [T effects(none)]
+  top([T] lo, [T] hi) {
+    return(min(max(this.v, lo), hi))
+  }
+}
+
+[struct]
+Acc() {
+  [public f64 mut] total
+
+  [void mut]
+  add([f64] x) {
+    this.total = max(this.total, abs(x))
+  }
+
+  [f64 effects(none)]
+  mixed([f64] a, [f64] b, [f64] c) {
+    return(max(min(a, b), c) + clamp(this.total, 0.0f64, 2.0f64) + floor(sqrt(16.0f64)) + sin(0.0f64))
+  }
+}
+
+[return<int>]
+main() {
+  [Acc mut] a{Acc{1.0f64}}
+  a.add(-3.0f64)
+  [Box<i32>] b{Box<i32>{9i32}}
+  return(convert<int>(a.mixed(5.0f64, 7.0f64, 1.0f64)) + b.top(0i32, 4i32))
+}
+)";
+
+  expectVmOptexeNativeExit("struct_method_bare_math_builtins", source, 15);
+}
+
+TEST_CASE("a struct member named like a math builtin wins over the builtin") {
+  const std::string source = R"(
+[struct]
+Own() {
+  [public i32] v
+
+  [return<i32>]
+  max([i32] a, [i32] b) {
+    return(a + b + 100i32)
+  }
+
+  [return<i32>]
+  pick() {
+    return(max(this, this.v, 2i32))
+  }
+}
+
+[return<int>]
+main() {
+  [Own] o{Own{1i32}}
+  return(o.pick() - 100i32)
+}
+)";
+
+  expectVmOptexeNativeExit("struct_method_member_named_max", source, 3);
+}
+
+TEST_CASE("a user free function named like a math builtin wins in a struct method") {
+  const std::string source = R"(
+[return<f64> effects(none)]
+max([f64] a, [f64] b) {
+  return(a + b)
+}
+
+[struct]
+S() {
+  [public f64] v
+
+  [f64 effects(none)]
+  f() {
+    return(max(this.v, 2.0f64))
+  }
+}
+
+[return<int>]
+main() {
+  [S] s{S{1.0f64}}
+  return(convert<int>(s.f()))
+}
+)";
+
+  expectVmOptexeNativeExit("struct_method_user_free_max", source, 3);
+}
+
+TEST_CASE("a bare math builtin in a struct method without the math import is rejected") {
+  expectPrimecDiagnostic("struct_method_math_without_import",
+                         R"(
+[struct]
+S() {
+  [public f64] v
+
+  [f64 effects(none)]
+  f([f64] a) {
+    return(max(a, this.v))
+  }
+}
+
+[return<int>]
+main() {
+  [S] s{S{1.0f64}}
+  return(0i32)
+}
+)",
+                         {"math builtin requires import /std/math/* or /std/math/<name>: max"});
 }
 
 TEST_SUITE_END();

@@ -134,7 +134,6 @@ of sync with them.
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
-| TODO-8003 | A bare `min`, `max`, `clamp` or `sin` inside a struct method resolves to a member | ready | lang-method-math |
 | TODO-8004 | Copying a vector element into an inferred local in a loop is an internal compiler error | ready | lang-local-auto |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
@@ -238,17 +237,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - Lur plays a local FLAC and MP3 with a moving spectrum and waveform, and plays from a Plex server
   - findings (2026-12-21, macOS 27 arm64): the three files built unchanged apart from deprecation warnings (`tracksWithMediaType:`, `metadataForFormat:`). Run with Lur: drawing, text, timers, pointer, wheel and key events, playback of local FLAC, MP3 and M4A, spectrum levels, waveforms, tags, artwork, the media scan, and HTTP requests, cover downloads and stream playback (with spectrum) against a local stand-in that answers as Plex and Jellyfin do (Lur's tools/serve_demo_servers.py). Fixed on the way: a FLAC's bitrate was 0 (`estimatedDataRate`; now the file's size over its duration), a text field in a form wrapped a long text out of sight (now one scrolling line), and `ps_ui_data_folder`/`ps_ui_music_folder` ignored `PS_UI_DATA_DIR`/`PS_UI_MUSIC_DIR`. Added `ps_ui_canvas_set_design` (section 20, Design size). Filed: TODO-8005. Still open: a run against a real Plex server, and a scaling drag of a corner by hand after the screen-edge rule went in (its sizes were checked through the delegate's function, not a live drag).
   - stop_rule: Stop after the build and the run above; file each defect found as its own leaf.
-
-- [~] TODO-8003: A bare `min`, `max`, `clamp` or `sin` inside a struct method resolves to a member
-  - owner: ai
-  - status: ready
-  - claimed_by: ai-agent (workspaces/agent-todo), 2026-12-22
-  - created_at: 2026-12-21
-  - parallel_track: lang-method-math
-  - scope: Inside a method of `[struct] Lur`, `max(a, b)` lowers as `/Lur/max` and fails in IR lowering ("IR backend only supports arithmetic/.../min/max ... calls in expressions (call=/Lur/max)"), though `Lur` has no such member; the same call in a free function works. Repro: `[struct] S() { [f64 effects(none)] f([f64] a) { return(max(a, 1.0)) } }`.
-  - acceptance:
-    - math builtins called bare inside a struct method resolve as in a free function when the struct has no member of that name
-  - stop_rule: Stop at the name resolution fix.
 
 - [ ] TODO-8004: Copying a vector element into an inferred local in a loop is an internal compiler error
   - owner: ai
