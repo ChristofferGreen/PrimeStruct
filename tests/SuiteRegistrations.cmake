@@ -772,6 +772,9 @@ set(PrimeStructIrOptimizerTestSuites
   primestruct.ir.raise_lint_rules_cli
   primestruct.ir.test_command_cli
   primestruct.ir.test_command_property
+  primestruct.ir.prove_command
+  primestruct.ir.prove_command_run
+  primestruct.ir.prove_solver
   primestruct.ir.optexe
   primestruct.ir.optexe_tasks
   primestruct.ir.wasm_heap
@@ -798,6 +801,13 @@ foreach(suite IN LISTS PrimeStructIrOptimizerTestSuites)
   if(suite STREQUAL "primestruct.ir.optexe_tasks")
     # 21 cases, most of which build one or two optexe programs with the host compiler: shards of two as above.
     primestructAddDoctestShards("${testName}" PrimeStruct_ir_optimizer_tests 21 2 300 "--test-suite=${suite}")
+    continue()
+  endif()
+  if(suite STREQUAL "primestruct.ir.prove_solver")
+    # The cases that run z3 or cvc5 on the proofs of `primec --prove`: skipped, with the reason, where neither is on PATH.
+    primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_ir_optimizer_tests> "--test-suite=${suite}")
+    add_test(NAME "${testName}" COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/dev/run_with_smt_solver.sh" ${testCommand})
+    set_tests_properties("${testName}" PROPERTIES TIMEOUT 600 SKIP_RETURN_CODE 77)
     continue()
   endif()
   if(suite STREQUAL "primestruct.ir.native_codegen")

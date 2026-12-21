@@ -620,7 +620,7 @@ bool applyPrimecOutputDefaults(Options &out) {
   if (out.emitKind.empty()) {
     out.emitKind = "native";
   }
-  if (out.outputPath.empty() && !out.runTests && !out.formatSource) {
+  if (out.outputPath.empty() && !out.runTests && !out.runProve && !out.formatSource) {
     std::filesystem::path inputPath(out.inputPath);
     std::string stem = inputPath.stem().string();
     if (stem.empty()) {
@@ -643,7 +643,7 @@ bool applyPrimecOutputDefaults(Options &out) {
       out.outputPath = stem;
     }
   }
-  return !out.emitKind.empty() && (!out.outputPath.empty() || out.runTests || out.formatSource);
+  return !out.emitKind.empty() && (!out.outputPath.empty() || out.runTests || out.runProve || out.formatSource);
 }
 
 // Plain runs and executables are optimized unless the user chose a level:
@@ -792,6 +792,17 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       if (!parseTestCountFlag(arg, argv[++i], out, error)) {
         return false;
       }
+    } else if (isPrimecMode && arg == "--prove-rlimit" && i + 1 < argc) {
+      char *end = nullptr;
+      const char *text = argv[++i];
+      const unsigned long long number = std::strtoull(text, &end, 10);
+      if (end == text || *end != '\0' || number == 0) {
+        error = std::string("invalid value for --prove-rlimit: ") + text;
+        return false;
+      }
+      out.proveRlimit = number;
+    } else if (isPrimecMode && arg == "--prove-solver" && i + 1 < argc) {
+      out.proveSolver = argv[++i];
     } else if (arg == "--entry" && i + 1 < argc) {
       out.entryPath = argv[++i];
     } else if (arg.rfind("--entry=", 0) == 0) {

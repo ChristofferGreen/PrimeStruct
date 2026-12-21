@@ -1,0 +1,68 @@
+#include "ProveTestSupport.h"
+
+#include "third_party/doctest.h"
+
+#include <string>
+
+TEST_SUITE_BEGIN("primestruct.ir.prove_solver");
+
+// `primec --prove` with a real SMT solver (z3, or cvc5, on PATH). CTest runs this suite through
+// scripts/dev/run_with_smt_solver.sh, which ends the entry as skipped, with the reason, when no solver is installed; a
+// run of the doctest binary itself skips each case with the same message.
+
+using namespace prove_test;
+
+namespace {
+
+bool solverMissing() {
+  const RunResult probe = prove("index_of_max.prime");
+  return probe.exitCode == 2 && has(probe.err, "no SMT solver found");
+}
+
+#define REQUIRE_SOLVER_OR_SKIP()                                                                                     \
+  if (solverMissing()) {                                                                                             \
+    MESSAGE("skipped: no SMT solver (z3 or cvc5) on PATH; install one to run the proofs of primec --prove");         \
+    return;                                                                                                          \
+  }
+
+} // namespace
+
+TEST_CASE("the solver discharges index_of_max") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult result = prove("index_of_max.prime");
+  CHECK(result.exitCode == 0);
+  CHECK(has(result.out, "15 obligations: 15 proved, 0 failed, 0 unknown, 0 unsupported\n"));
+}
+
+TEST_CASE("the solver discharges binary_search") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult result = prove("binary_search.prime");
+  CHECK(result.exitCode == 0);
+  CHECK(has(result.out, "22 obligations: 22 proved, 0 failed, 0 unknown, 0 unsupported\n"));
+}
+
+TEST_CASE("the solver rejects the off-by-one binary search") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult result = prove("binary_search_off_by_one.prime");
+  CHECK(result.exitCode == 1);
+  const std::string line = lineContaining(result.out, "invariant(less_than(hi, count(values)))");
+  CHECK_FALSE(line.empty());
+  CHECK_FALSE(has(line, "proved /binary_search: invariant-entry"));
+}
+
+TEST_CASE("the solver rejects the (lo + hi) / 2 midpoint") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult result = prove("binary_search_midpoint_overflow.prime");
+  CHECK(result.exitCode == 1);
+  const std::string line = lineContaining(result.out, "index of at(values, mid) is in bounds");
+  CHECK_FALSE(has(line, "proved /binary_search: bounds"));
+}
+
+TEST_CASE("the solver rejects a loop without a decreases clause") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult result = prove("binary_search_no_decreases.prime");
+  CHECK(result.exitCode == 1);
+  CHECK(has(result.out, "failed /binary_search: termination: the loop has no decreases clause"));
+}
+
+TEST_SUITE_END();

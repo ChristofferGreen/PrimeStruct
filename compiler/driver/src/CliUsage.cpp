@@ -69,6 +69,18 @@ void printDiagnosticsSection(std::ostream &err) {
            "--test-trials <n>",
            "With --test, the inputs each parameterized test runs on (default 100)");
   flagLine(err,
+           "--prove",
+           "Prove the [prove] functions with an SMT solver (z3, then cvc5, on PATH) and report each obligation");
+  flagLine(err,
+           "--emit-smt",
+           "With --prove, print the SMT-LIB2 verification conditions instead of running a solver");
+  flagLine(err,
+           "--prove-rlimit <n>",
+           "With --prove, the step budget of each solver check (default 5000000; a count of steps, not a time)");
+  flagLine(err,
+           "--prove-solver <name-or-path>",
+           "With --prove, the solver to run instead of the first of z3 and cvc5 found on PATH");
+  flagLine(err,
            "--coverage <file>",
            "With --emit=outline, merge the coverage document of --test --emit-coverage into the "
            "outline");

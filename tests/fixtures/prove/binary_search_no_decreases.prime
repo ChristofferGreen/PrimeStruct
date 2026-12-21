@@ -1,0 +1,33 @@
+// Broken: the loop has no decreases clause.
+import /std/collections/*
+
+[i32 pure prove
+ require(forall(a in 0..count(values)) { forall(b in a..count(values)) { values[a] <= values[b] } })
+ ensure(result >= -1,
+        result < count(values),
+        result == -1 || values[result] == target,
+        result >= 0 || forall(k in 0..count(values)) { values[k] != target })]
+binary_search([vector<i32>] values, [i32] target) {
+  [i32 mut] lo{0}
+  [i32 mut] hi{count(values) - 1}
+  while(lo <= hi)
+      [invariant(0 <= lo, lo <= hi + 1, hi < count(values))
+       invariant(forall(k in 0..lo) { values[k] < target })
+       invariant(forall(k in hi + 1..count(values)) { values[k] > target })] {
+    [i32] mid{lo + (hi - lo) / 2}
+    if(values[mid] == target) {
+      return(mid)
+    }
+    if(values[mid] < target) {
+      lo = mid + 1
+    } else {
+      hi = mid - 1
+    }
+  }
+  return(-1)
+}
+
+[return<int>]
+main() {
+  return(0)
+}

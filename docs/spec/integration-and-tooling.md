@@ -980,6 +980,62 @@ imported file). A property is not part of `--emit-coverage` (it runs unoptimized
 generated entry function takes the type names the parameters spell, so a test in a namespace names its types the way the
 namespace sees them.
 
+### Proofs
+
+`primec --prove <file>` proves the contracts of the `[pure prove]` functions of the program's own files (docs/spec/transforms.md,
+`prove`, `invariant`, `decreases`, `assert`, `assume`) with an external SMT solver. It compiles the program as a module
+first, so a program that does not type-check, or a `[prove]` function that is not `[pure]`, is a compile error (exit 2).
+Then it builds the verification conditions (VCs) of each function from its parsed source, one SMT-LIB2 script per
+function, and asks the solver whether each obligation holds on every input the `require` clauses allow.
+
+```
+primec --prove [--prove-solver <name-or-path>] [--prove-rlimit <n>] [--emit-diagnostics] <file>
+primec --prove --emit-smt <file>
+```
+
+- **Solver.** `z3` is looked for on `PATH` first, then `cvc5`; `--prove-solver` names another program or a path (it is
+  started like z3: `-in -smt2` with the script on standard input; `cvc5` gets `--lang=smt2 --incremental`). Nothing
+  installs or downloads a solver. With none, the command prints `primec --prove: no SMT solver found on PATH (looked for
+  z3 and cvc5); install one, or use --emit-smt to print the verification conditions` to standard error and exits 2.
+- **Budget.** The script starts with `(set-option :rlimit N)`: a step budget the solver counts, never a wall-clock
+  timeout, so a verdict does not depend on the machine's load. `--prove-rlimit <n>` sets it (default 5000000). An
+  obligation the solver cannot decide within it is `unknown`.
+- **`--emit-smt`** prints the scripts and runs no solver (exit 0). The output is deterministic: names are numbered in
+  order of creation and every container is ordered. `tests/fixtures/prove/*.smt2` are golden scripts.
+- **Output.** One line per obligation, in source order of the functions (sorted by path), then the assumptions the proof
+  relies on, then the summary:
+
+```
+proved /binary_search: invariant-entry: invariant(less_equal(0i32, lo)) (app.prime:12:8)
+failed /binary_search: bounds: index of at(values, mid) is in bounds (app.prime:20:18)
+unsupported /half: unsupported: the type of parameter x is not supported in a proof (app.prime:3:1)
+assumed /positive: the caller passes a positive number
+bounded /count_up: loops are unrolled 3 times; longer executions are not considered
+22 obligations: 21 proved, 1 failed, 0 unknown, 0 unsupported
+```
+
+  The kinds are `require` (a callee's precondition at a call), `ensure`, `invariant-entry`, `invariant-preserved`,
+  `decreases-bounded`, `decreases`, `termination` (a loop with no `decreases`, which cannot be proved), `assert`,
+  `bounds` (an index of `at`), `divisor` (a divisor that may be zero) and `unsupported` (a construct the prover does not
+  read yet: `f32`/`f64`, `loop`, methods, sums, recursion, generics; it is never sent to the solver and never counts as
+  proved). With `--emit-diagnostics` each obligation that is not proved is a JSON diagnostic on standard error, with
+  the notes `function: <path>` and `obligation: <kind>`.
+- **Exit status.** 0 when every obligation is proved (or there is no `[prove]` function: `no [prove] functions`), 1 when
+  one is `failed`, `unknown` or `unsupported`, 2 for a compile error, a missing or failing solver or a solver that
+  answers too little.
+
+What the VCs mean. Fixed-width integers are bit-vectors and wrap (docs/spec/type-system.md), so there is no overflow
+obligation; `(lo + hi) / 2` is caught where the wrapped sum breaks a bound or a contract. `/` is `bvsdiv` or `bvudiv`
+and owes a non-zero divisor. `bool` is `Bool`; an enum is a 32-bit index below the variant count; a struct is its
+fields; `vector<T>` and `array<T>` of such values are an `Array` from `i32` plus a non-negative length, and every
+`v[i]` owes `0 <= i < count(v)`. `require` is assumed, `ensure` is checked at each `return`, a call is proved against
+the callee's `require` and assumes its `ensure` (so a callee's contract is trusted unless it is itself `[prove]`).
+`forall`/`exists` over `lo..hi` are SMT quantifiers. A loop with `invariant` clauses is cut at its head: the invariants
+are checked on entry and after the body, and `decreases` (lexicographic, each term non-negative) after the body. With
+`[prove(bounded(N))]` the loop is unrolled `N` times instead and executions longer than that are not considered: this
+is reported as `bounded` (trust debt), and `decreases` is ignored. `assume("reason", p)` assumes `p` and is listed.
+Recursion is not supported yet.
+
 ### Lowering diagnostics
 
 A lowering error names the target that lowers, in the words of the emit kind: `vm backend`, `native backend`,

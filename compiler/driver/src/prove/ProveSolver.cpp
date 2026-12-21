@@ -1,0 +1,179 @@
+#include "ProveSolver.h"
+
+#include <cstdlib>
+#include <filesystem>
+#include <sstream>
+
+#if defined(__unix__) || defined(__APPLE__)
+#include <cerrno>
+#include <csignal>
+#include <cstring>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <thread>
+#include <unistd.h>
+extern char **environ;
+#endif
+
+namespace primec::prove {
+
+namespace {
+
+bool isExecutable(const std::filesystem::path &path) {
+#if defined(__unix__) || defined(__APPLE__)
+  std::error_code ec;
+  return std::filesystem::is_regular_file(path, ec) && ::access(path.c_str(), X_OK) == 0;
+#else
+  (void)path;
+  return false;
+#endif
+}
+
+std::optional<std::string> searchPath(const std::string &name, const std::string &pathVariable) {
+  std::stringstream directories(pathVariable);
+  std::string directory;
+  while (std::getline(directories, directory, ':')) {
+    if (directory.empty()) {
+      continue;
+    }
+    const std::filesystem::path candidate = std::filesystem::path(directory) / name;
+    if (isExecutable(candidate)) {
+      return candidate.string();
+    }
+  }
+  return std::nullopt;
+}
+
+SolverInfo describeSolver(const std::string &path) {
+  SolverInfo info;
+  info.path = path;
+  info.name = std::filesystem::path(path).filename().string();
+  if (info.name.find("cvc5") != std::string::npos) {
+    info.name = "cvc5";
+    info.args = {path, "--lang=smt2", "--incremental"};
+  } else {
+    info.args = {path, "-in", "-smt2"};
+  }
+  return info;
+}
+
+} // namespace
+
+std::optional<SolverInfo> findSolver(const std::string &requested, const std::string &pathVariable) {
+  if (!requested.empty()) {
+    if (requested.find('/') != std::string::npos) {
+      return isExecutable(requested) ? std::optional<SolverInfo>(describeSolver(requested)) : std::nullopt;
+    }
+    const std::optional<std::string> found = searchPath(requested, pathVariable);
+    return found.has_value() ? std::optional<SolverInfo>(describeSolver(*found)) : std::nullopt;
+  }
+  for (const char *name : {"z3", "cvc5"}) {
+    if (const std::optional<std::string> found = searchPath(name, pathVariable)) {
+      return describeSolver(*found);
+    }
+  }
+  return std::nullopt;
+}
+
+bool runSolver(const SolverInfo &solver, const std::string &script, std::string &output, std::string &error) {
+#if defined(__unix__) || defined(__APPLE__)
+  int toChild[2];
+  int fromChild[2];
+  if (::pipe(toChild) != 0) {
+    error = "cannot create a pipe";
+    return false;
+  }
+  if (::pipe(fromChild) != 0) {
+    ::close(toChild[0]);
+    ::close(toChild[1]);
+    error = "cannot create a pipe";
+    return false;
+  }
+  posix_spawn_file_actions_t actions;
+  posix_spawn_file_actions_init(&actions);
+  posix_spawn_file_actions_adddup2(&actions, toChild[0], 0);
+  posix_spawn_file_actions_adddup2(&actions, fromChild[1], 1);
+  posix_spawn_file_actions_addclose(&actions, toChild[1]);
+  posix_spawn_file_actions_addclose(&actions, fromChild[0]);
+  std::vector<char *> argv;
+  for (const std::string &arg : solver.args) {
+    argv.push_back(const_cast<char *>(arg.c_str()));
+  }
+  argv.push_back(nullptr);
+  pid_t pid = 0;
+  const int spawned = ::posix_spawn(&pid, solver.path.c_str(), &actions, nullptr, argv.data(), environ);
+  posix_spawn_file_actions_destroy(&actions);
+  ::close(toChild[0]);
+  ::close(fromChild[1]);
+  if (spawned != 0) {
+    ::close(toChild[1]);
+    ::close(fromChild[0]);
+    error = "cannot start " + solver.path + ": " + std::strerror(spawned);
+    return false;
+  }
+  // A solver that exits early must not kill this process with SIGPIPE.
+  void (*const previousHandler)(int) = std::signal(SIGPIPE, SIG_IGN);
+  // The script goes in from a thread, so a solver that answers while it still reads cannot fill the pipe both ways.
+  std::thread writer([&script, fd = toChild[1]]() {
+    size_t done = 0;
+    while (done < script.size()) {
+      const ssize_t n = ::write(fd, script.data() + done, script.size() - done);
+      if (n < 0 && errno == EINTR) {
+        continue;
+      }
+      if (n <= 0) {
+        break;
+      }
+      done += static_cast<size_t>(n);
+    }
+    ::close(fd);
+  });
+  char buffer[4096];
+  for (;;) {
+    const ssize_t n = ::read(fromChild[0], buffer, sizeof(buffer));
+    if (n < 0 && errno == EINTR) {
+      continue;
+    }
+    if (n <= 0) {
+      break;
+    }
+    output.append(buffer, static_cast<size_t>(n));
+  }
+  ::close(fromChild[0]);
+  writer.join();
+  std::signal(SIGPIPE, previousHandler);
+  int status = 0;
+  while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+  }
+  if (!WIFEXITED(status)) {
+    error = solver.path + " did not exit normally";
+    return false;
+  }
+  return true;
+#else
+  (void)solver;
+  (void)script;
+  (void)output;
+  error = "this build cannot start a solver";
+  return false;
+#endif
+}
+
+std::vector<std::string> parseSolverAnswers(const std::string &output, std::string &problem) {
+  std::vector<std::string> answers;
+  std::stringstream lines(output);
+  std::string line;
+  while (std::getline(lines, line)) {
+    while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) {
+      line.pop_back();
+    }
+    if (line == "sat" || line == "unsat" || line == "unknown") {
+      answers.push_back(line);
+    } else if (!line.empty() && problem.empty() && (line.rfind("(error", 0) == 0 || line == "unsupported")) {
+      problem = line;
+    }
+  }
+  return answers;
+}
+
+} // namespace primec::prove

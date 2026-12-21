@@ -1,0 +1,64 @@
+// Structs, enums, vectors, arrays and a call: the value shapes the prover reads. Every function here is correct.
+import /std/collections/*
+import /std/math/*
+
+[struct]
+Point {
+  [i32] x{0}
+  [i32] y{0}
+}
+
+[enum]
+Mode {
+  fast
+  slow
+}
+
+[Point pure prove ensure(result.x == p.y, result.y == p.x)]
+swapped([Point] p) {
+  return(Point{p.y, p.x})
+}
+
+[i32 pure prove ensure(result >= 1, result <= 2)]
+pick([Mode] mode) {
+  if(mode == Mode.fast) {
+    return(1)
+  }
+  return(2)
+}
+
+[i32 pure prove require(a >= 0, a < 1000) ensure(result == a + a)]
+twice([i32] a) {
+  return(a + a)
+}
+
+[i32 pure prove require(x >= 0, x < 100) ensure(result == x * 4)]
+quad([i32] x) {
+  return(twice(twice(x)))
+}
+
+[i32 pure prove require(y > 0) ensure(result * y + remainder == x)]
+quotient([i32] x, [i32] y, [i32] remainder) {
+  assume("the caller passes the remainder of x divided by y", x - (x / y) * y == remainder)
+  return(x / y)
+}
+
+[i32 pure prove require(count(values) > 0) ensure(result == values[0] || result == values[count(values) - 1])]
+first_or_last([array<i32>] values) {
+  [i32] first{values[0]}
+  if(first > 0) {
+    return(first)
+  }
+  return(values[count(values) - 1])
+}
+
+[i32 pure prove ensure(result >= 0, result <= 3, exists(k in 0..4) { result == k })]
+clamp_to_three([i32] x) {
+  [i32] low{max(x, 0)}
+  return(min(low, 3))
+}
+
+[return<int>]
+main() {
+  return(0)
+}

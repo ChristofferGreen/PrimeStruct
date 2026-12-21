@@ -48,10 +48,13 @@ struct Options {
   // `--format` prints the file in its canonical layout, `--format --write` rewrites it (docs/guides/CodeExamples.md, Formatter).
   bool formatSource = false;
   bool formatWrite = false;
-  // Sets the flag that `arg` names among `--test`, `--emit-coverage`, `--format` and `--write`; false for any other.
+  // Sets the flag that `arg` names among `--test`, `--emit-coverage`, `--prove`, `--emit-smt`, `--format` and `--write`;
+  // false for any other.
   bool setActionFlag(const std::string &arg) {
     bool *const flag = arg == "--test"            ? &runTests
                        : arg == "--emit-coverage" ? &emitCoverage
+                       : arg == "--prove"         ? &runProve
+                       : arg == "--emit-smt"      ? &emitSmt
                        : arg == "--format"        ? &formatSource
                        : arg == "--write"         ? &formatWrite
                                                   : nullptr;
@@ -66,6 +69,14 @@ struct Options {
   // same seed gives the same inputs) and the number of inputs each is run on.
   uint64_t testSeed = 1;
   int testTrials = 100;
+  // `--prove`: prove the `[prove]` functions of the program with an SMT solver (docs/spec/integration-and-tooling.md, Proofs).
+  bool runProve = false;
+  // `--emit-smt` (with `--prove`): print the SMT-LIB2 scripts instead of running a solver.
+  bool emitSmt = false;
+  // `--prove-rlimit <n>` (with `--prove`): the step budget of each solver check (a deterministic count, not a time).
+  uint64_t proveRlimit = 5000000;
+  // `--prove-solver <name-or-path>` (with `--prove`): the solver to run; empty looks for `z3`, then `cvc5`, on `PATH`.
+  std::string proveSolver;
   // `--emit-coverage` (with `--test`): write the per-definition instruction hit counts of the test run.
   bool emitCoverage = false;
   // `--coverage <file>` (with `--emit=outline`): merge the coverage document `--test --emit-coverage` wrote into the outline.

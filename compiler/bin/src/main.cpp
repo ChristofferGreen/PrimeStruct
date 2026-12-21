@@ -12,6 +12,7 @@
 #include "primec/pipeline/FormatCommand.h"
 #include "primec/pipeline/FormatLintCommand.h"
 #include "primec/pipeline/RaiseLintCommand.h"
+#include "primec/pipeline/ProveCommand.h"
 #include "primec/pipeline/TestCommand.h"
 #include "primec/runtime/VmTestRunner.h"
 #include "primec/support/Diagnostics.h"
@@ -621,6 +622,9 @@ int main(int argc, char **argv) {
   }
   if (options.lintRaise) {
     return primec::runRaiseLintCommand(options, std::cout, std::cerr);
+  }
+  if (options.runProve) {
+    return primec::runProveCommand(options, std::cout, std::cerr);
   }
   if (options.runTests) {
     const primec::IrBackend *vmBackend = primec::findIrBackend("vm");

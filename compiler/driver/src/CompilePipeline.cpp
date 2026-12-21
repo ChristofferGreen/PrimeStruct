@@ -369,7 +369,8 @@ static bool runCompilePipelineRound(const Options &options,
     diagnosticSink.setSummary(error);
     return failPipeline(CompilePipelineErrorStage::Semantic, error, capturedDiagnosticInfo);
   }
-  if (interfaceEmit) {
+  // `--prove` reads the program as parsed: the contracts, quantifiers and loop invariants that validation erases.
+  if (interfaceEmit || options.runProve) {
     output.parsedDefinitions = output.program.definitions;
   }
 

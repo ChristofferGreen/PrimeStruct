@@ -1,0 +1,25 @@
+// The `index_of_max` of docs/architecture/FormalVerificationPlan.md: the loop invariant carries the proof.
+import /std/collections/*
+
+[i32 pure prove
+ require(count(values) > 0)
+ ensure(result >= 0,
+        result < count(values),
+        forall(k in 0..count(values)) { values[result] >= values[k] })]
+index_of_max([vector<i32>] values) {
+  [i32 mut] best{0}
+  for([i32 mut] i{1}; i < count(values); ++i)
+      [invariant(0 <= best, best < i, i <= count(values))
+       invariant(forall(k in 0..i) { values[best] >= values[k] })
+       decreases(count(values) - i)] {
+    if(values[i] > values[best]) {
+      best = i
+    }
+  }
+  return(best)
+}
+
+[return<int>]
+main() {
+  return(0)
+}
