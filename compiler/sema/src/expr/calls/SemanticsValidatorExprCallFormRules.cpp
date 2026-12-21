@@ -139,6 +139,7 @@ bool TypeCheckerExprs::validateExprEarlyPointerBuiltin(
       !dispatchBootstrap.isDeclaredPointerLikeCall(expr.args().front())) {
     return failExprCallResolution("dereference requires a pointer or reference");
   }
+  skipMutBorrowPlaceCheck_ = earlyPointerBuiltin == "location";
   return validateExpr(params, locals, expr.args().front());
 }
 

@@ -59,8 +59,13 @@ bool TypeCheckerExprs::validateExpr(const std::vector<ParameterInfo> &params,
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   if (expr.isLambda) {
+    skipMutBorrowPlaceCheck_ = false;
     return validateLambdaExpr(params, locals, expr, enclosingStatements, statementIndex);
   }
+  // The flag applies to this expression only, and only when it is itself a place.
+  const bool skipPlaceCheck = skipMutBorrowPlaceCheck_;
+  skipMutBorrowPlaceCheck_ = false;
+  skipFieldPlaceCheck_ = skipPlaceCheck && expr.kind() == Expr::Kind::Call && expr.isFieldAccess;
   if (!state_.allowEntryArgStringUse) {
     if (host_.isEntryArgsAccess(expr) || host_.isEntryArgStringBinding(locals, expr)) {
       return failExprRootDiagnostic(
@@ -101,6 +106,9 @@ bool TypeCheckerExprs::validateExpr(const std::vector<ParameterInfo> &params,
   }
   if (expr.kind() == Expr::Kind::Name) {
     if (isParam(params, expr.name()) || locals.count(expr.name()) > 0) {
+      if (!skipPlaceCheck && !checkMutBorrowedPlaceAccess(params, locals, expr)) {
+        return false;
+      }
       if (borrowChecker_.movedAtOtherSite(
               expr.name(), expr, state_.currentValidationState.borrowState)) {
         return failExprRootDiagnostic(
@@ -168,8 +176,22 @@ bool TypeCheckerExprs::validateExprFieldAccess(
   std::string typeReceiverPath;
   const bool typeNamespaceReceiver = nameResolver_.isTypeNamespaceFieldReceiver(
       params, locals, expr.args().front(), typeReceiverPath);
-  if (!typeNamespaceReceiver && !validateExpr(params, locals, expr.args().front())) {
-    return false;
+  const bool skipPlaceCheck = skipFieldPlaceCheck_;
+  skipFieldPlaceCheck_ = false;
+  {
+    // A field access is one place: check it whole, not through its receiver (`p.y` is not a use of `p.x`).
+    std::string receiverPlace;
+    const bool receiverIsPlace =
+        !typeNamespaceReceiver && BorrowChecker::placePathOf(expr.args().front(), receiverPlace);
+    if (receiverIsPlace && !skipPlaceCheck && !checkMutBorrowedPlaceAccess(params, locals, expr)) {
+      return false;
+    }
+    skipMutBorrowPlaceCheck_ = receiverIsPlace;
+    if (!typeNamespaceReceiver && !validateExpr(params, locals, expr.args().front())) {
+      skipMutBorrowPlaceCheck_ = false;
+      return false;
+    }
+    skipMutBorrowPlaceCheck_ = false;
   }
   BindingInfo fieldBinding;
   if (!nameResolver_.resolveStructFieldBinding(
@@ -188,6 +210,29 @@ bool TypeCheckerExprs::validateExprFieldAccess(
   diagnostics_.error().clear();
   return nameResolver_.checkPrivateFieldAccess(
       params, locals, expr.args().front(), expr.name(), expr);
+}
+
+} // namespace primec::semantics
+
+namespace primec::semantics {
+
+bool TypeCheckerExprs::checkMutBorrowedPlaceAccess(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &expr) {
+  std::string place;
+  if (!BorrowChecker::placePathOf(expr, place)) {
+    return true;
+  }
+  const std::string sink =
+      borrowChecker_.liveMutableReferenceOverlapping(params, locals, place, borrowReadContext());
+  if (sink.empty()) {
+    return true;
+  }
+  return diagnostics_.failExprDiagnostic(
+      expr,
+      "borrowed binding: " + place + " (root: " + place + ", sink: " + sink + "); " + place +
+          " cannot be used while mutable reference " + sink + " still borrows it");
 }
 
 } // namespace primec::semantics

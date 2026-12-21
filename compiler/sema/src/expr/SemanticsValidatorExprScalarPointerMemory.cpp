@@ -326,6 +326,7 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
         !isDeclaredPointerLikeCall(expr.args().front())) {
       return failScalarPointerMemoryBuiltin("dereference requires a pointer or reference");
     }
+    skipMutBorrowPlaceCheck_ = builtinName == "location";
     if (!validateExpr(params, locals, expr.args().front())) {
       return false;
     }

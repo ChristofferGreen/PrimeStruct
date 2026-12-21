@@ -63,6 +63,9 @@ bool exprUsesNameImpl(const Expr &expr,
       if (exprUsesNameImpl(bodyExpr, name, respectWriteTargets, false, excludedExpr)) {
         return true;
       }
+      if (bodyExpr.isBinding && bodyExpr.name() == name) {
+        break;
+      }
     }
     return false;
   }
@@ -93,6 +96,10 @@ bool exprUsesNameImpl(const Expr &expr,
   for (const auto &bodyExpr : expr.bodyArguments()) {
     if (exprUsesNameImpl(bodyExpr, name, respectWriteTargets, false, excludedExpr)) {
       return true;
+    }
+    // A binding of the same name inside this body shadows the outer one for the rest of the body.
+    if (bodyExpr.isBinding && bodyExpr.name() == name) {
+      break;
     }
   }
   return false;
@@ -382,19 +389,30 @@ bool BorrowChecker::hasBorrowConflictForRoot(
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::string &borrowRoot,
     bool requestMutable,
-    const BorrowReadContext &ctx) const {
+    const BorrowReadContext &ctx,
+    std::string *conflictingBorrowOut) const {
   if (borrowRoot.empty() || ctx.definitionIsUnsafe) {
     return false;
   }
   bool sawMutableBorrow = false;
   bool sawImmutableBorrow = false;
+  std::string mutableName;
+  std::string immutableName;
   auto observeBorrow = [&](const std::string &bindingName, const BindingInfo &binding) {
     if (ctx.state.endedReferenceBorrows.count(bindingName) > 0) {
       return;
     }
     const std::string root = referenceRootForBorrowBinding(bindingName, binding);
-    if (root.empty() || root != borrowRoot) {
+    // `p` and `p.x` overlap; `p.x` and `p.y` do not.
+    // A reference that is its own root (a `Reference` parameter, `this`) borrows a place the caller owns, not a
+    // field path of itself: only an exact match counts for it.
+    const bool overlaps = root == bindingName ? root == borrowRoot : placesOverlap(root, borrowRoot);
+    if (root.empty() || !overlaps) {
       return;
+    }
+    std::string &name = binding.isMutable ? mutableName : immutableName;
+    if (name.empty() || bindingName < name) {
+      name = bindingName;
     }
     if (binding.isMutable) {
       sawMutableBorrow = true;
@@ -408,7 +426,68 @@ bool BorrowChecker::hasBorrowConflictForRoot(
   for (const auto &entry : locals) {
     observeBorrow(entry.first, entry.second);
   }
-  return requestMutable ? (sawMutableBorrow || sawImmutableBorrow) : sawMutableBorrow;
+  const bool conflict = requestMutable ? (sawMutableBorrow || sawImmutableBorrow) : sawMutableBorrow;
+  if (conflict && conflictingBorrowOut != nullptr) {
+    *conflictingBorrowOut = !mutableName.empty() ? mutableName : immutableName;
+  }
+  return conflict;
+}
+
+bool BorrowChecker::placesOverlap(const std::string &left, const std::string &right) {
+  if (left.empty() || right.empty()) {
+    return false;
+  }
+  auto inside = [](const std::string &outer, const std::string &inner) {
+    return inner.size() > outer.size() && inner.compare(0, outer.size(), outer) == 0 &&
+           inner[outer.size()] == '.';
+  };
+  return left == right || inside(left, right) || inside(right, left);
+}
+
+bool BorrowChecker::placePathOf(const Expr &expr, std::string &pathOut) {
+  if (expr.kind() == Expr::Kind::Name) {
+    pathOut = expr.name();
+    return !pathOut.empty();
+  }
+  if (expr.kind() == Expr::Kind::Call && expr.isFieldAccess && expr.args().size() == 1) {
+    std::string receiverPath;
+    if (!placePathOf(expr.args().front(), receiverPath)) {
+      return false;
+    }
+    pathOut = receiverPath + "." + expr.name();
+    return true;
+  }
+  return false;
+}
+
+std::string BorrowChecker::liveMutableReferenceOverlapping(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const std::string &place,
+    const BorrowReadContext &ctx) const {
+  if (place.empty() || ctx.definitionIsUnsafe) {
+    return {};
+  }
+  std::string sink;
+  auto consider = [&](const std::string &name, const BindingInfo &binding) {
+    if (!binding.isMutable || binding.isUnsafeReference || binding.referenceRoot.empty() ||
+        binding.referenceRoot == name ||
+        normalizeBindingTypeName(binding.typeName) != "Reference" ||
+        ctx.state.endedReferenceBorrows.count(name) > 0 ||
+        !placesOverlap(binding.referenceRoot, place)) {
+      return;
+    }
+    if (sink.empty() || name < sink) {
+      sink = name;
+    }
+  };
+  for (const auto &param : params) {
+    consider(param.name, param.binding);
+  }
+  for (const auto &entry : locals) {
+    consider(entry.first, entry.second);
+  }
+  return sink;
 }
 
 bool BorrowChecker::hasActiveBorrowForRoot(

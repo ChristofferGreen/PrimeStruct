@@ -77,7 +77,7 @@ reverse_is_involution([vector<i32>] values) {
 
 ### 3.3 Framed Mutation (`Reference<T> mut`, `old(...)`, `modifies(...)`)
 
-**Prerequisite (`TODO-7741`):** this section assumes `Reference<T> mut` is an exclusive mutable borrow. The spec (`docs/spec/pointers-and-references.md`) names alias/exclusivity rules as design vocabulary that is not enforced yet, so until the compiler rejects a second live borrow of a place that a `mut` reference is borrowing, framing proofs would be unsound. With exclusivity enforced, mutable parameters translate into pure input-to-output state transitions without general pointer-aliasing separation logic:
+**Prerequisite (`TODO-7741`, done):** this section assumes `Reference<T> mut` is an exclusive mutable borrow. The compiler rejects a second live borrow of a place that a `mut` reference is borrowing, a use of that place through its own name, and two overlapping borrowing arguments to one call (`TODO-7741`, `docs/spec/pointers-and-references.md`, "Exclusivity of `Reference<T> mut`"; `Pointer<T>` and `[unsafe]` bodies stay outside the rule), so framing proofs are sound for safe code. With exclusivity enforced, mutable parameters translate into pure input-to-output state transitions without general pointer-aliasing separation logic:
 
 ```prime
 [void prove
@@ -153,7 +153,7 @@ When SMT fails to prove a VC, `primec --prove` replays the solver's model on the
 
 1. **Phase 1, active (`TODO-7719`, `TODO-7720`):** Bounded `forall`/`exists` expressions and the parameterized `[test]` shrinking property runner on the VM. Useful on its own even if no prover is ever built.
 2. **Phase 2, active (`TODO-7721`):** Tier 1 built-in C++ interval/linear analysis on `SsaModule`, publishing discharge facts only (no erasure).
-3. **Prerequisite (`TODO-7741`):** enforce exclusivity of `mut` references. Integer overflow is decided: defined wrapping (`TODO-7740`).
+3. **Prerequisite (`TODO-7741`, done 2026-12-21):** exclusivity of `mut` references is enforced. Integer overflow is decided: defined wrapping (`TODO-7740`).
 4. **Phase 3, deferred (`TODO-7723`, `TODO-7724`, `TODO-7725`):** Proof transforms (`[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, `assume`), Tier 2 SMT-LIB2 VC generation + `primec --prove`, vacuity checks, `--prove-strict`, and `.ps/proof-cache/`.
 5. **Phase 4, deferred (`TODO-7726`, `TODO-7727`):** VM counterexample replay + 4-class JSON diagnostics, plus `proof_status`/`trust_debt` in `primec --emit=outline` and PrimeScroll's Trust Lens.
 6. **Phase 5, deferred (`TODO-7728`, `TODO-7729`):** Framed mutation (`Reference<T> mut`, `old`, `modifies`, after `TODO-7741`), `[test prove]` theorem promotion, `[struct invariant(...)]`, `[type where(...)]`, and `[lemma]`.

@@ -86,6 +86,7 @@ set(PrimeStructSemanticsTestSuites
   primestruct.semantics.type_aliases
   primestruct.semantics.construction_only_fields
   primestruct.semantics.read_only_roots
+  primestruct.semantics.mut_reference_exclusivity
   primestruct.semantics.maybe
   primestruct.semantics.traits
   primestruct.semantics.move

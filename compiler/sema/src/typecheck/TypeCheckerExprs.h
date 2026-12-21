@@ -90,6 +90,15 @@ public:
                     const std::vector<Expr> *enclosingStatements = nullptr,
                     size_t statementIndex = 0,
                     bool expressionIsStatementContext = false);
+  // Exclusivity of `Reference<T> mut`: a place (`name` or `name.field`) read, written or moved while a live
+  // `mut` reference borrows an overlapping place is `borrowed binding: ...`.
+  bool checkMutBorrowedPlaceAccess(const std::vector<ParameterInfo> &params,
+                                   const std::unordered_map<std::string, BindingInfo> &locals,
+                                   const Expr &expr);
+  // Set just before validating the one expression that is the target of `location(...)` or the receiver of
+  // a place path: the enclosing form already checks the whole place, or creates the borrow itself.
+  bool skipMutBorrowPlaceCheck_ = false;
+  bool skipFieldPlaceCheck_ = false;
   bool validateExprFieldAccess(const std::vector<ParameterInfo> &params,
                                const std::unordered_map<std::string, BindingInfo> &locals,
                                const Expr &expr);

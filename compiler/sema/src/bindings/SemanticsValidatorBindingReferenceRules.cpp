@@ -54,12 +54,13 @@ PhaseStatus TypeCheckerStatements::classifyReferenceInitializer(BindingReference
       return ctx.done(st.done(failBindingDiagnostic(st, "Reference binding requires borrow root")));
     }
     if (resolvedStandaloneRoot && !borrowRoot.empty()) {
+      std::string liveBorrow;
       if (borrowChecker_.hasBorrowConflictForRoot(
-              ctx.params, locals, borrowRoot, info.isMutable, borrowReadContext())) {
-        return ctx.done(st.done(failBindingDiagnostic(st,
-                                                      "borrow conflict: " + borrowRoot +
-                                                          " (root: " + borrowRoot +
-                                                          ", sink: " + stmt.name() + ")")));
+              ctx.params, locals, borrowRoot, info.isMutable, borrowReadContext(), &liveBorrow)) {
+        return ctx.done(st.done(failBindingDiagnostic(
+            st,
+            "borrow conflict: " + borrowRoot + " (root: " + borrowRoot + ", sink: " + stmt.name() +
+                "); " + borrowRoot + " is already borrowed by reference " + liveBorrow)));
       }
       if (info.isMutable && !isMutableRootBinding(ctx, borrowRoot)) {
         return ctx.done(st.done(
@@ -113,13 +114,14 @@ PhaseStatus TypeCheckerStatements::bindReferenceRoot(BindingReferenceContext &ct
   if (!resolveBorrowRootExpr(ctx, target, borrowRoot) || borrowRoot.empty()) {
     return ctx.done(st.done(failBindingDiagnostic(st, "Reference bindings require location(...)")));
   }
+  std::string liveBorrow;
   const bool conflict = borrowChecker_.hasBorrowConflictForRoot(
-      params, locals, borrowRoot, info.isMutable, borrowReadContext());
+      params, locals, borrowRoot, info.isMutable, borrowReadContext(), &liveBorrow);
   if (conflict && !state_.currentValidationState.context.definitionIsUnsafe) {
-    return ctx.done(
-        st.done(failBindingDiagnostic(st,
-                                      "borrow conflict: " + borrowRoot + " (root: " + borrowRoot +
-                                          ", sink: " + stmt.name() + ")")));
+    return ctx.done(st.done(failBindingDiagnostic(
+        st,
+        "borrow conflict: " + borrowRoot + " (root: " + borrowRoot + ", sink: " + stmt.name() +
+            "); " + borrowRoot + " is already borrowed by reference " + liveBorrow)));
   }
   info.referenceRoot = std::move(borrowRoot);
   info.isUnsafeReference = state_.currentValidationState.context.definitionIsUnsafe;

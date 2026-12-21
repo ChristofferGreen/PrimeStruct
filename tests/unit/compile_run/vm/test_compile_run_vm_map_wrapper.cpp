@@ -22,16 +22,16 @@ main() {
   /std/collections/map/insert<i32, i32>(values, 3i32, 9i32)
   [Reference<Map<i32, i32>> mut] ref{location(values)}
   /std/collections/map/insert_ref<i32, i32>(ref, 1i32, 5i32)
-  [i32] methodCount{values.count()}
-  [i32] helperCount{count(values)}
-  [i32] indexed{values[2i32]}
   [i32] borrowedAt{/std/collections/map/at_ref<i32, i32>(ref, 3i32)}
   [i32] borrowedCount{/std/collections/map/count_ref<i32, i32>(ref)}
-  [i32] unsafeAt{values.at_unsafe(1i32)}
   [i32 mut] containsBonus{0i32}
   if(/std/collections/map/contains_ref<i32, i32>(ref, 2i32),
      then() { assign(containsBonus, 1i32) },
      else() { })
+  [i32] methodCount{values.count()}
+  [i32] helperCount{count(values)}
+  [i32] indexed{values[2i32]}
+  [i32] unsafeAt{values.at_unsafe(1i32)}
   return(methodCount + helperCount + indexed + borrowedAt + borrowedCount + unsafeAt + containsBonus)
 }
 )";

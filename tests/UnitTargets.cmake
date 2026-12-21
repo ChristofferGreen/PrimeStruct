@@ -730,6 +730,7 @@ add_executable(PrimeStruct_semantics_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_uninitialized_fields.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_construction_only_fields.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_read_only_roots.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_mut_reference_exclusivity.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/entry/test_semantics_entry_parameters.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/entry/test_semantics_entry_return_inference.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/entry/test_semantics_entry_resolution.cpp

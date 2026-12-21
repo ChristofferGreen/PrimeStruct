@@ -166,7 +166,17 @@ public:
                                 const std::unordered_map<std::string, BindingInfo> &locals,
                                 const std::string &borrowRoot,
                                 bool requestMutable,
-                                const BorrowReadContext &ctx) const;
+                                const BorrowReadContext &ctx,
+                                std::string *conflictingBorrowOut = nullptr) const;
+  // Exclusivity of `Reference<T> mut` (docs/spec/pointers-and-references.md): places are `name` or
+  // `name.field.field` paths; two places overlap when they are equal or one is a field path inside the other.
+  static bool placesOverlap(const std::string &left, const std::string &right);
+  static bool placePathOf(const Expr &expr, std::string &pathOut);
+  // The smallest-named live `mut` reference local whose borrowed place overlaps `place`, or "".
+  std::string liveMutableReferenceOverlapping(const std::vector<ParameterInfo> &params,
+                                              const std::unordered_map<std::string, BindingInfo> &locals,
+                                              const std::string &place,
+                                              const BorrowReadContext &ctx) const;
   bool hasActiveBorrowForRoot(const std::vector<ParameterInfo> &params,
                               const std::unordered_map<std::string, BindingInfo> &locals,
                               const std::string &borrowRoot,

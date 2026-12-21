@@ -434,9 +434,10 @@ main() {
   /std/collections/map/insert<string, i32>(values, "right"raw_utf8, 7i32)
   [Reference<map<string, i32>> mut] ref{location(values)}
   /std/collections/map/insert_ref<string, i32>(ref, "third"raw_utf8, 11i32)
+  [i32] viaRef{/std/collections/map/at_ref<string, i32>(ref, "right"raw_utf8)}
   return(plus(/std/collections/map/count<string, i32>(values),
               plus(/std/collections/map/at<string, i32>(values, "left"raw_utf8),
-                   plus(/std/collections/map/at_ref<string, i32>(ref, "right"raw_utf8),
+                   plus(viaRef,
                         /std/collections/map/at<string, i32>(values, "third"raw_utf8)))))
 }
 )";
@@ -471,10 +472,11 @@ main() {
   /std/collections/map/insert<string, Owned>(values, "left"raw_utf8, Owned{9i32})
   [Reference<map<string, Owned>> mut] ref{location(values)}
   /std/collections/map/insert_ref<string, Owned>(ref, "third"raw_utf8, Owned{11i32})
+  [i32] viaRef{/std/collections/map/at_ref<string, Owned>(ref, "right"raw_utf8).value}
+  [i32] viaUnsafeRef{/std/collections/map/at_unsafe_ref<string, Owned>(ref, "third"raw_utf8).value}
   return(plus(/std/collections/map/count<string, Owned>(values),
               plus(/std/collections/map/at<string, Owned>(values, "left"raw_utf8).value,
-                   plus(/std/collections/map/at_ref<string, Owned>(ref, "right"raw_utf8).value,
-                        /std/collections/map/at_unsafe_ref<string, Owned>(ref, "third"raw_utf8).value))))
+                   plus(viaRef, viaUnsafeRef))))
 }
 )";
   std::string error;

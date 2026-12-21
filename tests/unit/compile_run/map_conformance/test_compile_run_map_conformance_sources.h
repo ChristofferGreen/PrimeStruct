@@ -477,9 +477,9 @@ inline std::string makeExperimentalMapInsertConformanceSource() {
   source += "  [Reference<Map<string, i32>> mut] ref{location(values)}\n";
   source += "  /std/collections/map/insert_ref<string, i32>(ref, \"third\"raw_utf8, 11i32)\n";
   source += "  /std/collections/map/insert_ref<string, i32>(ref, \"right\"raw_utf8, 13i32)\n";
+  source += "  [i32] right{/std/collections/map/at_ref<string, i32>(ref, \"right\"raw_utf8)}\n";
   source += "  [i32] count{/std/collections/map/count<string, i32>(values)}\n";
   source += "  [i32] left{/std/collections/map/at<string, i32>(values, \"left\"raw_utf8)}\n";
-  source += "  [i32] right{/std/collections/map/at_ref<string, i32>(ref, \"right\"raw_utf8)}\n";
   source += "  [i32] third{/std/collections/map/at<string, i32>(values, \"third\"raw_utf8)}\n";
   source += "  print_line(count)\n";
   source += "  print_line(left)\n";

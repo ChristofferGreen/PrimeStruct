@@ -554,6 +554,65 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
     }
   }
 
+  // Exclusivity of `Reference<T> mut` (docs/spec/pointers-and-references.md): a place passed to a `mut` parameter
+  // is not borrowed again by another borrowing parameter of the same call (`location(p)` and `location(p.x)`
+  // overlap; `location(p.x)` and `location(p.y)` do not). Plain by-value arguments are read before the call.
+  if (!state_.currentValidationState.context.definitionIsUnsafe) {
+    const auto isReferenceParam = [&](const ParameterInfo &param) {
+      return normalizeBindingTypeName(param.binding.typeName) == "Reference" && !param.binding.isMove &&
+             !param.binding.isCopy;
+    };
+    const auto isExclusiveParam = [&](const ParameterInfo &param) {
+      return isMutableBorrowParam(param) || (isReferenceParam(param) && param.binding.isMutable);
+    };
+    const auto borrowedPlaceOf = [&](size_t paramIndex, std::string &placeOut) -> bool {
+      const ParameterInfo &param = calleeParams[paramIndex];
+      const Expr *arg = paramIndex < orderedArgs.size() ? orderedArgs[paramIndex] : nullptr;
+      if (paramIndex == packedParamIndex || arg == nullptr || arg == param.defaultExpr) {
+        return false;
+      }
+      if (!isMutableBorrowParam(param) && !isReferenceParam(param)) {
+        return false;
+      }
+      std::string builtinPointerName;
+      if (arg->kind() == Expr::Kind::Call && arg->args().size() == 1 &&
+          getBuiltinPointerName(*arg, builtinPointerName) && builtinPointerName == "location") {
+        return BorrowChecker::placePathOf(arg->args().front(), placeOut);
+      }
+      if (arg->kind() == Expr::Kind::Name) {
+        const BindingInfo *argBinding = bindingForName(arg->name());
+        if (argBinding != nullptr && normalizeBindingTypeName(argBinding->typeName) == "Reference") {
+          placeOut = argBinding->referenceRoot;
+          return !placeOut.empty();
+        }
+        if (argBinding != nullptr && normalizeBindingTypeName(argBinding->typeName) == "Pointer") {
+          return false;
+        }
+      }
+      return BorrowChecker::placePathOf(*arg, placeOut) && isMutableBorrowParam(param);
+    };
+    for (size_t paramIndex = 0; paramIndex < calleeParams.size(); ++paramIndex) {
+      if (!isExclusiveParam(calleeParams[paramIndex])) {
+        continue;
+      }
+      std::string place;
+      if (!borrowedPlaceOf(paramIndex, place)) {
+        continue;
+      }
+      for (size_t otherIndex = 0; otherIndex < calleeParams.size(); ++otherIndex) {
+        std::string otherPlace;
+        if (otherIndex == paramIndex || !borrowedPlaceOf(otherIndex, otherPlace) ||
+            !BorrowChecker::placesOverlap(place, otherPlace)) {
+          continue;
+        }
+        return failResolvedCallArgumentDiagnostic(
+            "borrow conflict: " + place + " (root: " + place + ", sink: " + calleeParams[paramIndex].name +
+            "); " + place + " is also borrowed by parameter " + calleeParams[otherIndex].name +
+            " of the same call");
+      }
+    }
+  }
+
   // A `[mut]` method changes its receiver, so the receiver cannot be rooted at a read-only binding: a non-`mut`
   // local, a `[T]` or `[T copy]` parameter, or the `this` of a method that is not `[mut]`. A lifecycle helper
   // sets up `this`, and a `Reference` carries its own write access. The `call` of a `Function`, and of a closure

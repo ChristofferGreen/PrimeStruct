@@ -103,6 +103,55 @@
     }
     ```
     Dropping `mut` from `replace`'s parameter is rejected with `assign target must be a mutable binding: target`.
+- **Exclusivity of `Reference<T> mut` (normative):** a `[Reference<T> mut]` local binding is an exclusive borrow
+  of the place its `location(...)` names (a binding, a field chain such as `p.x`, or the binding that holds an
+  element's collection). The borrow is live from its binding until the last use of the reference (or of anything
+  derived from it); the same liveness decides every other `borrowed binding` check. While a `mut` borrow of a
+  place is live:
+  - **no second borrow:** another `Reference` binding (`mut` or not) of an overlapping place is rejected with
+    `borrow conflict: <place> (root: <place>, sink: <new reference>); <place> is already borrowed by mutable
+    reference <live reference>`;
+  - **no access through another name:** reading, assigning or moving the borrowed place (or a field of it, or
+    the whole value when a field is borrowed) through its original name is rejected with `borrowed binding:
+    <place> (root: <place>, sink: <live reference>); <place> cannot be read while mutable reference <live
+    reference> is live`;
+  - **no aliased arguments:** a call that passes a `mut` borrow (a `[... mut]` parameter, or a `[Reference<T>]`
+    parameter fed `location(place)`) together with another borrow of an overlapping place in the same call is
+    rejected with `borrow conflict: <place> (root: <place>, sink: <parameter>); <place> is passed to <other
+    parameter> of the same call`. Plain by-value arguments are read before the call runs and are not borrows.
+  Two places overlap when they are the same, or one is a field path inside the other (`p` and `p.x`); `p.x` and
+  `p.y` are disjoint, and every element of one collection is the same place. Shared (non-`mut`) `Reference`
+  bindings may overlap each other and are exclusive only against a live `mut` borrow. A borrow ends at its last
+  use, so sequential borrows of one place are fine. `Pointer<T>` values and `[unsafe]` definitions are outside
+  the rule: they may alias, and the compiler does not track them.
+  - Runnable example (exit code 3: disjoint fields borrowed together, a place borrowed again after the first
+    borrow ended):
+    ```
+    [struct]
+    Pair() {
+      [i32 mut] left{0i32}
+      [i32 mut] right{0i32}
+    }
+
+    [return<void>]
+    set_both([Reference<i32> mut] a, [Reference<i32> mut] b) {
+      assign(a, 1i32)
+      assign(b, 2i32)
+    }
+
+    [return<i32>]
+    main() {
+      [Pair mut] pair{Pair{}}
+      set_both(location(pair.left), location(pair.right))
+      [Reference<i32> mut] first{location(pair.left)}
+      assign(first, 3i32)
+      [Reference<i32> mut] second{location(pair.left)}
+      assign(second, plus(pair.right, 1i32))
+      return(pair.left)
+    }
+    ```
+    `set_both(location(pair.left), location(pair.left))` is `borrow conflict`, and reading `pair.left` between
+    `first{...}` and `assign(first, 3i32)` is `borrowed binding`.
 - **Array pointers:** `Pointer<array<T>>` is allowed for location-backed locals/parameters and participates in the same
   read-only array receiver API (`count`/`at`/indexing) that value and reference arrays use.
 - **Array references:** `Reference<array<T>>` is allowed; treat the reference like an array value for `count`/`at` and
