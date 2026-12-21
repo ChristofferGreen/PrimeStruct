@@ -989,7 +989,7 @@ Then it builds the verification conditions (VCs) of each function from its parse
 function, and asks the solver whether each obligation holds on every input the `require` clauses allow.
 
 ```
-primec --prove [--prove-solver <name-or-path>] [--prove-rlimit <n>] [--emit-diagnostics] <file>
+primec --prove [--prove-strict] [--prove-no-cache] [--prove-solver <name-or-path>] [--prove-rlimit <n>] [--emit-diagnostics] <file>
 primec --prove --emit-smt <file>
 ```
 
@@ -1002,6 +1002,30 @@ primec --prove --emit-smt <file>
   obligation the solver cannot decide within it is `unknown`.
 - **`--emit-smt`** prints the scripts and runs no solver (exit 0). The output is deterministic: names are numbered in
   order of creation and every container is ordered. `tests/fixtures/prove/*.smt2` are golden scripts.
+- **Vacuity.** A contract that is never satisfied or never fails proves nothing, so each script also asks two
+  satisfiability questions, after the obligations of the body: with `require` clauses, whether they can hold together
+  (`vacuity-require`), and for each `ensure`, whether it can fail for some input the `require` clauses allow and some
+  result (`vacuity-ensure`). `sat` is the good answer. `unsat` on the first is an error, `vacuous /f: vacuity-require:
+  no input satisfies the require clauses of /f: contradictory precondition` (`require(false)`: every obligation under it
+  holds for no input), and exit 1. `unsat` on the second is a warning, `warning /f: vacuity-ensure: ensure(true) cannot
+  fail: tautological postcondition`, and does not change the exit status. A vacuity check the solver cannot decide is a
+  warning too. The checks are not counted in the obligations of the summary; findings add a line `vacuity: 1
+  contradictory preconditions, 0 tautological postconditions`. With `--emit-diagnostics` each finding is a diagnostic
+  with severity `error` or `warning` and the obligation kind in its notes.
+- **`--prove-strict`** is the mode for CI and release: it rejects a function that has an `assume(...)` or is
+  `[prove(bounded(N))]`, before any solver runs (`rejected /f: assume("reason") is not allowed with --prove-strict`, then
+  `N rejected by --prove-strict`; exit 1), because those are the two ways a proof rests on something it did not prove.
+  A tautological `ensure` stays a warning.
+- **Proof cache.** A solver run is a pure function of the script, the solver and the budget, so the answers are kept in
+  `.ps/proof-cache/` in the directory of the file given to `--prove` (not committed: `.ps/proof-cache/` is in
+  `.gitignore`). An entry is `<sha256>.answers`, named by the SHA-256 of the canonical script (comment lines and trailing
+  blanks removed; names in a script are numbered in order of creation, so nothing else varies), the output of
+  `<solver> --version`, and the `rlimit`. A solver that does not print a version is never cached. Scripts are built from a
+  function's own body and the contracts (not the bodies) of what it calls, so editing a helper's body without changing
+  its `require` or `ensure` changes only the helper's script: its callers hit the cache, and changing the contract misses
+  for the callers. A hit prints exactly what a miss would. A missing, truncated or otherwise damaged entry is ignored
+  and rewritten; entries are written to a temporary file and renamed into place. `--prove-no-cache` neither reads nor
+  writes the cache; deleting `.ps/proof-cache/` clears it.
 - **Output.** One line per obligation, in source order of the functions (sorted by path), then the assumptions the proof
   relies on, then the summary:
 
@@ -1021,7 +1045,7 @@ bounded /count_up: loops are unrolled 3 times; longer executions are not conside
   proved). With `--emit-diagnostics` each obligation that is not proved is a JSON diagnostic on standard error, with
   the notes `function: <path>` and `obligation: <kind>`.
 - **Exit status.** 0 when every obligation is proved (or there is no `[prove]` function: `no [prove] functions`), 1 when
-  one is `failed`, `unknown` or `unsupported`, 2 for a compile error, a missing or failing solver or a solver that
+  one is `failed`, `unknown` or `unsupported`, or a `require` is contradictory, or `--prove-strict` rejects a function, 2 for a compile error, a missing or failing solver or a solver that
   answers too little.
 
 What the VCs mean. Fixed-width integers are bit-vectors and wrap (docs/spec/type-system.md), so there is no overflow

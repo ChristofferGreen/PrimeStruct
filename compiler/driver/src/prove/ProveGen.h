@@ -132,6 +132,9 @@ private:
   bool bindParameters(const Definition &def);
   bool readReturnType(const Definition &def);
   void assumeRequires(const Definition &def);
+  // Vacuity: can the `require` clauses hold together, and can each `ensure` fail under them? (`sat` is the good answer.)
+  void checkVacuity(const Definition &def);
+  void checkSat(const std::string &kind, const std::string &description, const std::string &term, int line, int column);
   void checkEnsures(const Definition &def, const SVal &result, int line, int column);
   void execBlock(const std::vector<Expr> &statements);
   void execStatement(const Expr &statement);
@@ -166,6 +169,8 @@ private:
   bool failed_ = false;
   State st_;
   std::map<std::string, SVal> entryParams_;
+  // The path condition once the `require` clauses are assumed.
+  std::string entryPc_ = "true";
   std::vector<std::string> guards_;
   std::map<std::string, int> nameCounts_;
   std::set<std::string> usedNames_;

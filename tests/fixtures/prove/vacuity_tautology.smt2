@@ -1,0 +1,10 @@
+; primec --prove: /anything
+(set-logic ALL)
+(set-option :rlimit 5000000)
+(declare-const x (_ BitVec 32))
+(declare-const result (_ BitVec 32))
+; obligation 1 (vacuity-ensure): ensure(true)
+(push 1)
+(assert (not true))
+(check-sat)
+(pop 1)

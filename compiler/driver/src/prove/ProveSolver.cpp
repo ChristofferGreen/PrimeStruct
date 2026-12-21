@@ -159,6 +159,20 @@ bool runSolver(const SolverInfo &solver, const std::string &script, std::string 
 #endif
 }
 
+std::string solverVersion(const SolverInfo &solver) {
+  SolverInfo probe = solver;
+  probe.args = {solver.path, "--version"};
+  std::string output;
+  std::string error;
+  if (!runSolver(probe, std::string(), output, error)) {
+    return std::string();
+  }
+  while (!output.empty() && (output.back() == '\n' || output.back() == '\r' || output.back() == ' ')) {
+    output.pop_back();
+  }
+  return output;
+}
+
 std::vector<std::string> parseSolverAnswers(const std::string &output, std::string &problem) {
   std::vector<std::string> answers;
   std::stringstream lines(output);

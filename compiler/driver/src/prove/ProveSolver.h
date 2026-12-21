@@ -23,6 +23,9 @@ std::optional<SolverInfo> findSolver(const std::string &requested, const std::st
 // set when the program cannot be started or does not exit normally.
 bool runSolver(const SolverInfo &solver, const std::string &script, std::string &output, std::string &error);
 
+// What `<solver> --version` prints (trimmed), or empty when it cannot be run. It is part of the proof cache key.
+std::string solverVersion(const SolverInfo &solver);
+
 // The `sat`, `unsat` and `unknown` lines of the output, in order; `problem` holds the first line that is an error.
 std::vector<std::string> parseSolverAnswers(const std::string &output, std::string &problem);
 

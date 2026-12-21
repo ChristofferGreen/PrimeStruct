@@ -20,7 +20,8 @@ namespace primec {
 
 struct ProveObligation {
   // `require` (a callee's precondition), `ensure`, `bounds`, `divisor`, `assert`, `invariant-entry`,
-  // `invariant-preserved`, `decreases-bounded`, `decreases`, `termination` or `unsupported`.
+  // `invariant-preserved`, `decreases-bounded`, `decreases`, `termination`, `unsupported`, or a vacuity check:
+  // `vacuity-require` or `vacuity-ensure`.
   std::string kind;
   std::string description;
   // Where the construct is written, in the expanded source of the compile (0 when unknown).
@@ -28,6 +29,9 @@ struct ProveObligation {
   int column = 0;
   // An obligation the generator cannot express. It is never sent to a solver and counts as not proved.
   bool unsupported = false;
+  // A vacuity check asks whether something is satisfiable, so `sat` is the good answer and `unsat` the finding (a
+  // contradictory `require`, a tautological `ensure`). Every other obligation is proved by `unsat`.
+  bool expectSat = false;
 };
 
 struct ProveScript {

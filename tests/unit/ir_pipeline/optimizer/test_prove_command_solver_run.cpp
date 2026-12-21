@@ -52,7 +52,7 @@ TEST_CASE("a solver that answers too little is a tool error") {
   const RunResult result = runCommand("PROVE_FAKE_ANSWER=silent ./primec --prove " + fakeSolverFlags() + " '" +
                                       fixture("index_of_max.prime") + "'");
   CHECK(result.exitCode == 2);
-  CHECK(has(result.err, "gave 0 answers for 15 obligations of /index_of_max"));
+  CHECK(has(result.err, "gave 0 answers for 19 obligations of /index_of_max"));
 }
 
 TEST_CASE("the failed obligation is a diagnostic that points at its source") {

@@ -75,6 +75,12 @@ void printDiagnosticsSection(std::ostream &err) {
            "--emit-smt",
            "With --prove, print the SMT-LIB2 verification conditions instead of running a solver");
   flagLine(err,
+           "--prove-strict",
+           "With --prove, reject any assume(...) and any [prove(bounded(N))] (the mode of CI and release)");
+  flagLine(err,
+           "--prove-no-cache",
+           "With --prove, do not read or write .ps/proof-cache/ next to the file");
+  flagLine(err,
            "--prove-rlimit <n>",
            "With --prove, the step budget of each solver check (default 5000000; a count of steps, not a time)");
   flagLine(err,

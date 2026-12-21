@@ -170,11 +170,73 @@ void Generator::run(const Definition &def) {
   if (failed_) {
     return;
   }
+  entryPc_ = st_.pc;
   execBlock(def.statements);
   if (!failed_ && !st_.dead) {
     // The body ends without a `return`: a function without a result.
     checkEnsures(def, SVal{}, def.sourceEndLine > 0 ? def.sourceEndLine : def.sourceLine, def.sourceEndColumn);
   }
+  checkVacuity(def);
+}
+
+void Generator::checkSat(const std::string &kind,
+                         const std::string &description,
+                         const std::string &term,
+                         int line,
+                         int column) {
+  ProveObligation obligation;
+  obligation.kind = kind;
+  obligation.description = description;
+  obligation.line = line;
+  obligation.column = column;
+  obligation.expectSat = true;
+  obligations_.push_back(obligation);
+  std::string comment = description;
+  std::replace(comment.begin(), comment.end(), '\n', ' ');
+  text_ += "; obligation " + std::to_string(++solverChecks_) + " (" + kind + "): " + comment + "\n";
+  text_ += "(push 1)\n";
+  if (entryPc_ != "true") {
+    text_ += "(assert " + entryPc_ + ")\n";
+  }
+  if (term != "true") {
+    text_ += "(assert " + term + ")\n";
+  }
+  text_ += "(check-sat)\n(pop 1)\n";
+}
+
+void Generator::checkVacuity(const Definition &def) {
+  if (failed_) {
+    return;
+  }
+  // A function whose body is not read still has its contract checked, but an unreadable contract fails the script.
+  if (entryPc_ != "true") {
+    checkSat("vacuity-require", "require clauses of " + def.fullPath, "true", def.sourceLine,
+             def.sourceColumn);
+  }
+  std::map<std::string, SVal> env = entryParams_;
+  if (returnType_.kind != SType::Kind::Unit) {
+    env["result"] = freshVal("result", returnType_);
+  }
+  const std::map<std::string, SVal> saved = st_.env;
+  st_.env = env;
+  for (const Transform &transform : def.transforms) {
+    if (transform.name != "ensure") {
+      continue;
+    }
+    for (const std::string &argument : transform.arguments) {
+      Clause clause;
+      if (!parseClause(argument, transform, def.namespacePrefix, clause)) {
+        break;
+      }
+      const SVal term = evalQuiet(clause.expr, nullptr);
+      if (failed_ || term.type.kind != SType::Kind::Bool) {
+        break;
+      }
+      checkSat("vacuity-ensure", "ensure(" + argument + ")", "(not " + term.term + ")",
+               clause.line > 0 ? clause.line : def.sourceLine, clause.line > 0 ? clause.column : def.sourceColumn);
+    }
+  }
+  st_.env = saved;
 }
 
 void Generator::execBlock(const std::vector<Expr> &statements) {

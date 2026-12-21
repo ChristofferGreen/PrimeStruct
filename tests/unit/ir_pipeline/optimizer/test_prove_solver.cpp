@@ -65,4 +65,39 @@ TEST_CASE("the solver rejects a loop without a decreases clause") {
   CHECK(has(result.out, "failed /binary_search: termination: the loop has no decreases clause"));
 }
 
+TEST_CASE("the solver finds a contradictory require and a tautological ensure") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult contradictory = proveSource("vacuity_real/contradictory/app.prime", R"([i32 pure prove require(x > 0, x < 0) ensure(result > 0)]
+never([i32] x) {
+  return(x)
+}
+
+[i32]
+main() {
+  return(0)
+}
+)");
+  CHECK(contradictory.exitCode == 1);
+  CHECK(has(contradictory.out, "vacuous /never: vacuity-require:"));
+  const RunResult tautology = proveSource("vacuity_real/tautology/app.prime", R"([i32 pure prove ensure(true)]
+anything([i32] x) {
+  return(x)
+}
+
+[i32]
+main() {
+  return(0)
+}
+)");
+  CHECK(tautology.exitCode == 0);
+  CHECK(has(tautology.out, "warning /anything: vacuity-ensure:"));
+}
+
+TEST_CASE("the solver finds no vacuity in the fixtures") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult result = prove("binary_search.prime");
+  CHECK_FALSE(has(result.out, "vacuous "));
+  CHECK_FALSE(has(result.out, "warning "));
+}
+
 TEST_SUITE_END();

@@ -3449,6 +3449,7 @@ are left unarchived.
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7723 | Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7724 | Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7725 | Add automatic vacuity checks, `--prove-strict`, and content-addressed `.ps/proof-cache/` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7740 | Decide what `i32` and `i64` overflow means: defined wrapping, a trap, or unspecified | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7741 | Reject a second live borrow of a place that a `mut` reference is borrowing | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7752 | Pin `i32` and `i64` wrapping on every backend with one compile-run test | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |

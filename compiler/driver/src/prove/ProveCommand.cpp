@@ -1,5 +1,6 @@
 #include "primec/pipeline/ProveCommand.h"
 
+#include "ProveCache.h"
 #include "ProveSolver.h"
 #include "primec/frontend/ExpandedSource.h"
 #include "primec/pipeline/CliDriver.h"
@@ -10,7 +11,9 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
 #include <map>
+#include <optional>
 #include <variant>
 
 namespace primec {
@@ -63,7 +66,37 @@ struct Tally {
   size_t failed = 0;
   size_t unknown = 0;
   size_t unsupported = 0;
+  // Vacuity: a `require` no input satisfies (a failure) and an `ensure` that cannot fail (a warning).
+  size_t contradictory = 0;
+  size_t tautological = 0;
 };
+
+// `--prove-strict`: the proof may not rest on an `assume` or stop at a bound. True when something was rejected.
+bool rejectUnderStrict(const std::vector<ProveScript> &scripts, std::ostream &out) {
+  size_t rejected = 0;
+  for (const ProveScript &script : scripts) {
+    for (const std::string &reason : script.assumptions) {
+      out << "rejected " << script.path << ": assume(\"" << reason << "\") is not allowed with --prove-strict\n";
+      ++rejected;
+    }
+    if (script.bounded) {
+      out << "rejected " << script.path << ": [prove(bounded(" << script.bound
+          << "))] is not allowed with --prove-strict\n";
+      ++rejected;
+    }
+  }
+  if (rejected > 0) {
+    out << rejected << " rejected by --prove-strict\n";
+  }
+  return rejected > 0;
+}
+
+// `<dir of the file>/.ps/proof-cache`.
+std::filesystem::path proofCacheDirectory(const std::string &inputPath) {
+  std::error_code ec;
+  const std::filesystem::path absolute = std::filesystem::absolute(inputPath, ec);
+  return (ec ? std::filesystem::path(inputPath) : absolute).parent_path() / ".ps" / "proof-cache";
+}
 
 } // namespace
 
@@ -92,6 +125,10 @@ int runProveCommand(const Options &options, std::ostream &out, std::ostream &err
   const std::vector<ProveScript> scripts = generateProveScripts(output.parsedDefinitions, targets, settings);
   const SourceLocationMapper mapper(output.expandedSource);
 
+  if (options.proveStrict && rejectUnderStrict(scripts, out)) {
+    return 1;
+  }
+
   if (options.emitSmt) {
     for (size_t i = 0; i < scripts.size(); ++i) {
       if (i > 0) {
@@ -117,6 +154,9 @@ int runProveCommand(const Options &options, std::ostream &out, std::ostream &err
     return 2;
   }
 
+  const prove::ProofCache cache(proofCacheDirectory(options.inputPath));
+  const bool useCache = !options.proveNoCache;
+  std::optional<std::string> version;
   Tally tally;
   std::vector<DiagnosticRecord> records;
   for (const ProveScript &script : scripts) {
@@ -125,34 +165,77 @@ int runProveCommand(const Options &options, std::ostream &out, std::ostream &err
     const bool needsSolver = std::any_of(script.obligations.begin(), script.obligations.end(),
                                          [](const ProveObligation &o) { return !o.unsupported; });
     if (needsSolver) {
-      std::string solverOutput;
-      std::string solverError;
-      if (!prove::runSolver(*solver, script.text, solverOutput, solverError)) {
-        err << "primec --prove: " << solverError << "\n";
-        return 2;
-      }
-      std::string problem;
-      answers = prove::parseSolverAnswers(solverOutput, problem);
       const size_t expected = static_cast<size_t>(std::count_if(
           script.obligations.begin(), script.obligations.end(), [](const ProveObligation &o) { return !o.unsupported; }));
-      if (!problem.empty()) {
-        err << "primec --prove: " << solver->name << " rejected the script of " << script.path << ": " << problem << "\n";
-        return 2;
+      std::string key;
+      if (useCache) {
+        if (!version.has_value()) {
+          version = prove::solverVersion(*solver);
+        }
+        // A solver that does not say its version cannot be told apart from another, so nothing is cached for it.
+        if (!version->empty()) {
+          key = prove::proofCacheKey(script.text, *version, options.proveRlimit);
+        }
       }
-      if (answers.size() != expected) {
-        err << "primec --prove: " << solver->name << " gave " << answers.size() << " answers for " << expected
-            << " obligations of " << script.path << "\n";
-        return 2;
+      if (key.empty() || !cache.lookup(key, expected, answers)) {
+        std::string solverOutput;
+        std::string solverError;
+        if (!prove::runSolver(*solver, script.text, solverOutput, solverError)) {
+          err << "primec --prove: " << solverError << "\n";
+          return 2;
+        }
+        std::string problem;
+        answers = prove::parseSolverAnswers(solverOutput, problem);
+        if (!problem.empty()) {
+          err << "primec --prove: " << solver->name << " rejected the script of " << script.path << ": " << problem << "\n";
+          return 2;
+        }
+        if (answers.size() != expected) {
+          err << "primec --prove: " << solver->name << " gave " << answers.size() << " answers for " << expected
+              << " obligations of " << script.path << "\n";
+          return 2;
+        }
+        if (!key.empty()) {
+          cache.store(key, answers);
+        }
       }
       solverRan = true;
     }
     (void)solverRan;
     size_t next = 0;
+    // The `ensure` checks of a contradictory precondition are all `unsat` too: that is not a second finding.
+    bool contradictory = false;
     for (const ProveObligation &obligation : script.obligations) {
       std::string status;
       if (obligation.unsupported) {
         status = "unsupported";
         ++tally.unsupported;
+      } else if (obligation.expectSat) {
+        const std::string &answer = answers[next++];
+        const bool isRequire = obligation.kind == "vacuity-require";
+        const DiagnosticSpan span = spanOf(mapper, obligation.line, obligation.column);
+        if (answer == "sat" || (contradictory && !isRequire)) {
+          continue;
+        }
+        contradictory = contradictory || (isRequire && answer == "unsat");
+        const std::string what =
+            answer == "unsat" ? (isRequire ? "no input satisfies the " + obligation.description + ": contradictory precondition"
+                                           : obligation.description + " cannot fail: tautological postcondition")
+                              : "could not decide whether " + obligation.description + " can " + (isRequire ? "hold" : "fail");
+        const bool error = answer == "unsat" && isRequire;
+        out << (error ? "vacuous " : "warning ") << script.path << ": " << obligation.kind << ": " << what << whereText(span)
+            << "\n";
+        if (answer == "unsat") {
+          ++(isRequire ? tally.contradictory : tally.tautological);
+        }
+        if (options.emitDiagnostics) {
+          DiagnosticRecord record = makeDiagnosticRecord(
+              DiagnosticCode::RuntimeError, what, options.inputPath,
+              {"function: " + script.path, "obligation: " + obligation.kind}, span.line > 0 ? &span : nullptr);
+          record.severity = error ? "error" : "warning";
+          records.push_back(record);
+        }
+        continue;
       } else {
         const std::string &answer = answers[next++];
         status = answer == "unsat" ? "proved" : answer == "sat" ? "failed" : "unknown";
@@ -185,7 +268,11 @@ int runProveCommand(const Options &options, std::ostream &out, std::ostream &err
   out << (tally.proved + tally.failed + tally.unknown + tally.unsupported) << " obligations: " << tally.proved
       << " proved, " << tally.failed << " failed, " << tally.unknown << " unknown, " << tally.unsupported
       << " unsupported\n";
-  return tally.failed + tally.unknown + tally.unsupported == 0 ? 0 : 1;
+  if (tally.contradictory + tally.tautological > 0) {
+    out << "vacuity: " << tally.contradictory << " contradictory preconditions, " << tally.tautological
+        << " tautological postconditions\n";
+  }
+  return tally.failed + tally.unknown + tally.unsupported + tally.contradictory == 0 ? 0 : 1;
 }
 
 } // namespace primec

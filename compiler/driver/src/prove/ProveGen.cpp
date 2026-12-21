@@ -560,6 +560,7 @@ ProveScript Generator::generate(const Definition &def) {
   failed_ = false;
   st_ = State{};
   entryParams_.clear();
+  entryPc_ = "true";
   guards_.clear();
   nameCounts_.clear();
   usedNames_.clear();

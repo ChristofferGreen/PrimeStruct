@@ -775,6 +775,7 @@ set(PrimeStructIrOptimizerTestSuites
   primestruct.ir.prove_command
   primestruct.ir.prove_command_run
   primestruct.ir.prove_solver
+  primestruct.ir.prove_vacuity
   primestruct.ir.optexe
   primestruct.ir.optexe_tasks
   primestruct.ir.wasm_heap

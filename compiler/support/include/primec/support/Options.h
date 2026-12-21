@@ -48,13 +48,15 @@ struct Options {
   // `--format` prints the file in its canonical layout, `--format --write` rewrites it (docs/guides/CodeExamples.md, Formatter).
   bool formatSource = false;
   bool formatWrite = false;
-  // Sets the flag that `arg` names among `--test`, `--emit-coverage`, `--prove`, `--emit-smt`, `--format` and `--write`;
-  // false for any other.
+  // Sets the flag that `arg` names among `--test`, `--emit-coverage`, `--prove`, `--emit-smt`, `--prove-strict`,
+  // `--prove-no-cache`, `--format` and `--write`; false for any other.
   bool setActionFlag(const std::string &arg) {
     bool *const flag = arg == "--test"            ? &runTests
                        : arg == "--emit-coverage" ? &emitCoverage
                        : arg == "--prove"         ? &runProve
                        : arg == "--emit-smt"      ? &emitSmt
+                       : arg == "--prove-strict"  ? &proveStrict
+                       : arg == "--prove-no-cache" ? &proveNoCache
                        : arg == "--format"        ? &formatSource
                        : arg == "--write"         ? &formatWrite
                                                   : nullptr;
@@ -73,6 +75,10 @@ struct Options {
   bool runProve = false;
   // `--emit-smt` (with `--prove`): print the SMT-LIB2 scripts instead of running a solver.
   bool emitSmt = false;
+  // `--prove-strict` (with `--prove`): reject any `assume(...)` and any `[prove(bounded(N))]`, the mode of CI and release.
+  bool proveStrict = false;
+  // `--prove-no-cache` (with `--prove`): neither read nor write `<dir of the file>/.ps/proof-cache/`.
+  bool proveNoCache = false;
   // `--prove-rlimit <n>` (with `--prove`): the step budget of each solver check (a deterministic count, not a time).
   uint64_t proveRlimit = 5000000;
   // `--prove-solver <name-or-path>` (with `--prove`): the solver to run; empty looks for `z3`, then `cvc5`, on `PATH`.
