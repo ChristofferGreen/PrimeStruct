@@ -171,7 +171,7 @@ of sync with them.
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
-| TODO-7724 | Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit` | deferred | verify-smt |
+| TODO-7724 | Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit` | ready | verify-smt |
 | TODO-7725 | Add automatic vacuity checks, `--prove-strict`, and content-addressed `.ps/proof-cache/` | deferred | verify-smt |
 | TODO-7726 | Add SMT-to-VM counterexample replay and 4-class structured JSON proof diagnostics | deferred | verify-agent-ux |
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | deferred | verify-agent-ux |
@@ -211,7 +211,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture:  (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner); Phase 2 (Tier 1 SSA interval analysis, facts only) is done; deferred Phase 3 TODO-7724, TODO-7725 (Phase 3 TODO-7723, the proof transforms, is done), Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
+- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner); Phase 2 (Tier 1 SSA interval analysis, facts only) is done; claimed Phase 3 TODO-7724; deferred Phase 3 TODO-7725 (Phase 3 TODO-7723, the proof transforms, is done), Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
 
@@ -947,14 +947,15 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaModule` check erasure pass and differential tests only.
 
-- [ ] TODO-7724: Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit`
+- [~] TODO-7724: Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit`
   - owner: ai
-  - status: deferred
+  - status: ready
+  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-smt
   - implementation_notes: the constructs `TODO-7723` landed are erased from the validated AST, so read `Program::proofAnnotations` (semantic product `proofAnnotations`: kind, definition path, canonical-call predicate text, `assume` reason) for `invariant`/`decreases`/`assert`/`assume`, and the `prove` transform on the definition; the text is the printed call form of the predicate, which a VC generator has to parse. Before writing VC generation, decide whether VCs are built from the HIR/semantic product (where quantifiers, struct meaning and contracts live) or from `SsaModule`, and record the choice in section 5 of the plan.
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites (the Tier 1 facts of section 5.1 exist: `analyzeSsaRanges`), then implemented whole (split only if that attempt fails, Operating Rule 4). Integer overflow is defined wrapping (`docs/spec/type-system.md`), so no overflow VC.
+  - notes: integer overflow is defined wrapping (`docs/spec/type-system.md`), so no overflow VC. Its dependency TODO-7721 (Tier 1 facts) landed 2026-12-21.
   - scope: Implement Weakest-Precondition / SSA-to-SMT-LIB2 Verification Condition (VC) generation from `SsaModule` for `[pure prove]` and `[prove(bounded(N))]` functions over fixed-width integers, `bool`, enums, structs, sums, and `array`/`vector` (encoding `require`, `ensure`, `invariant`, `decreases`, `assert`, bounded `forall`/`exists`, plus implicit bounds and division-by-zero VCs). Add `primec --prove` driving an optional external Z3/cvc5 solver via SMT-LIB2 with deterministic step budgets (`rlimit`, never wall-clock timeouts) and golden SMT-LIB2 emission tests that run even when no solver binary is installed.
   - acceptance:
     - deterministic SMT-LIB2 golden tests verify exact VC output for `index_of_max` and `binary_search` without requiring an external solver
