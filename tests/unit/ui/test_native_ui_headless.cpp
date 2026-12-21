@@ -2110,6 +2110,17 @@ TEST_CASE("a POST ends with an http event as a GET does, and new identifiers dif
   CHECK(logContains("ps_ui_http_post(\"https://example.com/api/pins?strong=true\") -> " +
                     std::to_string(request)));
 
+  // A PUT is answered the same way.
+  CHECK(ps_ui_http_put("ftp://example.com/rate", "", "") == 0);
+  CHECK(ps_ui_http_put(nullptr, "", "") == 0);
+  const uint64_t change = ps_ui_http_put("https://example.com/rate?key=7&rating=9", "", "");
+  REQUIRE(change != 0);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_HTTP);
+  CHECK(ps_ui_event_widget() == change);
+  CHECK(ps_ui_event_command() == 404);
+  CHECK(logContains("ps_ui_http_put(\"https://example.com/rate?key=7&rating=9\") -> " +
+                    std::to_string(change)));
+
   const std::string first = ps_ui_new_uuid();
   const std::string second = ps_ui_new_uuid();
   CHECK(first.size() == 36);

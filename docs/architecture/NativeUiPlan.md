@@ -1109,7 +1109,7 @@ native controls. Three features of the C ABI serve it (`runtime/ui/include/prime
   reads a local file's loudness in the background (`PS_UI_EVENT_WAVEFORM`, 39). `ps_ui_media_tags` reads a file's tags as one
   0x1F-separated record, `ps_ui_media_artwork` writes its embedded picture, and `ps_ui_media_scan` walks a folder in the
   background (`PS_UI_EVENT_MEDIA_FOUND` 40 per file, `PS_UI_EVENT_MEDIA_DONE` 41).
-- **HTTP (`PS_UI_FEATURE_HTTP`, 10).** `ps_ui_http_get`, `ps_ui_http_post` and `ps_ui_http_download` run on
+- **HTTP (`PS_UI_FEATURE_HTTP`, 10).** `ps_ui_http_get`, `ps_ui_http_post`, `ps_ui_http_put` and `ps_ui_http_download` run on
   NSURLSession and end with `PS_UI_EVENT_HTTP` (42: status, body or path), so a program talks to a web service (Plex,
   Jellyfin) without blocking its loop. The status is 0 when nothing answered; `ps_ui_http_set_timeout` sets how long the requests started after it
   wait (30 seconds at first), so a first question to a server that may not be there can give up sooner. A program

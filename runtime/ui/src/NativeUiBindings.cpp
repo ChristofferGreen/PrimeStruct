@@ -866,6 +866,10 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
           [](embed::HostTextView url, embed::HostTextView headers, embed::HostTextView body) {
             return ps_ui_http_post(text(url).c_str(), text(headers).c_str(), text(body).c_str());
           });
+  bindOne("ps_ui_http_put",
+          [](embed::HostTextView url, embed::HostTextView headers, embed::HostTextView body) {
+            return ps_ui_http_put(text(url).c_str(), text(headers).c_str(), text(body).c_str());
+          });
   bindOne("ps_ui_http_download",
           [](embed::HostTextView url, embed::HostTextView headers, embed::HostTextView path) {
             return ps_ui_http_download(

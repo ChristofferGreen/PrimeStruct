@@ -1671,6 +1671,23 @@ uint64_t ps_ui_http_post(const char *url, const char *headers, const char *body)
   return loggedHandle(call, handle);
 }
 
+// So is a PUT.
+uint64_t ps_ui_http_put(const char *url, const char *headers, const char *body) {
+  (void)headers;
+  (void)body;
+  const std::string call = "ps_ui_http_put(" + quote(url) + ")";
+  if (!usable() || !httpUrl(url)) {
+    return loggedHandle(call, 0);
+  }
+  const uint64_t handle = newHandle();
+  const std::string file = fixtureFor(url);
+  raise(PS_UI_EVENT_HTTP,
+        handle,
+        file.empty() ? world().missingStatus : 200,
+        file.empty() ? std::string() : readFile(file));
+  return loggedHandle(call, handle);
+}
+
 // Counted, not random, so that a run repeats.
 const char *ps_ui_new_uuid(void) {
   State &s = state();

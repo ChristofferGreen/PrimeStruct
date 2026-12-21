@@ -372,6 +372,17 @@ uint64_t ps_ui_http_post(const char *url, const char *headers, const char *body)
   return startRequest(request);
 }
 
+uint64_t ps_ui_http_put(const char *url, const char *headers, const char *body) {
+  requireOwnerThread("ps_ui_http_put");
+  NSMutableURLRequest *request = usable() && url != nullptr ? requestOf(url, headers) : nil;
+  if (request == nil) {
+    return 0;
+  }
+  request.HTTPMethod = @"PUT";
+  request.HTTPBody = [toNSString(body) dataUsingEncoding:NSUTF8StringEncoding];
+  return startRequest(request);
+}
+
 const char *ps_ui_new_uuid(void) {
   requireOwnerThread("ps_ui_new_uuid");
   State &s = state();

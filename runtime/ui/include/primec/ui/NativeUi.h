@@ -1472,6 +1472,8 @@ uint64_t ps_ui_http_download(const char *url, const char *headers, const char *p
 /* Starts a POST of `body` ("" for none) to `url` with `headers`, as ps_ui_http_get: the answer's body comes with
  * PS_UI_EVENT_HTTP. A body's type is the program's to name with a Content-Type header. */
 uint64_t ps_ui_http_post(const char *url, const char *headers, const char *body);
+/* The same as a PUT, for a service that takes a change that way. */
+uint64_t ps_ui_http_put(const char *url, const char *headers, const char *body);
 /* How long the requests started after this call wait for the server before they end with status 0: `seconds`,
  * between 1 and 300 (30 until it is called). False for a value outside that range. */
 bool ps_ui_http_set_timeout(double seconds);

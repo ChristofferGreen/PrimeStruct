@@ -262,6 +262,10 @@ ps_ui_http_download([/std/text/String] url, [/std/text/String] headers, [/std/te
 ps_ui_http_post([/std/text/String] url, [/std/text/String] headers, [/std/text/String] body) {
 }
 
+[host return<u64>]
+ps_ui_http_put([/std/text/String] url, [/std/text/String] headers, [/std/text/String] body) {
+}
+
 namespace std {
 namespace ui {
 namespace canvas {
@@ -894,6 +898,12 @@ http_download([String] url, [String] headers, [String] path) {
 [public u64 effects(none)]
 http_post([String] url, [String] headers, [String] body) {
   return(ps_ui_http_post(url, headers, body))
+}
+
+// Starts a PUT of `body` ("" for none), for a service that takes a change that way; it ends as a GET does.
+[public u64 effects(none)]
+http_put([String] url, [String] headers, [String] body) {
+  return(ps_ui_http_put(url, headers, body))
 }
 
 // How many seconds the requests started from here on wait for the server (1 to 300; 30 at first).
