@@ -24,11 +24,14 @@ struct PropertyParameter {
 // The parameters of `test` with their value types. False with `error` set when a parameter has a type that cannot be
 // generated (a reference, a generic type, an `array<T>` anywhere but a parameter of its own, ...), or the test returns
 // something other than `void` or an integer.
+// `ignoreReturn`: any return type is accepted and the call's value dropped (the replay of `primec --prove` calls a
+// function that returns whatever it likes and only asks whether it faults).
 bool resolveProperty(const Program &program,
                      const Definition &test,
                      std::vector<PropertyParameter> &parameters,
                      bool &returnsVoid,
-                     std::string &error);
+                     std::string &error,
+                     bool ignoreReturn = false);
 
 // Narrows the integer parameters to the ranges a plain `require(...)` of the test states (`require(n > 0)`,
 // `require(n >= 0 && n < 10)`), so the generator draws values the precondition admits.

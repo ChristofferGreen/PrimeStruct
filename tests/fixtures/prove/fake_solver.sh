@@ -8,6 +8,11 @@
 #     is what an `ensure(true)` produces. It cannot decide a contradiction such as `require(x > 0, x < 0)` (a real solver
 #     does): PROVE_FAKE_VACUITY=unsat-require answers `unsat` to each `vacuity-require` check, and
 #     PROVE_FAKE_VACUITY=unknown answers `unknown` to each vacuity check.
+#   - PROVE_FAKE_SAT=3,5 and PROVE_FAKE_UNKNOWN=7 name the checks (the `N` of `; obligation N`) that answer `sat` and
+#     `unknown`, whatever the rest do; this is also how a diagnosis run (a script of one check followed by
+#     `(get-model)` or `(get-info :reason-unknown)`) is answered. `(get-model)` prints the file
+#     `$PROVE_FAKE_MODELS/<N>.model` (a model in the text z3 and cvc5 print) and `(get-info :reason-unknown)` prints
+#     `(:reason-unknown "$PROVE_FAKE_REASON")`.
 # PROVE_FAKE_LOG=<file> gets one line per run that reads a script (a cache hit starts no run); PROVE_FAKE_VERSION
 # replaces the version `--version` prints.
 if [ "$1" = "--version" ]; then
@@ -22,7 +27,15 @@ if [ "$answer" = silent ]; then
   cat > /dev/null
   exit 0
 fi
-awk -v first="$answer" -v vac="${PROVE_FAKE_VACUITY:-}" '
+awk -v first="$answer" -v vac="${PROVE_FAKE_VACUITY:-}" -v sats="${PROVE_FAKE_SAT:-}" -v unknowns="${PROVE_FAKE_UNKNOWN:-}" \
+    -v models="${PROVE_FAKE_MODELS:-}" -v reason="${PROVE_FAKE_REASON:-}" '
+  BEGIN {
+    n = split(sats, satList, ",")
+    for (i = 1; i <= n; i++) { satSet[satList[i]] = 1 }
+    n = split(unknowns, unknownList, ",")
+    for (i = 1; i <= n; i++) { unknownSet[unknownList[i]] = 1 }
+  }
+  /^; obligation [0-9]+/ { current = $3 }
   /^; obligation [0-9]+ \(vacuity-require/ { vacuity = 1; kindRequire = 1; next }
   /^; obligation [0-9]+ \(vacuity-/ { vacuity = 1; kindRequire = 0; next }
   /^; obligation/ { vacuity = 0; next }
@@ -43,7 +56,9 @@ awk -v first="$answer" -v vac="${PROVE_FAKE_VACUITY:-}" '
     next
   }
   /^\(check-sat\)/ {
-    if (vacuity) {
+    if (current in satSet) { print "sat" }
+    else if (current in unknownSet) { print "unknown" }
+    else if (vacuity) {
       if (vac == "unknown") { print "unknown" }
       else if (vac == "unsat-require" && kindRequire) { print "unsat" }
       else { print (falsy ? "unsat" : "sat") }
@@ -53,6 +68,21 @@ awk -v first="$answer" -v vac="${PROVE_FAKE_VACUITY:-}" '
     } else {
       print "unsat"
     }
+    next
+  }
+  /^\(get-model\)/ {
+    file = models "/" current ".model"
+    if (models != "" && (getline line < file) > 0) {
+      print line
+      while ((getline line < file) > 0) { print line }
+      close(file)
+    } else {
+      print "()"
+    }
+    next
+  }
+  /^\(get-info :reason-unknown\)/ {
+    print "(:reason-unknown \"" reason "\")"
     next
   }
 '

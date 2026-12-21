@@ -584,7 +584,11 @@ SVal Generator::evalUserCall(const Expr &expr, const Definition &callee) {
     const SVal goal = eval(requirement.first.expr, nullptr);
     goals.emplace_back(goal.term, requirement.second);
   }
-  SVal result = freshVal("result_" + callee.name, returnType);
+  SVal result;
+  {
+    const RoleScope role(role_, roleSource_, "callee_result", callee.fullPath);
+    result = freshVal("result_" + callee.name, returnType);
+  }
   calleeEnv["result"] = result;
   st_.env = calleeEnv;
   std::vector<std::string> facts;

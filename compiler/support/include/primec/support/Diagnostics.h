@@ -105,6 +105,9 @@ struct DiagnosticRecord {
   std::vector<std::string> notes;
   // Written as `fixes` after `notes`, and only when there is one, so a diagnostic without a fix keeps its JSON.
   std::vector<DiagnosticFix> fixes;
+  // A JSON object, written as `proof` after `notes` and only when there is one (`primec --prove --emit-diagnostics`:
+  // docs/spec/integration-and-tooling.md, Proofs), so every other diagnostic keeps its JSON.
+  std::string proof;
 };
 
 inline constexpr std::string_view VariadicArgsReferenceForwardingDiagnosticMessage =

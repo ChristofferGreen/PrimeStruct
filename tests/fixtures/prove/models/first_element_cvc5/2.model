@@ -1,0 +1,4 @@
+(
+(define-fun values_len () (_ BitVec 32) (_ bv2 32))
+(define-fun values () (Array (_ BitVec 32) (_ BitVec 32)) (store (store ((as const (Array (_ BitVec 32) (_ BitVec 32))) (_ bv0 32)) (_ bv1 32) (_ bv9 32)) (_ bv0 32) #xfffffffb))
+)

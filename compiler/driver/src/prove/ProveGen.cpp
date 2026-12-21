@@ -243,6 +243,8 @@ std::string Generator::uniqueName(const std::string &rawBase) {
 std::string Generator::declare(const std::string &base, const std::string &sort) {
   const std::string name = uniqueName(base);
   text_ += "(declare-const " + name + " " + sort + ")\n";
+  symbols_.push_back(ProveSymbol{name, role_, roleSource_, sort});
+  declaredNames_.insert(name);
   return name;
 }
 
@@ -254,7 +256,57 @@ std::string Generator::define(const std::string &base, const std::string &sort, 
   }
   const std::string name = uniqueName(base);
   text_ += "(define-fun " + name + " () " + sort + " " + term + ")\n";
+  defs_[name] = term;
   return name;
+}
+
+std::set<std::string> Generator::reachable(const std::string &term) {
+  std::set<std::string> found;
+  const std::set<std::string> &declared = declaredNames_;
+  std::string token;
+  auto flush = [&]() {
+    if (token.empty()) {
+      return;
+    }
+    if (declared.count(token) != 0) {
+      found.insert(token);
+    } else if (defs_.count(token) != 0) {
+      const auto memo = reach_.find(token);
+      if (memo == reach_.end()) {
+        reach_[token] = std::set<std::string>();
+        std::set<std::string> inner = reachable(defs_[token]);
+        reach_[token] = inner;
+        found.insert(inner.begin(), inner.end());
+      } else {
+        found.insert(memo->second.begin(), memo->second.end());
+      }
+    }
+    token.clear();
+  };
+  for (const char c : term) {
+    if (c == ' ' || c == '(' || c == ')' || c == '\n') {
+      flush();
+    } else {
+      token += c;
+    }
+  }
+  flush();
+  return found;
+}
+
+std::vector<std::string> Generator::reachableSorted(const std::string &term) {
+  const std::set<std::string> found = reachable(term);
+  return std::vector<std::string>(found.begin(), found.end());
+}
+
+ProveTerm Generator::termOf(const SVal &value) const {
+  ProveTerm out;
+  out.term = value.term;
+  out.len = value.len;
+  for (const SVal &part : value.parts) {
+    out.parts.push_back(termOf(part));
+  }
+  return out;
 }
 
 SVal Generator::freshVal(const std::string &base, const SType &type) {
@@ -389,6 +441,15 @@ void Generator::check(const std::string &kind,
   obligation.column = column;
   if (goal == "true") {
     return;
+  }
+  obligation.number = solverChecks_ + 1;
+  obligation.goalSymbols = reachableSorted(goal);
+  {
+    std::string context = st_.pc;
+    for (const std::string &guard : guards_) {
+      context += " " + guard;
+    }
+    obligation.contextSymbols = reachableSorted(context);
   }
   obligations_.push_back(obligation);
   std::string comment = description;
@@ -566,6 +627,12 @@ ProveScript Generator::generate(const Definition &def) {
   usedNames_.clear();
   inPredicate_ = 0;
   text_.clear();
+  symbols_.clear();
+  declaredNames_.clear();
+  defs_.clear();
+  reach_.clear();
+  role_ = "other";
+  roleSource_.clear();
   obligations_.clear();
   assumptions_.clear();
   solverChecks_ = 0;
@@ -582,6 +649,13 @@ ProveScript Generator::generate(const Definition &def) {
   script.text = text_;
   script.obligations = obligations_;
   script.assumptions = assumptions_;
+  script.symbols = symbols_;
+  for (const Expr &parameter : def.parameters) {
+    const auto found = entryParams_.find(parameter.name());
+    if (found != entryParams_.end()) {
+      script.parameters.push_back(ProveParameter{parameter.name(), termOf(found->second)});
+    }
+  }
   return script;
 }
 

@@ -56,6 +56,8 @@ set(PRIMESTRUCT_DRIVER_SOURCES
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/prove/ProveGenStmt.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/prove/ProveCache.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/prove/ProveSolver.cpp
+  ${CMAKE_SOURCE_DIR}/compiler/driver/src/prove/ProveModel.cpp
+  ${CMAKE_SOURCE_DIR}/compiler/driver/src/prove/ProveDiagnose.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/prove/ProveCommand.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/RaiseLintExemptions.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/RaiseLintInference.cpp

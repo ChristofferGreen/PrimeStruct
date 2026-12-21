@@ -405,6 +405,9 @@ std::string encodeDiagnosticsJson(const std::vector<DiagnosticRecord> &diagnosti
       out << "\"" << jsonEscape(diag.notes[noteIndex]) << "\"";
     }
     out << "]";
+    if (!diag.proof.empty()) {
+      out << ",\"proof\":" << diag.proof;
+    }
     if (!diag.fixes.empty()) {
       out << ",\"fixes\":[";
       for (size_t fixIndex = 0; fixIndex < diag.fixes.size(); ++fixIndex) {

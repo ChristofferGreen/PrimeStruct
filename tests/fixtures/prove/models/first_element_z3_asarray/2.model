@@ -1,0 +1,10 @@
+(
+  (define-fun values_len () (_ BitVec 32)
+    #x00000002)
+  (define-fun k!0 ((x!0 (_ BitVec 32))) (_ BitVec 32)
+    (ite (= x!0 #x00000000) #xfffffffb
+    (ite (= #x00000001 x!0) #x00000009
+      #x00000000)))
+  (define-fun values () (Array (_ BitVec 32) (_ BitVec 32))
+    (_ as-array k!0))
+)

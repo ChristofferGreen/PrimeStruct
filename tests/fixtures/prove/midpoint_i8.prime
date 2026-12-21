@@ -1,0 +1,12 @@
+// Broken: (lo + hi) / 2 wraps in an i8, so the midpoint of two non-negative bytes can be negative.
+[i8 pure prove
+ require(0i8 <= lo, lo <= hi)
+ ensure(result >= 0i8)]
+midpoint([i8] lo, [i8] hi) {
+  return((lo + hi) / 2i8)
+}
+
+[return<int>]
+main() {
+  return(0)
+}

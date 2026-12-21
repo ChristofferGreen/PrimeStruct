@@ -384,13 +384,17 @@ bool resolveProperty(const Program &program,
                      const Definition &test,
                      std::vector<PropertyParameter> &parameters,
                      bool &returnsVoid,
-                     std::string &error) {
+                     std::string &error,
+                     bool ignoreReturn) {
   if (!test.templateArgs.empty()) {
     error = "a property test cannot be generic: " + test.fullPath;
     return false;
   }
   returnsVoid = true;
   for (const Transform &transform : test.transforms) {
+    if (ignoreReturn) {
+      break;
+    }
     std::string returned;
     if (transform.name == "void") {
       returned = "void";

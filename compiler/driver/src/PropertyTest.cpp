@@ -6,7 +6,11 @@
 
 #include "primec/frontend/SourceOverrides.h"
 
+#include "primec/runtime/VmTestRunner.h"
+
 #include <algorithm>
+#include <map>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <optional>
@@ -221,6 +225,105 @@ PropertyReport runPropertyTest(const Options &options,
     return report;
   }
   report.passed = true;
+  return report;
+}
+
+ReplayReport replayOnVm(const Options &options,
+                        const IrBackend &vmBackend,
+                        const Program &program,
+                        const Definition &definition,
+                        const ReplayFill &fill,
+                        size_t traceWindow) {
+  ReplayReport report;
+  bool returnsVoid = true;
+  if (!property::resolveProperty(program, definition, report.parameters, returnsVoid, report.reason, true)) {
+    return report;
+  }
+  report.values.clear();
+  if (!fill(report.parameters, report.values, report.reason) || report.values.size() != report.parameters.size()) {
+    if (report.reason.empty()) {
+      report.reason = "the inputs do not fit the parameters of " + definition.fullPath;
+    }
+    return report;
+  }
+  std::string source;
+  if (!readProgramText(options, source)) {
+    report.reason = "cannot read " + options.inputPath;
+    return report;
+  }
+  const int originalLines = static_cast<int>(std::count(source.begin(), source.end(), '\n')) + 1;
+  source += property::generateEntrySource(definition, report.parameters, true);
+  IrModule module;
+  const std::string entryPath = property::entryPathFor(definition);
+  if (!compileTestModule(options, vmBackend, entryPath, true, source, module, report.reason)) {
+    return report;
+  }
+  std::vector<SlotSite> sites;
+  if (!locateSlots(module, property::totalSlots(report.parameters), sites)) {
+    report.reason = "the generated entry of " + definition.fullPath + " lost an input slot in lowering";
+    return report;
+  }
+  std::vector<int64_t> slots;
+  for (size_t i = 0; i < report.parameters.size(); ++i) {
+    property::collectSlots(report.parameters[i].type, report.values[i], slots);
+  }
+  for (size_t i = 0; i < slots.size() && i < sites.size(); ++i) {
+    module.functions[sites[i].function].instructions[sites[i].instruction].imm = static_cast<uint64_t>(slots[i]);
+  }
+  VmTestRunResult run;
+  std::string faultText;
+  {
+    StderrCapture capture;
+    run = runVmTrace(module, traceWindow, options.linkArgs);
+    faultText = capture.finish();
+  }
+  report.instructions = run.steps;
+  std::map<uint32_t, const IrInstructionSourceMapEntry *> positions;
+  for (const IrInstructionSourceMapEntry &entry : module.instructionSourceMap) {
+    positions.emplace(entry.debugId, &entry);
+  }
+  for (const VmTraceStep &step : run.trace) {
+    if (step.function >= module.functions.size() || step.instruction >= module.functions[step.function].instructions.size()) {
+      continue;
+    }
+    const IrFunction &function = module.functions[step.function];
+    const auto found = positions.find(function.instructions[step.instruction].debugId);
+    ReplayStep place;
+    if (found == positions.end()) {
+      continue;
+    }
+    place.line = static_cast<int>(found->second->line);
+    place.column = static_cast<int>(found->second->column);
+    // The generated entry (appended to the program) is not part of the run the reader cares about.
+    const std::string &unit = found->second->sourceUnit;
+    std::error_code sameFile;
+    if ((unit.empty() || std::filesystem::equivalent(unit, options.inputPath, sameFile)) && place.line > originalLines) {
+      continue;
+    }
+    // Lowering inlines small functions into the entry: a step of the entry has no function of its own.
+    place.function = function.name == entryPath ? std::string() : function.name;
+    if (!report.trace.empty() && report.trace.back().function == place.function && report.trace.back().line == place.line &&
+        report.trace.back().column == place.column) {
+      continue;
+    }
+    report.trace.push_back(place);
+  }
+  if (!run.completed) {
+    report.status = ReplayStatus::Failed;
+    report.reason = run.error.empty() ? (faultText.empty() ? "the run stopped" : faultText) : run.error;
+  } else if (run.exitCode != 0) {
+    const std::string precondition = "requirement contract failed on " + definition.fullPath + ": ";
+    const std::string clause = "requirement contract failed on " + definition.fullPath + "__require_clause_";
+    if (faultText.rfind(precondition, 0) == 0 || faultText.rfind(clause, 0) == 0) {
+      report.status = ReplayStatus::Discarded;
+      report.reason = faultText;
+    } else {
+      report.status = ReplayStatus::Failed;
+      report.reason = faultText.empty() ? "returned " + std::to_string(run.exitCode) : faultText;
+    }
+  } else {
+    report.status = ReplayStatus::Passed;
+  }
   return report;
 }
 

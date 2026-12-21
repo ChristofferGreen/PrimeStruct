@@ -1,0 +1,6 @@
+(
+  (define-fun hi () (_ BitVec 8)
+    #x64)
+  (define-fun lo () (_ BitVec 8)
+    #x64)
+)

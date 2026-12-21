@@ -1,0 +1,12 @@
+(
+  (define-fun values_len () (_ BitVec 32)
+    #x40000002)
+  (define-fun target () (_ BitVec 32)
+    #x00000005)
+  (define-fun lo () (_ BitVec 32)
+    #x40000000)
+  (define-fun hi_1 () (_ BitVec 32)
+    #x40000001)
+  (define-fun values () (Array (_ BitVec 32) (_ BitVec 32))
+    ((as const (Array (_ BitVec 32) (_ BitVec 32))) #x00000001))
+)

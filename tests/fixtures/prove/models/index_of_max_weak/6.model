@@ -1,0 +1,10 @@
+(model
+  (define-fun best () (_ BitVec 32)
+    #xffffffff)
+  (define-fun i () (_ BitVec 32)
+    #x00000000)
+  (define-fun values_len () (_ BitVec 32)
+    #x00000002)
+  (define-fun values () (Array (_ BitVec 32) (_ BitVec 32))
+    ((as const (Array (_ BitVec 32) (_ BitVec 32))) #x00000000))
+)

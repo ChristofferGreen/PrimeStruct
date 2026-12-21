@@ -1,0 +1,18 @@
+// Broken: clamp_positive promises only result >= 0, so bump cannot prove result == x.
+[i32 pure ensure(result >= 0)]
+clamp_positive([i32] x) {
+  if(x < 0) {
+    return(0)
+  }
+  return(x)
+}
+
+[i32 pure prove require(x >= 0) ensure(result == x)]
+bump([i32] x) {
+  return(clamp_positive(x))
+}
+
+[return<int>]
+main() {
+  return(0)
+}

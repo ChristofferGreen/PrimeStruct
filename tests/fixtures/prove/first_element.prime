@@ -1,0 +1,12 @@
+// Broken: the first element of a vector may be negative.
+import /std/collections/*
+
+[i32 pure prove require(count(values) > 0) ensure(result >= 0)]
+first_element([vector<i32>] values) {
+  return(values[0])
+}
+
+[return<int>]
+main() {
+  return(0)
+}

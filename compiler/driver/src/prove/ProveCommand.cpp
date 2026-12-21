@@ -1,7 +1,9 @@
 #include "primec/pipeline/ProveCommand.h"
 
 #include "ProveCache.h"
+#include "ProveDiagnose.h"
 #include "ProveSolver.h"
+#include "primec/backend/IrBackends.h"
 #include "primec/frontend/ExpandedSource.h"
 #include "primec/pipeline/CliDriver.h"
 #include "primec/pipeline/CompilePipeline.h"
@@ -60,6 +62,9 @@ std::string whereText(const DiagnosticSpan &span) {
   }
   return " (" + span.file + ":" + std::to_string(span.line) + ":" + std::to_string(span.column) + ")";
 }
+
+// The most failed obligations of a run that get a diagnosis (the rest keep the plain record).
+constexpr size_t MaxDiagnosed = 16;
 
 struct Tally {
   size_t proved = 0;
@@ -159,6 +164,10 @@ int runProveCommand(const Options &options, std::ostream &out, std::ostream &err
   std::optional<std::string> version;
   Tally tally;
   std::vector<DiagnosticRecord> records;
+  // `--emit-diagnostics` replays what the solver answers on the VM: a few failed obligations only, each costs a solver run
+  // and a compile.
+  const IrBackend *vmBackend = options.emitDiagnostics ? findIrBackend("vm") : nullptr;
+  size_t diagnosed = 0;
   for (const ProveScript &script : scripts) {
     std::vector<std::string> answers;
     bool solverRan = false;
@@ -246,6 +255,28 @@ int runProveCommand(const Options &options, std::ostream &out, std::ostream &err
           << whereText(span) << "\n";
       if (status != "proved" && options.emitDiagnostics) {
         std::vector<std::string> notes = {"function: " + script.path, "obligation: " + obligation.kind};
+        if (status != "unsupported" && diagnosed < MaxDiagnosed) {
+          ++diagnosed;
+          prove::DiagnoseRequest request;
+          request.options = &options;
+          request.vmBackend = vmBackend;
+          request.program = &output.program;
+          request.script = &script;
+          request.obligation = &obligation;
+          request.solver = &*solver;
+          request.answer = status == "failed" ? "sat" : "unknown";
+          prove::Diagnosis diagnosis;
+          if (prove::diagnoseObligation(request, diagnosis)) {
+            // The message stays what it was; the class and what was found are in the notes and in `proof`.
+            notes.push_back("diagnosis: " + diagnosis.message);
+            notes.insert(notes.end(), diagnosis.notes.begin(), diagnosis.notes.end());
+            DiagnosticRecord record = makeDiagnosticRecord(DiagnosticCode::RuntimeError, "not proved: " + obligation.description,
+                                                           options.inputPath, notes, span.line > 0 ? &span : nullptr);
+            record.proof = diagnosis.proofJson;
+            records.push_back(record);
+            continue;
+          }
+        }
         records.push_back(makeDiagnosticRecord(
             DiagnosticCode::RuntimeError,
             (status == "unsupported" ? "cannot prove " : "not proved: ") + obligation.description,

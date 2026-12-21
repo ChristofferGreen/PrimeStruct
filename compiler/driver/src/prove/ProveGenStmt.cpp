@@ -88,7 +88,11 @@ bool Generator::bindParameters(const Definition &def) {
              "the type of parameter " + parameter.name() + " is not supported in a proof");
       return false;
     }
-    const SVal value = freshVal(parameter.name(), type);
+    SVal value;
+    {
+      const RoleScope role(role_, roleSource_, "parameter", parameter.name());
+      value = freshVal(parameter.name(), type);
+    }
     st_.env[parameter.name()] = value;
     entryParams_[parameter.name()] = value;
   }
@@ -190,6 +194,7 @@ void Generator::checkSat(const std::string &kind,
   obligation.line = line;
   obligation.column = column;
   obligation.expectSat = true;
+  obligation.number = solverChecks_ + 1;
   obligations_.push_back(obligation);
   std::string comment = description;
   std::replace(comment.begin(), comment.end(), '\n', ' ');
@@ -215,6 +220,7 @@ void Generator::checkVacuity(const Definition &def) {
   }
   std::map<std::string, SVal> env = entryParams_;
   if (returnType_.kind != SType::Kind::Unit) {
+    const RoleScope role(role_, roleSource_, "result", "result");
     env["result"] = freshVal("result", returnType_);
   }
   const std::map<std::string, SVal> saved = st_.env;
@@ -524,6 +530,7 @@ void Generator::havocModified(const std::map<std::string, bool> &names) {
       continue;
     }
     const SType type = found->second.type;
+    const RoleScope role(role_, roleSource_, "local", entry.first);
     if (type.kind == SType::Kind::Seq && !entry.second) {
       // Only elements are written: the length stays.
       SVal fresh = found->second;

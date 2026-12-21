@@ -1,0 +1,7 @@
+(
+  (define-fun values_len () (_ BitVec 32)
+    #x00000001)
+  (define-fun values () (Array (_ BitVec 32) (_ BitVec 32))
+    (lambda ((x!1 (_ BitVec 32)))
+      (bvmul x!1 #x00000003)))
+)

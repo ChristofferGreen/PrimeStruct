@@ -100,4 +100,25 @@ TEST_CASE("the solver finds no vacuity in the fixtures") {
   CHECK_FALSE(has(result.out, "warning "));
 }
 
+TEST_CASE("the solver's models are replayed and classified under --emit-diagnostics") {
+  REQUIRE_SOLVER_OR_SKIP();
+  // TODO-7726: the models of a real z3 or cvc5 (the parser was written against the documented forms, never run on one).
+  const RunResult midpoint = prove("midpoint_i8.prime", "--emit-diagnostics");
+  CHECK(midpoint.exitCode == 1);
+  CHECK(has(midpoint.err, "\"class\":\"counterexample_confirmed\""));
+  CHECK(has(midpoint.err, "\"vm_verified\":true"));
+  CHECK_FALSE(has(midpoint.err, "model_problem"));
+  const RunResult weak = prove("index_of_max_weak.prime", "--emit-diagnostics");
+  CHECK(weak.exitCode == 1);
+  CHECK(has(weak.err, "\"class\":\"invariant_too_weak\""));
+  CHECK(has(weak.err, "\"unconstrained_locals\":[\"best\"]"));
+  CHECK_FALSE(has(weak.err, "model_problem"));
+  const RunResult callee = prove("callee_underspecified.prime", "--emit-diagnostics");
+  CHECK(has(callee.err, "\"class\":\"callee_contract_insufficient\""));
+  CHECK(has(callee.err, "\"callee\":\"/clamp_positive\""));
+  // A budget of a few steps makes the quantified obligations of binary_search `unknown`.
+  const RunResult timeout = prove("binary_search.prime", "--emit-diagnostics --prove-rlimit 1");
+  CHECK(has(timeout.err, "\"class\":\"solver_timeout\""));
+}
+
 TEST_SUITE_END();

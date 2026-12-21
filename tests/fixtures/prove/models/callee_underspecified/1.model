@@ -1,0 +1,6 @@
+(
+  (define-fun x () (_ BitVec 32)
+    #x00000003)
+  (define-fun result_clamp_positive () (_ BitVec 32)
+    #x00000007)
+)

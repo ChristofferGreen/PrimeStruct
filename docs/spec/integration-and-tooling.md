@@ -1043,7 +1043,42 @@ bounded /count_up: loops are unrolled 3 times; longer executions are not conside
   `bounds` (an index of `at`), `divisor` (a divisor that may be zero) and `unsupported` (a construct the prover does not
   read yet: `f32`/`f64`, `loop`, methods, sums, recursion, generics; it is never sent to the solver and never counts as
   proved). With `--emit-diagnostics` each obligation that is not proved is a JSON diagnostic on standard error, with
-  the notes `function: <path>` and `obligation: <kind>`.
+  the notes `function: <path>` and `obligation: <kind>`; the first 16 that the solver answered `sat` or `unknown` are
+  diagnosed as described next (the rest, and the `unsupported` ones, keep the plain record).
+- **Proof diagnostics (`--prove --emit-diagnostics`).** For a failed (`sat`) or `unknown` obligation the command asks
+  the solver again about that check alone (`(set-option :produce-models true)`, the declarations, the check, then
+  `(get-model)` or `(get-info :reason-unknown)`), reads the model (z3 and cvc5 `define-fun` forms: bit-vector literals
+  `#x..`, `#b..`, `(_ bvN W)`, `true`/`false`, and arrays as `store`, `((as const T) v)`, `lambda` over the index,
+  `(_ as-array k!N)` with the `define-fun` of that name; a constant in a form it cannot read counts as 0 and is named in
+  `model_problem`), and **replays the parameters of the model on the deterministic VM** (the generated-entry machinery
+  of the property tests: the program is compiled once with an entry that calls the function on those inputs, and run
+  under a debug session that keeps the last 512 instructions). The record is the usual diagnostic (`code`, `severity`,
+  `message` `not proved: <obligation>`, `primary_span`, `notes` with a `diagnosis:` line) plus a `proof` member, a JSON
+  object written after `notes` and only for these records, whose `class` is one of four:
+  - `counterexample_confirmed`: the VM failed on the inputs of the model (a fault, a failed `ensure`, a failed `assert`):
+    `"vm_verified": true`, `inputs` (`name`, `type`, `value`: numbers, `true`/`false`, enum entry names, objects, arrays),
+    and `vm` (`status` `failed`, `message` the VM's fault text, `instructions` executed, `trace`: the last source
+    positions, oldest first, at most 24, `{"function"?, "line", "column"}`, repeats collapsed, the generated entry
+    left out, `trace_truncated`). The same class with `"vm_verified": false` is a model with no loop state and no callee
+    result (an entry state that satisfies the `require`) on which the VM saw no failure: an `invariant-entry` failure (the
+    VM does not check invariants), or inputs a replay cannot build; `hint` says which.
+  - `invariant_too_weak`: the goal or the facts of the failed check rest on a variable a loop cut point set free, and the
+    VM found no failure from the entry on the inputs of the model. `state` is the model's value of each such variable (a
+    number with its `bits`, or an array as `default` plus `stores`), `unconstrained_locals` the ones the failed condition
+    itself reads (the ones an invariant has to pin down; all of them when it reads none), `vm_verified` false. When the
+    VM could not run the inputs (`vm.status` `not_run`: a vector over 6 elements, a value outside its type) a real defect
+    is not ruled out; the `hint` says so.
+  - `callee_contract_insufficient`: the failed check rests on the result of a call (a constant that only the callee's
+    `ensure` constrains) and the VM found no failure: `callee` (the first path), `callees` (all, sorted),
+    `missing_ensure` (the condition the caller needs), `vm_verified` false.
+  - `solver_timeout`: the answer was `unknown`: `rlimit`, `reason` (the solver's `:reason-unknown`), `budget_exhausted`
+    (the reason names a resource limit, cancellation or timeout; false for `incomplete quantifiers`), and `hotspots`:
+    up to five quantifier and non-linear terms (`bvmul`, `bvudiv`, ... of two non-constants) of the script, those of the
+    failed check first (`in_check`), larger terms first, with `count`.
+  Every `proof` object also has `function` and `obligation` (`number`, `kind`, `description`). Classification is in this
+  order: replay fails -> `counterexample_confirmed`; callee result involved -> `callee_contract_insufficient`; loop
+  variable involved -> `invariant_too_weak`; otherwise `counterexample_confirmed` with `vm_verified: false`. The output
+  is deterministic (ordered maps, the model's constants in name order, bounded lists), so it can be diffed.
 - **Exit status.** 0 when every obligation is proved (or there is no `[prove]` function: `no [prove] functions`), 1 when
   one is `failed`, `unknown` or `unsupported`, or a `require` is contradictory, or `--prove-strict` rejects a function, 2 for a compile error, a missing or failing solver or a solver that
   answers too little.

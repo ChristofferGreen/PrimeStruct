@@ -183,6 +183,39 @@ private:
   int solverChecks_ = 0;
   int currentLine_ = 0;
   int currentColumn_ = 0;
+  // What `declare` records for the constants it makes: the role and source of the one being built.
+  std::string role_ = "other";
+  std::string roleSource_;
+  std::vector<ProveSymbol> symbols_;
+  std::set<std::string> declaredNames_;
+  std::map<std::string, std::string> defs_;
+  std::map<std::string, std::set<std::string>> reach_;
+  // The declared constants `term` reads, through the definitions it names.
+  std::set<std::string> reachable(const std::string &term);
+  std::vector<std::string> reachableSorted(const std::string &term);
+  ProveTerm termOf(const SVal &value) const;
+};
+
+// Sets the role of the constants declared while it lives.
+class RoleScope {
+public:
+  RoleScope(std::string &role, std::string &source, const std::string &newRole, const std::string &newSource)
+      : role_(role), source_(source), savedRole_(role), savedSource_(source) {
+    role_ = newRole;
+    source_ = newSource;
+  }
+  ~RoleScope() {
+    role_ = savedRole_;
+    source_ = savedSource_;
+  }
+  RoleScope(const RoleScope &) = delete;
+  RoleScope &operator=(const RoleScope &) = delete;
+
+private:
+  std::string &role_;
+  std::string &source_;
+  std::string savedRole_;
+  std::string savedSource_;
 };
 
 } // namespace primec::prove

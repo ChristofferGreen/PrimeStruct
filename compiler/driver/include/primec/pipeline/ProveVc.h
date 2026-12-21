@@ -32,6 +32,37 @@ struct ProveObligation {
   // A vacuity check asks whether something is satisfiable, so `sat` is the good answer and `unsat` the finding (a
   // contradictory `require`, a tautological `ensure`). Every other obligation is proved by `unsat`.
   bool expectSat = false;
+  // The `N` of `; obligation N` in the script (1-based, counting the checks only), 0 for an unsupported obligation.
+  int number = 0;
+  // The constants of the script (`ProveScript::symbols`) the goal reads, and those the facts of its point (path
+  // condition and guards) read, through the `define-fun`s they use: sorted names. They tell a diagnosis what a model of
+  // the failed check is made of (a parameter, a loop variable, the result of a callee).
+  std::vector<std::string> goalSymbols;
+  std::vector<std::string> contextSymbols;
+};
+
+// A constant the script declares. `role` is `parameter`, `local` (a variable a loop cut point sets free), `callee_result`
+// (the result of a call, constrained by the callee's `ensure` only), `result` or `other`; `source` is the variable or,
+// for a callee result, the path of the callee.
+struct ProveSymbol {
+  std::string name;
+  std::string role;
+  std::string source;
+  // The SMT sort: `(_ BitVec 32)`, `Bool` or `(Array (_ BitVec 32) (_ BitVec 32))`.
+  std::string sort;
+};
+
+// The constants a parameter is made of: the scalar `term`, a struct's `parts` (declaration order), a sequence's array
+// `term` and `len`.
+struct ProveTerm {
+  std::string term;
+  std::string len;
+  std::vector<ProveTerm> parts;
+};
+
+struct ProveParameter {
+  std::string name;
+  ProveTerm term;
 };
 
 struct ProveScript {
@@ -45,6 +76,9 @@ struct ProveScript {
   std::vector<ProveObligation> obligations;
   // The reasons of the `assume("reason", ...)` statements the proof relies on (trust debt).
   std::vector<std::string> assumptions;
+  // Every constant the script declares, in order, and how each parameter maps onto them.
+  std::vector<ProveSymbol> symbols;
+  std::vector<ProveParameter> parameters;
 };
 
 struct ProveSettings {

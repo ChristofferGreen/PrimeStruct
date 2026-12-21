@@ -173,7 +173,6 @@ of sync with them.
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
 | TODO-8010 | Let `primec --prove` read sums, struct methods, `loop` and recursion | ready | verify-smt |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
-| TODO-7726 | Add SMT-to-VM counterexample replay and 4-class structured JSON proof diagnostics | ready | verify-agent-ux |
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | deferred | verify-agent-ux |
 | TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | deferred | verify-advanced |
 | TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | deferred | verify-advanced |
@@ -213,7 +212,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture:  (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner); Phase 2 (Tier 1 SSA interval analysis, facts only) is done; Phase 3 TODO-7723 (proof transforms) and TODO-7724 (`primec --prove`) are done; ready TODO-8010 (sums, methods, `loop`, recursion in the prover); a person: TODO-8009 (run the proofs with z3); Phase 3 TODO-7725 (vacuity, `--prove-strict`, proof cache) is done; claimed Phase 4 TODO-7726; deferred Phase 4 TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
+- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner); Phase 2 (Tier 1 SSA interval analysis, facts only) is done; Phase 3 TODO-7723 (proof transforms) and TODO-7724 (`primec --prove`) are done; ready TODO-8010 (sums, methods, `loop`, recursion in the prover); a person: TODO-8009 (run the proofs with z3); Phase 3 TODO-7725 (vacuity, `--prove-strict`, proof cache) is done; Phase 4 TODO-7726 (counterexample replay, 4-class proof diagnostics) is done; deferred Phase 4 TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
 
@@ -222,7 +221,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 3. SSA lane: TODO-6861 then TODO-7381; Wasm chain TODO-7388, TODO-7408, TODO-7409, TODO-7410, TODO-7460; x86_64 chain TODO-7391, TODO-7392.
 4. Native runtime lane: TODO-7495 then TODO-7543, TODO-7545, TODO-7546; TODO-7492 on its own.
 5. C/C++ FFI lane (`docs/architecture/FfiPlan.md`): Phase 1 TODO-7631, TODO-7620..7622, TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626..7628; Phase 4 TODO-7629, TODO-7634, TODO-7630, TODO-7635.
-6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 (TODO-7721, done); the rest is deferred (Phase 3 TODO-7723 and TODO-7724 done, then TODO-7725 (done) and TODO-8010 (ready, the prover reads more constructs), TODO-8009 (a person runs z3); Phase 4 TODO-7726 (claimed), TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
+6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 (TODO-7721, done); the rest is deferred (Phase 3 TODO-7723 and TODO-7724 done, then TODO-7725 (done) and TODO-8010 (ready, the prover reads more constructs), TODO-8009 (a person runs z3); Phase 4 TODO-7726 (done), TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
 7. Waiting on a person: TODO-5603, TODO-6019, TODO-6367, TODO-5545, TODO-5821, the native-speaker reviews (TODO-6563, TODO-6716, TODO-6888, TODO-6612).
 8. Waiting on an x86_64 machine: TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
 9. Waiting on a decision or a trigger: TODO-5533, TODO-6393, TODO-6153, TODO-7334, TODO-6871 (do not start), TODO-6438, TODO-6446, TODO-6256, TODO-7211, the library leaves (TODO-5932, TODO-6276, TODO-6277), TODO-6305, TODO-6356, TODO-6306, TODO-6315 (after TODO-6318), TODO-6359 (idle machine).
@@ -954,7 +953,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - created_at: 2026-12-21
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`, section 5.2)
   - parallel_track: verify-smt
-  - scope: `TODO-7724` was built on a machine with no SMT solver, so no script it emits has been run by z3 or cvc5. On a machine with z3 (and, if possible, cvc5) on PATH: run `primec --prove tests/fixtures/prove/index_of_max.prime`, `binary_search.prime` and `data_types.prime` (all obligations should be `proved`, exit 0), the three `binary_search_*` variants (each should end with a `failed` or `unknown` obligation: off-by-one at `invariant-entry`, `(lo + hi) / 2` at `bounds`, no `decreases` at `termination`), and `ctest -R prove_solver` (it must run, not skip). Check that `(set-option :rlimit N)` is accepted by the solver and that a small `--prove-rlimit` gives `unknown` and not a wall-clock result; check that the quantified `binary_search` obligations are decided inside the default budget. `TODO-7725` (vacuity checks, `--prove-strict`, `.ps/proof-cache/`) was also tested only against the stand-in solver: with a real solver, `primec --prove` on a program with `require(x > 0, x < 0)` must print `vacuous` and exit 1, one with `ensure(true)` must print a `warning` and exit 0, no fixture may get a vacuity finding, a second run in a scratch directory must leave `.ps/proof-cache/` entries that the first run wrote and run no solver, and `--prove-strict` must reject `assume` and `bounded(N)` (the real-solver cases of the `prove_solver` suite cover the first three).
+  - scope: `TODO-7724` was built on a machine with no SMT solver, so no script it emits has been run by z3 or cvc5. On a machine with z3 (and, if possible, cvc5) on PATH: run `primec --prove tests/fixtures/prove/index_of_max.prime`, `binary_search.prime` and `data_types.prime` (all obligations should be `proved`, exit 0), the three `binary_search_*` variants (each should end with a `failed` or `unknown` obligation: off-by-one at `invariant-entry`, `(lo + hi) / 2` at `bounds`, no `decreases` at `termination`), and `ctest -R prove_solver` (it must run, not skip). Check that `(set-option :rlimit N)` is accepted by the solver and that a small `--prove-rlimit` gives `unknown` and not a wall-clock result; check that the quantified `binary_search` obligations are decided inside the default budget. `TODO-7725` (vacuity checks, `--prove-strict`, `.ps/proof-cache/`) was also tested only against the stand-in solver: with a real solver, `primec --prove` on a program with `require(x > 0, x < 0)` must print `vacuous` and exit 1, one with `ensure(true)` must print a `warning` and exit 0, no fixture may get a vacuity finding, a second run in a scratch directory must leave `.ps/proof-cache/` entries that the first run wrote and run no solver, and `--prove-strict` must reject `assume` and `bounded(N)` (the real-solver cases of the `prove_solver` suite cover the first three). `TODO-7726` (counterexample replay and the 4-class JSON diagnostics) was also tested only against the stand-in solver and hand-written models: with a real solver, `ctest -R prove_solver` must run its case "the solver's models are replayed and classified under --emit-diagnostics" green, and `primec --prove --emit-diagnostics tests/fixtures/prove/midpoint_i8.prime`, `index_of_max_weak.prime`, `callee_underspecified.prime` and `binary_search.prime --prove-rlimit 1` must print the `proof` classes `counterexample_confirmed` (`vm_verified: true`), `invariant_too_weak` (listing `best`), `callee_contract_insufficient` (naming `/clamp_positive`) and `solver_timeout`, with no `model_problem`; any model form z3 or cvc5 prints that `compiler/driver/src/prove/ProveModel.cpp` does not read is its own leaf (attach the `(get-model)` output), and so is a solver that rejects `(set-option :produce-models true)` before `(set-logic ALL)`.
   - acceptance:
     - a note in `docs/roadmap/todo_log.md` under `TODO-8009` with the solver version and the result of each run above
     - each wrong answer, syntax error from the solver or obligation that is `unknown` under the default budget gets its own leaf with the script (`--emit-smt`) attached
@@ -972,21 +971,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the `unsupported` cases of `tests/unit/ir_pipeline/optimizer/test_prove_command.cpp` are updated to the constructs that remain unsupported
     - `./scripts/compile.sh --release` passes
   - stop_rule: the constructs above in the VC generator only; no new solver features.
-
-- [~] TODO-7726: Add SMT-to-VM counterexample replay and 4-class structured JSON proof diagnostics
-  - owner: ai
-  - status: ready
-  - claimed_by: sonnet-worker (workspaces/agent-todo), 2026-12-21
-  - created_at: 2026-12-15
-  - phase: Formal Verification — Phase 4 (`docs/architecture/FormalVerificationPlan.md`)
-  - parallel_track: verify-agent-ux
-  - dependency_note: TODO-7724 (`primec --prove`, Tier 2 VCs) landed 2026-12-21; see `docs/architecture/FormalVerificationPlan.md` section 5.2.
-  - scope: Parse SMT counterexample models on failed VCs, execute concrete inputs on the deterministic VM to distinguish real bugs from weak loop invariants, and emit 4 structured JSON diagnostic classes under `primec --prove --emit-diagnostics`: `counterexample_confirmed` (with concrete input + VM execution trace), `invariant_too_weak` (symbolic inductive state + unconstrained locals), `callee_contract_insufficient` (naming the callee needing a stronger `ensure`), and `solver_timeout` (naming the VC and quantifier/nonlinear hotspots).
-  - acceptance:
-    - tests verify `(lo + hi) / 2` overflow produces `counterexample_confirmed` with `vm_verified: true` and concrete inputs, while a missing `invariant(0 <= best)` in `index_of_max` produces `invariant_too_weak` listing `best`
-    - callee-contract test verifies a caller failure caused by an under-specified callee emits `callee_contract_insufficient` naming the callee
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: SMT model parsing, VM replay, and 4-class JSON proof diagnostics only.
 
 - [ ] TODO-7727: Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens
   - owner: ai
