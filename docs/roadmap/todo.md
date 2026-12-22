@@ -134,8 +134,8 @@ of sync with them.
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
-| TODO-8012 | A `map<string, Struct>` insert stops lowering with "unsupported operand types for not_equal" | ready | lang-map-struct-values |
 | TODO-8013 | A `map<K, V>` field of a struct stops lowering on every backend | ready | lang-map-struct-values |
+| TODO-8016 | The prove-solver test fails its model replay and timeout checks with z3 5.3.3 | ready | prove-solver |
 | TODO-8015 | A vector `v.at(0)` method call stops with "unknown call target: at" once the file holds a map `m.at(1)` | ready | lang-map-struct-values |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
@@ -240,18 +240,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - findings (2026-12-21, macOS 27 arm64): the three files built unchanged apart from deprecation warnings (`tracksWithMediaType:`, `metadataForFormat:`). Run with Lur: drawing, text, timers, pointer, wheel and key events, playback of local FLAC, MP3 and M4A, spectrum levels, waveforms, tags, artwork, the media scan, and HTTP requests, cover downloads and stream playback (with spectrum) against a local stand-in that answers as Plex and Jellyfin do (Lur's tools/serve_demo_servers.py). Fixed on the way: a FLAC's bitrate was 0 (`estimatedDataRate`; now the file's size over its duration), a text field in a form wrapped a long text out of sight (now one scrolling line), and `ps_ui_data_folder`/`ps_ui_music_folder` ignored `PS_UI_DATA_DIR`/`PS_UI_MUSIC_DIR`. Added `ps_ui_canvas_set_design` (section 20, Design size). Filed: TODO-8005. Still open: a run against a real Plex server, and a scaling drag of a corner by hand after the screen-edge rule went in (its sizes were checked through the delegate's function, not a live drag).
   - stop_rule: Stop after the build and the run above; file each defect found as its own leaf.
 
-- [~] TODO-8012: A `map<string, Struct>` insert stops lowering with "unsupported operand types for not_equal"
-  - owner: ai
-  - status: ready
-  - claimed_by: ai (workspaces/agent-map-string-struct), 2026-12-22
-  - created_at: 2026-12-22
-  - parallel_track: lang-map-struct-values
-  - scope: `[map<string, Item> mut] m{map<string, Item>{}} m.insert("a"utf8, Item{[id] 1})` with `[struct] Item() { [i32 mut] id{0} }` fails on VM, optexe and native with "unsupported operand types for not_equal" at the `insert` line. `map<string, i32>` works, and the same map with an `Item` that also holds a `[String] label` ran on VM and optexe, so the string key comparison inside `findIndex` is chosen differently by the value type. Found by TODO-8011.
-  - acceptance:
-    - the repro returns 1 for `m.at("a"utf8).id` on VM and optexe (native where strings run), or the spec names string keys with struct values as unsupported and the compiler says so
-  - repro: build-release/primec --emit=vm on the program above, with `import /std/collections/*` and `return(m.at("a"utf8).id)`.
-  - stop_rule: Stop when the repro runs or is rejected with a diagnostic that names the limit.
-
 - [ ] TODO-8013: A `map<K, V>` field of a struct stops lowering on every backend
   - owner: ai
   - status: ready
@@ -274,6 +262,17 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the repro returns 8 on VM and optexe, and the same with `map<i32, Item>` and `m.at(1).id` returns 8
   - repro: build-release/primec --emit=vm on `import /std/collections/*` with `main() { [map<i32, i32> mut] m{map<i32, i32>{}} m.insert(1, 5) [vector<i32> mut] v{vector<i32>{}} v.push(3) return(v.at(0) + m.at(1)) }` (`[int effects(heap_alloc)]`).
   - stop_rule: Stop when the repro runs on VM and optexe; do not change how `v[0]` or `at(v, 0)` resolve.
+
+- [ ] TODO-8016: The prove-solver test fails its model replay and timeout checks with z3 5.3.3
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-22
+  - parallel_track: prove-solver
+  - scope: `PrimeStruct_primestruct_ir_prove_solver` fails in the release gate of 2026-12-22 (found while landing TODO-8012, whose change only adds a map test): `test_prove_solver.cpp:110` and `:115` find `model_problem` in the midpoint and weak diagnostics, and `:121` does not find `"class":"solver_timeout"`. The machine has z3 5.3.3 at /opt/homebrew/bin/z3 and no cvc5. Find whether the replay or the test's expectations drifted from this z3 version.
+  - acceptance:
+    - the case "the solver's models are replayed and classified under --emit-diagnostics" passes in the release gate, or the test names the z3 versions it needs and skips with a message
+  - repro: `ctest --test-dir build-release -R PrimeStruct_primestruct_ir_prove_solver --output-on-failure`
+  - stop_rule: Stop when the case passes or its z3 requirement is explicit.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai

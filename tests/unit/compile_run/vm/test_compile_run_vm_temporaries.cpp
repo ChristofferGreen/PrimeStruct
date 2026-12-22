@@ -714,6 +714,27 @@ main() {
   runOnBackends("map_struct_values_shapes", source, 208, "");
 }
 
+// A `map<string, Item>` insert and lookup lower: the string key comparison in `findIndex` no longer stops with
+// "unsupported operand types for not_equal" when the value type is a struct without a String field.
+TEST_CASE("a map of struct values keyed by string inserts and reads back") {
+  const std::string source = R"PS(import /std/collections/*
+
+[struct]
+Item() {
+  [i32 mut] id{0}
+}
+
+[int effects(heap_alloc)]
+main() {
+  [map<string, Item> mut] m{map<string, Item>{}}
+  m.insert("a"utf8, Item{[id] 1})
+  m.insert("b"utf8, Item{[id] 5})
+  return(m.at("a"utf8).id + m.at("b"utf8).id * 10)
+}
+)PS";
+  runOnBackends("map_string_key_struct_values", source, 51, "");
+}
+
 // A bare `at` (what `v[0]` lowers to) resolves by spelling to the key/value helper `/std/collections/map/at`, and its
 // struct return type was then taken from the first specialization of that helper made for any map, so once a program
 // held a `map<i32, Item>` every `v[0]` of a vector of structs read as an `Item`: `.inner` was "missing on HIR struct

@@ -3593,6 +3593,7 @@ are left unarchived.
 | TODO-8007 | Support ghost parameters on struct methods, templates and lambdas, and ghost struct fields | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-8008 | A view of an owner bound by `pick` (`ok(owner)`) assigned to an outer binding is not rejected as an escape | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-8011 | Putting a struct value into a `map<i32, Struct>` stops VM and optexe lowering | [2026-12.md](todo_archive/2026-12.md) | 2026-12-22 |
+| TODO-8012 | A `map<string, Struct>` insert stops lowering with "unsupported operand types for not_equal" | [2026-12.md](todo_archive/2026-12.md) | 2026-12-22 |
 | TODO-8014 | A `map<K, Struct>` `at` makes a vector `v[0].field` read in the same file take the map's struct | [2026-12.md](todo_archive/2026-12.md) | 2026-12-22 |
 
 <!-- INDEX-END -->
