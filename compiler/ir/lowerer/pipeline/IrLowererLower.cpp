@@ -189,6 +189,7 @@ bool IrLowerer::lower(const HirModule &hirModule,
   const ir_lowerer::CLayoutStructsScope cLayoutScope(cLayoutStructs || targetHoldsCBytes ||
                                                      declaresForeignFunctions);
   const ir_lowerer::ScopedSoaVectorSpecializations soaSpecializations;
+  const ir_lowerer::ScopedMapValueSpecializations mapValueSpecializations;
   const ir_lowerer::ScopedVectorElementResolver vectorElementResolver;
   DiagnosticSink diagnosticSink(diagnosticInfo);
   diagnosticSink.reset();

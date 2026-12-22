@@ -70,8 +70,7 @@ std::string structPathOfHirTypeText(const std::string &typeText,
   }
   base = normalizeCollectionBindingTypeName(base);
   if (base == "map" && args.size() == 2) {
-    return collection_paths::memberPath(collection_paths::kMapFolder, collection_paths::kMapValueTypeName) +
-           mangleTemplateTypeArgsSuffix({trimTemplateTypeText(args[0]), trimTemplateTypeText(args[1])});
+    return specializedMapValueStructPathForTypes(args[0], args[1]);
   }
   if (base == "soa" && args.size() == 1) {
     std::string element = trimTemplateTypeText(args.front());

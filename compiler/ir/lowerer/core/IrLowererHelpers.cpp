@@ -297,6 +297,89 @@ specializedExperimentalSoaVectorStructPathForElementType(const std::string &elem
          mangleTemplateTypeArgsSuffix({normalized});
 }
 
+namespace {
+
+// (key text, value text) of each `MapValue<K, V>` specialization of the program being lowered as `K,V` without
+// whitespace or leading `/` on either type, with the struct path, sorted by that key.
+thread_local std::vector<std::pair<std::string, std::string>> activeMapValueSpecializations;
+
+std::string mapValueTypesKey(std::string_view keyText, std::string_view valueText) {
+  return soaElementKey(keyText) + "," + soaElementKey(valueText);
+}
+
+const std::string *findMapValueSpecialization(const std::string &key) {
+  const auto &entries = activeMapValueSpecializations;
+  const auto exact = std::lower_bound(
+      entries.begin(), entries.end(), key, [](const auto &entry, const std::string &value) {
+        return entry.first < value;
+      });
+  if (exact != entries.end() && exact->first == key) {
+    return &exact->second;
+  }
+  // A value spelled without its namespace matches the one specialization whose value ends with it.
+  const size_t comma = key.find(',');
+  if (comma == std::string::npos || key.find('/', comma) != std::string::npos) {
+    return nullptr;
+  }
+  const std::string keyText = key.substr(0, comma);
+  const std::string leaf = key.substr(comma + 1);
+  const std::string *match = nullptr;
+  for (const auto &[entryKey, path] : entries) {
+    const size_t entryComma = entryKey.find(',');
+    if (entryComma == std::string::npos || entryKey.compare(0, entryComma, keyText) != 0) {
+      continue;
+    }
+    const size_t slash = entryKey.rfind('/');
+    if (slash != std::string::npos && slash > entryComma &&
+        entryKey.compare(slash + 1, std::string::npos, leaf) == 0) {
+      if (match != nullptr) {
+        return nullptr;
+      }
+      match = &path;
+    }
+  }
+  return match;
+}
+
+} // namespace
+
+ScopedMapValueSpecializations::ScopedMapValueSpecializations()
+    : previous_(std::move(activeMapValueSpecializations)) {
+  const std::string templatePath = collection_paths::memberPath(
+      collection_paths::kMapFolder, collection_paths::kMapValueTypeName);
+  std::vector<std::pair<std::string, std::string>> entries;
+  if (const std::vector<HirAstCallable> *callables = hirAstCallables()) {
+    for (const HirAstCallable &def : *callables) {
+      if (!def.isExecution && def.instanceTemplateArgIds.size() == 2 &&
+          hirAstText(def.instanceOfTemplateId) == templatePath) {
+        entries.emplace_back(mapValueTypesKey(hirAstString(def.instanceTemplateArgIds[0]),
+                                              hirAstString(def.instanceTemplateArgIds[1])),
+                             hirAstString(def.fullPathId));
+      }
+    }
+  }
+  std::sort(entries.begin(), entries.end());
+  activeMapValueSpecializations = std::move(entries);
+}
+
+ScopedMapValueSpecializations::~ScopedMapValueSpecializations() {
+  activeMapValueSpecializations = std::move(previous_);
+}
+
+std::string specializedMapValueStructPathForTypes(const std::string &keyTypeText,
+                                                  const std::string &valueTypeText) {
+  if (const std::string *specialization =
+          findMapValueSpecialization(mapValueTypesKey(keyTypeText, valueTypeText))) {
+    return *specialization;
+  }
+  // No instance of the program names the types: the path the semantic analysis publishes for them, which hashes each
+  // type as a `type:` template argument like every instantiated specialization.
+  return collection_paths::memberPath(collection_paths::kMapFolder,
+                                      collection_paths::kMapValueTypeName) +
+         mangleTemplateTypeArgsSuffix(
+             {trimTemplateTypeText(keyTypeText), trimTemplateTypeText(valueTypeText)});
+}
+
 static bool isInternalSoaStorageBareBuiltin(const std::string &name) {
   return name == "assign" || name == "if" || name == "while" || name == "take" ||
          name == "borrow" || name == "init" || name == "drop" || name == "increment" ||

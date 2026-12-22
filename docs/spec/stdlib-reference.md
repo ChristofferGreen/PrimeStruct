@@ -23,6 +23,9 @@
   - Builtin `map<K, V>` values must be numeric/bool for **`VM/native`**; string values remain **`C++`** only on the
     builtin map path, while the experimental stdlib map helper path now has VM/native `mapTryAt` coverage for string
     values.
+  - A `map<K, V>` whose value `V` is a struct runs on VM, optexe and native through the stdlib map: insert, overwrite,
+    `at`, `contains` and `count` copy and destroy each value once. The map has no `remove` and no iteration, and a map
+    cannot yet be a struct field.
   - String indexing in **`VM/native (limited)`** requires string literals or bindings backed by literals.
   - `vector<T>` is specified as a C++-style dynamic contiguous sequence
     (`push`/`reserve` may grow capacity). VM/native now use a heap-backed

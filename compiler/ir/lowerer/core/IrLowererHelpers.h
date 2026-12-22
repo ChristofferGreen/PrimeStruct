@@ -46,6 +46,26 @@ private:
   std::vector<std::pair<std::string, std::string>> previous_;
 };
 
+// The struct path of `map<K, V>` for the key and value type texts: the stdlib key/value storage specialization of the program
+// being lowered (see ScopedMapValueSpecializations), else a path hashed from the texts alone.
+std::string specializedMapValueStructPathForTypes(const std::string &keyTypeText,
+                                                  const std::string &valueTypeText);
+
+// The key/value storage specializations of one program (read from the HIR in scope), installed for the duration of its
+// lowering (lowerer-scoped, per thread). The template arguments of a specialization are spelled as the source wrote
+// them (`Item`, `/Item` or `/shop/Good`) while the HIR spells every struct rooted, so a `map<i32, /Item>` local names
+// the specialization by its arguments with the leading `/` ignored; a bare name matches the one specialization whose
+// value leaf it is.
+struct ScopedMapValueSpecializations {
+  ScopedMapValueSpecializations();
+  ~ScopedMapValueSpecializations();
+  ScopedMapValueSpecializations(const ScopedMapValueSpecializations &) = delete;
+  ScopedMapValueSpecializations &operator=(const ScopedMapValueSpecializations &) = delete;
+
+private:
+  std::vector<std::pair<std::string, std::string>> previous_;
+};
+
 // How the lowerer resolves a struct name to its path (name, namespace prefix, resolved path), installed for the
 // duration of one lowering (per thread): the record path of a `vector<T>` is hashed from the element spelled as the
 // resolved path, so `vector<String>` and `vector</std/text/String>` name one record.

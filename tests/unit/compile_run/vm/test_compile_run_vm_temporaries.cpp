@@ -623,4 +623,95 @@ main() {
   runOnBackends("element_shapes_inferred", withEntryDeclaration(tmpl, "[mut] entry"), 126, "");
 }
 
+// A `map<i32, Item>` of a struct value runs: the map local names the `MapValue` specialization semantics made for
+// the arguments as the source spelled them (`Item`), where lowering looked it up by the rooted HIR spelling (`/Item`)
+// and stopped on "struct parameter type mismatch". Every value is copied and destroyed exactly once.
+TEST_CASE("a map of struct values inserts, overwrites and copies out like a vector of them") {
+  const std::string source = R"PS(import /std/collections/*
+
+[struct]
+Item() {
+  [i32 mut] id{0}
+
+  [public effects(io_out)]
+  Copy([Reference<Self>] other) {
+    print_line(7)
+    this.id = other.id
+  }
+
+  [public effects(io_out)]
+  Destroy() {
+    print_line(100)
+  }
+}
+
+[int effects(io_out, heap_alloc)]
+main() {
+  [map<i32, Item> mut] m{map<i32, Item>{}}
+  print_line(1)
+  m.insert(1, Item{[id] 5})
+  print_line(2)
+  m.insert(1, Item{[id] 6})
+  print_line(3)
+  print_line(m.at(1).id)
+  print_line(m.count())
+  print_line(m.contains(1))
+  print_line(m.contains(2))
+  [Item mut] typed{m.at(1)}
+  typed.id = 40
+  [mut] inferred{m.at(1)}
+  inferred.id = 50
+  print_line(4)
+  print_line(m.at(1).id)
+  return(typed.id + inferred.id)
+}
+)PS";
+  const std::string output =
+      "1\n2\n7\n100\n100\n3\n7\n100\n6\n1\n1\n0\n7\n7\n4\n7\n100\n6\n100\n100\n100\n";
+  runOnBackends("map_struct_values_lifecycle", source, 90, output);
+}
+
+TEST_CASE("a map of struct values grows, takes a namespaced struct and crosses calls") {
+  const std::string source = R"PS(import /std/collections/*
+
+namespace shop {
+  [struct]
+  Good() {
+    [i32 mut] qty{0}
+  }
+}
+
+[struct]
+Item() {
+  [i32 mut] id{0}
+}
+
+[i32 effects(heap_alloc)]
+by_reference([Reference<map<i32, Item>> mut] m) {
+  m.insert(100, Item{[id] 1})
+  return(m.at(100).id)
+}
+
+[i32 effects(heap_alloc)]
+by_value([map<i32, Item>] m) {
+  return(m.at(39).id)
+}
+
+[int effects(heap_alloc)]
+main() {
+  [map<i32, Item> mut] m{map<i32, Item>{}}
+  [i32 mut] i{0}
+  while(i < 40) {
+    m.insert(i, Item{[id] i * 2})
+    i = i + 1
+  }
+  [map<i32, /shop/Good> mut] goods{map<i32, /shop/Good>{}}
+  goods.insert(3, /shop/Good{[qty] 11})
+  // count 40, at(39) 78 twice, goods 11, by_reference 1 = 40 + 78 + 78 + 11 + 1 = 208
+  return(m.count() + m.at(39).id + by_value(m) + goods.at(3).qty + by_reference(m))
+}
+)PS";
+  runOnBackends("map_struct_values_shapes", source, 208, "");
+}
+
 TEST_SUITE_END();

@@ -134,7 +134,9 @@ of sync with them.
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
-| TODO-8011 | Putting a struct value into a `map<i32, Struct>` stops VM and optexe lowering | ready | lang-map-struct-values |
+| TODO-8012 | A `map<string, Struct>` insert stops lowering with "unsupported operand types for not_equal" | ready | lang-map-struct-values |
+| TODO-8013 | A `map<K, V>` field of a struct stops lowering on every backend | ready | lang-map-struct-values |
+| TODO-8014 | A `map<K, Struct>` `at` makes a vector `v[0].field` read in the same file take the map's struct | ready | lang-map-struct-values |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
@@ -238,17 +240,38 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - findings (2026-12-21, macOS 27 arm64): the three files built unchanged apart from deprecation warnings (`tracksWithMediaType:`, `metadataForFormat:`). Run with Lur: drawing, text, timers, pointer, wheel and key events, playback of local FLAC, MP3 and M4A, spectrum levels, waveforms, tags, artwork, the media scan, and HTTP requests, cover downloads and stream playback (with spectrum) against a local stand-in that answers as Plex and Jellyfin do (Lur's tools/serve_demo_servers.py). Fixed on the way: a FLAC's bitrate was 0 (`estimatedDataRate`; now the file's size over its duration), a text field in a form wrapped a long text out of sight (now one scrolling line), and `ps_ui_data_folder`/`ps_ui_music_folder` ignored `PS_UI_DATA_DIR`/`PS_UI_MUSIC_DIR`. Added `ps_ui_canvas_set_design` (section 20, Design size). Filed: TODO-8005. Still open: a run against a real Plex server, and a scaling drag of a corner by hand after the screen-edge rule went in (its sizes were checked through the delegate's function, not a live drag).
   - stop_rule: Stop after the build and the run above; file each defect found as its own leaf.
 
-- [~] TODO-8011: Putting a struct value into a `map<i32, Struct>` stops VM and optexe lowering
+- [ ] TODO-8012: A `map<string, Struct>` insert stops lowering with "unsupported operand types for not_equal"
   - owner: ai
   - status: ready
-  - claimed_by: ai-agent (workspaces/agent-todo), 2026-12-22
   - created_at: 2026-12-22
   - parallel_track: lang-map-struct-values
-  - scope: `[map<i32, Item> mut] m{map<i32, Item>{}} m.insert(1, Item{[id] 5})` with `[struct] Item() { [i32 mut] id{0} }` fails with "VM lowering error: struct parameter type mismatch: expected MapValue<i32, Item>, got /std/collections/map/MapValue__t5e8ff06d73840091" (same on optexe), pointing at the `insert` line. Found while checking TODO-8004's neighbouring shapes; the typed local `[Item mut] entry{m.at(1)}` fails the same way, so it is not the local-auto fact. A function that also held such a map made an unrelated `v[0].inner` field read report "field 'inner' missing on HIR struct /Item" (repro: put this map function next to a `vector<Wrap>` field-path function in one file).
+  - scope: `[map<string, Item> mut] m{map<string, Item>{}} m.insert("a"utf8, Item{[id] 1})` with `[struct] Item() { [i32 mut] id{0} }` fails on VM, optexe and native with "unsupported operand types for not_equal" at the `insert` line. `map<string, i32>` works, and the same map with an `Item` that also holds a `[String] label` ran on VM and optexe, so the string key comparison inside `findIndex` is chosen differently by the value type. Found by TODO-8011.
   - acceptance:
-    - the repro runs on the VM and optexe and returns 5 for `m.at(1).id`, or the spec names struct-valued maps as unsupported and the compiler says so
-  - repro: build-release/primec --emit=vm on the program above with `return(m.at(1).id)`.
+    - the repro returns 1 for `m.at("a"utf8).id` on VM and optexe (native where strings run), or the spec names string keys with struct values as unsupported and the compiler says so
+  - repro: build-release/primec --emit=vm on the program above, with `import /std/collections/*` and `return(m.at("a"utf8).id)`.
   - stop_rule: Stop when the repro runs or is rejected with a diagnostic that names the limit.
+
+- [ ] TODO-8013: A `map<K, V>` field of a struct stops lowering on every backend
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-22
+  - parallel_track: lang-map-struct-values
+  - scope: `[struct] Store() { [map<i32, i32> mut] items{map<i32, i32>{}} }` with `[Store mut] s{Store{}}` in `main` fails on VM, optexe and native with "does not support templated struct field items of type map<i32, i32> on /Store yet". The value type does not matter; a struct-valued map in a field fails the same way. Found by TODO-8011.
+  - acceptance:
+    - `s.items.insert(1, 2)` and `s.items.at(1)` run on VM and optexe for `map<i32, i32>` and `map<i32, Item>` fields, or the spec names map fields as unsupported with the diagnostic naming the limit
+  - repro: build-release/primec --emit=vm on the program above with `import /std/collections/*`.
+  - stop_rule: Stop when the repro runs or is rejected with a diagnostic that names the limit.
+
+- [ ] TODO-8014: A `map<K, Struct>` `at` makes a vector `v[0].field` read in the same file take the map's struct
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-22
+  - parallel_track: lang-map-struct-values
+  - scope: With `[struct] Item() { [i32 mut] id{0} }`, `[struct] Inner() { [i32 mut] n{0} }`, `[struct] Wrap() { [Inner mut] inner{Inner{}} }`, one function that reads `m.at(1).id` from a `map<i32, Item>` and another that reads `v[0].inner.n` from a `vector<Wrap>` stop with "field 'inner' missing on HIR struct /Item" (any order; a typed `[Item] x{m.at(1)}` does the same, and the same file with `map<i32, i32>` or with `vector<Item>` and `m.at(0).id` runs). The semantic product records the vector `at` of `/nested` with query type `/Item` and receiver `vector<Wrap>`, so the stale result type comes from semantic inference of the map `at`, not from HIR lowering. This is the second symptom TODO-8011 named; it has another cause than the map specialization spelling. Found by TODO-8011.
+  - acceptance:
+    - the repro returns 0 on VM and optexe, and `--dump-stage=semantic-product` gives the vector `at` the type `/Wrap`
+  - repro: build-release/primec --emit=vm on the three structs plus `mapped() { [map<i32, Item> mut] m{map<i32, Item>{}} m.insert(1, Item{[id] 5}) return(m.at(1).id) }` and `nested() { [vector<Wrap> mut] v{vector<Wrap>{}} v.push(Wrap{}) return(v[0].inner.n) }` called from `main`.
+  - stop_rule: Stop when the repro runs; do not change how vector `at` is inferred beyond the stale type.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai
