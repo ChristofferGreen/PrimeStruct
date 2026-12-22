@@ -459,6 +459,7 @@ void ps_ui_quit(void) {
     cancelAppTimer();
     shutdownAllTerminals();
     shutdownAllLspClients();
+    resetButtonExtState();
     state().folderWatches.clear();
     // The children that still run end with the app (the host kills them and joins its threads, which does not wait for them).
     state().processes.clear();

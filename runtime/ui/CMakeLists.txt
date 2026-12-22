@@ -39,7 +39,8 @@ add_library(primec_ui_headless_lib ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/Nati
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessMisc.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessAudio.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessHttp.cpp
-                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessLsp.cpp)
+                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessLsp.cpp
+                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessButtonExt.cpp)
 target_include_directories(primec_ui_headless_lib PUBLIC
   ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
 target_link_libraries(primec_ui_headless_lib PUBLIC primec_ui_highlight_lib)
@@ -59,6 +60,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
     PRIMESTRUCT_SCRIPT_RUNNER_BUILD_PATH="${CMAKE_BINARY_DIR}/primestruct_app")
   set(PRIMESTRUCT_UI_APPKIT_SOURCES
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKit.mm
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitButtonExt.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitControls.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitDatePicker.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitDialogs.mm

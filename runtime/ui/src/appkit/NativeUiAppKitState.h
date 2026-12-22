@@ -403,4 +403,8 @@ void canvasFrameChanged(NSWindow *window);
 // LSP client cleanup (NativeUiAppKitLsp.mm).
 void shutdownAllLspClients();
 
+// Button extension helpers (NativeUiAppKitButtonExt.mm).
+void refreshButtonExt(uint64_t button);
+void resetButtonExtState();
+
 } // namespace primec::ui::appkit::detail

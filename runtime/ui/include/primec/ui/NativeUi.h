@@ -1188,3 +1188,4 @@ int32_t ps_ui_terminal_idle_ms(uint64_t terminal);
 #endif
 
 #include "primec/ui/NativeUiLsp.h"
+#include "primec/ui/NativeUiControlsExt.h"

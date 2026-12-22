@@ -1140,4 +1140,83 @@ TEST_CASE("contract: cursor column, goto position, diagnostics, and LSP client l
   backend.tearDown();
 }
 
+TEST_CASE("contract: button symbol, active toggle, semantic tint, and dropdown menu") {
+  ContractBackend backend;
+  backend.setUp();
+  REQUIRE(ps_ui_init("ContractButtonExt"));
+
+  const uint64_t btn = ps_ui_button_create("");
+  const uint64_t label = ps_ui_label_create("Not a button");
+  REQUIRE(btn != 0);
+  REQUIRE(label != 0);
+
+  CHECK_FALSE(ps_ui_button_set_symbol(0, "play.fill"));
+  CHECK_FALSE(ps_ui_button_set_symbol(label, "play.fill"));
+  CHECK(ps_ui_button_set_symbol(btn, "sidebar.left"));
+  CHECK(headless::buttonSymbol(btn) == "sidebar.left");
+  CHECK(ps_ui_button_set_symbol(btn, ""));
+  CHECK(headless::buttonSymbol(btn).empty());
+  CHECK(ps_ui_button_set_symbol(btn, "play.fill"));
+  CHECK(headless::buttonSymbol(btn) == "play.fill");
+  CHECK(ps_ui_button_set_symbol(btn, nullptr));
+  CHECK(headless::buttonSymbol(btn).empty());
+
+  CHECK_FALSE(ps_ui_button_set_active(0, true));
+  CHECK_FALSE(ps_ui_button_set_active(label, true));
+  CHECK_FALSE(headless::buttonActive(btn));
+  CHECK(ps_ui_button_set_active(btn, true));
+  CHECK(headless::buttonActive(btn));
+  CHECK(ps_ui_button_set_active(btn, false));
+  CHECK_FALSE(headless::buttonActive(btn));
+
+  CHECK_FALSE(ps_ui_button_set_tint(0, "#EF4444"));
+  CHECK_FALSE(ps_ui_button_set_tint(label, "#EF4444"));
+  CHECK_FALSE(ps_ui_button_set_tint(btn, "red"));
+  CHECK_FALSE(ps_ui_button_set_tint(btn, "#12345"));
+  CHECK(ps_ui_button_set_tint(btn, "#EF4444"));
+  CHECK(headless::buttonTint(btn) == "#EF4444");
+  CHECK_FALSE(ps_ui_button_set_tint(btn, "invalid"));
+  CHECK(headless::buttonTint(btn) == "#EF4444");
+  CHECK(ps_ui_button_set_tint(btn, "#F59E0BCC"));
+  CHECK(headless::buttonTint(btn) == "#F59E0BCC");
+  CHECK(ps_ui_button_set_tint(btn, ""));
+  CHECK(headless::buttonTint(btn).empty());
+  CHECK(ps_ui_button_set_tint(btn, "#22C55E"));
+  CHECK(ps_ui_button_set_tint(btn, nullptr));
+  CHECK(headless::buttonTint(btn).empty());
+
+  const uint64_t barMenu = ps_ui_menu_create("File");
+  const uint64_t subMenu = ps_ui_menu_create("Recent");
+  const uint64_t popupMenu = ps_ui_menu_create("Actions");
+  REQUIRE(ps_ui_menu_bar_add(barMenu));
+  REQUIRE(ps_ui_menu_add_submenu(barMenu, "Recent", subMenu));
+  REQUIRE(ps_ui_menu_add_item(popupMenu, "Build", "", 42));
+
+  CHECK_FALSE(ps_ui_button_set_menu(0, popupMenu));
+  CHECK_FALSE(ps_ui_button_set_menu(label, popupMenu));
+  CHECK_FALSE(ps_ui_button_set_menu(btn, 9999));
+  CHECK_FALSE(ps_ui_button_set_menu(btn, barMenu));
+  CHECK_FALSE(ps_ui_button_set_menu(btn, subMenu));
+  CHECK(ps_ui_button_set_menu(btn, popupMenu));
+  CHECK(headless::buttonMenu(btn) == popupMenu);
+
+  // Clicking a button with an attached menu does not emit PS_UI_EVENT_CONTROL_CHANGED.
+  headless::pushClickButton(btn);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+
+  // Detaching the menu restores normal click events.
+  CHECK(ps_ui_button_set_menu(btn, 0));
+  CHECK(headless::buttonMenu(btn) == 0);
+  headless::pushClickButton(btn);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_CONTROL_CHANGED);
+  CHECK(ps_ui_event_widget() == btn);
+
+  ps_ui_quit();
+  backend.tearDown();
+  CHECK(headless::buttonSymbol(btn).empty());
+  CHECK_FALSE(headless::buttonActive(btn));
+  CHECK(headless::buttonTint(btn).empty());
+  CHECK(headless::buttonMenu(btn) == 0);
+}
+
 TEST_SUITE_END();

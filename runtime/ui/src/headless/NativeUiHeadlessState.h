@@ -718,6 +718,7 @@ void resetLspState();
 void shutdownAllLspClients();
 void eraseTextViewDiagnostics(uint64_t view);
 bool deliverLspAction(const Action &action);
+void resetButtonExtState();
 
 inline bool activeWindowHasPreview() {
   const Window *w = liveWindow(state().activeWindow);
@@ -821,7 +822,7 @@ inline bool deliverNextEvent() {
     }
     case Action::Kind::Click: {
       const Control *button = control(action.handle);
-      if (button != nullptr && button->kind == Control::Kind::Button) {
+      if (button != nullptr && button->kind == Control::Kind::Button && buttonMenu(action.handle) == 0) {
         setEvent(PS_UI_EVENT_CONTROL_CHANGED, windowOfControl(action.handle), action.handle);
         return true;
       }

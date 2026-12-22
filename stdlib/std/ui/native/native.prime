@@ -902,6 +902,22 @@ ps_ui_button_set_style([u64] button, [i32] style) {
 }
 
 [host return<bool>]
+ps_ui_button_set_symbol([u64] button, [/std/text/String] symbolName) {
+}
+
+[host return<bool>]
+ps_ui_button_set_active([u64] button, [bool] active) {
+}
+
+[host return<bool>]
+ps_ui_button_set_tint([u64] button, [/std/text/String] colorHex) {
+}
+
+[host return<bool>]
+ps_ui_button_set_menu([u64] button, [u64] menu) {
+}
+
+[host return<bool>]
 ps_ui_widget_set_tooltip([u64] widget, [/std/text/String] tooltip) {
 }
 
@@ -1923,6 +1939,26 @@ Button() {
   [public return<bool> effects(none)]
   setStyle([i32] style) {
     return(ps_ui_button_set_style(this.handle, style))
+  }
+
+  [public return<bool> effects(none)]
+  setSymbol([/std/text/String] symbolName) {
+    return(ps_ui_button_set_symbol(this.handle, symbolName))
+  }
+
+  [public return<bool> effects(none)]
+  setActive([bool] active) {
+    return(ps_ui_button_set_active(this.handle, active))
+  }
+
+  [public return<bool> effects(none)]
+  setTint([/std/text/String] colorHex) {
+    return(ps_ui_button_set_tint(this.handle, colorHex))
+  }
+
+  [public return<bool> effects(none)]
+  setMenu([Menu] menu) {
+    return(ps_ui_button_set_menu(this.handle, menu.handle))
   }
 }
 

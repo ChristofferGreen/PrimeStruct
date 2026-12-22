@@ -1738,4 +1738,49 @@ main() {
   CHECK(result.exitCode == 1113);
 }
 
+TEST_CASE("stdlib Button setSymbol/setActive/setTint/setMenu") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_button_ext_stdlib.prime", R"prime(
+import /std/text/*
+import /std/ui/native/*
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("ButtonExtStdlib")}
+  [Button] btn{app.button("Actions")}
+  [Menu] menu{app.menu("Quick")}
+  menu.item("Run", "", 77i32)
+  [i32 mut] score{0i32}
+  if(btn.setStyle(3i32)) {
+    score = score + 1i32
+  }
+  if(btn.setSymbol(stringFrom("play.fill"))) {
+    score = score + 2i32
+  }
+  if(btn.setActive(true)) {
+    score = score + 4i32
+  }
+  if(btn.setTint(stringFrom("#EF4444"))) {
+    score = score + 8i32
+  }
+  if(btn.setMenu(menu)) {
+    score = score + 16i32
+  }
+  return(score)
+}
+)prime");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+
+  headless::reset();
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 31);
+  // Handle 1 = button, handle 2 = menu.
+  CHECK(headless::buttonSymbol(1) == "play.fill");
+  CHECK(headless::buttonActive(1));
+  CHECK(headless::buttonTint(1) == "#EF4444");
+  CHECK(headless::buttonMenu(1) == 2);
+}
+
 TEST_SUITE_END();

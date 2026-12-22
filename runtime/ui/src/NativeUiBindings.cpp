@@ -550,6 +550,18 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
     return ps_ui_label_set_color(label, text(colorHex).c_str());
   });
   bindOne("ps_ui_button_set_style", [](uint64_t button, int32_t style) { return ps_ui_button_set_style(button, style); });
+  bindOne("ps_ui_button_set_symbol", [](uint64_t button, embed::HostTextView symbolName) {
+    return ps_ui_button_set_symbol(button, text(symbolName).c_str());
+  });
+  bindOne("ps_ui_button_set_active", [](uint64_t button, bool active) {
+    return ps_ui_button_set_active(button, active);
+  });
+  bindOne("ps_ui_button_set_tint", [](uint64_t button, embed::HostTextView colorHex) {
+    return ps_ui_button_set_tint(button, text(colorHex).c_str());
+  });
+  bindOne("ps_ui_button_set_menu", [](uint64_t button, uint64_t menu) {
+    return ps_ui_button_set_menu(button, menu);
+  });
   bindOne("ps_ui_widget_set_tooltip", [](uint64_t widget, embed::HostTextView tooltip) {
     return ps_ui_widget_set_tooltip(widget, text(tooltip).c_str());
   });

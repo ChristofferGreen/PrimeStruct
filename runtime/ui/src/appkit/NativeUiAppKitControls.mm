@@ -595,6 +595,7 @@ bool ps_ui_button_set_title(uint64_t button, const char *title) {
     return false;
   }
   [(NSButton *)info->view setTitle:toNSString(title)];
+  refreshButtonExt(button);
   return true;
 }
 
@@ -1053,6 +1054,7 @@ bool ps_ui_button_set_style(uint64_t button, int32_t style) {
   default:
     return false;
   }
+  refreshButtonExt(button);
   return true;
 }
 
