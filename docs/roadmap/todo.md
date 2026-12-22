@@ -135,7 +135,7 @@ of sync with them.
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
 | TODO-8013 | A `map<K, V>` field of a struct stops lowering on every backend | ready | lang-map-struct-values |
-| TODO-8016 | The prove-solver test fails its model replay and timeout checks with z3 5.3.3 | claimed | prove-solver |
+| TODO-8017 | `binary_search` prove test returns `unknown` on 1/22 obligations at default rlimit 5000000 with z3 5.3.3 | ready | prove-solver |
 | TODO-8015 | A vector `v.at(0)` method call stops with "unknown call target: at" once the file holds a map `m.at(1)` | ready | lang-map-struct-values |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
@@ -263,17 +263,16 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - repro: build-release/primec --emit=vm on `import /std/collections/*` with `main() { [map<i32, i32> mut] m{map<i32, i32>{}} m.insert(1, 5) [vector<i32> mut] v{vector<i32>{}} v.push(3) return(v.at(0) + m.at(1)) }` (`[int effects(heap_alloc)]`).
   - stop_rule: Stop when the repro runs on VM and optexe; do not change how `v[0]` or `at(v, 0)` resolve.
 
-- [~] TODO-8016: The prove-solver test fails its model replay and timeout checks with z3 5.3.3
+- [ ] TODO-8017: `binary_search` prove test returns `unknown` on 1/22 obligations at default rlimit 5000000 with z3 5.3.3
   - owner: ai
   - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8016), 2026-12-23
-  - created_at: 2026-12-22
+  - created_at: 2026-12-23
   - parallel_track: prove-solver
-  - scope: `PrimeStruct_primestruct_ir_prove_solver` fails in the release gate of 2026-12-22 (found while landing TODO-8012, whose change only adds a map test): `test_prove_solver.cpp:110` and `:115` find `model_problem` in the midpoint and weak diagnostics, and `:121` does not find `"class":"solver_timeout"`. The machine has z3 5.3.3 at /opt/homebrew/bin/z3 and no cvc5. Find whether the replay or the test's expectations drifted from this z3 version.
+  - scope: Found while closing `TODO-8016`. In `PrimeStruct_primestruct_ir_prove_solver`, `"the solver discharges binary_search"` (`tests/unit/ir_pipeline/optimizer/test_prove_solver.cpp:37`) returns exit `1` on z3 5.3.3 (`22 obligations: 21 proved, 0 failed, 1 unknown, 0 unsupported` on the `decreases` obligation at default `rlimit 5000000`), while `rlimit 20000000` proves all `22/22`.
   - acceptance:
-    - the case "the solver's models are replayed and classified under --emit-diagnostics" passes in the release gate, or the test names the z3 versions it needs and skips with a message
+    - `"the solver discharges binary_search"` passes with z3 5.3.3 (either by tuning the default `rlimit` or the test's explicit `--prove-rlimit`, or by documenting the z3 version requirement).
   - repro: `ctest --test-dir build-release -R PrimeStruct_primestruct_ir_prove_solver --output-on-failure`
-  - stop_rule: Stop when the case passes or its z3 requirement is explicit.
+  - stop_rule: Stop when the case passes with z3 5.3.3.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai
