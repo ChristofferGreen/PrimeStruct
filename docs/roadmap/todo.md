@@ -136,7 +136,7 @@ of sync with them.
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
 | TODO-8012 | A `map<string, Struct>` insert stops lowering with "unsupported operand types for not_equal" | ready | lang-map-struct-values |
 | TODO-8013 | A `map<K, V>` field of a struct stops lowering on every backend | ready | lang-map-struct-values |
-| TODO-8014 | A `map<K, Struct>` `at` makes a vector `v[0].field` read in the same file take the map's struct | ready | lang-map-struct-values |
+| TODO-8015 | A vector `v.at(0)` method call stops with "unknown call target: at" once the file holds a map `m.at(1)` | ready | lang-map-struct-values |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
@@ -262,17 +262,16 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - repro: build-release/primec --emit=vm on the program above with `import /std/collections/*`.
   - stop_rule: Stop when the repro runs or is rejected with a diagnostic that names the limit.
 
-- [~] TODO-8014: A `map<K, Struct>` `at` makes a vector `v[0].field` read in the same file take the map's struct
+- [ ] TODO-8015: A vector `v.at(0)` method call stops with "unknown call target: at" once the file holds a map `m.at(1)`
   - owner: ai
   - status: ready
-  - claimed_by: claude (agent-todo worktree), 2026-12-22
   - created_at: 2026-12-22
   - parallel_track: lang-map-struct-values
-  - scope: With `[struct] Item() { [i32 mut] id{0} }`, `[struct] Inner() { [i32 mut] n{0} }`, `[struct] Wrap() { [Inner mut] inner{Inner{}} }`, one function that reads `m.at(1).id` from a `map<i32, Item>` and another that reads `v[0].inner.n` from a `vector<Wrap>` stop with "field 'inner' missing on HIR struct /Item" (any order; a typed `[Item] x{m.at(1)}` does the same, and the same file with `map<i32, i32>` or with `vector<Item>` and `m.at(0).id` runs). The semantic product records the vector `at` of `/nested` with query type `/Item` and receiver `vector<Wrap>`, so the stale result type comes from semantic inference of the map `at`, not from HIR lowering. This is the second symptom TODO-8011 named; it has another cause than the map specialization spelling. Found by TODO-8011.
+  - scope: `v.at(0)` on a `vector<Item>` runs alone, but in a function that also calls `m.at(1)` on a `map<i32, i32>` (or `map<i32, Item>`) it stops with "Semantic error: unknown call target: at [PSC1005]" at the `v.at(0)` call; `at(v, 0)` and `v[0]` in the same function run. The same on origin/master before TODO-8014, so it is not the stale struct return type of TODO-8014. Find why the method call `at` on a vector no longer resolves once a map `at` is used in the file and make both resolve. Found by TODO-8014.
   - acceptance:
-    - the repro returns 0 on VM and optexe, and `--dump-stage=semantic-product` gives the vector `at` the type `/Wrap`
-  - repro: build-release/primec --emit=vm on the three structs plus `mapped() { [map<i32, Item> mut] m{map<i32, Item>{}} m.insert(1, Item{[id] 5}) return(m.at(1).id) }` and `nested() { [vector<Wrap> mut] v{vector<Wrap>{}} v.push(Wrap{}) return(v[0].inner.n) }` called from `main`.
-  - stop_rule: Stop when the repro runs; do not change how vector `at` is inferred beyond the stale type.
+    - the repro returns 8 on VM and optexe, and the same with `map<i32, Item>` and `m.at(1).id` returns 8
+  - repro: build-release/primec --emit=vm on `import /std/collections/*` with `main() { [map<i32, i32> mut] m{map<i32, i32>{}} m.insert(1, 5) [vector<i32> mut] v{vector<i32>{}} v.push(3) return(v.at(0) + m.at(1)) }` (`[int effects(heap_alloc)]`).
+  - stop_rule: Stop when the repro runs on VM and optexe; do not change how `v[0]` or `at(v, 0)` resolve.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai

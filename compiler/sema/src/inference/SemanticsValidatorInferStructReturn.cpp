@@ -709,6 +709,14 @@ std::string TypeCheckerInference::inferStructReturnPathImpl(
             !templateArgsMatchDefinition(definition)) {
           continue;
         }
+        // A specialization other than the path itself is chosen by explicit template arguments or because the call
+        // names it (`name__t<hash>`). A call that does neither, such as the bare `at` of `v[0]` resolved by
+        // spelling to the key/value helper, has no basis to take one instance's return type, and the first
+        // instance made for another receiver would answer for it.
+        if (definition.fullPath != path && expr.templateArgs().empty() &&
+            definition.fullPath != expr.name() && definition.fullPath != "/" + expr.name()) {
+          continue;
+        }
         if (std::string structPath = returnStructFromDefinition(definition);
             !structPath.empty()) {
           return structPath;

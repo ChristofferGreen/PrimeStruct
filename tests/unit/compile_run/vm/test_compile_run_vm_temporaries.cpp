@@ -714,4 +714,191 @@ main() {
   runOnBackends("map_struct_values_shapes", source, 208, "");
 }
 
+// A bare `at` (what `v[0]` lowers to) resolves by spelling to the key/value helper `/std/collections/map/at`, and its
+// struct return type was then taken from the first specialization of that helper made for any map, so once a program
+// held a `map<i32, Item>` every `v[0]` of a vector of structs read as an `Item`: `.inner` was "missing on HIR struct
+// /Item", and where the field names agreed the read came from the wrong struct's offset. Item, Inner and Other
+// share the names `id` and `extra` at different offsets, so a wrong struct reads a wrong number.
+static const char *const ElementTypeStructs = R"PS(import /std/collections/*
+
+[struct]
+Item() {
+  [i32 mut] id{0}
+  [i32 mut] extra{0}
+}
+
+[struct]
+Inner() {
+  [i32 mut] extra{0}
+  [i32 mut] id{0}
+  [i32 mut] n{0}
+}
+
+[struct]
+Wrap() {
+  [i32 mut] pad{0}
+  [Inner mut] inner{Inner{}}
+}
+
+[struct]
+Other() {
+  [bool mut] flag{false}
+  [i32 mut] extra{0}
+  [i32 mut] id{0}
+}
+)PS";
+
+static const char *const ElementTypeMapFunctions = R"PS(
+[i32 effects(heap_alloc)]
+from_item_map() {
+  [map<i32, Item> mut] m{map<i32, Item>{}}
+  m.insert(1, Item{[id] 5, [extra] 7})
+  return(m.at(1).id * 10 + m.at(1).extra)
+}
+
+[i32 effects(heap_alloc)]
+from_other_map() {
+  [map<i32, Other> mut] m{map<i32, Other>{}}
+  m.insert(1, Other{[flag] true, [extra] 2, [id] 3})
+  return(m.at(1).id * 10 + m.at(1).extra)
+}
+)PS";
+
+static const char *const ElementTypeVectorFunctions = R"PS(
+[i32 effects(heap_alloc)]
+from_wrap_vector() {
+  [vector<Wrap> mut] v{vector<Wrap>{}}
+  v.push(Wrap{[pad] 1, [inner] Inner{[extra] 3, [id] 4, [n] 9}})
+  return(v[0].inner.n * 100 + v[0].inner.id * 10 + v[0].inner.extra)
+}
+
+[i32 effects(heap_alloc)]
+from_other_vector() {
+  [vector<Other> mut] v{vector<Other>{}}
+  v.push(Other{[flag] true, [extra] 6, [id] 8})
+  return(v[0].id * 10 + v[0].extra)
+}
+
+[i32 effects(heap_alloc)]
+from_wrap_array() {
+  [array<Wrap>] a{array<Wrap>{Wrap{[pad] 2, [inner] Inner{[extra] 3, [id] 4, [n] 9}}}}
+  return(a[0].inner.n * 100 + a[0].inner.id * 10 + a[0].pad)
+}
+
+[i32 effects(heap_alloc)]
+both_in_one_function() {
+  [map<i32, Item> mut] m{map<i32, Item>{}}
+  m.insert(1, Item{[id] 5, [extra] 7})
+  [vector<Wrap> mut] v{vector<Wrap>{}}
+  v.push(Wrap{[pad] 1, [inner] Inner{[extra] 3, [id] 4, [n] 9}})
+  [Wrap] typed{v[0]}
+  [mut] inferred{v[0]}
+  return(m.at(1).id * 10 + v[0].inner.n * 100 + typed.inner.id + inferred.inner.extra * 1000)
+}
+)PS";
+
+static const char *const ElementTypeMain = R"PS(
+[int effects(io_out, heap_alloc)]
+main() {
+  print_line(from_item_map())
+  print_line(from_other_map())
+  print_line(from_wrap_vector())
+  print_line(from_other_vector())
+  print_line(from_wrap_array())
+  print_line(both_in_one_function())
+  return(0)
+}
+)PS";
+
+static const char *const ElementTypeOutput = "57\n32\n943\n86\n942\n3954\n";
+
+TEST_CASE(
+    "a vector element read keeps its struct after a map of struct values in an earlier function") {
+  const std::string source = std::string(ElementTypeStructs) + ElementTypeMapFunctions +
+                             ElementTypeVectorFunctions + ElementTypeMain;
+  runOnBackends("element_type_map_first", source, 0, ElementTypeOutput);
+}
+
+TEST_CASE(
+    "a vector element read keeps its struct before a map of struct values in a later function") {
+  const std::string source = std::string(ElementTypeStructs) + ElementTypeVectorFunctions +
+                             ElementTypeMapFunctions + ElementTypeMain;
+  runOnBackends("element_type_vector_first", source, 0, ElementTypeOutput);
+}
+
+TEST_CASE("the semantic product gives a vector element read its own struct next to a map of struct "
+          "values") {
+  const std::string source = R"PS(import /std/collections/*
+
+[struct]
+Item() {
+  [i32 mut] id{0}
+}
+
+[struct]
+Inner() {
+  [i32 mut] n{0}
+}
+
+[struct]
+Wrap() {
+  [Inner mut] inner{Inner{}}
+}
+
+[i32 effects(heap_alloc)]
+mapped() {
+  [map<i32, Item> mut] m{map<i32, Item>{}}
+  m.insert(1, Item{[id] 5})
+  return(m.at(1).id)
+}
+
+[i32 effects(heap_alloc)]
+nested() {
+  [vector<Wrap> mut] v{vector<Wrap>{}}
+  v.push(Wrap{})
+  return(v[0].inner.n)
+}
+
+[int effects(heap_alloc)]
+main() {
+  return(mapped() + nested())
+}
+)PS";
+  const std::string srcPath = writeTemp("vm_element_type_semantic_product.prime", source);
+  const std::string dumpPath =
+      (testScratchPath("") / "primec_element_type_semantic_product.txt").string();
+  CHECK(runCommand("./primec --emit=vm " + srcPath + " --entry /main") == 5);
+  CHECK(runCommand("./primec --dump-stage=semantic-product " + srcPath + " --entry /main > " +
+                   dumpPath) == 0);
+  const std::string dump = readFile(dumpPath);
+  // The vector keeps its element spelling (`Wrap`, as with no map in the program) and the string `at` its `i32`;
+  // both were published as `/Item`.
+  size_t vectorAtFacts = 0;
+  size_t stringAtFacts = 0;
+  size_t pos = 0;
+  while ((pos = dump.find("query_facts[", pos)) != std::string::npos) {
+    const size_t end = dump.find('\n', pos);
+    const std::string line = dump.substr(pos, end - pos);
+    pos = end == std::string::npos ? dump.size() : end;
+    if (line.find("scope_path=\"/nested\" call_name=\"at\"") != std::string::npos) {
+      ++vectorAtFacts;
+      CHECK(line.find("query_type_text=\"Wrap\"") != std::string::npos);
+      CHECK(line.find("receiver_binding_type_text=\"vector<Wrap>\"") != std::string::npos);
+    }
+    if (line.find("scope_path=\"/string/equal\" call_name=\"at\"") != std::string::npos) {
+      ++stringAtFacts;
+      CHECK(line.find("query_type_text=\"i32\"") != std::string::npos);
+    }
+    if (line.find("call_name=\"inner\"") != std::string::npos) {
+      CHECK(line.find("receiver_binding_type_text=\"Wrap\"") != std::string::npos);
+    }
+  }
+  CHECK(vectorAtFacts > 0);
+  CHECK(stringAtFacts > 0);
+  CHECK(
+      dump.find(
+          "name=\"at\" resolved_path=\"/std/collections/vector/at\" binding_type_text=\"/Item\"") ==
+      std::string::npos);
+}
+
 TEST_SUITE_END();

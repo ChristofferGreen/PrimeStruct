@@ -430,8 +430,10 @@ foreach(suite IN LISTS PrimeStructCompileRunSuites)
                                SOURCE_FILE "*test_compile_run_vm_temporaries.cpp" FIRST 7 LAST 9)
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 300 SHARD_NAME "temporaries_10_11"
                                SOURCE_FILE "*test_compile_run_vm_temporaries.cpp" FIRST 10 LAST 11)
-    addPrimeStructDoctestSuite("${suite}" TIMEOUT 300 SHARD_NAME "temporaries_12_end"
-                               SOURCE_FILE "*test_compile_run_vm_temporaries.cpp" FIRST 12)
+    addPrimeStructDoctestSuite("${suite}" TIMEOUT 300 SHARD_NAME "temporaries_12_14"
+                               SOURCE_FILE "*test_compile_run_vm_temporaries.cpp" FIRST 12 LAST 14)
+    addPrimeStructDoctestSuite("${suite}" TIMEOUT 300 SHARD_NAME "temporaries_15_end"
+                               SOURCE_FILE "*test_compile_run_vm_temporaries.cpp" FIRST 15)
   elseif(suite STREQUAL "primestruct.compile.run.vm.cursor")
     # 14 cases, 21 s in a loaded gate and past the 60 s timeout in a heavier one: two shards.
     addPrimeStructDoctestSuite("${suite}" TIMEOUT 60 SHARD_NAME "forward_traversal_1_3"
