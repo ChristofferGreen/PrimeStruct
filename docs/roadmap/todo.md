@@ -262,9 +262,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - repro: build-release/primec --emit=vm on the program above with `import /std/collections/*`.
   - stop_rule: Stop when the repro runs or is rejected with a diagnostic that names the limit.
 
-- [ ] TODO-8014: A `map<K, Struct>` `at` makes a vector `v[0].field` read in the same file take the map's struct
+- [~] TODO-8014: A `map<K, Struct>` `at` makes a vector `v[0].field` read in the same file take the map's struct
   - owner: ai
   - status: ready
+  - claimed_by: claude (agent-todo worktree), 2026-12-22
   - created_at: 2026-12-22
   - parallel_track: lang-map-struct-values
   - scope: With `[struct] Item() { [i32 mut] id{0} }`, `[struct] Inner() { [i32 mut] n{0} }`, `[struct] Wrap() { [Inner mut] inner{Inner{}} }`, one function that reads `m.at(1).id` from a `map<i32, Item>` and another that reads `v[0].inner.n` from a `vector<Wrap>` stop with "field 'inner' missing on HIR struct /Item" (any order; a typed `[Item] x{m.at(1)}` does the same, and the same file with `map<i32, i32>` or with `vector<Item>` and `m.at(0).id` runs). The semantic product records the vector `at` of `/nested` with query type `/Item` and receiver `vector<Wrap>`, so the stale result type comes from semantic inference of the map `at`, not from HIR lowering. This is the second symptom TODO-8011 named; it has another cause than the map specialization spelling. Found by TODO-8011.
