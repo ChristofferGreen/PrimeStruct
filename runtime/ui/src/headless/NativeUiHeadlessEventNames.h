@@ -76,6 +76,12 @@ inline const char *eventName(int32_t kind) {
     return "terminal_link_clicked";
   case PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED:
     return "list_disclosure_toggled";
+  case PS_UI_EVENT_LSP_DIAGNOSTICS:
+    return "lsp_diagnostics";
+  case PS_UI_EVENT_LSP_DEFINITION:
+    return "lsp_definition";
+  case PS_UI_EVENT_LSP_HOVER:
+    return "lsp_hover";
   default:
     return "none";
   }

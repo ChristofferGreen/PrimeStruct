@@ -162,7 +162,7 @@ main() {
 
 TEST_CASE("native ui bindings cover every ABI function once") {
   const auto signatures = primec::ui::nativeUiBindingSignatures();
-  CHECK(signatures.size() == 320);
+  CHECK(signatures.size() == 332);
   for (const char *expected :
        {"ps_ui_init(string) -> bool",
         "ps_ui_window_create(string, i32, i32) -> u64",
@@ -365,7 +365,19 @@ TEST_CASE("native ui bindings cover every ABI function once") {
         "ps_ui_text_view_selected_text(u64) -> text",
         "ps_ui_text_view_selection_end_line(u64) -> i32",
         "ps_ui_text_view_find(u64, text, bool, bool, bool) -> i32",
-        "ps_ui_text_view_replace_text(u64, text, text, bool, bool) -> i32"}) {
+        "ps_ui_text_view_replace_text(u64, text, text, bool, bool) -> i32",
+        "ps_ui_text_view_cursor_column(u64) -> i32",
+        "ps_ui_text_view_goto_position(u64, i32, i32) -> bool",
+        "ps_ui_text_view_set_diagnostics(u64, text) -> bool",
+        "ps_ui_lsp_start(text, text, text, text) -> u64",
+        "ps_ui_lsp_stop(u64) -> bool",
+        "ps_ui_lsp_is_running(u64) -> bool",
+        "ps_ui_lsp_did_open(u64, text, text, text) -> bool",
+        "ps_ui_lsp_did_change(u64, text, text) -> bool",
+        "ps_ui_lsp_did_save(u64, text) -> bool",
+        "ps_ui_lsp_did_close(u64, text) -> bool",
+        "ps_ui_lsp_request_definition(u64, text, i32, i32) -> i32",
+        "ps_ui_lsp_request_hover(u64, text, i32, i32) -> i32"}) {
     CHECK_MESSAGE(std::find(signatures.begin(), signatures.end(), expected) != signatures.end(),
                   expected);
   }

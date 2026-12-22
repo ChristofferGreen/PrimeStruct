@@ -155,7 +155,13 @@ enum {
   PS_UI_EVENT_TERMINAL_LINK_CLICKED = 32,
   /* The user clicked the disclosure chevron (▸ / ▾) or pressed Left/Right on a hierarchical RichList row:
    * ps_ui_event_widget() is the list, ps_ui_event_window() its window, and ps_ui_event_text() the itemId. */
-  PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED = 33
+  PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED = 33,
+  /* LSP server published diagnostics (0x1F-delimited `<absFilePath>\x1F<line>\t<startCol>\t<endCol>\t<severity>\t<message>`). */
+  PS_UI_EVENT_LSP_DIAGNOSTICS = 34,
+  /* LSP textDocument/definition response: widget = lsp, command = requestId, text = 0x1F-delimited `<absPath>\t<line>\t<col>`. */
+  PS_UI_EVENT_LSP_DEFINITION = 35,
+  /* LSP textDocument/hover response: widget = lsp, command = requestId, text = hover text ("" when none). */
+  PS_UI_EVENT_LSP_HOVER = 36
 };
 
 /* ps_ui_supports() features. */
@@ -1180,3 +1186,5 @@ int32_t ps_ui_terminal_idle_ms(uint64_t terminal);
 #ifdef __cplusplus
 }
 #endif
+
+#include "primec/ui/NativeUiLsp.h"

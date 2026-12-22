@@ -15,7 +15,7 @@ primestructEnableWarnings(primec_ui_bindings_lib)
 # Text helpers every UI backend shares: syntax highlighting and the markdown preview's HTML.
 add_library(primec_ui_highlight_lib STATIC ${CMAKE_CURRENT_SOURCE_DIR}/src/SyntaxHighlight.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Markdown.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/FolderTree.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/ProjectEntry.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/MarkdownEdit.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/MarkdownPatch.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/MarkdownTable.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/ScriptProcess.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/ProcessHost.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/ProcessProgram.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/TerminalAnsi.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/TerminalScreen.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/TerminalLink.cpp)
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ProcessProgram.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/TerminalAnsi.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/TerminalScreen.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/TerminalLink.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/LspProtocol.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/LspClient.cpp)
 # Where a program a UI backend starts by name is found in a development tree (runtime/ui/include/primec/ui/ProcessProgram.h).
 target_compile_definitions(primec_ui_highlight_lib PRIVATE PRIMESTRUCT_PROCESS_BUILD_DIR="${CMAKE_BINARY_DIR}")
 target_include_directories(primec_ui_highlight_lib PUBLIC
@@ -38,7 +38,8 @@ add_library(primec_ui_headless_lib ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/Nati
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessCanvas.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessMisc.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessAudio.cpp
-                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessHttp.cpp)
+                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessHttp.cpp
+                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessLsp.cpp)
 target_include_directories(primec_ui_headless_lib PUBLIC
   ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
 target_link_libraries(primec_ui_headless_lib PUBLIC primec_ui_highlight_lib)
@@ -66,6 +67,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitHost.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitInput.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitLists.mm
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitLsp.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitMemoryReport.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitMenus.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitPreview.mm
@@ -75,6 +77,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitTerminal.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitTerminalView.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitText.mm
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitTextDiagnostics.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitTextFields.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitTextSearch.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitTree.mm

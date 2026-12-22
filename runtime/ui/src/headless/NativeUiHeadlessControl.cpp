@@ -39,6 +39,7 @@ void reset() {
   progressBridge().initialized.store(false, std::memory_order_release);
   progressBridge().quitting.store(false, std::memory_order_release);
   progressBridge().cancelledOps.clear();
+  resetLspState();
   state() = State{};
 }
 void setFaultHook(std::function<void(const std::string &)> hook) { faultHook() = std::move(hook); }

@@ -167,6 +167,7 @@ bool ps_ui_text_view_destroy(uint64_t view) {
       ++kIt;
     }
   }
+  eraseTextViewDiagnostics(view);
   s.textViews.erase(it);
   return loggedFlag(call, true);
 }

@@ -330,4 +330,13 @@ int32_t timerCommandId();
 bool fireTimerTick();
 void pushTimerTick();
 
+// LSP client & TextView diagnostics / cursor column (NativeUiHeadlessLsp.cpp).
+void pushLspDiagnostics(uint64_t lsp, const std::string &filePath, const std::string &diagnosticsUs);
+void pushLspDefinition(uint64_t lsp, int32_t requestId, const std::string &locationsUs);
+void pushLspHover(uint64_t lsp, int32_t requestId, const std::string &hoverText);
+int32_t textViewCursorColumn(uint64_t view);
+int32_t textViewDiagnosticCount(uint64_t view);
+std::string textViewDiagnosticsUs(uint64_t view);
+int32_t lspDocumentVersion(uint64_t lsp, const std::string &filePath);
+
 } // namespace primec::ui::headless

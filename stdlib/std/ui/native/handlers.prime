@@ -544,6 +544,42 @@ namespace native {
       })
     }
 
+    // Registers the handler of published LSP diagnostics (`PS_UI_EVENT_LSP_DIAGNOSTICS`).
+    [mut effects(heap_alloc)]
+    onLspDiagnostics([Function<void, Reference<State>, LspEvent> move] handler) {
+      this.addEvent(34i32, [mut handler]([Reference<State>] state, [i32] kind) {
+        [LspEvent] payload{LspEvent{
+          [lsp] ps_ui_event_widget(),
+          [requestId] ps_ui_event_command(),
+          [payload] ps_ui_event_text()}}
+        handler(state, payload)
+      })
+    }
+
+    // Registers the handler of LSP go-to-definition responses (`PS_UI_EVENT_LSP_DEFINITION`).
+    [mut effects(heap_alloc)]
+    onLspDefinition([Function<void, Reference<State>, LspEvent> move] handler) {
+      this.addEvent(35i32, [mut handler]([Reference<State>] state, [i32] kind) {
+        [LspEvent] payload{LspEvent{
+          [lsp] ps_ui_event_widget(),
+          [requestId] ps_ui_event_command(),
+          [payload] ps_ui_event_text()}}
+        handler(state, payload)
+      })
+    }
+
+    // Registers the handler of LSP hover responses (`PS_UI_EVENT_LSP_HOVER`).
+    [mut effects(heap_alloc)]
+    onLspHover([Function<void, Reference<State>, LspEvent> move] handler) {
+      this.addEvent(36i32, [mut handler]([Reference<State>] state, [i32] kind) {
+        [LspEvent] payload{LspEvent{
+          [lsp] ps_ui_event_widget(),
+          [requestId] ps_ui_event_command(),
+          [payload] ps_ui_event_text()}}
+        handler(state, payload)
+      })
+    }
+
     // Adds a handler of the events of kind `kind` that carry a payload (the last one added is called).
     [mut effects(heap_alloc)]
     addEvent([i32] kind, [Function<void, Reference<State>, i32> move] handler) {
@@ -745,7 +781,7 @@ namespace native {
             index = index - 1i32
           }
         }
-        if(kind == 4i32 || kind < 1i32 || kind > 33i32) {
+        if(kind == 4i32 || kind < 1i32 || kind > 36i32) {
           quitting = true
         }
 
@@ -823,7 +859,7 @@ namespace native {
     if(kind >= 14i32 && kind <= 18i32) {
       return(true)
     }
-    return(kind == 6i32 || (kind >= 20i32 && kind <= 33i32))
+    return(kind == 6i32 || (kind >= 20i32 && kind <= 36i32))
   }
 
   // The kind that the handler of the event kind `kind` is registered under: the end of a process (17) is the output's (16).

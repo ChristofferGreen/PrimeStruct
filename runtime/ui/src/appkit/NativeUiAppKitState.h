@@ -338,6 +338,11 @@ double textScrollLine(NSScrollView *scroll, bool firstLine = false);
 void setTextScrollLine(NSScrollView *scroll, double line);
 void setTextAreaEditable(ControlInfo *info, bool editable);
 void drawTextViewLineAnnotation(NSTextView *view, NSRect dirtyRect);
+void drawTextViewDiagnostics(NSTextView *view, NSRect dirtyRect);
+void installTextViewDiagnosticTracking(NSTextView *view);
+void updateTextViewDiagnosticToolTip(NSTextView *view, NSPoint localPoint);
+void clearTextViewDiagnosticToolTip(NSTextView *view);
+void clearTextViewDiagnostics(uint64_t view);
 
 // Menu, toolbar, and recent-file helpers (NativeUiAppKitMenus.mm).
 void buildApplicationMenu(NSString *appName);
@@ -394,5 +399,8 @@ void canvasLiveResizeStarted(NSWindow *window);
 NSSize canvasConstrainResize(NSWindow *window, NSSize frameSize);
 bool canvasStandardFrame(NSWindow *window, NSRect available, NSRect *standard);
 void canvasFrameChanged(NSWindow *window);
+
+// LSP client cleanup (NativeUiAppKitLsp.mm).
+void shutdownAllLspClients();
 
 } // namespace primec::ui::appkit::detail

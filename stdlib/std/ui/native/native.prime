@@ -156,6 +156,18 @@ ps_ui_text_view_watch_selection([u64] view, [bool] enabled) {
 ps_ui_text_view_set_line_annotation([u64] view, [i32] line, [/std/text/String] text) {
 }
 
+[host return<i32>]
+ps_ui_text_view_cursor_column([u64] view) {
+}
+
+[host return<bool>]
+ps_ui_text_view_goto_position([u64] view, [i32] line, [i32] column) {
+}
+
+[host return<bool>]
+ps_ui_text_view_set_diagnostics([u64] view, [/std/text/String] diagnosticsUs) {
+}
+
 [host return<bool>]
 ps_ui_text_view_set_wrapping([u64] view, [bool] wrap) {
 }
@@ -1037,6 +1049,42 @@ ps_ui_terminal_get_text([u64] terminal) {
 ps_ui_terminal_idle_ms([u64] terminal) {
 }
 
+[host return<u64>]
+ps_ui_lsp_start([/std/text/String] serverProgram, [/std/text/String] argumentsUs, [/std/text/String] rootPath, [/std/text/String] environmentUs) {
+}
+
+[host return<bool>]
+ps_ui_lsp_stop([u64] lsp) {
+}
+
+[host return<bool>]
+ps_ui_lsp_is_running([u64] lsp) {
+}
+
+[host return<bool>]
+ps_ui_lsp_did_open([u64] lsp, [/std/text/String] filePath, [/std/text/String] languageId, [/std/text/String] text) {
+}
+
+[host return<bool>]
+ps_ui_lsp_did_change([u64] lsp, [/std/text/String] filePath, [/std/text/String] text) {
+}
+
+[host return<bool>]
+ps_ui_lsp_did_save([u64] lsp, [/std/text/String] filePath) {
+}
+
+[host return<bool>]
+ps_ui_lsp_did_close([u64] lsp, [/std/text/String] filePath) {
+}
+
+[host return<i32>]
+ps_ui_lsp_request_definition([u64] lsp, [/std/text/String] filePath, [i32] line, [i32] column) {
+}
+
+[host return<i32>]
+ps_ui_lsp_request_hover([u64] lsp, [/std/text/String] filePath, [i32] line, [i32] column) {
+}
+
 namespace std {
 namespace ui {
 namespace native {
@@ -1397,6 +1445,21 @@ TextView() {
   [public return<bool> effects(none)]
   setLineAnnotation([i32] line, [/std/text/String] text) {
     return(ps_ui_text_view_set_line_annotation(this.handle, line, text))
+  }
+
+  [public return<i32> effects(none)]
+  cursorColumn() {
+    return(ps_ui_text_view_cursor_column(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  gotoPosition([i32] line, [i32] column) {
+    return(ps_ui_text_view_goto_position(this.handle, line, column))
+  }
+
+  [public return<bool> effects(none)]
+  setDiagnostics([/std/text/String] diagnosticsUs) {
+    return(ps_ui_text_view_set_diagnostics(this.handle, diagnosticsUs))
   }
 
   // Wraps long lines at the view's width (the default) or lets them run to the right.
@@ -2424,6 +2487,60 @@ ListDisclosureEvent() {
   [public String] itemId{stringFrom("")}
 }
 
+// Event payload for LSP server events (`PS_UI_EVENT_LSP_DIAGNOSTICS` = 34, `_DEFINITION` = 35, `_HOVER` = 36).
+[public struct]
+LspEvent() {
+  [public u64] lsp{0u64}
+  [public i32] requestId{0i32}
+  [public String] payload{stringFrom("")}
+}
+
+// Handle to a stdio clangd / LSP client session.
+[public struct]
+LspClient() {
+  [public u64] handle{0u64}
+
+  [public return<bool> effects(none)]
+  stop() {
+    return(ps_ui_lsp_stop(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  isRunning() {
+    return(ps_ui_lsp_is_running(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  didOpen([/std/text/String] filePath, [/std/text/String] languageId, [/std/text/String] text) {
+    return(ps_ui_lsp_did_open(this.handle, filePath, languageId, text))
+  }
+
+  [public return<bool> effects(none)]
+  didChange([/std/text/String] filePath, [/std/text/String] text) {
+    return(ps_ui_lsp_did_change(this.handle, filePath, text))
+  }
+
+  [public return<bool> effects(none)]
+  didSave([/std/text/String] filePath) {
+    return(ps_ui_lsp_did_save(this.handle, filePath))
+  }
+
+  [public return<bool> effects(none)]
+  didClose([/std/text/String] filePath) {
+    return(ps_ui_lsp_did_close(this.handle, filePath))
+  }
+
+  [public return<i32> effects(none)]
+  requestDefinition([/std/text/String] filePath, [i32] line, [i32] column) {
+    return(ps_ui_lsp_request_definition(this.handle, filePath, line, column))
+  }
+
+  [public return<i32> effects(none)]
+  requestHover([/std/text/String] filePath, [i32] line, [i32] column) {
+    return(ps_ui_lsp_request_hover(this.handle, filePath, line, column))
+  }
+}
+
 // Event payload for background progress updates posted via ps_ui_post_progress.
 [public struct]
 ProgressEvent() {
@@ -3075,6 +3192,12 @@ App() {
   [public return<Terminal> effects(none)]
   terminal([u64] parent) {
     [Terminal] created{[handle] ps_ui_terminal_create(parent)}
+    return(created)
+  }
+
+  [public return<LspClient> effects(none)]
+  startLsp([/std/text/String] serverProgram, [/std/text/String] argumentsUs, [/std/text/String] rootPath, [/std/text/String] environmentUs) {
+    [LspClient] created{[handle] ps_ui_lsp_start(serverProgram, argumentsUs, rootPath, environmentUs)}
     return(created)
   }
 

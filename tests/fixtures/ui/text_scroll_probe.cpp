@@ -173,6 +173,15 @@ int main(int argc, char **) {
   check(std::string(ps_ui_text_view_get_text(embedded)) == blameDoc, "annotation never mutates text buffer");
   check(!ps_ui_text_view_is_modified(embedded), "annotation never marks text view modified");
 
+  // Verify cursor column, goto position, and squiggly diagnostics survive highlight and never mark modified.
+  check(ps_ui_text_view_goto_position(embedded, 2, 6), "goto_position line 2 col 6");
+  check(ps_ui_text_view_cursor_line(embedded) == 2, "cursor_line is 2 after goto_position");
+  check(ps_ui_text_view_cursor_column(embedded) == 6, "cursor_column is 6 after goto_position");
+  check(ps_ui_text_view_set_diagnostics(embedded, "2\t1\t5\t1\tSample error\x1F" "4\t1\t6\t2\tSample warning"),
+        "set diagnostics on embedded textview");
+  check(ps_ui_text_view_highlight(embedded, "probe.cpp"), "highlight with active diagnostics");
+  check(!ps_ui_text_view_is_modified(embedded), "goto_position + diagnostics left modified=false");
+
   // Destroy the earlier standalone view so `embedded` is the first live TextView selected by PRIMESTRUCT_UI_SELECT,
   // then run the offscreen snapshot capture to exercise PSDropTextView::drawRect:, PSLineNumberRuler, and watch_selection.
   check(ps_ui_text_view_destroy(view), "destroy standalone view");

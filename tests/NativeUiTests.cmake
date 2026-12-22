@@ -24,6 +24,7 @@ add_executable(PrimeStruct_native_ui_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_markdown.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_markdown_edit.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_terminal_screen.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_lsp_client.cpp
 )
 target_include_directories(PrimeStruct_native_ui_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
 target_compile_definitions(PrimeStruct_native_ui_tests PRIVATE
@@ -92,6 +93,7 @@ if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessMisc.cpp
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessAudio.cpp
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessHttp.cpp
+                                              ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessLsp.cpp
                                               ${CMAKE_SOURCE_DIR}/stdlib/std/os/os_posix.cpp
                                               ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/headless_log_dump.cpp)
   set_target_properties(primec_ui_headless_dylib PROPERTIES OUTPUT_NAME ps_ui_headless)
@@ -323,6 +325,15 @@ add_test(
   NAME PrimeStruct_native_ui_process_host
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_process_host
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# Pure C++ LSP client (framing, URI, JSON, diagnostics/definition/hover parsing, and live clangd round-trip).
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.lsp"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_lsp
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_lsp
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
 if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
   add_executable(PrimeStruct_os_macos_tests

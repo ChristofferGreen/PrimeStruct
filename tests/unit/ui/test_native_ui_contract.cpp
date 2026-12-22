@@ -913,6 +913,18 @@ TEST_CASE("contract: terminal idle telemetry, coalesced timer, TextView selectio
   CHECK(ps_ui_text_view_replace_text(1, "x", "y", true, false) == 0);
   CHECK_FALSE(ps_ui_text_view_set_line_annotation(1, 1, "blame"));
   CHECK_FALSE(ps_ui_rich_list_add_tree_item(1, "id", 1, true, false, "title", "", "", "", ""));
+  CHECK(ps_ui_text_view_cursor_column(1) == 0);
+  CHECK_FALSE(ps_ui_text_view_goto_position(1, 1, 1));
+  CHECK_FALSE(ps_ui_text_view_set_diagnostics(1, ""));
+  CHECK(ps_ui_lsp_start("/usr/bin/clangd", "", "", "") == 0);
+  CHECK_FALSE(ps_ui_lsp_stop(1));
+  CHECK_FALSE(ps_ui_lsp_is_running(1));
+  CHECK_FALSE(ps_ui_lsp_did_open(1, "/a.cpp", "cpp", ""));
+  CHECK_FALSE(ps_ui_lsp_did_change(1, "/a.cpp", ""));
+  CHECK_FALSE(ps_ui_lsp_did_save(1, "/a.cpp"));
+  CHECK_FALSE(ps_ui_lsp_did_close(1, "/a.cpp"));
+  CHECK(ps_ui_lsp_request_definition(1, "/a.cpp", 1, 1) == 0);
+  CHECK(ps_ui_lsp_request_hover(1, "/a.cpp", 1, 1) == 0);
 
   REQUIRE(ps_ui_init("ContractSearchTimer"));
 
@@ -1059,6 +1071,72 @@ TEST_CASE("contract: terminal idle telemetry, coalesced timer, TextView selectio
   ps_ui_quit();
   CHECK(headless::timerIntervalMs() == 0);
   CHECK_FALSE(ps_ui_timer_set(120, 902));
+  backend.tearDown();
+}
+
+TEST_CASE("contract: cursor column, goto position, diagnostics, and LSP client lifecycle") {
+  ContractBackend backend;
+  backend.setUp();
+  REQUIRE(ps_ui_init("ContractLsp"));
+
+  const uint64_t tv = ps_ui_text_view_create();
+  REQUIRE(tv != 0);
+  CHECK(ps_ui_text_view_set_text(tv, "alpha\nbeta gamma\nδ"));
+  CHECK(ps_ui_text_view_cursor_column(0) == 0);
+  CHECK_FALSE(ps_ui_text_view_goto_position(0, 1, 1));
+  CHECK_FALSE(ps_ui_text_view_goto_position(tv, 0, 1));
+  CHECK_FALSE(ps_ui_text_view_goto_position(tv, 1, 0));
+  CHECK(ps_ui_text_view_watch_selection(tv, true));
+  CHECK(ps_ui_text_view_goto_position(tv, 2, 6));
+  CHECK(ps_ui_text_view_cursor_line(tv) == 2);
+  CHECK(ps_ui_text_view_cursor_column(tv) == 6);
+  CHECK_FALSE(ps_ui_text_view_is_modified(tv));
+  // Inside 2-byte UTF-8 'δ' (line 3, col 2) is rejected.
+  CHECK_FALSE(ps_ui_text_view_goto_position(tv, 3, 2));
+
+  CHECK_FALSE(ps_ui_text_view_set_diagnostics(0, "1\t1\t3\t1\terr"));
+  CHECK(ps_ui_text_view_set_diagnostics(tv, "2\t6\t11\t1\tunknown symbol\x1F" "1\t1\t5\t2\twarning"));
+  CHECK(headless::textViewDiagnosticCount(tv) == 2);
+  CHECK(ps_ui_text_view_highlight(tv, "demo.cpp"));
+  CHECK(headless::textViewDiagnosticCount(tv) == 2);
+  CHECK_FALSE(ps_ui_text_view_is_modified(tv));
+  CHECK(ps_ui_text_view_set_diagnostics(tv, ""));
+  CHECK(headless::textViewDiagnosticCount(tv) == 0);
+
+  const uint64_t lsp = ps_ui_lsp_start("", "--log=error", "/tmp", "FOO=bar");
+  REQUIRE(lsp != 0);
+  CHECK(ps_ui_lsp_is_running(lsp));
+  CHECK(ps_ui_lsp_did_open(lsp, "/tmp/demo.cpp", "cpp", "int main() {}"));
+  CHECK(headless::lspDocumentVersion(lsp, "/tmp/demo.cpp") == 1);
+  CHECK(ps_ui_lsp_did_change(lsp, "/tmp/demo.cpp", "int main() { return 0; }"));
+  CHECK(headless::lspDocumentVersion(lsp, "/tmp/demo.cpp") == 2);
+  CHECK(ps_ui_lsp_did_save(lsp, "/tmp/demo.cpp"));
+  const int32_t req1 = ps_ui_lsp_request_definition(lsp, "/tmp/demo.cpp", 1, 5);
+  const int32_t req2 = ps_ui_lsp_request_hover(lsp, "/tmp/demo.cpp", 1, 5);
+  CHECK(req1 == 1);
+  CHECK(req2 == 2);
+  CHECK(ps_ui_lsp_request_definition(lsp, "", 1, 1) == 0);
+  CHECK(ps_ui_lsp_request_hover(lsp, "/tmp/demo.cpp", 0, 1) == 0);
+  CHECK(ps_ui_lsp_did_close(lsp, "/tmp/demo.cpp"));
+  CHECK(headless::lspDocumentVersion(lsp, "/tmp/demo.cpp") == 0);
+
+  headless::pushLspDiagnostics(lsp, "/tmp/demo.cpp", "2\t6\t11\t1\tboom");
+  headless::pushLspDefinition(lsp, req1, "/tmp/demo.cpp\t1\t5");
+  headless::pushLspHover(lsp, req2, "int main()");
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_LSP_DIAGNOSTICS);
+  CHECK(ps_ui_event_widget() == lsp);
+  CHECK(std::string(ps_ui_event_text()) == std::string("/tmp/demo.cpp\x1F" "2\t6\t11\t1\tboom"));
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_LSP_DEFINITION);
+  CHECK(ps_ui_event_command() == req1);
+  CHECK(std::string(ps_ui_event_text()) == "/tmp/demo.cpp\t1\t5");
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_LSP_HOVER);
+  CHECK(ps_ui_event_command() == req2);
+  CHECK(std::string(ps_ui_event_text()) == "int main()");
+
+  CHECK(ps_ui_lsp_stop(lsp));
+  CHECK_FALSE(ps_ui_lsp_is_running(lsp));
+  CHECK(ps_ui_lsp_request_definition(lsp, "/tmp/demo.cpp", 1, 1) == 0);
+  ps_ui_quit();
   backend.tearDown();
 }
 

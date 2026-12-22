@@ -458,6 +458,7 @@ void ps_ui_quit(void) {
     state().quitting.store(true, std::memory_order_release);
     cancelAppTimer();
     shutdownAllTerminals();
+    shutdownAllLspClients();
     state().folderWatches.clear();
     // The children that still run end with the app (the host kills them and joins its threads, which does not wait for them).
     state().processes.clear();

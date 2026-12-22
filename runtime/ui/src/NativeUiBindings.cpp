@@ -879,6 +879,54 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
             return ps_ui_http_download(
                 text(url).c_str(), text(headers).c_str(), text(path).c_str());
           });
+
+  bindOne("ps_ui_text_view_cursor_column",
+          [](uint64_t view) { return ps_ui_text_view_cursor_column(view); });
+  bindOne("ps_ui_text_view_goto_position", [](uint64_t view, int32_t line, int32_t column) {
+    return ps_ui_text_view_goto_position(view, line, column);
+  });
+  bindOne("ps_ui_text_view_set_diagnostics", [](uint64_t view, embed::HostTextView diagnosticsUs) {
+    return ps_ui_text_view_set_diagnostics(view, text(diagnosticsUs).c_str());
+  });
+
+  bindOne("ps_ui_lsp_start",
+          [](embed::HostTextView serverProgram,
+             embed::HostTextView argumentsUs,
+             embed::HostTextView rootPath,
+             embed::HostTextView environmentUs) {
+            return ps_ui_lsp_start(text(serverProgram).c_str(),
+                                   text(argumentsUs).c_str(),
+                                   text(rootPath).c_str(),
+                                   text(environmentUs).c_str());
+          });
+  bindOne("ps_ui_lsp_stop", [](uint64_t lsp) { return ps_ui_lsp_stop(lsp); });
+  bindOne("ps_ui_lsp_is_running", [](uint64_t lsp) { return ps_ui_lsp_is_running(lsp); });
+  bindOne("ps_ui_lsp_did_open",
+          [](uint64_t lsp,
+             embed::HostTextView filePath,
+             embed::HostTextView languageId,
+             embed::HostTextView docText) {
+            return ps_ui_lsp_did_open(
+                lsp, text(filePath).c_str(), text(languageId).c_str(), text(docText).c_str());
+          });
+  bindOne("ps_ui_lsp_did_change",
+          [](uint64_t lsp, embed::HostTextView filePath, embed::HostTextView docText) {
+            return ps_ui_lsp_did_change(lsp, text(filePath).c_str(), text(docText).c_str());
+          });
+  bindOne("ps_ui_lsp_did_save", [](uint64_t lsp, embed::HostTextView filePath) {
+    return ps_ui_lsp_did_save(lsp, text(filePath).c_str());
+  });
+  bindOne("ps_ui_lsp_did_close", [](uint64_t lsp, embed::HostTextView filePath) {
+    return ps_ui_lsp_did_close(lsp, text(filePath).c_str());
+  });
+  bindOne("ps_ui_lsp_request_definition",
+          [](uint64_t lsp, embed::HostTextView filePath, int32_t line, int32_t column) {
+            return ps_ui_lsp_request_definition(lsp, text(filePath).c_str(), line, column);
+          });
+  bindOne("ps_ui_lsp_request_hover",
+          [](uint64_t lsp, embed::HostTextView filePath, int32_t line, int32_t column) {
+            return ps_ui_lsp_request_hover(lsp, text(filePath).c_str(), line, column);
+          });
 }
 
 const char *typeName(embed::HostType type) {

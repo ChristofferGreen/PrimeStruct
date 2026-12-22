@@ -53,6 +53,7 @@ void ps_ui_quit(void) {
     s.quitting = true;
     s.timerIntervalMs = 0;
     s.timerCommandId = 0;
+    shutdownAllLspClients();
     progressBridge().quitting.store(true, std::memory_order_release);
   }
   logged("ps_ui_quit()", 0, ok ? "ok" : "failed");

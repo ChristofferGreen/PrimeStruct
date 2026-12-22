@@ -47,7 +47,24 @@ using namespace primec::ui::appkit::detail;
 
 - (void)drawRect:(NSRect)dirtyRect {
   [super drawRect:dirtyRect];
+  drawTextViewDiagnostics(self, dirtyRect);
   drawTextViewLineAnnotation(self, dirtyRect);
+}
+
+- (void)updateTrackingAreas {
+  [super updateTrackingAreas];
+  installTextViewDiagnosticTracking(self);
+}
+
+- (void)mouseMoved:(NSEvent *)event {
+  const NSPoint local = [self convertPoint:event.locationInWindow fromView:nil];
+  updateTextViewDiagnosticToolTip(self, local);
+  [super mouseMoved:event];
+}
+
+- (void)mouseExited:(NSEvent *)event {
+  clearTextViewDiagnosticToolTip(self);
+  [super mouseExited:event];
 }
 @end
 
@@ -589,6 +606,7 @@ bool ps_ui_text_view_destroy(uint64_t view) {
     s.watchSelection.erase(view);
     s.selectionPending.erase(view);
     s.lineAnnotations.erase(view);
+    clearTextViewDiagnostics(view);
     s.markdownEditingViews.erase(view);
     s.diskRecords.erase(view);
   }

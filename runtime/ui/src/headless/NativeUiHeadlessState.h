@@ -302,7 +302,10 @@ struct Action {
     TerminalLinkClick,
     TimerTick,
     RichListDisclosure,
-    Canvas // a canvas, timer, player or request event, or a `snap` of the canvas script (NativeUiHeadlessCanvas.cpp)
+    Canvas, // a canvas, timer, player or request event, or a `snap` of the canvas script (NativeUiHeadlessCanvas.cpp)
+    LspDiagnostics,
+    LspDefinition,
+    LspHover
   } kind = Kind::Quit;
   int32_t command =
       0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
@@ -710,6 +713,11 @@ bool deliverTerminalAction(const Action &action);
 bool deliverTimerTick();
 // A queued hierarchical RichList disclosure toggle: true when list has an item with `hasChildren`, NativeUiHeadlessControls.cpp.
 bool deliverRichListDisclosure(const Action &action);
+// LSP client hooks (NativeUiHeadlessLsp.cpp).
+void resetLspState();
+void shutdownAllLspClients();
+void eraseTextViewDiagnostics(uint64_t view);
+bool deliverLspAction(const Action &action);
 
 inline bool activeWindowHasPreview() {
   const Window *w = liveWindow(state().activeWindow);
@@ -1127,6 +1135,9 @@ inline bool deliverNextEvent() {
       if (deliverRichListDisclosure(action)) {
         return true;
       }
+      break;
+    case Action::Kind::LspDiagnostics: case Action::Kind::LspDefinition: case Action::Kind::LspHover:
+      if (deliverLspAction(action)) return true;
       break;
     }
   }

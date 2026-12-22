@@ -1652,4 +1652,90 @@ main() {
   CHECK(headless::textViewAnnotationText(5).empty());
 }
 
+TEST_CASE("stdlib TextView cursorColumn/gotoPosition/setDiagnostics and AppHandlers LSP events") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_lsp_stdlib.prime", R"prime(
+import /std/text/*
+import /std/ui/events/*
+import /std/ui/native/*
+
+[struct]
+LspState() {
+  [TextView] tv{TextView{}}
+  [LspClient] lsp{LspClient{}}
+  [i32 mut] score{0i32}
+
+  [mut effects(heap_alloc)]
+  onDiag([LspEvent] ev) {
+    [/std/text/String] row{stringFrom("2\t5\t11\t1\tboom")}
+    [/std/text/String mut] expected{stringFrom("/tmp/a.cpp")}
+    expected.pushByte(31u8)
+    for([i32 mut] i{0i32}; i < row.count(); ++i) {
+      expected.pushByte(row.byteAt(i))
+    }
+    if(ev.lsp == this.lsp.handle && ev.payload.view().equals(expected.view())) {
+      if(this.tv.setDiagnostics(stringFrom("2\t5\t11\t1\tboom"))) {
+        this.score = this.score + 10i32
+      }
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onDef([LspEvent] ev) {
+    if(ev.lsp == this.lsp.handle && ev.requestId == 1i32 &&
+       ev.payload.equalsText("/tmp/a.cpp\t1\t5")) {
+      this.score = this.score + 100i32
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onHov([LspEvent] ev) {
+    if(ev.lsp == this.lsp.handle && ev.requestId == 2i32 &&
+       ev.payload.equalsText("int helper()")) {
+      this.score = this.score + 1000i32
+    }
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("LspStdlib")}
+  [TextView] tv{app.textView()}
+  tv.setText(stringFrom("int helper() {}\nint broken = oops;"))
+  [i32 mut] score{0i32}
+  if(tv.gotoPosition(2i32, 5i32) && tv.cursorLine() == 2i32 && tv.cursorColumn() == 5i32) {
+    score = score + 1i32
+  }
+  [LspClient] lsp{app.startLsp(stringFrom(""), stringFrom(""), stringFrom("/tmp"), stringFrom(""))}
+  if(lsp.isRunning() &&
+     lsp.didOpen(stringFrom("/tmp/a.cpp"), stringFrom("cpp"), stringFrom("int helper() {}")) &&
+     lsp.didChange(stringFrom("/tmp/a.cpp"), stringFrom("int helper() { return 0; }")) &&
+     lsp.didSave(stringFrom("/tmp/a.cpp")) &&
+     lsp.requestDefinition(stringFrom("/tmp/a.cpp"), 2i32, 5i32) == 1i32 &&
+     lsp.requestHover(stringFrom("/tmp/a.cpp"), 2i32, 5i32) == 2i32) {
+    score = score + 2i32
+  }
+  [AppHandlers<LspState> mut] handlers{AppHandlers<LspState>{[state] LspState{[tv] tv, [lsp] lsp, [score] score}}}
+  handlers.onLspDiagnostics([]([Reference<LspState>] s, [LspEvent] ev) { s.onDiag(ev) })
+  handlers.onLspDefinition([]([Reference<LspState>] s, [LspEvent] ev) { s.onDef(ev) })
+  handlers.onLspHover([]([Reference<LspState>] s, [LspEvent] ev) { s.onHov(ev) })
+  app.run(handlers)
+  lsp.didClose(stringFrom("/tmp/a.cpp"))
+  lsp.stop()
+  return(handlers.state.score)
+}
+)prime");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+
+  headless::reset();
+  // Handles: 1=tv, 2=lsp
+  headless::pushLspDiagnostics(2, "/tmp/a.cpp", "2\t5\t11\t1\tboom");
+  headless::pushLspDefinition(2, 1, "/tmp/a.cpp\t1\t5");
+  headless::pushLspHover(2, 2, "int helper()");
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 1113);
+}
+
 TEST_SUITE_END();
