@@ -262,9 +262,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - repro: build-release/primec --emit=vm on the program above with `import /std/collections/*`.
   - stop_rule: Stop when the repro runs or is rejected with a diagnostic that names the limit.
 
-- [ ] TODO-8015: A vector `v.at(0)` method call stops with "unknown call target: at" once the file holds a map `m.at(1)`
+- [~] TODO-8015: A vector `v.at(0)` method call stops with "unknown call target: at" once the file holds a map `m.at(1)`
   - owner: ai
   - status: ready
+  - claimed_by: ai (workspaces/agent-todo), 2026-12-22
   - created_at: 2026-12-22
   - parallel_track: lang-map-struct-values
   - scope: `v.at(0)` on a `vector<Item>` runs alone, but in a function that also calls `m.at(1)` on a `map<i32, i32>` (or `map<i32, Item>`) it stops with "Semantic error: unknown call target: at [PSC1005]" at the `v.at(0)` call; `at(v, 0)` and `v[0]` in the same function run. The same on origin/master before TODO-8014, so it is not the stale struct return type of TODO-8014. Find why the method call `at` on a vector no longer resolves once a map `at` is used in the file and make both resolve. Found by TODO-8014.
