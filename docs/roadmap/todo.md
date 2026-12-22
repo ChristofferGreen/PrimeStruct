@@ -134,7 +134,7 @@ of sync with them.
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
-| TODO-8004 | Copying a vector element into an inferred local in a loop is an internal compiler error | ready | lang-local-auto |
+| TODO-8011 | Putting a struct value into a `map<i32, Struct>` stops VM and optexe lowering | ready | lang-map-struct-values |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
@@ -238,16 +238,16 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - findings (2026-12-21, macOS 27 arm64): the three files built unchanged apart from deprecation warnings (`tracksWithMediaType:`, `metadataForFormat:`). Run with Lur: drawing, text, timers, pointer, wheel and key events, playback of local FLAC, MP3 and M4A, spectrum levels, waveforms, tags, artwork, the media scan, and HTTP requests, cover downloads and stream playback (with spectrum) against a local stand-in that answers as Plex and Jellyfin do (Lur's tools/serve_demo_servers.py). Fixed on the way: a FLAC's bitrate was 0 (`estimatedDataRate`; now the file's size over its duration), a text field in a form wrapped a long text out of sight (now one scrolling line), and `ps_ui_data_folder`/`ps_ui_music_folder` ignored `PS_UI_DATA_DIR`/`PS_UI_MUSIC_DIR`. Added `ps_ui_canvas_set_design` (section 20, Design size). Filed: TODO-8005. Still open: a run against a real Plex server, and a scaling drag of a corner by hand after the screen-edge rule went in (its sizes were checked through the delegate's function, not a live drag).
   - stop_rule: Stop after the build and the run above; file each defect found as its own leaf.
 
-- [~] TODO-8004: Copying a vector element into an inferred local in a loop is an internal compiler error
+- [ ] TODO-8011: Putting a struct value into a `map<i32, Struct>` stops VM and optexe lowering
   - owner: ai
   - status: ready
-  - claimed_by: ai-agent (workspaces/agent-todo), 2026-12-22
-  - created_at: 2026-12-21
-  - parallel_track: lang-local-auto
-  - scope: In a `mut` method, `for(...) { if(...) { [mut] entry{this.entries[i]} entry.playlist = id this.entries.push(entry) } }` (entries a `vector<PlaylistEntry>`) stops `--emit=ir` with "internal compiler error: stale semantic-product local-auto fact: /Lur/duplicatePlaylist -> local entry". Writing the type (`[PlaylistEntry mut] entry{...}`) compiles. Repro in Lur's src/app.prime `duplicatePlaylist` before the type was written.
+  - created_at: 2026-12-22
+  - parallel_track: lang-map-struct-values
+  - scope: `[map<i32, Item> mut] m{map<i32, Item>{}} m.insert(1, Item{[id] 5})` with `[struct] Item() { [i32 mut] id{0} }` fails with "VM lowering error: struct parameter type mismatch: expected MapValue<i32, Item>, got /std/collections/map/MapValue__t5e8ff06d73840091" (same on optexe), pointing at the `insert` line. Found while checking TODO-8004's neighbouring shapes; the typed local `[Item mut] entry{m.at(1)}` fails the same way, so it is not the local-auto fact. A function that also held such a map made an unrelated `v[0].inner` field read report "field 'inner' missing on HIR struct /Item" (repro: put this map function next to a `vector<Wrap>` field-path function in one file).
   - acceptance:
-    - the inferred form compiles and behaves as the typed one
-  - stop_rule: Stop when the repro compiles.
+    - the repro runs on the VM and optexe and returns 5 for `m.at(1).id`, or the spec names struct-valued maps as unsupported and the compiler says so
+  - repro: build-release/primec --emit=vm on the program above with `return(m.at(1).id)`.
+  - stop_rule: Stop when the repro runs or is rejected with a diagnostic that names the limit.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai

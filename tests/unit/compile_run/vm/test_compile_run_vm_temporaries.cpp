@@ -480,4 +480,147 @@ main() {
                 "100\n1\n100\n100\n2\n100\n3\n100\n4\n");
 }
 
+// A local inferred from an element of a collection (`entry{this.items[i]}`) is an independent copy, as the typed
+// form is: the same copies and destroys, and the source element stays as it was. The semantic product said
+// `Item` for the inferred local and `/Item` for the binding, and lowering stopped on the stale local-auto fact.
+static std::string withEntryDeclaration(const std::string &tmpl, const std::string &declaration) {
+  std::string out = tmpl;
+  const std::string marker = "ENTRY";
+  for (std::size_t at = out.find(marker); at != std::string::npos;
+       at = out.find(marker, at + declaration.size())) {
+    out.replace(at, marker.size(), declaration);
+  }
+  return out;
+}
+
+TEST_CASE("an inferred local copied from a vector element in a loop matches the typed local") {
+  const std::string tmpl = R"PS(import /std/collections/*
+import /std/text/*
+
+[struct]
+Item() {
+  [i32 mut] id{0}
+  [String mut] name{String{}}
+
+  [public effects(io_out)]
+  Copy([Reference<Self>] other) {
+    print_line(7)
+    this.id = other.id
+    this.name = other.name
+  }
+
+  [public effects(io_out)]
+  Destroy() {
+    print_line(100)
+  }
+}
+
+[struct]
+Box() {
+  [vector<Item> mut] items{vector<Item>{}}
+
+  [mut effects(io_out, heap_alloc)]
+  duplicate([i32] id) {
+    for([i32 mut] i{0}, i < this.items.count(), i = i + 1) {
+      if(this.items[i].id == 1) {
+        ENTRY{this.items[i]}
+        entry.id = id
+        this.items.push(entry)
+      }
+    }
+  }
+}
+
+[int effects(io_out, heap_alloc)]
+main() {
+  [Box mut] box{Box{}}
+  box.items.push(Item{[id] 1, [name] stringFrom("a")})
+  print_line(1)
+  box.duplicate(2)
+  print_line(2)
+  print_line(box.items[0].id)
+  print_line(box.items[1].id)
+  return(box.items.count())
+}
+)PS";
+  const std::string output = "1\n7\n2\n1\n2\n100\n100\n";
+  runOnBackends("element_copy_typed", withEntryDeclaration(tmpl, "[Item mut] entry"), 2, output);
+  runOnBackends("element_copy_inferred", withEntryDeclaration(tmpl, "[mut] entry"), 2, output);
+}
+
+TEST_CASE(
+    "an inferred local copied from an element leaves the element unchanged in every loop shape") {
+  const std::string tmpl = R"PS(import /std/collections/*
+import /std/text/*
+
+[struct]
+Item() {
+  [i32 mut] id{0}
+  [String mut] name{String{}}
+}
+
+[struct]
+Wrap() {
+  [Item mut] inner{Item{}}
+}
+
+[i32 effects(heap_alloc)]
+free_param([vector<Item> mut] v) {
+  ENTRY{v[0]}
+  entry.id = 50
+  return(v[0].id)
+}
+
+[i32 effects(heap_alloc)]
+free_local() {
+  [vector<Item> mut] v{vector<Item>{}}
+  v.push(Item{[id] 3, [name] stringFrom("x")})
+  [mut] i{0}
+  while(i < 1) {
+    ENTRY{v[i]}
+    entry.id = 9
+    i = i + 1
+  }
+  loop(1) {
+    ENTRY{v[0]}
+    entry.id = entry.id + 1
+  }
+  return(v[0].id * 100 + 0)
+}
+
+[i32 effects(heap_alloc)]
+nested() {
+  [vector<Item> mut] v{vector<Item>{}}
+  v.push(Item{[id] 4})
+  [mut] sum{0}
+  for([i32 mut] i{0}, i < 1, i = i + 1) {
+    for([i32 mut] j{0}, j < 1, j = j + 1) {
+      ENTRY{v[j]}
+      entry.id = 77
+      sum = sum + entry.id
+    }
+  }
+  return(sum + v[0].id)
+}
+
+[i32 effects(heap_alloc)]
+field_path() {
+  [vector<Wrap> mut] v{vector<Wrap>{}}
+  v.push(Wrap{})
+  ENTRY{v[0].inner}
+  return(entry.id)
+}
+
+[int effects(heap_alloc)]
+main() {
+  [vector<Item> mut] v{vector<Item>{}}
+  v.push(Item{[id] 1, [name] stringFrom("a")})
+  return(free_param(v) + free_local() + nested() + field_path())
+}
+)PS";
+  // free_param 1 + free_local 300 + nested 81 + field_path 0 = 382, modulo 256 as an exit code.
+  runOnBackends("element_shapes_typed", withEntryDeclaration(tmpl, "[Item mut] entry"), 126, "");
+  runOnBackends("element_shapes_inferred", withEntryDeclaration(tmpl, "[mut] entry"), 126, "");
+}
+
 TEST_SUITE_END();

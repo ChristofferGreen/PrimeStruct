@@ -480,6 +480,15 @@ void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGra
         bindingOut = std::move(inferred);
       }
     }
+    // An inferred element type (`v[0]`, `at(v, 0)`) carries the struct name as the collection spelled it; the
+    // binding fact snapshot qualifies it, and the local-auto fact must say the same type.
+    if (bindingOut.typeTemplateArg.empty()) {
+      const std::string resolvedStructType =
+          resolveStructTypePath(bindingOut.typeName, namespacePrefix, state_.structNames);
+      if (!resolvedStructType.empty()) {
+        bindingOut.typeName = resolvedStructType;
+      }
+    }
     if (!restrictType.has_value()) {
       return true;
     }
