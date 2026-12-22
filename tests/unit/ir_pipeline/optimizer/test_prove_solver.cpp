@@ -116,8 +116,9 @@ TEST_CASE("the solver's models are replayed and classified under --emit-diagnost
   const RunResult callee = prove("callee_underspecified.prime", "--emit-diagnostics");
   CHECK(has(callee.err, "\"class\":\"callee_contract_insufficient\""));
   CHECK(has(callee.err, "\"callee\":\"/clamp_positive\""));
-  // A budget of a few steps makes the quantified obligations of binary_search `unknown`.
-  const RunResult timeout = prove("binary_search.prime", "--emit-diagnostics --prove-rlimit 1");
+  // A small budget makes the quantified obligations of binary_search `unknown`.
+  // z3 5.3.3 cancels inside `(push 1)` for tiny budgets (e.g. rlimit 1), so use 100 to stop inside `(check-sat)`.
+  const RunResult timeout = prove("binary_search.prime", "--emit-diagnostics --prove-rlimit 100");
   CHECK(has(timeout.err, "\"class\":\"solver_timeout\""));
 }
 

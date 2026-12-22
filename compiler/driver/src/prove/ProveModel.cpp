@@ -366,8 +366,12 @@ Model parseModel(const std::string &output) {
     std::string problem;
     if (evaluator.eval(*entry.second.body, value, problem)) {
       model.values[entry.first] = value;
-    } else if (model.problem.empty()) {
-      model.problem = entry.first + " = " + problem;
+    } else {
+      const std::string entryProblem = entry.first + " = " + problem;
+      model.problems[entry.first] = entryProblem;
+      if (model.problem.empty()) {
+        model.problem = entryProblem;
+      }
     }
   }
   return model;

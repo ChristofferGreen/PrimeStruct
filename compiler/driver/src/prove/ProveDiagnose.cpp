@@ -66,6 +66,43 @@ std::string hex(uint64_t bits, int width) {
   return "0x" + text;
 }
 
+void collectTermSymbols(const ProveTerm &term, std::set<std::string> &out) {
+  if (!term.parts.empty()) {
+    for (const ProveTerm &part : term.parts) {
+      collectTermSymbols(part, out);
+    }
+    return;
+  }
+  if (!term.len.empty()) {
+    out.insert(term.len);
+  }
+  if (!term.term.empty()) {
+    out.insert(term.term);
+  }
+}
+
+std::string relevantModelProblem(const Model &model,
+                                 const ProveScript &script,
+                                 const std::vector<const ProveSymbol *> &loopSymbols) {
+  if (model.problems.empty()) {
+    return std::string();
+  }
+  std::set<std::string> needed;
+  for (const ProveParameter &param : script.parameters) {
+    collectTermSymbols(param.term, needed);
+  }
+  for (const ProveSymbol *symbol : loopSymbols) {
+    needed.insert(symbol->name);
+  }
+  for (const std::string &name : needed) {
+    const auto found = model.problems.find(name);
+    if (found != model.problems.end()) {
+      return found->second;
+    }
+  }
+  return std::string();
+}
+
 const ModelValue *lookup(const Model &model, const std::string &name) {
   const auto found = model.values.find(name);
   return found == model.values.end() ? nullptr : &found->second;
@@ -423,7 +460,10 @@ bool diagnoseObligation(const DiagnoseRequest &request, Diagnosis &out) {
   inputs += "]";
   const std::string inputText = inputsText(replay.parameters, replay.values);
   // A constant of the model that was not read is not guessed: it counts as 0 and the diagnostic says so.
-  const std::string modelProblem = model.problem.empty() ? std::string() : ",\"model_problem\":" + quote(model.problem);
+  // Only report symbols the diagnosis actually reads; z3 echoes script `define-fun` abbreviations (pc, c, etc.) verbatim.
+  const std::string firstProblem = relevantModelProblem(model, script, loopSymbols);
+  const std::string modelProblem =
+      firstProblem.empty() ? std::string() : ",\"model_problem\":" + quote(firstProblem);
   const std::string vm = traceJson(replay);
 
   if (replay.status == ReplayStatus::Failed) {

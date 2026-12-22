@@ -32,6 +32,8 @@ struct Model {
   std::map<std::string, ModelValue> values;
   // The first constant whose value could not be read, with the form that was in the way (empty when all were read).
   std::string problem;
+  // Every constant whose value could not be read, keyed by symbol name.
+  std::map<std::string, std::string> problems;
   // True when the output held a model at all.
   bool found = false;
 };
