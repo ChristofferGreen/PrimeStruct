@@ -240,9 +240,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - findings (2026-12-21, macOS 27 arm64): the three files built unchanged apart from deprecation warnings (`tracksWithMediaType:`, `metadataForFormat:`). Run with Lur: drawing, text, timers, pointer, wheel and key events, playback of local FLAC, MP3 and M4A, spectrum levels, waveforms, tags, artwork, the media scan, and HTTP requests, cover downloads and stream playback (with spectrum) against a local stand-in that answers as Plex and Jellyfin do (Lur's tools/serve_demo_servers.py). Fixed on the way: a FLAC's bitrate was 0 (`estimatedDataRate`; now the file's size over its duration), a text field in a form wrapped a long text out of sight (now one scrolling line), and `ps_ui_data_folder`/`ps_ui_music_folder` ignored `PS_UI_DATA_DIR`/`PS_UI_MUSIC_DIR`. Added `ps_ui_canvas_set_design` (section 20, Design size). Filed: TODO-8005. Still open: a run against a real Plex server, and a scaling drag of a corner by hand after the screen-edge rule went in (its sizes were checked through the delegate's function, not a live drag).
   - stop_rule: Stop after the build and the run above; file each defect found as its own leaf.
 
-- [ ] TODO-8012: A `map<string, Struct>` insert stops lowering with "unsupported operand types for not_equal"
+- [~] TODO-8012: A `map<string, Struct>` insert stops lowering with "unsupported operand types for not_equal"
   - owner: ai
   - status: ready
+  - claimed_by: ai (workspaces/agent-map-string-struct), 2026-12-22
   - created_at: 2026-12-22
   - parallel_track: lang-map-struct-values
   - scope: `[map<string, Item> mut] m{map<string, Item>{}} m.insert("a"utf8, Item{[id] 1})` with `[struct] Item() { [i32 mut] id{0} }` fails on VM, optexe and native with "unsupported operand types for not_equal" at the `insert` line. `map<string, i32>` works, and the same map with an `Item` that also holds a `[String] label` ran on VM and optexe, so the string key comparison inside `findIndex` is chosen differently by the value type. Found by TODO-8011.
