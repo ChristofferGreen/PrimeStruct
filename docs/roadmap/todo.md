@@ -168,7 +168,7 @@ of sync with them.
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
-| TODO-8010 | Let `primec --prove` read sums, struct methods, `loop` and recursion | ready | verify-smt |
+| TODO-8010 | Let `primec --prove` read sums, struct methods, `loop` and recursion | claimed | verify-smt |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | deferred | verify-agent-ux |
 | TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | deferred | verify-advanced |
@@ -928,9 +928,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - each wrong answer, syntax error from the solver or obligation that is `unknown` under the default budget gets its own leaf with the script (`--emit-smt`) attached
   - stop_rule: running and recording; fixes are their own leaves.
 
-- [ ] TODO-8010: Let `primec --prove` read sums, struct methods, `loop` and recursion
+- [~] TODO-8010: Let `primec --prove` read sums, struct methods, `loop` and recursion
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8010), 2026-12-23
   - created_at: 2026-12-21
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`, section 5.2)
   - parallel_track: verify-smt
