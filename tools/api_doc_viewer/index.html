@@ -193,6 +193,15 @@
     .badge.mutates_arguments { background: var(--mut-bg); color: var(--mut-fg); }
     .badge.touches_world { background: var(--world-bg); color: var(--world-fg); }
     .badge.contract { background: var(--contract-bg); color: var(--contract-fg); }
+    .badge.lifecycle { background: var(--pill-bg); color: var(--muted); font-weight: 500; }
+    .methods-heading {
+      margin: 10px 0 4px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
     pre.sig {
       margin: 8px 0 6px;
       padding: 8px 10px;
@@ -330,6 +339,17 @@
           sym.variants.map(v => `<tr><td><code>${escapeHtml(v.name)}</code></td><td><code>${escapeHtml(v.detail || "unit")}</code></td></tr>`).join("") +
           `</tbody></table>`;
       }
+      if (sym.methods && sym.methods.length) {
+        html += `<div class="methods-heading">Methods (${sym.methods.length})</div>` +
+          `<table><thead><tr><th>Method</th><th>Signature</th><th>Summary</th></tr></thead><tbody>` +
+          sym.methods.map(m => {
+            const label = m.name || m.path || "";
+            const sig = m.signature || "";
+            const doc = m.summary || "";
+            return `<tr><td><code>${escapeHtml(label)}</code></td><td><code>${escapeHtml(sig)}</code></td><td>${escapeHtml(doc)}</td></tr>`;
+          }).join("") +
+          `</tbody></table>`;
+      }
       return html;
     }
 
@@ -339,9 +359,28 @@
       const matches = [];
       for (const sym of state.data.symbols) {
         if (state.module !== "all" && sym.module !== state.module) continue;
+        if (state.kind === "method") {
+          if (sym.methods && sym.methods.length && sym.kind !== "cpp") {
+            for (const m of sym.methods) {
+              if (state.purity !== "all" && m.purity !== state.purity) continue;
+              const hay = `${m.path || ""} ${m.name || ""} ${sym.path} ${sym.module} ${m.summary || ""} ${m.signature || ""}`;
+              const score = fuzzyScore(hay, state.query);
+              if (score > 0) matches.push({ sym: { ...m, module: sym.module, kind: m.kind || "method" }, score });
+            }
+          } else if (sym.kind === "method") {
+            if (state.purity !== "all" && sym.purity !== state.purity) continue;
+            const hay = `${sym.path} ${sym.name} ${sym.module} ${sym.summary || ""} ${sym.signature || ""}`;
+            const score = fuzzyScore(hay, state.query);
+            if (score > 0) matches.push({ sym, score });
+          }
+          continue;
+        }
         if (state.kind !== "all" && sym.kind !== state.kind) continue;
         if (state.purity !== "all" && sym.purity !== state.purity) continue;
-        const hay = `${sym.path} ${sym.name} ${sym.module} ${sym.summary || ""} ${sym.signature || ""}`;
+        let hay = `${sym.path} ${sym.name} ${sym.module} ${sym.summary || ""} ${sym.signature || ""}`;
+        if (sym.methods && sym.methods.length) {
+          hay += " " + sym.methods.map(m => `${m.name || ""} ${m.path || ""} ${m.signature || ""} ${m.summary || ""}`).join(" ");
+        }
         const score = fuzzyScore(hay, state.query);
         if (score > 0) matches.push({ sym, score });
       }
@@ -359,6 +398,9 @@
         }
         if (sym.effects && sym.effects.length) {
           badges.push(`<span class="badge">effects(${escapeHtml(sym.effects.join(", "))})</span>`);
+        }
+        if (sym.lifecycle && sym.lifecycle.length) {
+          badges.push(`<span class="badge lifecycle">Lifecycle: ${escapeHtml(sym.lifecycle.join(", "))}</span>`);
         }
         if (sym.contracts && sym.contracts.length) {
           for (const c of sym.contracts) {

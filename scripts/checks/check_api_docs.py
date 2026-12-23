@@ -28,6 +28,8 @@ DOXYFILE = "docs/Doxyfile"
 LINK_RE = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)\)")
 LINE_FRAG_RE = re.compile(r"^L(\d+)(?:-L?(\d+))?$")
 STD_LINK_RE = re.compile(r"\(std/([A-Za-z0-9_./-]+\.md)\)")
+LEAKED_INTRINSIC_RE = re.compile(r"(?<![A-Za-z0-9_])__ps[A-Za-z0-9_]*")
+LEAKED_SOA_SUBSTRATE_RE = re.compile(r"(?<![A-Za-z0-9_])[Ss]oaColumns\d+[A-Za-z0-9_]*")
 
 
 def _line_count(path: Path, cache: dict[Path, int]) -> int:
@@ -70,6 +72,20 @@ def _check_links(path: Path, root: Path, line_cache: dict[Path, int]) -> list[st
     return problems
 
 
+def _check_leaked_internals(path: Path, root: Path) -> list[str]:
+    problems: list[str] = []
+    text = path.read_text(encoding="utf-8")
+    rel = path.relative_to(root).as_posix()
+    for number, line in enumerate(text.splitlines(), 1):
+        intrinsic = LEAKED_INTRINSIC_RE.search(line)
+        if intrinsic:
+            problems.append(f"{rel}:{number}: leaked internal intrinsic: {intrinsic.group(0)}")
+        soa = LEAKED_SOA_SUBSTRATE_RE.search(line)
+        if soa:
+            problems.append(f"{rel}:{number}: leaked soaColumns substrate symbol: {soa.group(0)}")
+    return problems
+
+
 def find_problems(root: Path) -> list[str]:
     problems: list[str] = []
     for rel in (API_README, API_CPP_EMBED, VIEWER_HTML, DOXYFILE):
@@ -97,10 +113,13 @@ def find_problems(root: Path) -> list[str]:
     cpp_path = root / API_CPP_EMBED
     if cpp_path.is_file():
         pages.append(cpp_path)
-    pages.extend(sorted(std_dir.rglob("*.md")))
+    std_pages = sorted(std_dir.rglob("*.md"))
+    pages.extend(std_pages)
 
     for page in pages:
         problems.extend(_check_links(page, root, line_cache))
+    for page in std_pages:
+        problems.extend(_check_leaked_internals(page, root))
     return problems
 
 

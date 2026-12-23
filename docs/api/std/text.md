@@ -117,6 +117,119 @@ struct String
 
 Source: [`stdlib/std/text/string.prime:172`](../../../stdlib/std/text/string.prime#L172)
 
+#### Methods
+
+| Method | Purity | Effects | Summary |
+| --- | --- | --- | --- |
+| `hash` | `touches_world` | `effects(none)` |  |
+| `opAt` | `touches_world` | `effects(none)` |  |
+| `opEqual` | `touches_world` | `effects(none)` |  |
+| `opGreaterEqual` | `touches_world` | `effects(none)` |  |
+| `opGreaterThan` | `touches_world` | `effects(none)` |  |
+| `opLessEqual` | `touches_world` | `effects(none)` |  |
+| `opLessThan` | `touches_world` | `effects(none)` |  |
+| `opNotEqual` | `touches_world` | `effects(none)` |  |
+| `opPlus` | `touches_world` | `effects(heap_alloc)` |  |
+| `opPlusMany` | `touches_world` | `effects(heap_alloc)` |  |
+| `slice` | `touches_world` | `effects(none)` |  |
+| `view` | `touches_world` | `effects(none)` |  |
+
+- **`hash`** (`/std/text/String/hash`)
+
+  ```prime
+  hash([/std/text/String] self) -> u64
+  ```
+
+  Source: [`stdlib/std/text/view.prime:852`](../../../stdlib/std/text/view.prime#L852)
+
+- **`opAt`** (`/std/text/String/opAt`)
+
+  ```prime
+  opAt([/std/text/String] self, [i32] index) -> u8
+  ```
+
+  Source: [`stdlib/std/text/view.prime:941`](../../../stdlib/std/text/view.prime#L941)
+
+- **`opEqual`** (`/std/text/String/opEqual`)
+
+  ```prime
+  opEqual([/std/text/String] self, [/std/text/String] other) -> bool
+  ```
+
+  Source: [`stdlib/std/text/view.prime:905`](../../../stdlib/std/text/view.prime#L905)
+
+- **`opGreaterEqual`** (`/std/text/String/opGreaterEqual`)
+
+  ```prime
+  opGreaterEqual([/std/text/String] self, [/std/text/String] other) -> bool
+  ```
+
+  Source: [`stdlib/std/text/view.prime:935`](../../../stdlib/std/text/view.prime#L935)
+
+- **`opGreaterThan`** (`/std/text/String/opGreaterThan`)
+
+  ```prime
+  opGreaterThan([/std/text/String] self, [/std/text/String] other) -> bool
+  ```
+
+  Source: [`stdlib/std/text/view.prime:929`](../../../stdlib/std/text/view.prime#L929)
+
+- **`opLessEqual`** (`/std/text/String/opLessEqual`)
+
+  ```prime
+  opLessEqual([/std/text/String] self, [/std/text/String] other) -> bool
+  ```
+
+  Source: [`stdlib/std/text/view.prime:923`](../../../stdlib/std/text/view.prime#L923)
+
+- **`opLessThan`** (`/std/text/String/opLessThan`)
+
+  ```prime
+  opLessThan([/std/text/String] self, [/std/text/String] other) -> bool
+  ```
+
+  Source: [`stdlib/std/text/view.prime:917`](../../../stdlib/std/text/view.prime#L917)
+
+- **`opNotEqual`** (`/std/text/String/opNotEqual`)
+
+  ```prime
+  opNotEqual([/std/text/String] self, [/std/text/String] other) -> bool
+  ```
+
+  Source: [`stdlib/std/text/view.prime:911`](../../../stdlib/std/text/view.prime#L911)
+
+- **`opPlus`** (`/std/text/String/opPlus`)
+
+  ```prime
+  opPlus([/std/text/String] self, [/std/text/String] other) -> /std/text/String
+  ```
+
+  Source: [`stdlib/std/text/view.prime:859`](../../../stdlib/std/text/view.prime#L859)
+
+- **`opPlusMany`** (`/std/text/String/opPlusMany`)
+
+  ```prime
+  opPlusMany([/std/text/String] self, [args</std/text/view/StringView>] parts) -> /std/text/String
+  ```
+
+  Source: [`stdlib/std/text/view.prime:871`](../../../stdlib/std/text/view.prime#L871)
+
+- **`slice`** (`/std/text/String/slice`)
+
+  ```prime
+  slice([/std/text/String] self, [i32] start, [i32] end) -> /std/text/view/StringView
+  ```
+
+  Source: [`stdlib/std/text/view.prime:846`](../../../stdlib/std/text/view.prime#L846)
+
+- **`view`** (`/std/text/String/view`)
+
+  ```prime
+  view([/std/text/String] self) -> /std/text/view/StringView
+  ```
+
+  Source: [`stdlib/std/text/view.prime:841`](../../../stdlib/std/text/view.prime#L841)
+
 ### `/std/text/StringArena`
 
 `struct` · `pure` · `effects(none)`
@@ -260,127 +373,165 @@ struct StringView
 
 Source: [`stdlib/std/text/view.prime:58`](../../../stdlib/std/text/view.prime#L58)
 
-## Functions & Methods
+#### Methods
 
-### `/std/text/String/hash`
+| Method | Purity | Effects | Summary |
+| --- | --- | --- | --- |
+| `caseFold` | `touches_world` | `effects(heap_alloc)` |  |
+| `equalsIgnoreCase` | `touches_world` | `effects(heap_alloc)` |  |
+| `graphemeCount` | `touches_world` | `effects(none)` |  |
+| `graphemeLength` | `touches_world` | `effects(none)` |  |
+| `isNfc` | `touches_world` | `effects(heap_alloc)` |  |
+| `normalizeNfc` | `touches_world` | `effects(heap_alloc)` |  |
+| `normalizeNfd` | `touches_world` | `effects(heap_alloc)` |  |
+| `opAt` | `pure` | `effects(none)` |  |
+| `opEqual` | `touches_world` | `effects(none)` |  |
+| `opGreaterEqual` | `touches_world` | `effects(none)` |  |
+| `opGreaterThan` | `touches_world` | `effects(none)` |  |
+| `opLessEqual` | `touches_world` | `effects(none)` |  |
+| `opLessThan` | `touches_world` | `effects(none)` |  |
+| `opNotEqual` | `touches_world` | `effects(none)` |  |
+| `opPlusMany` | `touches_world` | `effects(heap_alloc)` |  |
+| `toLower` | `touches_world` | `effects(heap_alloc)` |  |
+| `toUpper` | `touches_world` | `effects(heap_alloc)` |  |
 
-`method` · `touches_world` · `effects(none)`
+- **`caseFold`** (`/std/text/view/StringView/caseFold`)
 
-```prime
-hash([/std/text/String] self) -> u64
-```
+  ```prime
+  caseFold([/std/text/view/StringView] self) -> /std/text/String
+  ```
 
-Source: [`stdlib/std/text/view.prime:852`](../../../stdlib/std/text/view.prime#L852)
+  Source: [`stdlib/std/text/unicode.prime:102`](../../../stdlib/std/text/unicode.prime#L102)
 
-### `/std/text/String/opAt`
+- **`equalsIgnoreCase`** (`/std/text/view/StringView/equalsIgnoreCase`)
 
-`method` · `touches_world` · `effects(none)`
+  ```prime
+  equalsIgnoreCase([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+  ```
 
-```prime
-opAt([/std/text/String] self, [i32] index) -> u8
-```
+  Source: [`stdlib/std/text/unicode.prime:107`](../../../stdlib/std/text/unicode.prime#L107)
 
-Source: [`stdlib/std/text/view.prime:941`](../../../stdlib/std/text/view.prime#L941)
+- **`graphemeCount`** (`/std/text/view/StringView/graphemeCount`)
 
-### `/std/text/String/opEqual`
+  ```prime
+  graphemeCount([/std/text/view/StringView] self) -> i32
+  ```
 
-`method` · `touches_world` · `effects(none)`
+  Source: [`stdlib/std/text/unicode_norm.prime:378`](../../../stdlib/std/text/unicode_norm.prime#L378)
 
-```prime
-opEqual([/std/text/String] self, [/std/text/String] other) -> bool
-```
+- **`graphemeLength`** (`/std/text/view/StringView/graphemeLength`)
 
-Source: [`stdlib/std/text/view.prime:905`](../../../stdlib/std/text/view.prime#L905)
+  ```prime
+  graphemeLength([/std/text/view/StringView] self, [i32] offset) -> i32
+  ```
 
-### `/std/text/String/opGreaterEqual`
+  Source: [`stdlib/std/text/unicode_norm.prime:383`](../../../stdlib/std/text/unicode_norm.prime#L383)
 
-`method` · `touches_world` · `effects(none)`
+- **`isNfc`** (`/std/text/view/StringView/isNfc`)
 
-```prime
-opGreaterEqual([/std/text/String] self, [/std/text/String] other) -> bool
-```
+  ```prime
+  isNfc([/std/text/view/StringView] self) -> bool
+  ```
 
-Source: [`stdlib/std/text/view.prime:935`](../../../stdlib/std/text/view.prime#L935)
+  Source: [`stdlib/std/text/unicode_norm.prime:372`](../../../stdlib/std/text/unicode_norm.prime#L372)
 
-### `/std/text/String/opGreaterThan`
+- **`normalizeNfc`** (`/std/text/view/StringView/normalizeNfc`)
 
-`method` · `touches_world` · `effects(none)`
+  ```prime
+  normalizeNfc([/std/text/view/StringView] self) -> /std/text/String
+  ```
 
-```prime
-opGreaterThan([/std/text/String] self, [/std/text/String] other) -> bool
-```
+  Source: [`stdlib/std/text/unicode_norm.prime:362`](../../../stdlib/std/text/unicode_norm.prime#L362)
 
-Source: [`stdlib/std/text/view.prime:929`](../../../stdlib/std/text/view.prime#L929)
+- **`normalizeNfd`** (`/std/text/view/StringView/normalizeNfd`)
 
-### `/std/text/String/opLessEqual`
+  ```prime
+  normalizeNfd([/std/text/view/StringView] self) -> /std/text/String
+  ```
 
-`method` · `touches_world` · `effects(none)`
+  Source: [`stdlib/std/text/unicode_norm.prime:367`](../../../stdlib/std/text/unicode_norm.prime#L367)
 
-```prime
-opLessEqual([/std/text/String] self, [/std/text/String] other) -> bool
-```
+- **`opAt`** (`/std/text/view/StringView/opAt`)
 
-Source: [`stdlib/std/text/view.prime:923`](../../../stdlib/std/text/view.prime#L923)
+  ```prime
+  opAt([/std/text/view/StringView] self, [i32] index) -> u8
+  ```
 
-### `/std/text/String/opLessThan`
+  Source: [`stdlib/std/text/view.prime:982`](../../../stdlib/std/text/view.prime#L982)
 
-`method` · `touches_world` · `effects(none)`
+- **`opEqual`** (`/std/text/view/StringView/opEqual`)
 
-```prime
-opLessThan([/std/text/String] self, [/std/text/String] other) -> bool
-```
+  ```prime
+  opEqual([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+  ```
 
-Source: [`stdlib/std/text/view.prime:917`](../../../stdlib/std/text/view.prime#L917)
+  Source: [`stdlib/std/text/view.prime:946`](../../../stdlib/std/text/view.prime#L946)
 
-### `/std/text/String/opNotEqual`
+- **`opGreaterEqual`** (`/std/text/view/StringView/opGreaterEqual`)
 
-`method` · `touches_world` · `effects(none)`
+  ```prime
+  opGreaterEqual([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+  ```
 
-```prime
-opNotEqual([/std/text/String] self, [/std/text/String] other) -> bool
-```
+  Source: [`stdlib/std/text/view.prime:976`](../../../stdlib/std/text/view.prime#L976)
 
-Source: [`stdlib/std/text/view.prime:911`](../../../stdlib/std/text/view.prime#L911)
+- **`opGreaterThan`** (`/std/text/view/StringView/opGreaterThan`)
 
-### `/std/text/String/opPlus`
+  ```prime
+  opGreaterThan([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+  ```
 
-`method` · `touches_world` · `effects(heap_alloc)`
+  Source: [`stdlib/std/text/view.prime:970`](../../../stdlib/std/text/view.prime#L970)
 
-```prime
-opPlus([/std/text/String] self, [/std/text/String] other) -> /std/text/String
-```
+- **`opLessEqual`** (`/std/text/view/StringView/opLessEqual`)
 
-Source: [`stdlib/std/text/view.prime:859`](../../../stdlib/std/text/view.prime#L859)
+  ```prime
+  opLessEqual([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+  ```
 
-### `/std/text/String/opPlusMany`
+  Source: [`stdlib/std/text/view.prime:964`](../../../stdlib/std/text/view.prime#L964)
 
-`method` · `touches_world` · `effects(heap_alloc)`
+- **`opLessThan`** (`/std/text/view/StringView/opLessThan`)
 
-```prime
-opPlusMany([/std/text/String] self, [args</std/text/view/StringView>] parts) -> /std/text/String
-```
+  ```prime
+  opLessThan([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+  ```
 
-Source: [`stdlib/std/text/view.prime:871`](../../../stdlib/std/text/view.prime#L871)
+  Source: [`stdlib/std/text/view.prime:958`](../../../stdlib/std/text/view.prime#L958)
 
-### `/std/text/String/slice`
+- **`opNotEqual`** (`/std/text/view/StringView/opNotEqual`)
 
-`method` · `touches_world` · `effects(none)`
+  ```prime
+  opNotEqual([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+  ```
 
-```prime
-slice([/std/text/String] self, [i32] start, [i32] end) -> /std/text/view/StringView
-```
+  Source: [`stdlib/std/text/view.prime:952`](../../../stdlib/std/text/view.prime#L952)
 
-Source: [`stdlib/std/text/view.prime:846`](../../../stdlib/std/text/view.prime#L846)
+- **`opPlusMany`** (`/std/text/view/StringView/opPlusMany`)
 
-### `/std/text/String/view`
+  ```prime
+  opPlusMany([/std/text/view/StringView] self, [args</std/text/view/StringView>] parts) -> /std/text/String
+  ```
 
-`method` · `touches_world` · `effects(none)`
+  Source: [`stdlib/std/text/view.prime:889`](../../../stdlib/std/text/view.prime#L889)
 
-```prime
-view([/std/text/String] self) -> /std/text/view/StringView
-```
+- **`toLower`** (`/std/text/view/StringView/toLower`)
 
-Source: [`stdlib/std/text/view.prime:841`](../../../stdlib/std/text/view.prime#L841)
+  ```prime
+  toLower([/std/text/view/StringView] self) -> /std/text/String
+  ```
+
+  Source: [`stdlib/std/text/unicode.prime:92`](../../../stdlib/std/text/unicode.prime#L92)
+
+- **`toUpper`** (`/std/text/view/StringView/toUpper`)
+
+  ```prime
+  toUpper([/std/text/view/StringView] self) -> /std/text/String
+  ```
+
+  Source: [`stdlib/std/text/unicode.prime:97`](../../../stdlib/std/text/unicode.prime#L97)
+
+## Free Functions
 
 ### `/std/text/argumentText`
 
@@ -781,176 +932,6 @@ pushPoint([/std/text/String, mut] buffer, [i32] point) -> void
 ```
 
 Source: [`stdlib/std/text/unicode_norm.prime:77`](../../../stdlib/std/text/unicode_norm.prime#L77)
-
-### `/std/text/view/StringView/caseFold`
-
-`method` · `touches_world` · `effects(heap_alloc)`
-
-```prime
-caseFold([/std/text/view/StringView] self) -> /std/text/String
-```
-
-Source: [`stdlib/std/text/unicode.prime:102`](../../../stdlib/std/text/unicode.prime#L102)
-
-### `/std/text/view/StringView/equalsIgnoreCase`
-
-`method` · `touches_world` · `effects(heap_alloc)`
-
-```prime
-equalsIgnoreCase([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
-```
-
-Source: [`stdlib/std/text/unicode.prime:107`](../../../stdlib/std/text/unicode.prime#L107)
-
-### `/std/text/view/StringView/graphemeCount`
-
-`method` · `touches_world` · `effects(none)`
-
-```prime
-graphemeCount([/std/text/view/StringView] self) -> i32
-```
-
-Source: [`stdlib/std/text/unicode_norm.prime:378`](../../../stdlib/std/text/unicode_norm.prime#L378)
-
-### `/std/text/view/StringView/graphemeLength`
-
-`method` · `touches_world` · `effects(none)`
-
-```prime
-graphemeLength([/std/text/view/StringView] self, [i32] offset) -> i32
-```
-
-Source: [`stdlib/std/text/unicode_norm.prime:383`](../../../stdlib/std/text/unicode_norm.prime#L383)
-
-### `/std/text/view/StringView/isNfc`
-
-`method` · `touches_world` · `effects(heap_alloc)`
-
-```prime
-isNfc([/std/text/view/StringView] self) -> bool
-```
-
-Source: [`stdlib/std/text/unicode_norm.prime:372`](../../../stdlib/std/text/unicode_norm.prime#L372)
-
-### `/std/text/view/StringView/normalizeNfc`
-
-`method` · `touches_world` · `effects(heap_alloc)`
-
-```prime
-normalizeNfc([/std/text/view/StringView] self) -> /std/text/String
-```
-
-Source: [`stdlib/std/text/unicode_norm.prime:362`](../../../stdlib/std/text/unicode_norm.prime#L362)
-
-### `/std/text/view/StringView/normalizeNfd`
-
-`method` · `touches_world` · `effects(heap_alloc)`
-
-```prime
-normalizeNfd([/std/text/view/StringView] self) -> /std/text/String
-```
-
-Source: [`stdlib/std/text/unicode_norm.prime:367`](../../../stdlib/std/text/unicode_norm.prime#L367)
-
-### `/std/text/view/StringView/opAt`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-opAt([/std/text/view/StringView] self, [i32] index) -> u8
-```
-
-Source: [`stdlib/std/text/view.prime:982`](../../../stdlib/std/text/view.prime#L982)
-
-### `/std/text/view/StringView/opEqual`
-
-`method` · `touches_world` · `effects(none)`
-
-```prime
-opEqual([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
-```
-
-Source: [`stdlib/std/text/view.prime:946`](../../../stdlib/std/text/view.prime#L946)
-
-### `/std/text/view/StringView/opGreaterEqual`
-
-`method` · `touches_world` · `effects(none)`
-
-```prime
-opGreaterEqual([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
-```
-
-Source: [`stdlib/std/text/view.prime:976`](../../../stdlib/std/text/view.prime#L976)
-
-### `/std/text/view/StringView/opGreaterThan`
-
-`method` · `touches_world` · `effects(none)`
-
-```prime
-opGreaterThan([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
-```
-
-Source: [`stdlib/std/text/view.prime:970`](../../../stdlib/std/text/view.prime#L970)
-
-### `/std/text/view/StringView/opLessEqual`
-
-`method` · `touches_world` · `effects(none)`
-
-```prime
-opLessEqual([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
-```
-
-Source: [`stdlib/std/text/view.prime:964`](../../../stdlib/std/text/view.prime#L964)
-
-### `/std/text/view/StringView/opLessThan`
-
-`method` · `touches_world` · `effects(none)`
-
-```prime
-opLessThan([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
-```
-
-Source: [`stdlib/std/text/view.prime:958`](../../../stdlib/std/text/view.prime#L958)
-
-### `/std/text/view/StringView/opNotEqual`
-
-`method` · `touches_world` · `effects(none)`
-
-```prime
-opNotEqual([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
-```
-
-Source: [`stdlib/std/text/view.prime:952`](../../../stdlib/std/text/view.prime#L952)
-
-### `/std/text/view/StringView/opPlusMany`
-
-`method` · `touches_world` · `effects(heap_alloc)`
-
-```prime
-opPlusMany([/std/text/view/StringView] self, [args</std/text/view/StringView>] parts) -> /std/text/String
-```
-
-Source: [`stdlib/std/text/view.prime:889`](../../../stdlib/std/text/view.prime#L889)
-
-### `/std/text/view/StringView/toLower`
-
-`method` · `touches_world` · `effects(heap_alloc)`
-
-```prime
-toLower([/std/text/view/StringView] self) -> /std/text/String
-```
-
-Source: [`stdlib/std/text/unicode.prime:92`](../../../stdlib/std/text/unicode.prime#L92)
-
-### `/std/text/view/StringView/toUpper`
-
-`method` · `touches_world` · `effects(heap_alloc)`
-
-```prime
-toUpper([/std/text/view/StringView] self) -> /std/text/String
-```
-
-Source: [`stdlib/std/text/unicode.prime:97`](../../../stdlib/std/text/unicode.prime#L97)
 
 ### `/std/text/view/appendText`
 

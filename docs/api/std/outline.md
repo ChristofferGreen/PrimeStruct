@@ -25,7 +25,7 @@ struct RangeEdit
 
 Source: [`stdlib/std/outline/fixes.prime:20`](../../../stdlib/std/outline/fixes.prime#L20)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/outline/definition_at`
 

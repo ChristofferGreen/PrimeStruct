@@ -2,18 +2,12 @@
 
 [← API Reference Index](../README.md)
 
-**22** public symbols (18 `pure`).
+**16** public symbols (12 `pure`).
 
 ## Summary
 
 | Symbol | Kind | Purity | Effects | Summary |
 | --- | --- | --- | --- | --- |
-| `/ImageError/invalid_operation` | `method` | `pure` | `effects(none)` |  |
-| `/ImageError/read_unsupported` | `method` | `pure` | `effects(none)` |  |
-| `/ImageError/result` | `method` | `pure` | `effects(none)` |  |
-| `/ImageError/status` | `method` | `pure` | `effects(none)` |  |
-| `/ImageError/why` | `method` | `pure` | `effects(none)` |  |
-| `/ImageError/write_unsupported` | `method` | `pure` | `effects(none)` |  |
 | `/std/image/ImageError` | `struct` | `pure` | `effects(none)` |  |
 | `/std/image/ImageError/invalid_operation` | `method` | `pure` | `effects(none)` |  |
 | `/std/image/ImageError/read_unsupported` | `method` | `pure` | `effects(none)` |  |
@@ -43,127 +37,66 @@ struct ImageError
 
 Source: [`stdlib/std/image/image.prime:39`](../../../stdlib/std/image/image.prime#L39)
 
-## Functions & Methods
+#### Methods
 
-### `/ImageError/invalid_operation`
+| Method | Purity | Effects | Summary |
+| --- | --- | --- | --- |
+| `invalid_operation` | `pure` | `effects(none)` |  |
+| `read_unsupported` | `pure` | `effects(none)` |  |
+| `result` | `pure` | `effects(none)` |  |
+| `status` | `pure` | `effects(none)` |  |
+| `why` | `pure` | `effects(none)` |  |
+| `write_unsupported` | `pure` | `effects(none)` |  |
 
-`method` · `pure` · `effects(none)`
+- **`invalid_operation`** (`/std/image/ImageError/invalid_operation`)
 
-```prime
-invalid_operation() -> /std/image/ImageError
-```
+  ```prime
+  invalid_operation() -> /std/image/ImageError
+  ```
 
-Source: [`stdlib/std/image/image.prime:27`](../../../stdlib/std/image/image.prime#L27)
+  Source: [`stdlib/std/image/image.prime:71`](../../../stdlib/std/image/image.prime#L71)
 
-### `/ImageError/read_unsupported`
+- **`read_unsupported`** (`/std/image/ImageError/read_unsupported`)
 
-`method` · `pure` · `effects(none)`
+  ```prime
+  read_unsupported() -> /std/image/ImageError
+  ```
 
-```prime
-read_unsupported() -> /std/image/ImageError
-```
+  Source: [`stdlib/std/image/image.prime:61`](../../../stdlib/std/image/image.prime#L61)
 
-Source: [`stdlib/std/image/image.prime:17`](../../../stdlib/std/image/image.prime#L17)
+- **`result`** (`/std/image/ImageError/result`)
 
-### `/ImageError/result`
+  ```prime
+  result<T>([ImageError] err) -> Result<T, ImageError>
+  ```
 
-`method` · `pure` · `effects(none)`
+  Source: [`stdlib/std/image/image.prime:76`](../../../stdlib/std/image/image.prime#L76)
 
-```prime
-result<T>([ImageError] err) -> Result<T, ImageError>
-```
+- **`status`** (`/std/image/ImageError/status`)
 
-Source: [`stdlib/std/image/image.prime:32`](../../../stdlib/std/image/image.prime#L32)
+  ```prime
+  status([/std/image/ImageError] err) -> Result<ImageError>
+  ```
 
-### `/ImageError/status`
+  Source: [`stdlib/std/image/image.prime:56`](../../../stdlib/std/image/image.prime#L56)
 
-`method` · `pure` · `effects(none)`
+- **`why`** (`/std/image/ImageError/why`)
 
-```prime
-status([/std/image/ImageError] err) -> Result<ImageError>
-```
+  ```prime
+  why([/std/image/ImageError] err) -> string
+  ```
 
-Source: [`stdlib/std/image/image.prime:12`](../../../stdlib/std/image/image.prime#L12)
+  Source: [`stdlib/std/image/image.prime:45`](../../../stdlib/std/image/image.prime#L45)
 
-### `/ImageError/why`
+- **`write_unsupported`** (`/std/image/ImageError/write_unsupported`)
 
-`method` · `pure` · `effects(none)`
+  ```prime
+  write_unsupported() -> /std/image/ImageError
+  ```
 
-```prime
-why([/std/image/ImageError] err) -> string
-```
+  Source: [`stdlib/std/image/image.prime:66`](../../../stdlib/std/image/image.prime#L66)
 
-Source: [`stdlib/std/image/image.prime:7`](../../../stdlib/std/image/image.prime#L7)
-
-### `/ImageError/write_unsupported`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-write_unsupported() -> /std/image/ImageError
-```
-
-Source: [`stdlib/std/image/image.prime:22`](../../../stdlib/std/image/image.prime#L22)
-
-### `/std/image/ImageError/invalid_operation`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-invalid_operation() -> /std/image/ImageError
-```
-
-Source: [`stdlib/std/image/image.prime:71`](../../../stdlib/std/image/image.prime#L71)
-
-### `/std/image/ImageError/read_unsupported`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-read_unsupported() -> /std/image/ImageError
-```
-
-Source: [`stdlib/std/image/image.prime:61`](../../../stdlib/std/image/image.prime#L61)
-
-### `/std/image/ImageError/result`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-result<T>([ImageError] err) -> Result<T, ImageError>
-```
-
-Source: [`stdlib/std/image/image.prime:76`](../../../stdlib/std/image/image.prime#L76)
-
-### `/std/image/ImageError/status`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-status([/std/image/ImageError] err) -> Result<ImageError>
-```
-
-Source: [`stdlib/std/image/image.prime:56`](../../../stdlib/std/image/image.prime#L56)
-
-### `/std/image/ImageError/why`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-why([/std/image/ImageError] err) -> string
-```
-
-Source: [`stdlib/std/image/image.prime:45`](../../../stdlib/std/image/image.prime#L45)
-
-### `/std/image/ImageError/write_unsupported`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-write_unsupported() -> /std/image/ImageError
-```
-
-Source: [`stdlib/std/image/image.prime:66`](../../../stdlib/std/image/image.prime#L66)
+## Free Functions
 
 ### `/std/image/imageErrorResult`
 

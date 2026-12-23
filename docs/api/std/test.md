@@ -12,7 +12,7 @@ Pure assertion helpers for unit and property tests.
 | --- | --- | --- | --- | --- |
 | `/std/test/check` | `function` | `pure` | `effects(none)` | Fail the enclosing test when ok is false, enabling shrinking in property tests. |
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/test/check`
 

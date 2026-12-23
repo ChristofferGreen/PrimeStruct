@@ -129,7 +129,7 @@ struct UrlParts
 
 Source: [`stdlib/std/acme/client.prime:90`](../../../stdlib/std/acme/client.prime#L90)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/acme/acmeAccountFailedCode`
 

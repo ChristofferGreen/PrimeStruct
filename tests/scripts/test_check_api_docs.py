@@ -75,6 +75,33 @@ def main() -> int:
         problems = module.find_problems(root)
         expect(any("out of range" in p for p in problems), "out-of-range source line is reported")
 
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        _make_tree(
+            root,
+            module_text="# demo\n\n### `/std/demo/__psatomic_load_i64`\n",
+        )
+        problems = module.find_problems(root)
+        expect(any("leaked internal intrinsic" in p for p in problems), "leaked __ps intrinsic is reported")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        _make_tree(
+            root,
+            module_text="# demo\n\n### `/std/demo/soaColumns2New`\n",
+        )
+        problems = module.find_problems(root)
+        expect(any("leaked soaColumns substrate symbol" in p for p in problems), "leaked soaColumns symbol is reported")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        _make_tree(
+            root,
+            module_text="# demo\n\n### `/std/demo/SoaColumns3`\n",
+        )
+        problems = module.find_problems(root)
+        expect(any("leaked soaColumns substrate symbol" in p for p in problems), "leaked SoaColumns symbol is reported")
+
     if failures:
         print("api docs self-test failed:")
         for failure in failures:

@@ -69,6 +69,20 @@ struct ServeError
 
 Source: [`stdlib/std/http/server.prime:95`](../../../stdlib/std/http/server.prime#L95)
 
+#### Methods
+
+| Method | Purity | Effects | Summary |
+| --- | --- | --- | --- |
+| `why` | `pure` | `effects(none)` |  |
+
+- **`why`** (`/std/http/server/ServeError/why`)
+
+  ```prime
+  why([/std/http/server/ServeError] err) -> string
+  ```
+
+  Source: [`stdlib/std/http/server.prime:101`](../../../stdlib/std/http/server.prime#L101)
+
 ### `/std/http/server/ServerConfig`
 
 `struct` · `touches_world` · `effects(none)`
@@ -164,7 +178,7 @@ struct WriteRecord
 
 Source: [`stdlib/std/http/writes.prime:27`](../../../stdlib/std/http/writes.prime#L27)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/http/files/content_type_for`
 
@@ -225,16 +239,6 @@ reasonPhrase([i32] code) -> string
 ```
 
 Source: [`stdlib/std/http/http.prime:851`](../../../stdlib/std/http/http.prime#L851)
-
-### `/std/http/server/ServeError/why`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-why([/std/http/server/ServeError] err) -> string
-```
-
-Source: [`stdlib/std/http/server.prime:101`](../../../stdlib/std/http/server.prime#L101)
 
 ### `/std/http/server/serve`
 

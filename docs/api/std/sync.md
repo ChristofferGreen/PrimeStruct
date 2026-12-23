@@ -4,7 +4,7 @@
 
 Shared synchronization primitives for concurrent tasks: Atomic, Mutex, RwLock, and Channel.
 
-**7** public symbols (7 `pure`).
+**4** public symbols (4 `pure`).
 
 ## Summary
 
@@ -14,9 +14,6 @@ Shared synchronization primitives for concurrent tasks: Atomic, Mutex, RwLock, a
 | `/std/sync/Channel` | `struct` | `pure` | `effects(none)` | Bounded reference-counted MPMC message queue for sendable values of type T. |
 | `/std/sync/Mutex` | `struct` | `pure` | `effects(none)` | Reference-counted exclusive lock owning a sendable value of type T. |
 | `/std/sync/RwLock` | `struct` | `pure` | `effects(none)` | Writer-preferring reference-counted reader-writer lock owning a sendable value of type T. |
-| `/std/sync/__psatomic_add_i64` | `function` | `pure` | `effects(none)` |  |
-| `/std/sync/__psatomic_load_i64` | `function` | `pure` | `effects(none)` |  |
-| `/std/sync/__psatomic_store_i64` | `function` | `pure` | `effects(none)` |  |
 
 ## Structs
 
@@ -108,35 +105,3 @@ Writer-preferring reference-counted reader-writer lock owning a sendable value o
 | `Destroy` | `[mut, effects(heap_alloc)] () {` |
 
 Source: [`stdlib/std/sync/sync.prime:333`](../../../stdlib/std/sync/sync.prime#L333)
-
-## Functions & Methods
-
-### `/std/sync/__psatomic_add_i64`
-
-`function` · `pure` · `effects(none)`
-
-```prime
-__psatomic_add_i64([Pointer<i64>] cell, [i64] delta) -> i64
-```
-
-Source: [`stdlib/std/sync/sync.prime:56`](../../../stdlib/std/sync/sync.prime#L56)
-
-### `/std/sync/__psatomic_load_i64`
-
-`function` · `pure` · `effects(none)`
-
-```prime
-__psatomic_load_i64([Pointer<i64>] cell) -> i64
-```
-
-Source: [`stdlib/std/sync/sync.prime:40`](../../../stdlib/std/sync/sync.prime#L40)
-
-### `/std/sync/__psatomic_store_i64`
-
-`function` · `pure` · `effects(none)`
-
-```prime
-__psatomic_store_i64([Pointer<i64>] cell, [i64] value) -> void
-```
-
-Source: [`stdlib/std/sync/sync.prime:48`](../../../stdlib/std/sync/sync.prime#L48)

@@ -21,13 +21,35 @@ from typing import Any
 
 EXCLUDED_SUBSTRINGS = (
     "bench_non_math/",
+    "collections/buffer_checked.prime",
+    "collections/buffer_unchecked.prime",
     "collections/collections.prime",
+    "collections/equality.prime",
     "collections/experimental_",
     "collections/internal_",
+    "collections/soa_storage.prime",
+    "collections/soa_storage/",
     "gfx/experimental.prime",
     "text/unicode_data.prime",
     "text/unicode_norm_data.prime",
 )
+
+INTERNAL_PRIMITIVE_PREFIXES = (
+    "/bool/",
+    "/i8/",
+    "/i16/",
+    "/i32/",
+    "/i64/",
+    "/u8/",
+    "/u16/",
+    "/u32/",
+    "/u64/",
+    "/f32/",
+    "/f64/",
+    "/string/",
+)
+
+LIFECYCLE_HOOKS = ("Create", "Copy", "Move", "Destroy")
 
 BADGE_LEGEND = """\
 | Purity Badge | Meaning |
@@ -211,6 +233,98 @@ def run_primec(primec: Path, stdlib_dir: Path, emit_mode: str, source_file: Path
     )
 
 
+def _is_internal_symbol(path: str) -> bool:
+    leaf = path.rsplit("/", 1)[-1]
+    if leaf.startswith("__"):
+        return True
+    if leaf.endswith("Impl") or leaf.endswith("_internal"):
+        return True
+    if any(path.startswith(prefix) for prefix in INTERNAL_PRIMITIVE_PREFIXES):
+        return True
+    return False
+
+
+def _filter_duplicate_compat_wrappers(mod_id: str, symbols: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Suppress root /Type/member wrappers when /std/<mod_id>/Type/member exists."""
+    paths = {s["path"] for s in symbols}
+    filtered: list[dict[str, Any]] = []
+    std_prefix = f"/std/{mod_id}"
+    for sym in symbols:
+        path = sym["path"]
+        parts = [p for p in path.split("/") if p]
+        if len(parts) >= 2 and parts[0] != "std" and parts[0][0].isupper():
+            canonical = f"{std_prefix}{path}"
+            if canonical in paths:
+                continue
+        filtered.append(sym)
+    return filtered
+
+
+def _clean_cpp_signature(raw_sig: str) -> str:
+    """Collapse whitespace and strip a body '{' outside parentheses, preserving '= {}'."""
+    depth = 0
+    end = len(raw_sig)
+    for idx, ch in enumerate(raw_sig):
+        if ch == "(":
+            depth += 1
+        elif ch == ")" and depth > 0:
+            depth -= 1
+        elif ch == "{" and depth == 0:
+            end = idx
+            break
+    return " ".join(raw_sig[:end].split())
+
+
+def group_module_symbols(symbols: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Attach methods and lifecycle hooks to owning struct/enum/sum symbols.
+
+    Returns (grouped_top_level, free_symbols) where owning types carry
+    `lifecycle: list[str]` and `methods: list[dict]`.
+    """
+    owners_by_path: dict[str, dict[str, Any]] = {}
+    owners_by_name: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+    for sym in symbols:
+        if sym["kind"] in ("struct", "enum", "sum"):
+            sym.setdefault("lifecycle", [])
+            sym.setdefault("methods", [])
+            owners_by_path[sym["path"]] = sym
+            owners_by_name[sym["name"]].append(sym)
+
+    attached_keys: set[int] = set()
+    lifecycle_keys: set[int] = set()
+    for sym in symbols:
+        if sym["kind"] in ("struct", "enum", "sum"):
+            continue
+        path = sym["path"]
+        parent = path.rsplit("/", 1)[0]
+        owner: dict[str, Any] | None = None
+        if parent in owners_by_path:
+            owner = owners_by_path[parent]
+        else:
+            parts = [p for p in path.split("/") if p]
+            if len(parts) == 2 and len(owners_by_name.get(parts[0], [])) == 1:
+                owner = owners_by_name[parts[0]][0]
+        if owner is None:
+            continue
+        if sym["name"] in LIFECYCLE_HOOKS:
+            if sym["name"] not in owner["lifecycle"]:
+                owner["lifecycle"].append(sym["name"])
+            lifecycle_keys.add(id(sym))
+        else:
+            owner["methods"].append(sym)
+            attached_keys.add(id(sym))
+
+    lifecycle_order = {name: idx for idx, name in enumerate(LIFECYCLE_HOOKS)}
+    for owner in owners_by_path.values():
+        owner["lifecycle"].sort(key=lambda n: lifecycle_order.get(n, len(LIFECYCLE_HOOKS)))
+        owner["methods"].sort(key=lambda s: (s["name"], s["signature"]))
+
+    top_level = [s for s in symbols if id(s) not in attached_keys and id(s) not in lifecycle_keys]
+    free_symbols = [s for s in top_level if s["kind"] not in ("struct", "enum", "sum")]
+    return top_level, free_symbols
+
+
 def parse_cpp_embed(root: Path) -> list[dict[str, Any]]:
     symbols: list[dict[str, Any]] = []
     type_re = re.compile(r"^(?:template\s*<[^>]+>\s*)?(class|struct|enum class)\s+([A-Za-z_][A-Za-z0-9_]*)\b([^;{]*)([;{])")
@@ -299,7 +413,7 @@ def parse_cpp_embed(root: Path) -> list[dict[str, Any]]:
                 if current_section == "public":
                     mm = member_re.match(raw)
                     if mm:
-                        sig = " ".join(mm.group(1).split("{", 1)[0].split())
+                        sig = _clean_cpp_signature(mm.group(1))
                         summary = " ".join(pending_comments)
                         for sym in reversed(symbols):
                             if sym["name"] == current_type:
@@ -320,8 +434,12 @@ def render_module_md(module_id: str, ns_summaries: dict[str, str], symbols: list
     if summary:
         lines.extend([summary, ""])
 
-    pure_count = sum(1 for s in symbols if s.get("purity") == "pure")
-    lines.append(f"**{len(symbols)}** public symbols ({pure_count} `pure`).")
+    top_level, free_symbols = group_module_symbols([dict(s) for s in symbols])
+    # Copy nested lists so grouping does not mutate caller state.
+    attached_methods = [m for s in top_level for m in (s.get("methods") or [])]
+    public_entries = top_level + attached_methods
+    pure_count = sum(1 for s in public_entries if s.get("purity") == "pure")
+    lines.append(f"**{len(public_entries)}** public symbols ({pure_count} `pure`).")
     lines.append("")
 
     # Table of contents / summary table.
@@ -329,7 +447,7 @@ def render_module_md(module_id: str, ns_summaries: dict[str, str], symbols: list
     lines.append("")
     lines.append("| Symbol | Kind | Purity | Effects | Summary |")
     lines.append("| --- | --- | --- | --- | --- |")
-    for sym in symbols:
+    for sym in sorted(public_entries, key=lambda s: (s["path"], s["signature"])):
         eff = f"`effects({', '.join(sym['effects'])})`" if sym["effects"] else "`effects(none)`"
         purity = f"`{sym['purity']}`" if sym["purity"] else ""
         doc = md_escape(sym.get("summary") or "")
@@ -337,10 +455,10 @@ def render_module_md(module_id: str, ns_summaries: dict[str, str], symbols: list
     lines.append("")
 
     sections = [
-        ("Structs", [s for s in symbols if s["kind"] == "struct"]),
-        ("Enums", [s for s in symbols if s["kind"] == "enum"]),
-        ("Sum Types", [s for s in symbols if s["kind"] == "sum"]),
-        ("Functions & Methods", [s for s in symbols if s["kind"] not in ("struct", "enum", "sum")]),
+        ("Structs", [s for s in top_level if s["kind"] == "struct"]),
+        ("Enums", [s for s in top_level if s["kind"] == "enum"]),
+        ("Sum Types", [s for s in top_level if s["kind"] == "sum"]),
+        ("Free Functions", free_symbols),
     ]
 
     for title, items in sections:
@@ -366,6 +484,8 @@ def render_module_md(module_id: str, ns_summaries: dict[str, str], symbols: list
                 lines.extend(["```prime", sym["signature"], "```", ""])
             if sym.get("summary"):
                 lines.extend([sym["summary"], ""])
+            if sym.get("lifecycle"):
+                lines.extend([f"Lifecycle: {', '.join(f'`{h}`' for h in sym['lifecycle'])}", ""])
             if sym.get("fields"):
                 lines.extend(["| Field | Type / Default |", "| --- | --- |"])
                 for f in sym["fields"]:
@@ -386,6 +506,29 @@ def render_module_md(module_id: str, ns_summaries: dict[str, str], symbols: list
                 line_frag = f"#L{sym['line']}" if sym.get("line") else ""
                 lines.append(f"Source: [`{sym['source']}:{sym['line']}`]({rel_from_std_md}{line_frag})")
                 lines.append("")
+            methods = sym.get("methods") or []
+            if methods:
+                lines.append("#### Methods")
+                lines.append("")
+                lines.append("| Method | Purity | Effects | Summary |")
+                lines.append("| --- | --- | --- | --- |")
+                for m in methods:
+                    m_eff = f"`effects({', '.join(m['effects'])})`" if m["effects"] else "`effects(none)`"
+                    m_purity = f"`{m['purity']}`" if m.get("purity") else ""
+                    m_doc = md_escape(m.get("summary") or "")
+                    lines.append(f"| `{m['name']}` | {m_purity} | {m_eff} | {m_doc} |")
+                lines.append("")
+                for m in methods:
+                    lines.append(f"- **`{m['name']}`** (`{m['path']}`)")
+                    if m.get("signature"):
+                        lines.extend(["", "  ```prime", f"  {m['signature']}", "  ```"])
+                    if m.get("summary"):
+                        lines.extend(["", f"  {m['summary']}"])
+                    if m.get("source"):
+                        rel_from_std_md = f"../../../{m['source']}"
+                        line_frag = f"#L{m['line']}" if m.get("line") else ""
+                        lines.extend(["", f"  Source: [`{m['source']}:{m['line']}`]({rel_from_std_md}{line_frag})"])
+                    lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -500,6 +643,8 @@ def collect_data(root: Path, primec: Path) -> tuple[dict[str, list[dict[str, Any
                 continue
             if defn.get("visibility") != "public":
                 continue
+            if _is_internal_symbol(path):
+                continue
             source_info = defn.get("source") or {}
             if source_info.get("unit") not in (None, "primary"):
                 continue
@@ -535,10 +680,13 @@ def collect_data(root: Path, primec: Path) -> tuple[dict[str, list[dict[str, Any
     sorted_modules: dict[str, list[dict[str, Any]]] = {}
     for mod_id in sorted(by_module):
         if by_module[mod_id]:
-            sorted_modules[mod_id] = sorted(
+            raw_list = sorted(
                 by_module[mod_id].values(),
                 key=lambda s: (s["path"], s["signature"]),
             )
+            filtered = _filter_duplicate_compat_wrappers(mod_id, raw_list)
+            if filtered:
+                sorted_modules[mod_id] = filtered
     cpp_symbols = parse_cpp_embed(root)
     return sorted_modules, ns_summaries, cpp_symbols, skipped
 
@@ -580,8 +728,11 @@ def main() -> int:
     diffs: list[str] = []
 
     for mod_id, symbols in modules.items():
-        pure_count = sum(1 for s in symbols if s.get("purity") == "pure")
-        module_rows.append({"id": mod_id, "symbolCount": len(symbols), "pureCount": pure_count})
+        top_level, _ = group_module_symbols([dict(s) for s in symbols])
+        attached_methods = [m for s in top_level for m in (s.get("methods") or [])]
+        public_entries = top_level + attached_methods
+        pure_count = sum(1 for s in public_entries if s.get("purity") == "pure")
+        module_rows.append({"id": mod_id, "symbolCount": len(public_entries), "pureCount": pure_count})
         filename = f"{mod_id}.md"
         expected_std_files.add(filename)
         md = render_module_md(mod_id, ns_summaries, symbols)
@@ -608,7 +759,8 @@ def main() -> int:
         shutil.copy2(viewer_src, html_dir / "index.html")
         all_symbols: list[dict[str, Any]] = []
         for mod_id in sorted(modules):
-            all_symbols.extend(modules[mod_id])
+            top_level, _ = group_module_symbols([dict(s) for s in modules[mod_id]])
+            all_symbols.extend(top_level)
         all_symbols.extend(cpp_symbols)
         index_payload = {
             "modules": module_rows,

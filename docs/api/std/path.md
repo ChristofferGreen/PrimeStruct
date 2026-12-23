@@ -19,7 +19,7 @@ Pure lexical POSIX path manipulation helpers.
 | `/std/path/relative_to` | `function` | `touches_world` | `effects(heap_alloc)` |  |
 | `/std/path/stem` | `function` | `touches_world` | `effects(heap_alloc)` |  |
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/path/extension`
 

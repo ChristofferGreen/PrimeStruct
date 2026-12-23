@@ -26,7 +26,7 @@ struct DirEntry
 
 Source: [`stdlib/std/dir/dir.prime:23`](../../../stdlib/std/dir/dir.prime#L23)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/dir/dirKindDirectory`
 

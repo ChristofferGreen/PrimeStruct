@@ -63,7 +63,7 @@ struct WakePipe
 
 Source: [`stdlib/std/net/net.prime:182`](../../../stdlib/std/net/net.prime#L182)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/net/accept`
 

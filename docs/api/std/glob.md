@@ -25,7 +25,7 @@ struct GlobTask
 
 Source: [`stdlib/std/glob/glob.prime:176`](../../../stdlib/std/glob/glob.prime#L176)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/glob/depthErrorCode`
 

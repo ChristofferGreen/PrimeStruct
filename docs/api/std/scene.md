@@ -54,6 +54,56 @@ struct Camera
 
 Source: [`stdlib/std/scene/scene.prime:53`](../../../stdlib/std/scene/scene.prime#L53)
 
+#### Methods
+
+| Method | Purity | Effects | Summary |
+| --- | --- | --- | --- |
+| `isOrthographic` | `pure` | `effects(none)` |  |
+| `pixelXForScene` | `pure` | `effects(none)` |  |
+| `pixelYForScene` | `pure` | `effects(none)` |  |
+| `sceneXForPixel` | `pure` | `effects(none)` |  |
+| `sceneYForPixel` | `pure` | `effects(none)` |  |
+
+- **`isOrthographic`** (`/std/scene/Camera/isOrthographic`)
+
+  ```prime
+  isOrthographic([/std/scene/Camera] self) -> bool
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:66`](../../../stdlib/std/scene/scene.prime#L66)
+
+- **`pixelXForScene`** (`/std/scene/Camera/pixelXForScene`)
+
+  ```prime
+  pixelXForScene([/std/scene/Camera] self, [f32] sceneX) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:81`](../../../stdlib/std/scene/scene.prime#L81)
+
+- **`pixelYForScene`** (`/std/scene/Camera/pixelYForScene`)
+
+  ```prime
+  pixelYForScene([/std/scene/Camera] self, [f32] sceneY) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:86`](../../../stdlib/std/scene/scene.prime#L86)
+
+- **`sceneXForPixel`** (`/std/scene/Camera/sceneXForPixel`)
+
+  ```prime
+  sceneXForPixel([/std/scene/Camera] self, [i32] pixelX) -> f32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:71`](../../../stdlib/std/scene/scene.prime#L71)
+
+- **`sceneYForPixel`** (`/std/scene/Camera/sceneYForPixel`)
+
+  ```prime
+  sceneYForPixel([/std/scene/Camera] self, [i32] pixelY) -> f32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:76`](../../../stdlib/std/scene/scene.prime#L76)
+
 ### `/std/scene/Light`
 
 `struct` · `pure` · `effects(none)`
@@ -138,6 +188,137 @@ struct Scene
 
 Source: [`stdlib/std/scene/scene.prime:144`](../../../stdlib/std/scene/scene.prime#L144)
 
+#### Methods
+
+| Method | Purity | Effects | Summary |
+| --- | --- | --- | --- |
+| `appendCamera` | `mutates_arguments` | `effects(heap_alloc)` |  |
+| `appendLight` | `mutates_arguments` | `effects(heap_alloc)` |  |
+| `appendMaterial` | `mutates_arguments` | `effects(heap_alloc)` |  |
+| `appendNode` | `mutates_arguments` | `effects(heap_alloc)` |  |
+| `appendPrimitive` | `mutates_arguments` | `effects(heap_alloc)` |  |
+| `appendUiLightRig` | `allocates` | `effects(heap_alloc)` |  |
+| `cameraAt` | `pure` | `effects(none)` |  |
+| `cameraCount` | `pure` | `effects(none)` |  |
+| `lightCount` | `pure` | `effects(none)` |  |
+| `materialCount` | `pure` | `effects(none)` |  |
+| `nodeAt` | `pure` | `effects(none)` |  |
+| `nodeCount` | `pure` | `effects(none)` |  |
+| `primitiveCount` | `pure` | `effects(none)` |  |
+| `serialize` | `allocates` | `effects(heap_alloc)` |  |
+
+- **`appendCamera`** (`/std/scene/Scene/appendCamera`)
+
+  ```prime
+  appendCamera([/std/scene/Scene, mut] self, [/std/scene/Camera] camera) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:292`](../../../stdlib/std/scene/scene.prime#L292)
+
+- **`appendLight`** (`/std/scene/Scene/appendLight`)
+
+  ```prime
+  appendLight([/std/scene/Scene, mut] self, [/std/scene/Light] light) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:231`](../../../stdlib/std/scene/scene.prime#L231)
+
+- **`appendMaterial`** (`/std/scene/Scene/appendMaterial`)
+
+  ```prime
+  appendMaterial([/std/scene/Scene, mut] self, [/std/scene/Material] material) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:210`](../../../stdlib/std/scene/scene.prime#L210)
+
+- **`appendNode`** (`/std/scene/Scene/appendNode`)
+
+  ```prime
+  appendNode([/std/scene/Scene, mut] self, [i32] parentId, [/std/scene/Transform] transform, [i32] painterOrder, [f32] localZ, [i32] primitiveId, [i32] materialId) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:363`](../../../stdlib/std/scene/scene.prime#L363)
+
+- **`appendPrimitive`** (`/std/scene/Scene/appendPrimitive`)
+
+  ```prime
+  appendPrimitive([/std/scene/Scene, mut] self, [/std/scene/Primitive] primitive) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:271`](../../../stdlib/std/scene/scene.prime#L271)
+
+- **`appendUiLightRig`** (`/std/scene/Scene/appendUiLightRig`)
+
+  ```prime
+  appendUiLightRig([/std/scene/Scene, mut] self) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:252`](../../../stdlib/std/scene/scene.prime#L252)
+
+- **`cameraAt`** (`/std/scene/Scene/cameraAt`)
+
+  ```prime
+  cameraAt([/std/scene/Scene] self, [i32] cameraId) -> /std/scene/Camera
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:328`](../../../stdlib/std/scene/scene.prime#L328)
+
+- **`cameraCount`** (`/std/scene/Scene/cameraCount`)
+
+  ```prime
+  cameraCount([/std/scene/Scene] self) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:205`](../../../stdlib/std/scene/scene.prime#L205)
+
+- **`lightCount`** (`/std/scene/Scene/lightCount`)
+
+  ```prime
+  lightCount([/std/scene/Scene] self) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:200`](../../../stdlib/std/scene/scene.prime#L200)
+
+- **`materialCount`** (`/std/scene/Scene/materialCount`)
+
+  ```prime
+  materialCount([/std/scene/Scene] self) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:195`](../../../stdlib/std/scene/scene.prime#L195)
+
+- **`nodeAt`** (`/std/scene/Scene/nodeAt`)
+
+  ```prime
+  nodeAt([/std/scene/Scene] self, [i32] nodeId) -> /std/scene/Node
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:342`](../../../stdlib/std/scene/scene.prime#L342)
+
+- **`nodeCount`** (`/std/scene/Scene/nodeCount`)
+
+  ```prime
+  nodeCount([/std/scene/Scene] self) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:185`](../../../stdlib/std/scene/scene.prime#L185)
+
+- **`primitiveCount`** (`/std/scene/Scene/primitiveCount`)
+
+  ```prime
+  primitiveCount([/std/scene/Scene] self) -> i32
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:190`](../../../stdlib/std/scene/scene.prime#L190)
+
+- **`serialize`** (`/std/scene/Scene/serialize`)
+
+  ```prime
+  serialize([/std/scene/Scene] self) -> vector<i32>
+  ```
+
+  Source: [`stdlib/std/scene/scene.prime:406`](../../../stdlib/std/scene/scene.prime#L406)
+
 ### `/std/scene/Transform`
 
 `struct` · `pure` · `effects(none)`
@@ -148,197 +329,7 @@ struct Transform
 
 Source: [`stdlib/std/scene/scene.prime:42`](../../../stdlib/std/scene/scene.prime#L42)
 
-## Functions & Methods
-
-### `/std/scene/Camera/isOrthographic`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-isOrthographic([/std/scene/Camera] self) -> bool
-```
-
-Source: [`stdlib/std/scene/scene.prime:66`](../../../stdlib/std/scene/scene.prime#L66)
-
-### `/std/scene/Camera/pixelXForScene`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-pixelXForScene([/std/scene/Camera] self, [f32] sceneX) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:81`](../../../stdlib/std/scene/scene.prime#L81)
-
-### `/std/scene/Camera/pixelYForScene`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-pixelYForScene([/std/scene/Camera] self, [f32] sceneY) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:86`](../../../stdlib/std/scene/scene.prime#L86)
-
-### `/std/scene/Camera/sceneXForPixel`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-sceneXForPixel([/std/scene/Camera] self, [i32] pixelX) -> f32
-```
-
-Source: [`stdlib/std/scene/scene.prime:71`](../../../stdlib/std/scene/scene.prime#L71)
-
-### `/std/scene/Camera/sceneYForPixel`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-sceneYForPixel([/std/scene/Camera] self, [i32] pixelY) -> f32
-```
-
-Source: [`stdlib/std/scene/scene.prime:76`](../../../stdlib/std/scene/scene.prime#L76)
-
-### `/std/scene/Scene/appendCamera`
-
-`method` · `mutates_arguments` · `effects(heap_alloc)`
-
-```prime
-appendCamera([/std/scene/Scene, mut] self, [/std/scene/Camera] camera) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:292`](../../../stdlib/std/scene/scene.prime#L292)
-
-### `/std/scene/Scene/appendLight`
-
-`method` · `mutates_arguments` · `effects(heap_alloc)`
-
-```prime
-appendLight([/std/scene/Scene, mut] self, [/std/scene/Light] light) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:231`](../../../stdlib/std/scene/scene.prime#L231)
-
-### `/std/scene/Scene/appendMaterial`
-
-`method` · `mutates_arguments` · `effects(heap_alloc)`
-
-```prime
-appendMaterial([/std/scene/Scene, mut] self, [/std/scene/Material] material) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:210`](../../../stdlib/std/scene/scene.prime#L210)
-
-### `/std/scene/Scene/appendNode`
-
-`method` · `mutates_arguments` · `effects(heap_alloc)`
-
-```prime
-appendNode([/std/scene/Scene, mut] self, [i32] parentId, [/std/scene/Transform] transform, [i32] painterOrder, [f32] localZ, [i32] primitiveId, [i32] materialId) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:363`](../../../stdlib/std/scene/scene.prime#L363)
-
-### `/std/scene/Scene/appendPrimitive`
-
-`method` · `mutates_arguments` · `effects(heap_alloc)`
-
-```prime
-appendPrimitive([/std/scene/Scene, mut] self, [/std/scene/Primitive] primitive) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:271`](../../../stdlib/std/scene/scene.prime#L271)
-
-### `/std/scene/Scene/appendUiLightRig`
-
-`method` · `allocates` · `effects(heap_alloc)`
-
-```prime
-appendUiLightRig([/std/scene/Scene, mut] self) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:252`](../../../stdlib/std/scene/scene.prime#L252)
-
-### `/std/scene/Scene/cameraAt`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-cameraAt([/std/scene/Scene] self, [i32] cameraId) -> /std/scene/Camera
-```
-
-Source: [`stdlib/std/scene/scene.prime:328`](../../../stdlib/std/scene/scene.prime#L328)
-
-### `/std/scene/Scene/cameraCount`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-cameraCount([/std/scene/Scene] self) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:205`](../../../stdlib/std/scene/scene.prime#L205)
-
-### `/std/scene/Scene/lightCount`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-lightCount([/std/scene/Scene] self) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:200`](../../../stdlib/std/scene/scene.prime#L200)
-
-### `/std/scene/Scene/materialCount`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-materialCount([/std/scene/Scene] self) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:195`](../../../stdlib/std/scene/scene.prime#L195)
-
-### `/std/scene/Scene/nodeAt`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-nodeAt([/std/scene/Scene] self, [i32] nodeId) -> /std/scene/Node
-```
-
-Source: [`stdlib/std/scene/scene.prime:342`](../../../stdlib/std/scene/scene.prime#L342)
-
-### `/std/scene/Scene/nodeCount`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-nodeCount([/std/scene/Scene] self) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:185`](../../../stdlib/std/scene/scene.prime#L185)
-
-### `/std/scene/Scene/primitiveCount`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-primitiveCount([/std/scene/Scene] self) -> i32
-```
-
-Source: [`stdlib/std/scene/scene.prime:190`](../../../stdlib/std/scene/scene.prime#L190)
-
-### `/std/scene/Scene/serialize`
-
-`method` · `allocates` · `effects(heap_alloc)`
-
-```prime
-serialize([/std/scene/Scene] self) -> vector<i32>
-```
-
-Source: [`stdlib/std/scene/scene.prime:406`](../../../stdlib/std/scene/scene.prime#L406)
+## Free Functions
 
 ### `/std/scene/light_ambient`
 

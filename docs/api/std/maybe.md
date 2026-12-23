@@ -36,67 +36,67 @@ An optional value holding either nothing (none) or a value of type T (some).
 
 Source: [`stdlib/std/maybe/maybe.prime:4`](../../../stdlib/std/maybe/maybe.prime#L4)
 
-## Functions & Methods
+#### Methods
 
-### `/Maybe/isEmpty`
+| Method | Purity | Effects | Summary |
+| --- | --- | --- | --- |
+| `isEmpty` | `pure` | `effects(none)` | Return true when this Maybe holds none. |
+| `isSome` | `pure` | `effects(none)` | Return true when this Maybe holds some(value). |
+| `is_empty` | `pure` | `effects(none)` | Return true when this Maybe holds none. |
+| `is_some` | `pure` | `effects(none)` | Return true when this Maybe holds some(value). |
+| `unwrapOr` | `pure` | `effects(none)` | Return the contained value for some, or fallback for none. |
 
-`method` · `pure` · `effects(none)`
+- **`isEmpty`** (`/Maybe/isEmpty`)
 
-```prime
-isEmpty<T>([Maybe<T>] self) -> bool
-```
+  ```prime
+  isEmpty<T>([Maybe<T>] self) -> bool
+  ```
 
-Return true when this Maybe holds none.
+  Return true when this Maybe holds none.
 
-Source: [`stdlib/std/maybe/maybe.prime:35`](../../../stdlib/std/maybe/maybe.prime#L35)
+  Source: [`stdlib/std/maybe/maybe.prime:35`](../../../stdlib/std/maybe/maybe.prime#L35)
 
-### `/Maybe/isSome`
+- **`isSome`** (`/Maybe/isSome`)
 
-`method` · `pure` · `effects(none)`
+  ```prime
+  isSome<T>([Maybe<T>] self) -> bool
+  ```
 
-```prime
-isSome<T>([Maybe<T>] self) -> bool
-```
+  Return true when this Maybe holds some(value).
 
-Return true when this Maybe holds some(value).
+  Source: [`stdlib/std/maybe/maybe.prime:47`](../../../stdlib/std/maybe/maybe.prime#L47)
 
-Source: [`stdlib/std/maybe/maybe.prime:47`](../../../stdlib/std/maybe/maybe.prime#L47)
+- **`is_empty`** (`/Maybe/is_empty`)
 
-### `/Maybe/is_empty`
+  ```prime
+  is_empty<T>([Maybe<T>] self) -> bool
+  ```
 
-`method` · `pure` · `effects(none)`
+  Return true when this Maybe holds none.
 
-```prime
-is_empty<T>([Maybe<T>] self) -> bool
-```
+  Source: [`stdlib/std/maybe/maybe.prime:59`](../../../stdlib/std/maybe/maybe.prime#L59)
 
-Return true when this Maybe holds none.
+- **`is_some`** (`/Maybe/is_some`)
 
-Source: [`stdlib/std/maybe/maybe.prime:59`](../../../stdlib/std/maybe/maybe.prime#L59)
+  ```prime
+  is_some<T>([Maybe<T>] self) -> bool
+  ```
 
-### `/Maybe/is_some`
+  Return true when this Maybe holds some(value).
 
-`method` · `pure` · `effects(none)`
+  Source: [`stdlib/std/maybe/maybe.prime:71`](../../../stdlib/std/maybe/maybe.prime#L71)
 
-```prime
-is_some<T>([Maybe<T>] self) -> bool
-```
+- **`unwrapOr`** (`/Maybe/unwrapOr`)
 
-Return true when this Maybe holds some(value).
+  ```prime
+  unwrapOr<T>([Maybe<T>] self, [T] fallback) -> T
+  ```
 
-Source: [`stdlib/std/maybe/maybe.prime:71`](../../../stdlib/std/maybe/maybe.prime#L71)
+  Return the contained value for some, or fallback for none.
 
-### `/Maybe/unwrapOr`
+  Source: [`stdlib/std/maybe/maybe.prime:23`](../../../stdlib/std/maybe/maybe.prime#L23)
 
-`method` · `pure` · `effects(none)`
-
-```prime
-unwrapOr<T>([Maybe<T>] self, [T] fallback) -> T
-```
-
-Return the contained value for some, or fallback for none.
-
-Source: [`stdlib/std/maybe/maybe.prime:23`](../../../stdlib/std/maybe/maybe.prime#L23)
+## Free Functions
 
 ### `/std/maybe/none`
 

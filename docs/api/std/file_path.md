@@ -13,7 +13,7 @@
 | `/File/openWrite__ov1_0` | `method` | `touches_world` | `effects(file_read, file_write)` |  |
 | `/std/file_path/readAll` | `function` | `touches_world` | `effects(file_read, heap_alloc)` |  |
 
-## Functions & Methods
+## Free Functions
 
 ### `/File/openAppend__ov1_0`
 

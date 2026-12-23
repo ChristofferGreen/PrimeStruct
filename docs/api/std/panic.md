@@ -10,7 +10,7 @@
 | --- | --- | --- | --- | --- |
 | `/std/panic/panic` | `function` | `pure` | `effects(none)` |  |
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/panic/panic`
 

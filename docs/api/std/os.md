@@ -48,7 +48,7 @@ struct ProcessResult
 
 Source: [`stdlib/std/os/os.prime:237`](../../../stdlib/std/os/os.prime#L237)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/os/blockStopSignals`
 

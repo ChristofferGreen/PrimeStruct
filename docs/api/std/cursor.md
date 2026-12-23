@@ -36,7 +36,7 @@ struct Cursor<T>
 
 Source: [`stdlib/std/cursor/cursor.prime:22`](../../../stdlib/std/cursor/cursor.prime#L22)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/cursor/advance`
 

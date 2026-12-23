@@ -33,7 +33,7 @@ Heterogeneous product type storing values of types Ts... in order.
 
 Source: [`stdlib/std/tuple/tuple.prime:4`](../../../stdlib/std/tuple/tuple.prime#L4)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/tuple/get`
 

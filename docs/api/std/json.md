@@ -85,7 +85,7 @@ struct Writer
 
 Source: [`stdlib/std/json/json.prime:12`](../../../stdlib/std/json/json.prime#L12)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/json/parse`
 

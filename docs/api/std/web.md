@@ -49,6 +49,38 @@ struct Control
 
 Source: [`stdlib/std/web/web.prime:23`](../../../stdlib/std/web/web.prime#L23)
 
+#### Methods
+
+| Method | Purity | Effects | Summary |
+| --- | --- | --- | --- |
+| `clickRoute` | `touches_world` | `effects(heap_alloc)` |  |
+| `swapping` | `pure` | `effects(none)` |  |
+| `write` | `touches_world` | `effects(heap_alloc)` |  |
+
+- **`clickRoute`** (`/std/web/Control/clickRoute`)
+
+  ```prime
+  clickRoute() -> /std/text/String
+  ```
+
+  Source: [`stdlib/std/web/web.prime:49`](../../../stdlib/std/web/web.prime#L49)
+
+- **`swapping`** (`/std/web/Control/swapping`)
+
+  ```prime
+  swapping([string] target) -> /std/web/Control
+  ```
+
+  Source: [`stdlib/std/web/web.prime:41`](../../../stdlib/std/web/web.prime#L41)
+
+- **`write`** (`/std/web/Control/write`)
+
+  ```prime
+  write([/std/html/Writer, mut] page) -> void
+  ```
+
+  Source: [`stdlib/std/web/web.prime:58`](../../../stdlib/std/web/web.prime#L58)
+
 ### `/std/web/KeyHandler`
 
 `struct` · `pure` · `effects(none)`
@@ -118,7 +150,7 @@ struct WebApp<State>
 
 Source: [`stdlib/std/web/web.prime:262`](../../../stdlib/std/web/web.prime#L262)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/http/callView`
 
@@ -139,36 +171,6 @@ readsOnly<State>([AppRouter<State>] app, [Request] request) -> bool
 ```
 
 Source: [`stdlib/std/web/web.prime:626`](../../../stdlib/std/web/web.prime#L626)
-
-### `/std/web/Control/clickRoute`
-
-`method` · `touches_world` · `effects(heap_alloc)`
-
-```prime
-clickRoute() -> /std/text/String
-```
-
-Source: [`stdlib/std/web/web.prime:49`](../../../stdlib/std/web/web.prime#L49)
-
-### `/std/web/Control/swapping`
-
-`method` · `pure` · `effects(none)`
-
-```prime
-swapping([string] target) -> /std/web/Control
-```
-
-Source: [`stdlib/std/web/web.prime:41`](../../../stdlib/std/web/web.prime#L41)
-
-### `/std/web/Control/write`
-
-`method` · `touches_world` · `effects(heap_alloc)`
-
-```prime
-write([/std/html/Writer, mut] page) -> void
-```
-
-Source: [`stdlib/std/web/web.prime:58`](../../../stdlib/std/web/web.prime#L58)
 
 ### `/std/web/backPath`
 

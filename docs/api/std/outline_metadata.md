@@ -38,7 +38,7 @@ struct Metadata
 
 Source: [`stdlib/std/outline_metadata/metadata.prime:55`](../../../stdlib/std/outline_metadata/metadata.prime#L55)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/outline_metadata/format_version`
 

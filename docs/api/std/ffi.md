@@ -237,7 +237,7 @@ Opaque pointee type for untyped RawPointer<c_void> addresses.
 
 Source: [`stdlib/std/ffi/ffi.prime:41`](../../../stdlib/std/ffi/ffi.prime#L41)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/ffi/cLenPtr`
 

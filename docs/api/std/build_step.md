@@ -11,7 +11,7 @@
 | `/std/build_step/project_path` | `function` | `touches_world` | `effects(heap_alloc)` |  |
 | `/std/build_step/write_output` | `function` | `touches_world` | `effects(heap_alloc)` |  |
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/build_step/project_path`
 

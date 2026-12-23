@@ -29,7 +29,7 @@ sum Result<T, E>
 
 Source: [`stdlib/std/result/result.prime:4`](../../../stdlib/std/result/result.prime#L4)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/result/error`
 

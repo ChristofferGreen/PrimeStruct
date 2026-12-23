@@ -34,7 +34,7 @@
 | `/std/file/fileErrorIsEof` | `function` | `pure` | `effects(none)` |  |
 | `/std/file/fileReadEof` | `function` | `pure` | `effects(none)` |  |
 
-## Functions & Methods
+## Free Functions
 
 ### `/File/close`
 

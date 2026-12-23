@@ -71,7 +71,7 @@ struct OptionDecl
 
 Source: [`stdlib/std/build/build.prime:585`](../../../stdlib/std/build/build.prime#L585)
 
-## Functions & Methods
+## Free Functions
 
 ### `/std/build/export_version`
 
