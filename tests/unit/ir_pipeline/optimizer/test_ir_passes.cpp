@@ -3104,4 +3104,236 @@ TEST_CASE("licm does not hoist standalone trivial constants out of a loop") {
   REQUIRE(jumpIfZeroPos != std::string::npos);
   REQUIRE(push123Pos != std::string::npos);
   CHECK(push123Pos > jumpIfZeroPos);
+TEST_CASE("cfg-simplify merges single-predecessor linear blocks with and without params") {
+  // Without block params: three linear blocks collapse into one.
+  expectGolden(
+      "cfg-simplify",
+      {"linear chain without block params merges into entry block",
+       assemble({"PushI32 3",
+                 "Jump 2",
+                 "PushI32 4",
+                 "AddI32",
+                 "Jump 5",
+                 "PushI32 5",
+                 "AddI32",
+                 "ReturnI32"}),
+       assemble({"PushI32 3", "PushI32 4", "AddI32", "PushI32 5", "AddI32", "ReturnI32"})});
+
+  // With block params: constant branch makes the join single-predecessor carrying a param.
+  {
+    primec::IrModule module = moduleOf(assemble({"PushI32 1",
+                                                 "JumpIfZero 4",
+                                                 "LoadLocal 0",
+                                                 "Jump 5",
+                                                 "PushI32 9",
+                                                 "PushI32 1",
+                                                 "AddI32",
+                                                 "ReturnI32"}),
+                                       1);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"cfg-simplify"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::optional<primec::SsaModule> ssa;
+    std::string error;
+    REQUIRE_MESSAGE(primec::optimizeIrModule(
+                        module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                    error);
+    REQUIRE(ssa.has_value());
+    REQUIRE(ssa->functions.size() == 1);
+    CHECK(ssa->functions[0].blocks.size() == 1);
+    const std::string text = listing(module);
+    CAPTURE(text);
+    CHECK(text.find("Jump") == std::string::npos);
+    CHECK(text.find("AddI32") != std::string::npos);
+  }
+}
+
+TEST_CASE("cfg-simplify does not merge self-loops or multi-predecessor blocks") {
+  // Self-loop remains a single block branching to itself.
+  expectGolden("cfg-simplify",
+               {"self-loop is not merged into itself",
+                assemble({"LoadLocal 0", "StoreLocal 0", "Jump 0"}),
+                assemble({"LoadLocal 0", "StoreLocal 0", "Jump 0"}),
+                1});
+
+  // Multi-predecessor block stays separate.
+  {
+    primec::IrModule module = moduleOf(assemble({"LoadLocal 0",
+                                                 "JumpIfZero 4",
+                                                 "PushI32 1",
+                                                 "Jump 5",
+                                                 "PushI32 2",
+                                                 "PushI32 10",
+                                                 "AddI32",
+                                                 "ReturnI32"}),
+                                       1);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"cfg-simplify"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::optional<primec::SsaModule> ssa;
+    std::string error;
+    REQUIRE_MESSAGE(primec::optimizeIrModule(
+                        module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                    error);
+    REQUIRE(ssa.has_value());
+    REQUIRE(ssa->functions.size() == 1);
+    CHECK(ssa->functions[0].blocks.size() >= 3);
+  }
+}
+
+TEST_CASE(
+    "cfg-simplify canonicalizes negated integer branch conditions and preserves float compares") {
+  // CmpEqI32(x, 0) in CondBr drops the comparison and swaps arms.
+  {
+    primec::IrModule module = moduleOf(assemble({"LoadLocal 0",
+                                                 "PushI32 0",
+                                                 "CmpEqI32",
+                                                 "JumpIfZero 6",
+                                                 "PushI32 10",
+                                                 "ReturnI32",
+                                                 "PushI32 20",
+                                                 "ReturnI32"}),
+                                       1);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"cfg-simplify"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::optional<primec::SsaModule> ssa;
+    std::string error;
+    REQUIRE_MESSAGE(primec::optimizeIrModule(
+                        module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                    error);
+    REQUIRE(ssa.has_value());
+    const std::string ssaText = primec::formatSsaModule(*ssa);
+    CAPTURE(ssaText);
+    CHECK(ssaText.find("CmpEqI32") == std::string::npos);
+    const std::string text = listing(module);
+    CAPTURE(text);
+    CHECK(text.find("CmpEqI32") == std::string::npos);
+  }
+
+  // CmpEqI64(x, 0) in CondBr drops the comparison and swaps arms.
+  {
+    primec::IrModule module = moduleOf(assemble({"LoadLocal 0",
+                                                 "PushI64 0",
+                                                 "CmpEqI64",
+                                                 "JumpIfZero 6",
+                                                 "PushI32 10",
+                                                 "ReturnI32",
+                                                 "PushI32 20",
+                                                 "ReturnI32"}),
+                                       1);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"cfg-simplify"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::optional<primec::SsaModule> ssa;
+    std::string error;
+    REQUIRE_MESSAGE(primec::optimizeIrModule(
+                        module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                    error);
+    REQUIRE(ssa.has_value());
+    const std::string ssaText = primec::formatSsaModule(*ssa);
+    CAPTURE(ssaText);
+    CHECK(ssaText.find("CmpEqI64") == std::string::npos);
+  }
+
+  // CmpEqI32(CmpLtI32(a, b), 0) drops the CmpEqI32 and keeps CmpLtI32.
+  {
+    primec::IrModule module = moduleOf(assemble({"LoadLocal 0",
+                                                 "LoadLocal 1",
+                                                 "CmpLtI32",
+                                                 "PushI32 0",
+                                                 "CmpEqI32",
+                                                 "JumpIfZero 8",
+                                                 "PushI32 1",
+                                                 "ReturnI32",
+                                                 "PushI32 2",
+                                                 "ReturnI32"}),
+                                       2);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"cfg-simplify"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::optional<primec::SsaModule> ssa;
+    std::string error;
+    REQUIRE_MESSAGE(primec::optimizeIrModule(
+                        module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                    error);
+    REQUIRE(ssa.has_value());
+    const std::string ssaText = primec::formatSsaModule(*ssa);
+    CAPTURE(ssaText);
+    CHECK(ssaText.find("CmpEqI32") == std::string::npos);
+    CHECK(ssaText.find("CmpLtI32") != std::string::npos);
+  }
+
+  // Float comparison wrapped in CmpEqI32(..., 0) is NOT folded.
+  {
+    primec::IrModule module = moduleOf(assemble({"LoadLocal 0",
+                                                 "LoadLocal 1",
+                                                 "CmpLtF32",
+                                                 "PushI32 0",
+                                                 "CmpEqI32",
+                                                 "JumpIfZero 8",
+                                                 "PushI32 1",
+                                                 "ReturnI32",
+                                                 "PushI32 2",
+                                                 "ReturnI32"}),
+                                       2);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"cfg-simplify"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::optional<primec::SsaModule> ssa;
+    std::string error;
+    REQUIRE_MESSAGE(primec::optimizeIrModule(
+                        module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                    error);
+    REQUIRE(ssa.has_value());
+    const std::string ssaText = primec::formatSsaModule(*ssa);
+    CAPTURE(ssaText);
+    CHECK(ssaText.find("CmpEqI32") != std::string::npos);
+    CHECK(ssaText.find("CmpLtF32") != std::string::npos);
+  }
+}
+
+TEST_CASE("mem2reg + erase-proved-checks + cfg-simplify collapses to PushI32 5; ReturnI32") {
+  primec::IrModule module = moduleOf(assemble({"PushI32 5",
+                                               "StoreLocal 0",
+                                               "LoadLocal 0",
+                                               "PushI32 0",
+                                               "CmpLtI32",
+                                               "JumpIfZero 7",
+                                               "Trap 1",
+                                               "LoadLocal 0",
+                                               "ReturnI32"}),
+                                     0);
+  const primec::IrModule expected = moduleOf(assemble({"PushI32 5", "ReturnI32"}), 0);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"mem2reg", "erase-proved-checks", "cfg-simplify"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::optional<primec::SsaModule> ssa;
+  std::string error;
+  REQUIRE_MESSAGE(primec::optimizeIrModule(
+                      module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                  error);
+  REQUIRE(ssa.has_value());
+  const std::string ssaText = primec::formatSsaModule(*ssa);
+  CAPTURE(ssaText);
+  CHECK(ssaText.find("StoreLocal") == std::string::npos);
+  CHECK(ssaText.find("LoadLocal") == std::string::npos);
+  CHECK(ssaText.find("Trap") == std::string::npos);
+  REQUIRE(module.functions.size() == 1);
+  CHECK(module.functions[0].instructions.size() == 2);
+  CHECK_MESSAGE(listing(module) == listing(expected),
+                "\nactual:\n",
+                listing(module),
+                "expected:\n",
+                listing(expected));
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 5);
 }

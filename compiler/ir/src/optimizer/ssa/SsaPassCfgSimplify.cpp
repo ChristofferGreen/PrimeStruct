@@ -1,8 +1,11 @@
 #include "SsaPasses.h"
 
 #include "SsaEditor.h"
+#include "primec/ir/ssa/SsaOpSignature.h"
 
 #include <cstdint>
+#include <iterator>
+#include <utility>
 #include <vector>
 
 namespace primec::ir_opt {
@@ -177,6 +180,184 @@ bool threadEdges(SsaFunction &function, std::vector<SsaValueId> &seeds) {
   return changed;
 }
 
+bool isFloatComparison(IrOpcode op) {
+  switch (op) {
+  case IrOpcode::CmpEqF32:
+  case IrOpcode::CmpNeF32:
+  case IrOpcode::CmpLtF32:
+  case IrOpcode::CmpLeF32:
+  case IrOpcode::CmpGtF32:
+  case IrOpcode::CmpGeF32:
+  case IrOpcode::CmpEqF64:
+  case IrOpcode::CmpNeF64:
+  case IrOpcode::CmpLtF64:
+  case IrOpcode::CmpLeF64:
+  case IrOpcode::CmpGtF64:
+  case IrOpcode::CmpGeF64:
+    return true;
+  default:
+    return false;
+  }
+}
+
+bool isZeroIntConstant(const SsaFunction &function, SsaValueId value) {
+  uint64_t slot = 0;
+  return constantCondition(function, value, slot) && slot == 0;
+}
+
+std::vector<uint32_t> countValueUses(const SsaFunction &function) {
+  std::vector<uint32_t> uses(function.values.size(), 0);
+  const auto add = [&](SsaValueId value) {
+    if (value != SsaNoValue && value < uses.size()) {
+      ++uses[value];
+    }
+  };
+  for (const SsaBlock &block : function.blocks) {
+    for (const SsaInstruction &instruction : block.instructions) {
+      for (const SsaValueId operand : instruction.operands) {
+        add(operand);
+      }
+    }
+    add(block.terminator.value);
+    for (const SsaBranchTarget *edge : {&block.terminator.onTrue, &block.terminator.onFalse}) {
+      for (const SsaValueId arg : edge->args) {
+        add(arg);
+      }
+    }
+  }
+  return uses;
+}
+
+// `cond_br (cmp_eq x, 0), T, F` is equivalent to `cond_br x, F, T` when `x` is integer-like and
+// not produced by a float comparison. Requires the comparison to have a single use so it becomes
+// dead and is removed by `ssaRemoveUnread`.
+bool canonicalizeNegatedBranches(SsaFunction &function, std::vector<SsaValueId> &seeds) {
+  std::vector<uint32_t> uses;
+  bool changed = false;
+  for (SsaBlock &block : function.blocks) {
+    SsaTerminator &terminator = block.terminator;
+    if (terminator.kind != SsaTerminatorKind::CondBr || terminator.value == SsaNoValue ||
+        terminator.value >= function.values.size()) {
+      continue;
+    }
+    const SsaValueId cond = terminator.value;
+    const SsaInstruction *def = ssaDefinition(function, cond, false);
+    if (def == nullptr || def->kind != SsaInstructionKind::Op ||
+        (def->op != IrOpcode::CmpEqI32 && def->op != IrOpcode::CmpEqI64) ||
+        def->operands.size() != 2) {
+      continue;
+    }
+    SsaValueId inner = SsaNoValue;
+    if (isZeroIntConstant(function, def->operands[1])) {
+      inner = def->operands[0];
+    } else if (isZeroIntConstant(function, def->operands[0])) {
+      inner = def->operands[1];
+    } else {
+      continue;
+    }
+    if (inner == SsaNoValue || inner >= function.values.size() ||
+        !ssaMaskHas(SsaMaskIntLike, function.values[inner].type)) {
+      continue;
+    }
+    const SsaInstruction *innerDef = ssaDefinition(function, inner, true);
+    if (innerDef != nullptr && innerDef->kind == SsaInstructionKind::Op &&
+        isFloatComparison(innerDef->op)) {
+      continue;
+    }
+    if (uses.empty()) {
+      uses = countValueUses(function);
+    }
+    if (uses[cond] != 1) {
+      continue;
+    }
+    seeds.push_back(cond);
+    terminator.value = inner;
+    std::swap(terminator.onTrue, terminator.onFalse);
+    changed = true;
+  }
+  return changed;
+}
+
+// Merges linear single-predecessor blocks: when block `A` ends in `Br B` (`B != 0`, `B != A`) and
+// `B` has exactly one predecessor across all reachable blocks, replaces `B.params[i]` with
+// `A.terminator.onTrue.args[i]`, splices `B.instructions` into `A`, moves `B.terminator` into `A`,
+// and removes the now-unreachable `B` blocks. Assumes unreachable blocks were already removed.
+bool mergeSinglePredecessorBlocks(SsaFunction &function, bool &changed, std::string &error) {
+  changed = false;
+  const size_t blockCount = function.blocks.size();
+  if (blockCount <= 1) {
+    return true;
+  }
+  std::vector<size_t> predCount(blockCount, 0);
+  for (const SsaBlock &block : function.blocks) {
+    for (const SsaBlockId next : ssaSuccessors(block)) {
+      if (next < blockCount) {
+        ++predCount[next];
+      }
+    }
+  }
+  std::vector<std::pair<SsaValueId, SsaValueId>> replacements;
+  std::vector<uint8_t> dead(blockCount, 0);
+  bool progress = true;
+  while (progress) {
+    progress = false;
+    for (size_t blockId = 0; blockId < blockCount; ++blockId) {
+      if (dead[blockId] != 0) {
+        continue;
+      }
+      SsaBlock &a = function.blocks[blockId];
+      if (a.terminator.kind != SsaTerminatorKind::Br) {
+        continue;
+      }
+      const SsaBlockId targetId = a.terminator.onTrue.block;
+      if (targetId == 0 || targetId == blockId || targetId >= blockCount || dead[targetId] != 0 ||
+          predCount[targetId] != 1) {
+        continue;
+      }
+      SsaBlock &b = function.blocks[targetId];
+      if (b.params.size() != a.terminator.onTrue.args.size()) {
+        continue;
+      }
+      for (size_t i = 0; i < b.params.size(); ++i) {
+        replacements.emplace_back(b.params[i], a.terminator.onTrue.args[i]);
+      }
+      a.instructions.insert(a.instructions.end(),
+                            std::make_move_iterator(b.instructions.begin()),
+                            std::make_move_iterator(b.instructions.end()));
+      b.instructions.clear();
+      b.params.clear();
+      a.terminator = std::move(b.terminator);
+      b.terminator = {};
+      b.terminator.kind = SsaTerminatorKind::End;
+      predCount[targetId] = 0;
+      dead[targetId] = 1;
+      changed = true;
+      progress = true;
+    }
+  }
+  if (!changed) {
+    return true;
+  }
+  {
+    SsaEditor editor(function);
+    for (const auto &[from, to] : replacements) {
+      editor.replace(from, to);
+    }
+    editor.markChanged();
+    if (!editor.apply(error)) {
+      return false;
+    }
+  }
+  if (ssaRemoveUnreachableBlocks(function)) {
+    SsaEditor editor(function);
+    editor.markChanged();
+    if (!editor.apply(error)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 } // namespace
 
 bool runCfgSimplifySsa(SsaFunction &function,
@@ -185,38 +366,49 @@ bool runCfgSimplifySsa(SsaFunction &function,
                        bool &changed,
                        std::string &error) {
   changed = false;
-  for (int round = 0; round < MaxRounds; ++round) {
-    std::vector<SsaValueId> seeds;
-    bool roundChanged = foldConstantBranches(function, seeds);
-    roundChanged |= threadEdges(function, seeds);
-    roundChanged |= mergeEqualEdges(function);
-    if (!roundChanged) {
-      break;
-    }
-    changed = true;
-    {
-      SsaEditor editor(function);
-      editor.markChanged();
-      ssaRemoveUnread(editor, &seeds);
-      if (!editor.apply(error)) {
-        return false;
-      }
-    }
-    if (ssaRemoveUnreachableBlocks(function)) {
-      SsaEditor editor(function);
-      editor.markChanged();
-      if (!editor.apply(error)) {
-        return false;
-      }
-    }
-  }
-  // Blocks nobody branches to are dropped even when no branch changed.
+  // Drop unreachable blocks up front so predecessor counts are exact and no unreachable cycles exist.
   if (ssaRemoveUnreachableBlocks(function)) {
     changed = true;
     SsaEditor editor(function);
     editor.markChanged();
     if (!editor.apply(error)) {
       return false;
+    }
+  }
+  for (int round = 0; round < MaxRounds; ++round) {
+    std::vector<SsaValueId> seeds;
+    bool roundChanged = foldConstantBranches(function, seeds);
+    roundChanged |= canonicalizeNegatedBranches(function, seeds);
+    roundChanged |= threadEdges(function, seeds);
+    roundChanged |= mergeEqualEdges(function);
+    if (roundChanged) {
+      changed = true;
+      {
+        SsaEditor editor(function);
+        editor.markChanged();
+        ssaRemoveUnread(editor, &seeds);
+        if (!editor.apply(error)) {
+          return false;
+        }
+      }
+      if (ssaRemoveUnreachableBlocks(function)) {
+        SsaEditor editor(function);
+        editor.markChanged();
+        if (!editor.apply(error)) {
+          return false;
+        }
+      }
+    }
+    bool merged = false;
+    if (!mergeSinglePredecessorBlocks(function, merged, error)) {
+      return false;
+    }
+    if (merged) {
+      changed = true;
+      roundChanged = true;
+    }
+    if (!roundChanged) {
+      break;
     }
   }
   return true;
