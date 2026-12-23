@@ -251,3 +251,28 @@ Investigation found no existing integer-to-integer typed SSA conversion opcodes:
 values enforced by `static_assert` and `check_ir_opcode_table.py`) requires `IrLowerer` to emit `SsaModule` directly
 (`TODO-7381`) and backends to consume `SsaModule` (`TODO-7388`, `TODO-7391`), or degrading them to multi-op sequences
 which breaks fast-kernel fusions without being typed SSA conversions. Re-blocked on `TODO-7381`.
+
+## TODO-8024 (2026-12-23, agy-coordinator): split into 4 phases (TODO-8030..TODO-8033)
+
+Audit of `compiler/ir/lowerer/` showed direct `SsaModule` emission cannot be implemented honestly as a single commit
+or thin streaming sink:
+- 437 files in `compiler/ir/lowerer/`: 88 reference `IrInstruction`, 80 take `std::vector<IrInstruction>`, 78 access
+  `.instructions`, and 44 index `instructions[...]` directly with 155 in-place jump-target backpatches.
+- Non-append reads/mutations exist in `ReturnStatementPrep.cpp` (`back()`/`pop_back()`), `CallHelpers.cpp` (`back()`
+  peek), `StatementCallHelpers.cpp` (`begin()..end()` scan and `back()`), `LowerStatementsSourceMapStep.cpp`
+  (post-lowering index sweep for `debugId`), and `SharedReturnExits.cpp` (retroactive exit patches).
+- `SsaFromPsir` still runs up to `MaxInferenceRounds = 6` fixed-point rounds (`SsaTypeTable`) over the whole
+  `IrModule`, and post-lowering stages (`applyEntryResultExitCode`, `removeLibraryEntryStub`, `linkLibraries`,
+  `expandIndirectCalls`, `validateIrModule`, `inlineIrModuleCalls`) all consume `IrModule`.
+- `compiler/ir/src/optimizer/` already has 0 `buildIrCfg` calls; `IrOptimizer.cpp:220` has 1 (inside
+  `verifyIrModuleForOptimization`, only when `verifyEachPass` is true).
+
+Split into:
+1. `TODO-8030`: accept pre-built `SsaModule` in `IrOptimizer`/`IrSsaSession` and replace `IrOptimizer.cpp:220`'s
+   `buildIrCfg` with `verifySsaModule`.
+2. `TODO-8031`: replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a
+   label/block emitter seam backed by `IrFunction`.
+3. `TODO-8032`: emit typed signatures and local/slot types from `HirModule` during lowering to skip 6-round
+   `SsaTypeTable` inference.
+4. `TODO-8033`: add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire
+   `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa`.

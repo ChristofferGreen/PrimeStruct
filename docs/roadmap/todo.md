@@ -161,7 +161,11 @@ of sync with them.
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
 | TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | claimed | verify-advanced |
-| TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | claimed | ssa-lowerer |
+| TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | blocked | ssa-lowerer |
+| TODO-8030 | Accept pre-built `SsaModule` in `IrOptimizer`/`IrSsaSession` and remove the last `buildIrCfg` in `IrOptimizer.cpp` | claimed | ssa-lowerer |
+| TODO-8031 | Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam | ready | ssa-lowerer |
+| TODO-8032 | Emit typed signatures and local/slot types from `HirModule` during lowering | blocked | ssa-lowerer |
+| TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
 
 ### Ready Now
 
@@ -170,6 +174,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
 - TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
+- TODO-8031 (ssa-lowerer): Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam
 
 ### Immediate Next 10
 
@@ -796,10 +801,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `[struct invariant(...)]`, `[type where(...)]`, and `[lemma pure prove]` only.
 
-- [~] TODO-8024: Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
+- [ ] TODO-8024: Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
   - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8024), 2026-12-23
+  - status: blocked
+  - blocked_on: TODO-8030, TODO-8031, TODO-8032, TODO-8033
   - created_at: 2026-12-23
   - phase: Architecture audit (2026-12-23)
   - parallel_track: ssa-lowerer
@@ -809,3 +814,57 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - unblocks `TODO-7381`
     - `./scripts/compile.sh --release` passes
   - stop_rule: direct `SsaModule` lowering from HIR in `compiler/ir/lowerer/` only.
+  - notes: split 2026-12-23 (see `todo_log.md`) into TODO-8030 (Phase 1: pre-built `SsaModule` optimizer entry, remove `IrOptimizer.cpp:220` `buildIrCfg`), TODO-8031 (Phase 2: label/block emitter seam in `IrLowerer`), TODO-8032 (Phase 3: typed signatures/local types from `HirModule`), and TODO-8033 (Phase 4: `SsaBuilder`-backed emitter and pipeline cutover). Finishes when TODO-8030..TODO-8033 do.
+
+- [~] TODO-8030: Accept pre-built `SsaModule` in `IrOptimizer`/`IrSsaSession` and remove the last `buildIrCfg` in `IrOptimizer.cpp`
+  - owner: ai
+  - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8030), 2026-12-23
+  - created_at: 2026-12-23
+  - phase: Direct SSA lowering — Phase 1 (split from TODO-8024)
+  - parallel_track: ssa-lowerer
+  - scope: Add an `IrSsaSession` / `IrOptimizer` entry point that optimizes a pre-built `SsaModule` directly without calling `convertPsirToSsa`, and replace the last remaining `buildIrCfg` in `compiler/ir/src/IrOptimizer.cpp:220` (`verifyIrModuleForOptimization`) with `verifySsaModule`.
+  - acceptance:
+    - `rg buildIrCfg compiler/ir/src/optimizer compiler/ir/src/IrOptimizer.cpp` prints nothing
+    - unit tests verify pre-built `SsaModule` optimization parity and `verifyEachPass` catching malformed SSA
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: `IrOptimizer`/`IrSsaSession` entry point and `verifyEachPass` SSA verification only.
+
+- [ ] TODO-8031: Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: Direct SSA lowering — Phase 2 (split from TODO-8024)
+  - parallel_track: ssa-lowerer
+  - scope: Introduce a label/block emitter seam (initially backed by `IrFunction`) and migrate the 44 `compiler/ir/lowerer/` files (155 backpatches, `pop_back()`/`back()` peeks in `ReturnStatementPrep.cpp`, `CallHelpers.cpp`, `StatementCallHelpers.cpp`, retroactive `SharedReturnExits.cpp`, and post-lowering `debugId` sweep in `LowerStatementsSourceMapStep.cpp`).
+  - acceptance:
+    - lowered IR stays byte-identical on existing corpus/tests
+    - no `pop_back()`/`back()` peeks or raw jump backpatching remain in migrated lowerer files
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: label/block emitter seam backed by `IrFunction` only.
+
+- [ ] TODO-8032: Emit typed signatures and local/slot types from `HirModule` during lowering
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-8031
+  - created_at: 2026-12-23
+  - phase: Direct SSA lowering — Phase 3 (split from TODO-8024)
+  - parallel_track: ssa-lowerer
+  - scope: Supply `returnType`, `parameterTypes`, and local/slot types directly from `HirModule` during lowering so `SsaFromPsir`'s 6-round `SsaTypeTable` inference is no longer required for freshly lowered modules.
+  - acceptance:
+    - lowered modules carry complete typed signatures and local tables verified by `verifySsaModule`
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: typed metadata emission in `IrLowerer` only.
+
+- [ ] TODO-8033: Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-8032
+  - created_at: 2026-12-23
+  - phase: Direct SSA lowering — Phase 4 (split from TODO-8024)
+  - parallel_track: ssa-lowerer
+  - scope: Back the label/block seam with `SsaBuilder`, port post-lowering transforms (`applyEntryResultExitCode`, `removeLibraryEntryStub`, `linkLibraries`, `expandIndirectCalls`, `validateIrModule`, `inlineIrModuleCalls`) to `SsaModule`, and wire `main.cpp`/`CliDriver.cpp` to pass `SsaModule` directly to `IrOptimizer` and SSA backends (converting to PSIR lazily only where still required).
+  - acceptance:
+    - lowered `SsaModule` passes `verifySsaModule` and differential parity across VM, `optexe`, `arm64` native, and Wasm
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
