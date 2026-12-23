@@ -157,8 +157,8 @@ of sync with them.
 | TODO-7388 | Wasm emits from an `SsaModule` | blocked | ssa-backends |
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
-| TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | claimed | ssa-backends |
-| TODO-7409 | A structured Wasm function is emitted from its `SsaFunction`, the tracked type stack and the PSIR walk deleted | ready | ssa-backends |
+| TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | blocked | ssa-backends |
+| TODO-7409 | A structured Wasm function is emitted from its `SsaFunction`, the tracked type stack and the PSIR walk deleted | claimed | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
@@ -731,7 +731,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [~] TODO-7409: A structured Wasm function is emitted from its `SsaFunction`, and the tracked type stack and the PSIR walk are deleted for it
   - owner: ai
   - status: ready
-  - claimed_by: lang-b, 2026-12-20
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7409), 2026-12-23
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
@@ -772,10 +772,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - full release gate green
   - stop_rule: the lowering unit.
 
-- [~] TODO-7393: The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations
+- [ ] TODO-7393: The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations
   - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7393), 2026-12-23
+  - status: blocked
+  - blocked_on: TODO-7381
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends

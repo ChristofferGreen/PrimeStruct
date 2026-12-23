@@ -239,3 +239,15 @@ their operands from it and take scratch locals (`acquireScratch`) from the emitt
 alone, and moving all of them is a rewrite of about 7,000 lines whose design is open (explicit operand locals plus a
 peephole, or a stack scheduler over SSA values). The byte target stays short by 3 bytes in `vector_sum`; TODO-7995 holds it.
 Slot numbering grouped by type was tried for the local declaration runs and changed no byte, so it was not kept.
+
+## TODO-7393 (2026-12-23, agy-coordinator): re-blocked on SSA lowerer cutover
+
+Investigation found no existing integer-to-integer typed SSA conversion opcodes: all 14 `Convert*` opcodes in
+`IrOpcodeTable.h` (lines 142-155) and `SsaOpSignature.cpp` (lines 341-369) are float-to-int, int-to-float, or
+`f32`-to-`f64`. `SsaInstruction` only has `SsaInstructionKind::Op` (wrapping `IrOpcode` directly) and
+`SsaInstructionKind::Cast` (explicitly bit-preserving, so it cannot implement `SextI32` truncation/sign-extension or
+`ZextU8` masking). In addition, `IrLowerer` still emits PSIR (`IrModule`), and `VmFastKernel` fuses `SextI32` sequences
+(`AddI32; SextI32`, etc.). Deleting `SextI32` and `ZextU8` from `IrOpcodeTable` (which also shifts contiguous enum
+values enforced by `static_assert` and `check_ir_opcode_table.py`) requires `IrLowerer` to emit `SsaModule` directly
+(`TODO-7381`) and backends to consume `SsaModule` (`TODO-7388`, `TODO-7391`), or degrading them to multi-op sequences
+which breaks fast-kernel fusions without being typed SSA conversions. Re-blocked on `TODO-7381`.
