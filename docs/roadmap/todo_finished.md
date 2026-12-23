@@ -3629,6 +3629,9 @@ are left unarchived.
 | TODO-8037 | Add SSA local promotion (`mem2reg`) pass promoting non-escaped locals to SSA values and block parameters | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8038 | Add Loop-Invariant Code Motion (`licm`) SSA pass hoisting pure invariant ops and non-clobbered local loads | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8039 | Add cold trap-block tail merging (`tail-merge`) and self-tail-call to loop (`tail-self-loop`) SSA passes | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8040 | Rematerialize trivial constants in `SsaStackPlan`/`SsaToPsir` and stop hoisting/GVN-sharing constants acros... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8041 | Add single-predecessor block merging and comparison-negation branch canonicalization to `cfg-simplify` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8042 | Extend `peephole` with wrapping integer reassociation and comparison/bitwise idiom folding | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 
 <!-- INDEX-END -->
 
