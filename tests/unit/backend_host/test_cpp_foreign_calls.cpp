@@ -1065,3 +1065,113 @@ TEST_CASE("an extern std argument names a C++ standard") {
   CHECK(compiled.diagnostics.find("extern std must be one of c++11, c++14, c++17, c++20, c++23") !=
         std::string::npos);
 }
+
+TEST_CASE("layout(cpp) uses inline aligned stack storage with zero bridge heap allocations on "
+          "optexe, native and VM") {
+  // optexe
+  const std::string program = scratch("cpp_value_optexe");
+  const CompileResult compiled = compile("optexe", fixture("cpp_value.prime"), program);
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null") == 0);
+
+  // optcpp contains static_assert and placement new, no heap `new cppval::Vec4`
+  const std::string cppOut = scratch("cpp_value_optcpp.cpp");
+  const CompileResult cppCompiled = compile("optcpp", fixture("cpp_value.prime"), cppOut);
+  REQUIRE_MESSAGE(cppCompiled.status == 0, cppCompiled.diagnostics);
+  const std::string text = readFile(cppOut);
+  CHECK(text.find("static_assert(sizeof(PsCppT) == 16 && alignof(PsCppT) == 16") !=
+        std::string::npos);
+  CHECK(text.find("static_assert(sizeof(PsCppT) == 32 && alignof(PsCppT) == 32") !=
+        std::string::npos);
+  CHECK(text.find("::new (ps_p) PsCppT(") != std::string::npos);
+  CHECK(text.find("->~PsCppT()") != std::string::npos);
+  CHECK(text.find("new cppval::Vec4(") == std::string::npos);
+  CHECK(text.find("delete static_cast<cppval::Vec4 *>") == std::string::npos);
+
+  // VM
+  const std::string vmOut = scratch("cpp_value_vm.out");
+  CHECK_MESSAGE(runOnVm("cpp_value.prime", vmOut) == 0, readFile(vmOut));
+
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
+  // arm64 native
+  const std::string nativeBin = scratch("cpp_value_native");
+  const CompileResult nativeCompiled = compile("native", fixture("cpp_value.prime"), nativeBin);
+  REQUIRE_MESSAGE(nativeCompiled.status == 0, nativeCompiled.diagnostics);
+  CHECK(run(quoted(nativeBin) + " > /dev/null") == 0);
+#endif
+}
+
+TEST_CASE("layout(cpp) static_assert catches sizeof and alignof drift at compile time") {
+  const std::string dir = scratch("cpp_value_drift");
+  std::filesystem::create_directories(dir);
+  std::filesystem::copy_file(fixture("cpp_value.h"),
+                             dir + "/cpp_value.h",
+                             std::filesystem::copy_options::overwrite_existing);
+
+  const struct {
+    const char *name;
+    const char *size;
+    const char *align;
+  } cases[] = {
+      {"bad_size", "24", "16"},
+      {"bad_align", "16", "8"},
+  };
+  for (const auto &entry : cases) {
+    CAPTURE(std::string(entry.name));
+    const std::string source = dir + "/" + entry.name + ".prime";
+    std::ofstream(source)
+        << "import /std/ffi/*\nimport /std/result/*\n"
+           "[namespace extern(abi=\"cpp\", header=\"cpp_value.h\")]\ncppval {\n"
+           "  [public extern(cpp_type=\"cppval::Vec4\", cpp_size=\""
+        << entry.size << "\", cpp_align=\"" << entry.align
+        << "\") struct layout(cpp)]\n  Vec4() {\n"
+           "    [extern(cpp_ctor) Result<Vec4, CppError>]\n"
+           "    create([f32] x, [f32] y, [f32] z, [f32] w) {}\n"
+           "    [extern(cpp_dtor) void]\n    Destroy() {}\n"
+           "  }\n}\n"
+           "[unsafe, effects(ffi), return<int>]\nmain() {\n"
+           "  [auto] made{/cppval/Vec4/create(1.0f32, 2.0f32, 3.0f32, 4.0f32)}\n"
+           "  [i32 mut] code{1}\n"
+           "  pick(made) { ok(v) { assign(code, 0) } error(err) { assign(code, 1) } }\n"
+           "  return(code)\n}\n";
+    const CompileResult optCompiled = compile("optexe", source, dir + "/" + entry.name);
+    CHECK(optCompiled.status != 0);
+    CHECK_MESSAGE((optCompiled.diagnostics.find("static_assert") != std::string::npos ||
+                   optCompiled.diagnostics.find("sizeof/alignof mismatch") != std::string::npos),
+                  optCompiled.diagnostics);
+  }
+}
+
+TEST_CASE("layout(cpp) rejects missing or invalid cpp_size and cpp_align") {
+  const struct {
+    const char *name;
+    const char *attrs;
+    const char *message;
+  } cases[] = {
+      {"missing_size", "cpp_type=\"cppval::Vec4\", cpp_align=\"16\"", "cpp_size"},
+      {"zero_size", "cpp_type=\"cppval::Vec4\", cpp_size=\"0\", cpp_align=\"16\"", "cpp_size"},
+      {"missing_align", "cpp_type=\"cppval::Vec4\", cpp_size=\"16\"", "cpp_align"},
+      {"non_pow2_align",
+       "cpp_type=\"cppval::Vec4\", cpp_size=\"16\", cpp_align=\"12\"",
+       "power-of-two"},
+  };
+  for (const auto &entry : cases) {
+    CAPTURE(std::string(entry.name));
+    const std::string source = scratch(std::string("cpp_value_") + entry.name + ".prime");
+    std::ofstream(source)
+        << "import /std/ffi/*\nimport /std/result/*\n"
+           "[namespace extern(abi=\"cpp\", header=\"cpp_value.h\")]\ncppval {\n"
+           "  [extern("
+        << entry.attrs
+        << ") struct layout(cpp)]\n  Vec4() {\n"
+           "    [extern(cpp_ctor) Result<Vec4, CppError>]\n    create([f32] x) {}\n"
+           "    [extern(cpp_dtor) void]\n    Destroy() {}\n"
+           "  }\n}\n"
+           "[unsafe, effects(ffi), return<int>]\nmain() { return(0) }\n";
+    const CompileResult compiled =
+        compile("optexe", source, scratch(std::string("cpp_value_") + entry.name));
+    CHECK(compiled.status != 0);
+    CHECK_MESSAGE(compiled.diagnostics.find(entry.message) != std::string::npos,
+                  compiled.diagnostics);
+  }
+}

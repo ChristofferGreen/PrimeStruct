@@ -1,0 +1,103 @@
+// Inline aligned stack storage (`layout(cpp)`) for fixed-layout C++ value types.
+import /std/ffi/*
+import /std/result/*
+
+[namespace extern(abi="cpp", header="cpp_value.h")]
+cppval {
+  [public extern(cpp_type="cppval::Vec4", cpp_size="16", cpp_align="16") struct layout(cpp)]
+  Vec4() {
+    [extern(cpp_ctor) Result<Vec4, CppError>]
+    create([f32] x, [f32] y, [f32] z, [f32] w) {}
+
+    [extern(cpp_dtor) void]
+    Destroy() {}
+
+    [extern(cpp_method="dot") f32]
+    dot([f32] x, [f32] y, [f32] z, [f32] w) {}
+
+    [extern(cpp_method="scale") mut void]
+    scale([f32] factor) {}
+
+    [extern(cpp_method="sum") f32]
+    sum() {}
+
+    [extern(cpp_method="isAligned16") i32]
+    is_aligned16() {}
+
+    [extern(cpp_copy) Result<Vec4, CppError>]
+    duplicate() {}
+
+    [extern(cpp_static="cppval::heapAllocs") i32]
+    heap_allocs() {}
+
+    [extern(cpp_static="cppval::liveObjects") i32]
+    live_objects() {}
+  }
+
+  [public extern(cpp_type="cppval::Aligned32", cpp_size="32", cpp_align="32") struct layout(cpp)]
+  Aligned32() {
+    [extern(cpp_ctor) Result<Aligned32, CppError>]
+    create([i64] seed) {}
+
+    [extern(cpp_dtor) void]
+    Destroy() {}
+
+    [extern(cpp_method="total") i64]
+    total() {}
+
+    [extern(cpp_method="isAligned32") i32]
+    is_aligned32() {}
+  }
+}
+
+[unsafe, effects(ffi), return<int>]
+check_vec4([/cppval/Vec4 mut] v) {
+  if(v.is_aligned16() != 1) { return(1) }
+  if(v.dot(1.0f32, 2.0f32, 3.0f32, 4.0f32) != 30.0f32) { return(2) }
+  v.scale(2.0f32)
+  if(v.sum() != 20.0f32) { return(3) }
+  if(true) {
+    [auto] copied{v.duplicate()}
+    pick(copied) {
+      ok(c) {
+        if(c.is_aligned16() != 1) { return(4) }
+        if(c.sum() != 20.0f32) { return(5) }
+        if(/cppval/Vec4/live_objects() != 2) { return(6) }
+      }
+      error(err) { return(7) }
+    }
+  }
+  if(/cppval/Vec4/live_objects() != 1) { return(8) }
+  if(/cppval/Vec4/heap_allocs() != 0) { return(9) }
+  return(0)
+}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  [i32 mut] status{10}
+  if(true) {
+    [auto] made{/cppval/Vec4/create(1.0f32, 2.0f32, 3.0f32, 4.0f32)}
+    pick(made) {
+      ok(v) {
+        [/cppval/Vec4 mut] owned{move(v)}
+        assign(status, check_vec4(owned))
+      }
+      error(err) { assign(status, 11) }
+    }
+  }
+  if(status != 0) { return(status) }
+  if(true) {
+    [auto] made32{/cppval/Aligned32/create(10i64)}
+    pick(made32) {
+      ok(a) {
+        if(a.is_aligned32() != 1) { return(12) }
+        if(a.total() != 46i64) { return(13) }
+        if(/cppval/Vec4/live_objects() != 1) { return(14) }
+      }
+      error(err) { return(15) }
+    }
+  }
+  if(/cppval/Vec4/live_objects() != 0) { return(16) }
+  if(/cppval/Vec4/heap_allocs() != 0) { return(17) }
+  return(0)
+}

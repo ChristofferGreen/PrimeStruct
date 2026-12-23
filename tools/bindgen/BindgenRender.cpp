@@ -54,8 +54,15 @@ std::string renderModule(const BindgenOptions &options, const BindgenModule &mod
     out << "  }\n\n";
   }
   for (const BindgenClass &entry : module.classes) {
-    out << "  [public extern(cpp_type=" << quoted(entry.cppType)
-        << ") struct layout(cpp_opaque) non_copyable]\n  " << entry.name << "() {\n";
+    if (entry.inlineLayout && entry.sizeBytes > 0 && entry.alignBytes > 0) {
+      out << "  [public extern(cpp_type=" << quoted(entry.cppType)
+          << ", cpp_size=" << quoted(std::to_string(entry.sizeBytes))
+          << ", cpp_align=" << quoted(std::to_string(entry.alignBytes))
+          << ") struct layout(cpp)]\n  " << entry.name << "() {\n";
+    } else {
+      out << "  [public extern(cpp_type=" << quoted(entry.cppType)
+          << ") struct layout(cpp_opaque) non_copyable]\n  " << entry.name << "() {\n";
+    }
     for (const BindgenMember &member : entry.members) {
       std::string result = member.returnType;
       if (member.role == "ctor") {
@@ -73,7 +80,7 @@ std::string renderModule(const BindgenOptions &options, const BindgenModule &mod
         out << "cpp_method=" << quoted(member.cppName);
       }
       out << ") " << (member.mutating ? "mut " : "") << result;
-      if (member.role == "ctor") {
+      if (member.role == "ctor" && !entry.inlineLayout) {
         out << " effects(heap_alloc)";
       } else if (auto it = options.effects.find(member.name); it != options.effects.end()) {
         out << " effects(" << it->second << ")";
@@ -85,7 +92,11 @@ std::string renderModule(const BindgenOptions &options, const BindgenModule &mod
       }
       out << ") {}\n\n";
     }
-    out << "    [extern(cpp_dtor) void effects(heap_alloc)]\n    Destroy() {}\n  }\n\n";
+    if (entry.inlineLayout) {
+      out << "    [extern(cpp_dtor) void]\n    Destroy() {}\n  }\n\n";
+    } else {
+      out << "    [extern(cpp_dtor) void effects(heap_alloc)]\n    Destroy() {}\n  }\n\n";
+    }
   }
   for (const BindgenItem &item : module.items) {
     switch (item.kind) {

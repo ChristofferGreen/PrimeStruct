@@ -136,7 +136,8 @@ bool lowerCppImportsToThunks(IrModule &module,
   if (thunks.empty()) {
     return true;
   }
-  source = "#include <cstdint>\n#include <exception>\n#include <vector>\n" + headers;
+  source =
+      "#include <cstdint>\n#include <exception>\n#include <new>\n#include <vector>\n" + headers;
   source += "namespace {\n" + cppHelperSource(usesTry, usesText, usesView) + "}\n";
   source += thunks;
   return true;

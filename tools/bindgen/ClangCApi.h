@@ -139,6 +139,8 @@ long long clang_getArraySize(CXType type);
 unsigned clang_isConstQualifiedType(CXType type);
 CXCursor clang_getTypeDeclaration(CXType type);
 long long clang_Type_getSizeOf(CXType type);
+long long clang_Type_getAlignOf(CXType type);
+unsigned clang_isPODType(CXType type);
 long long clang_getEnumConstantDeclValue(CXCursor cursor);
 unsigned clang_isCursorDefinition(CXCursor cursor);
 unsigned clang_CXXMethod_isConst(CXCursor cursor);

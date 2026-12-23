@@ -431,6 +431,15 @@ struct Extractor {
     BindgenClass entry;
     entry.name = takeString(clang_getCursorSpelling(cursor));
     entry.cppType = qualifier + entry.name;
+    const CXType recordType = clang_getCursorType(cursor);
+    const long long sizeBytes = clang_Type_getSizeOf(recordType);
+    const long long alignBytes = clang_Type_getAlignOf(recordType);
+    if (sizeBytes > 0 && alignBytes > 0 && (alignBytes & (alignBytes - 1)) == 0 &&
+        clang_isPODType(recordType) != 0) {
+      entry.sizeBytes = sizeBytes;
+      entry.alignBytes = alignBytes;
+      entry.inlineLayout = true;
+    }
     struct Visit {
       Extractor *self;
       BindgenClass *entry;

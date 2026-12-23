@@ -198,6 +198,33 @@ TEST_CASE("bindgen: a C++ header becomes a layout(cpp_opaque) class that runs on
   buildAndRun("cpp_counter", CppCounterFlags, "counter.h", "-I" + FixtureDir + "cpp_counter");
 }
 
+TEST_CASE("bindgen: a POD aligned C++ value type is emitted as layout(cpp) with cpp_size and "
+          "cpp_align") {
+  if (!bindgenBuilt()) {
+    return;
+  }
+  const std::string dir = scratch("bindgen_cpp_value");
+  std::filesystem::create_directories(dir);
+  std::ofstream(dir + "/vec4.h")
+      << "#pragma once\nnamespace math {\n"
+         "struct alignas(16) Vec4 {\n"
+         "  float x, y, z, w;\n"
+         "  float dot(float ox, float oy, float oz, float ow) const noexcept {\n"
+         "    return x * ox + y * oy + z * oz + w * ow;\n"
+         "  }\n"
+         "};\n"
+         "} // namespace math\n";
+  const std::string out = dir + "/vec4.bindings.prime";
+  REQUIRE_MESSAGE(bind(dir, "vec4.h", " --c++ --std c++20 --namespace math", out) == 0,
+                  readFile(out + ".err"));
+  const std::string text = readFile(out);
+  CHECK_MESSAGE(
+      text.find("[public extern(cpp_type=\"math::Vec4\", cpp_size=\"16\", cpp_align=\"16\") "
+                "struct layout(cpp)]") != std::string::npos,
+      text);
+  CHECK(text.find("effects(heap_alloc)") == std::string::npos);
+}
+
 TEST_CASE("bindgen: primec build declares a foreign library from its header and links an app "
           "against it") {
   if (!bindgenBuilt()) {

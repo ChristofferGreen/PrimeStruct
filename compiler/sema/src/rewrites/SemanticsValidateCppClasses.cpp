@@ -30,6 +30,48 @@ bool isCppOpaque(const Definition &def) {
          layout->arguments.front() == "cpp_opaque";
 }
 
+bool isCppValue(const Definition &def) {
+  const Transform *layout = findTransformNamed(def, "layout");
+  const Transform *external = findTransformNamed(def, "extern");
+  return layout != nullptr && external != nullptr && layout->arguments.size() == 1 &&
+         layout->arguments.front() == "cpp";
+}
+
+bool isCppClass(const Definition &def) {
+  return isCppOpaque(def) || isCppValue(def);
+}
+
+bool isPowerOfTwo(uint32_t value) {
+  return value > 0 && (value & (value - 1)) == 0;
+}
+
+bool parsePositiveUint(const std::string &text, uint32_t &out) {
+  if (text.empty()) {
+    return false;
+  }
+  uint64_t value = 0;
+  for (const char c : text) {
+    if (c < '0' || c > '9') {
+      return false;
+    }
+    value = value * 10u + static_cast<uint64_t>(c - '0');
+    if (value > 65536u) {
+      return false;
+    }
+  }
+  if (value == 0) {
+    return false;
+  }
+  out = static_cast<uint32_t>(value);
+  return true;
+}
+
+struct CppValueLayout {
+  bool inlineStorage = false;
+  uint32_t sizeBytes = 0;
+  uint32_t alignBytes = 0;
+};
+
 // The value of `key="value"` in the arguments of `extern(...)`, or the empty string.
 std::string externValue(const Transform &external, const std::string &key) {
   for (const std::string &argument : external.arguments) {
@@ -40,6 +82,31 @@ std::string externValue(const Transform &external, const std::string &key) {
     }
   }
   return "";
+}
+
+// Parses `key="16"` or `key=16` (including integer suffix like `16i32`) as a positive integer.
+bool externUintValue(const Transform &external, const std::string &key, uint32_t &out) {
+  const std::string quoted = externValue(external, key);
+  if (!quoted.empty()) {
+    return parsePositiveUint(quoted, out);
+  }
+  const std::string prefix = "assign(" + key + ", ";
+  for (const std::string &argument : external.arguments) {
+    if (argument.size() <= prefix.size() + 1 || argument.compare(0, prefix.size(), prefix) != 0 ||
+        argument.back() != ')') {
+      continue;
+    }
+    std::string rest = argument.substr(prefix.size(), argument.size() - prefix.size() - 1);
+    for (const char *suffix : {"i32", "u32", "i64", "u64"}) {
+      const size_t n = std::char_traits<char>::length(suffix);
+      if (rest.size() > n && rest.compare(rest.size() - n, n, suffix) == 0) {
+        rest.erase(rest.size() - n);
+        break;
+      }
+    }
+    return parsePositiveUint(rest, out);
+  }
+  return false;
 }
 
 bool hasBareArgument(const Transform &external, const std::string &word) {
@@ -235,10 +302,17 @@ bool describeMember(const Definition &def, Member &member, std::string &error) {
   return true;
 }
 
+std::string cppLayoutStaticAssert(const std::string & /*cppType*/, const CppValueLayout &layout) {
+  return "static_assert(sizeof(PsCppT) == " + std::to_string(layout.sizeBytes) +
+         " && alignof(PsCppT) == " + std::to_string(layout.alignBytes) + "); ";
+}
+
 // The C++ call expression of `member` on the class `cppType`: parameter slots are numbered the way the extern
 // declaration lists its parameters (a view takes a pointer and a length).
-std::string callExpression(const Member &member, const std::string &cppType) {
-  size_t slot = usesThis(member.role) ? 1 : 0;
+std::string
+callExpression(const Member &member, const std::string &cppType, const CppValueLayout &layout) {
+  const bool inlineCtor = layout.inlineStorage && producesHandle(member.role);
+  size_t slot = (inlineCtor ? 1 : 0) + (usesThis(member.role) ? 1 : 0);
   std::string arguments;
   for (size_t i = 0; i < member.parameters.size(); ++i) {
     const Parameter &parameter = member.parameters[i];
@@ -276,6 +350,18 @@ std::string callExpression(const Member &member, const std::string &cppType) {
     }
     arguments += (i == 0 ? "" : ", ") + argument;
   }
+  if (inlineCtor) {
+    const std::string assertText = cppLayoutStaticAssert(cppType, layout);
+    const std::string header = "[&](void *ps_p) -> void * { using PsCppT = " + cppType + "; " +
+                               assertText + "return ::new (ps_p) PsCppT(";
+    if (member.role == "ctor") {
+      return header + arguments + "); }($0)";
+    }
+    if (member.role == "copy") {
+      return header + "*static_cast<const PsCppT *>($1)); }($0)";
+    }
+    return header + "std::move(*static_cast<PsCppT *>($1))); }($0)";
+  }
   if (member.role == "ctor") {
     return "new " + cppType + "(" + arguments + ")";
   }
@@ -309,7 +395,7 @@ bool resultPayload(const std::string &type, std::string &payload) {
   return error == "CppError";
 }
 
-std::string effectList(const Member &member, bool heap) {
+std::string effectList(const Member &member, bool heap, bool inlineStorage = false) {
   std::vector<std::string> effects = member.effects;
   const auto add = [&](const char *effect) {
     if (std::find(effects.begin(), effects.end(), effect) == effects.end()) {
@@ -317,7 +403,7 @@ std::string effectList(const Member &member, bool heap) {
     }
   };
   add("ffi");
-  if (heap || member.role == "ctor") {
+  if (heap || (!inlineStorage && member.role == "ctor")) {
     add("heap_alloc");
   }
   std::string text;
@@ -373,6 +459,7 @@ bool appendMember(const Member &member,
                   const std::string &classLeaf,
                   const std::string &cppType,
                   const std::string &externArguments,
+                  const CppValueLayout &layout,
                   ClassText &out,
                   std::string &error);
 
@@ -384,6 +471,7 @@ bool appendSliceMember(const Member &member,
                        const std::string &classLeaf,
                        const std::string &cppType,
                        const std::string &externArguments,
+                       const CppValueLayout &layout,
                        ClassText &out,
                        std::string &error) {
   const bool freeFunction = member.role == "function";
@@ -428,7 +516,7 @@ bool appendSliceMember(const Member &member,
     }
     passed += (i == 0 ? "" : ", ") + argument;
   }
-  if (!appendMember(inner, classPath, classLeaf, cppType, externArguments, out, error)) {
+  if (!appendMember(inner, classPath, classLeaf, cppType, externArguments, layout, out, error)) {
     return false;
   }
   const bool isResult = member.returnType.rfind("Result<", 0) == 0;
@@ -448,7 +536,7 @@ bool appendSliceMember(const Member &member,
   const std::string head =
       std::string("[") + (member.mutating && usesThis(member.role) ? "mut " : "") +
       (member.role == "ctor" || member.role == "static" ? "static " : "") + "unsafe effects(" +
-      effectList(member, textResult) + ") return<" + returnType + ">]\n";
+      effectList(member, textResult, layout.inlineStorage) + ") return<" + returnType + ">]\n";
   std::string body = prelude;
   const std::string call = callee + "(" + passed + ")";
   if (returnType == "void") {
@@ -465,12 +553,14 @@ bool appendMember(const Member &member,
                   const std::string &classLeaf,
                   const std::string &cppType,
                   const std::string &externArguments,
+                  const CppValueLayout &layout,
                   ClassText &out,
                   std::string &error) {
   if (std::any_of(member.parameters.begin(),
                   member.parameters.end(),
                   [](const Parameter &parameter) { return parameter.kind == "slice"; })) {
-    return appendSliceMember(member, classPath, classLeaf, cppType, externArguments, out, error);
+    return appendSliceMember(
+        member, classPath, classLeaf, cppType, externArguments, layout, out, error);
   }
   // A free function has no class: `classPath` is then the namespace it sits in.
   const bool freeFunction = member.role == "function";
@@ -497,7 +587,7 @@ bool appendMember(const Member &member,
             member.returnType + " in " + classPath + "/" + member.name;
     return false;
   }
-  const std::string expression = callExpression(member, cppType);
+  const std::string expression = callExpression(member, cppType, layout);
   // The extern declaration: the C++ call expression as its symbol.
   // A symbol without a `$N` is called with the arguments, so a call without parameters drops its `()`.
   std::string symbol = expression;
@@ -574,8 +664,14 @@ bool appendMember(const Member &member,
     externParameters += (externParameters.empty() ? "" : ", ") + std::string("[RawPointer<") + valueType + ">] out";
     callArguments += (callArguments.empty() ? "" : ", ") + std::string("rawFrom<") + valueType + ">(location(value))";
   }
-  out.externs += "[extern(symbol=\"" + symbol + "\", " + externArguments + ") return<" + externReturn + ">]\n" +
-                 externName + "(" + externParameters + ") {}\n";
+  std::string extraExternArgs;
+  if (layout.inlineStorage && producesHandle(member.role)) {
+    extraExternArgs = ", cpp_inline_size=\"" + std::to_string(layout.sizeBytes) +
+                      "\", cpp_inline_align=\"" + std::to_string(layout.alignBytes) + "\"";
+  }
+  out.externs += "[extern(symbol=\"" + symbol + "\", " + externArguments + extraExternArgs +
+                 ") return<" + externReturn + ">]\n" + externName + "(" + externParameters +
+                 ") {}\n";
   // The wrapper: a member of the class for a method, a function `/Class/name` otherwise.
   std::string wrapperParameters;
   for (const Parameter &parameter : member.parameters) {
@@ -584,9 +680,9 @@ bool appendMember(const Member &member,
   std::string callPassed = callArguments;
   std::string head =
       std::string("[") + (member.mutating && usesThis(member.role) ? "mut " : "") +
-      (member.role == "ctor" || member.role == "static" ? "static " : "") + (viewResult ? "returns_borrow<this> " : "") +
-      "unsafe effects(" +
-      effectList(member, textResult || payload == "String") + ") return<" +
+      (member.role == "ctor" || member.role == "static" ? "static " : "") +
+      (viewResult ? "returns_borrow<this> " : "") + "unsafe effects(" +
+      effectList(member, textResult || payload == "String", layout.inlineStorage) + ") return<" +
       (producesHandle(member.role) ? (isResult ? "Result<" + classPath + ", CppError>" : classPath)
                                    : member.returnType) +
       ">]\n";
@@ -765,13 +861,30 @@ bool rewriteClass(Program &program,
                   std::string &error) {
   Definition &def = program.definitions[index];
   const Transform &external = *findTransformNamed(def, "extern");
+  const bool inlineLayout = isCppValue(def);
+  const std::string label = inlineLayout ? "a layout(cpp) class" : "a layout(cpp_opaque) class";
   const std::string cppType = externValue(external, "cpp_type");
   if (cppType.empty()) {
-    error = "a layout(cpp_opaque) class needs extern(cpp_type=\"ns::Type\"): " + def.fullPath;
+    error = label + " needs extern(cpp_type=\"ns::Type\"): " + def.fullPath;
     return false;
   }
+  CppValueLayout layout;
+  if (inlineLayout) {
+    layout.inlineStorage = true;
+    if (!externUintValue(external, "cpp_size", layout.sizeBytes)) {
+      error =
+          "a layout(cpp) class needs a positive integer extern(cpp_size=\"...\"): " + def.fullPath;
+      return false;
+    }
+    if (!externUintValue(external, "cpp_align", layout.alignBytes) ||
+        !isPowerOfTwo(layout.alignBytes)) {
+      error = "a layout(cpp) class needs a positive power-of-two extern(cpp_align=\"...\"): " +
+              def.fullPath;
+      return false;
+    }
+  }
   std::string externArguments;
-  if (!foreignArguments(program, def, "a layout(cpp_opaque) class", externArguments, error)) {
+  if (!foreignArguments(program, def, label, externArguments, error)) {
     return false;
   }
   const size_t slash = def.fullPath.rfind('/');
@@ -787,7 +900,7 @@ bool rewriteClass(Program &program,
       continue;
     }
     if (findTransformNamed(candidate, "extern") == nullptr) {
-      error = "a layout(cpp_opaque) class holds extern members only: " + candidate.fullPath;
+      error = label + " holds extern members only: " + candidate.fullPath;
       return false;
     }
     Member member;
@@ -799,11 +912,19 @@ bool rewriteClass(Program &program,
     }
   }
   const std::string deleteName = "__cpp_" + leaf + "_delete";
-  text.externs += "[extern(symbol=\"delete static_cast<" + cppType + " *>($0)\", " +
-                  externArguments + ") return<void>]\n" + deleteName +
-                  "([RawPointer<c_void>] self) {}\n";
+  if (inlineLayout) {
+    const std::string assertText = cppLayoutStaticAssert(cppType, layout);
+    text.externs += "[extern(symbol=\"[&](void *ps_p) { using PsCppT = " + cppType + "; " +
+                    assertText + "static_cast<PsCppT *>(ps_p)->~PsCppT(); }($0)\", " +
+                    externArguments + ") return<void>]\n" + deleteName +
+                    "([RawPointer<c_void>] self) {}\n";
+  } else {
+    text.externs += "[extern(symbol=\"delete static_cast<" + cppType + " *>($0)\", " +
+                    externArguments + ") return<void>]\n" + deleteName +
+                    "([RawPointer<c_void>] self) {}\n";
+  }
   for (const Member &member : members) {
-    if (!appendMember(member, def.fullPath, leaf, cppType, externArguments, text, error)) {
+    if (!appendMember(member, def.fullPath, leaf, cppType, externArguments, layout, text, error)) {
       return false;
     }
   }
@@ -866,7 +987,8 @@ bool rewriteFunction(const Program &program,
   }
   const std::string parent = def.fullPath.substr(0, def.fullPath.rfind('/'));
   ClassText text;
-  if (!appendMember(member, parent, "", "", externArguments, text, error)) {
+  CppValueLayout layout;
+  if (!appendMember(member, parent, "", "", externArguments, layout, text, error)) {
     return false;
   }
   const std::string helpers = vectorHelperText(text, parent, externArguments, emittedHelpers);
@@ -878,7 +1000,7 @@ bool rewriteFunction(const Program &program,
 bool rewriteCppClasses(Program &program, std::string &error) {
   bool any = false;
   for (const Definition &def : program.definitions) {
-    any = any || isCppOpaque(def) || isCppFunction(def);
+    any = any || isCppClass(def) || isCppFunction(def);
   }
   if (!any) {
     return true;
@@ -887,7 +1009,7 @@ bool rewriteCppClasses(Program &program, std::string &error) {
   std::set<std::string> emittedHelpers;
   std::vector<std::string> classPrefixes;
   for (size_t i = 0; i < program.definitions.size(); ++i) {
-    if (isCppOpaque(program.definitions[i])) {
+    if (isCppClass(program.definitions[i])) {
       classPrefixes.push_back(program.definitions[i].fullPath + "/");
     }
   }
@@ -909,7 +1031,7 @@ bool rewriteCppClasses(Program &program, std::string &error) {
       }
       continue;
     }
-    if (!isCppOpaque(def)) {
+    if (!isCppClass(def)) {
       rewritten.push_back(std::move(def));
       continue;
     }

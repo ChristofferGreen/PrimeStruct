@@ -269,10 +269,39 @@ bool isOpaqueHandle(const InlineCallContext &context,
   return false;
 }
 
+// Inline aligned stack storage for a `layout(cpp)` placement-new constructor extern.
+struct InlineCppStorage {
+  uint32_t sizeBytes = 0;
+  uint32_t alignBytes = 0;
+};
+
+InlineCppStorage inlineCppStorage(const HirDefinitionView &callee) {
+  InlineCppStorage storage;
+  for (const auto &transform : callee.transforms) {
+    if (transform.name != "extern") {
+      continue;
+    }
+    for (const auto &argument : transform.arguments) {
+      std::string key;
+      std::string value;
+      if (!semantics::splitExternKeyValue(argument, key, value)) {
+        continue;
+      }
+      if (key == "cpp_inline_size") {
+        storage.sizeBytes = static_cast<uint32_t>(std::stoul(value));
+      } else if (key == "cpp_inline_align") {
+        storage.alignBytes = static_cast<uint32_t>(std::stoul(value));
+      }
+    }
+  }
+  return storage;
+}
+
 // The import of the declaration, or false with `error` set when the declaration cannot be called with a C ABI.
 bool describeForeignCall(const InlineCallContext &context,
                          IrForeignImport &import,
-                         std::string &resultType) {
+                         std::string &resultType,
+                         InlineCppStorage &inlineStorage) {
   const HirDefinitionView &callee = context.callee;
   auto &error = context.error;
   const semantics::ExternMetadata metadata = externMetadata(callee);
@@ -293,6 +322,12 @@ bool describeForeignCall(const InlineCallContext &context,
     import.threading = IrForeignThreading::ThreadSafe;
   } else if (metadata.mainThreadOnly) {
     import.threading = IrForeignThreading::MainThreadOnly;
+  }
+  inlineStorage = inlineCppStorage(callee);
+  if (inlineStorage.sizeBytes > 0) {
+    // Hidden parameter 0: aligned inline stack buffer pointer passed to placement new (`$0`).
+    import.parameters.push_back(IrForeignValueKind::Pointer);
+    import.parameterPointees.push_back("");
   }
   for (const HirExprView param : callee.parameters) {
     std::string typeName = extractParameterTypeNameStatic(param);
@@ -459,6 +494,7 @@ bool resultByValue(const IrForeignImport &import) {
 // Emits the arguments; a struct result adds the address of fresh slots as the last one, which `resultBase` names.
 bool emitForeignArguments(const InlineCallContext &context,
                           const IrForeignImport &import,
+                          const InlineCppStorage &inlineStorage,
                           int32_t &resultBase) {
   resultBase = -1;
   const size_t parameterCount = context.callee.parameters.size();
@@ -484,6 +520,33 @@ bool emitForeignArguments(const InlineCallContext &context,
     return false;
   }
   size_t argIndex = 0;
+  if (inlineStorage.sizeBytes > 0) {
+    // Allocate inline stack buffer cells in the caller's frame and align the pointer up to `alignBytes`.
+    // VM cells are 8 bytes apart and arm64 frame cells are 16 bytes apart, so reserving `(size + align - 1 + 7) / 8`
+    // contiguous cells guarantees enough raw bytes on every backend with zero heap allocations.
+    const uint32_t align = inlineStorage.alignBytes > 0 ? inlineStorage.alignBytes : 1u;
+    const uint32_t padding = align > 1 ? align - 1u : 0u;
+    const uint32_t bufferBytes = inlineStorage.sizeBytes + padding;
+    const uint32_t cells = bufferBytes == 0 ? 1u : (bufferBytes + 7u) / 8u;
+    const int32_t baseLocal = context.nextLocal;
+    context.nextLocal += static_cast<int32_t>(cells);
+    for (uint32_t cell = 0; cell < cells; ++cell) {
+      context.function.instructions.push_back({IrOpcode::PushI64, 0});
+      context.function.instructions.push_back(
+          {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal) + cell});
+    }
+    context.function.instructions.push_back(
+        {IrOpcode::AddressOfLocalBytes, static_cast<uint64_t>(baseLocal)});
+    if (align > 1) {
+      context.function.instructions.push_back(
+          {IrOpcode::PushI64, static_cast<uint64_t>(align - 1u)});
+      context.function.instructions.push_back({IrOpcode::AddI64, 0});
+      context.function.instructions.push_back(
+          {IrOpcode::PushI64, ~static_cast<uint64_t>(align - 1u)});
+      context.function.instructions.push_back({IrOpcode::AndI64, 0});
+    }
+    argIndex = 1;
+  }
   for (HirExprPtr argExpr : orderedArgs) {
     if (argExpr == nullptr) {
       error = "internal error: missing argument for foreign call " + callee.fullPath;
@@ -640,9 +703,10 @@ bool emitInlineForeignCall(const InlineCallContext &context) {
   }
   IrForeignImport import;
   std::string resultType;
+  InlineCppStorage inlineStorage;
   int32_t resultBase = -1;
-  if (!describeForeignCall(context, import, resultType) ||
-      !emitForeignArguments(context, import, resultBase)) {
+  if (!describeForeignCall(context, import, resultType, inlineStorage) ||
+      !emitForeignArguments(context, import, inlineStorage, resultBase)) {
     return false;
   }
   const bool returnsValue = import.returnKind != IrForeignValueKind::Void;

@@ -65,10 +65,14 @@ struct BindgenMember {
   std::vector<BindgenParam> params;
 };
 
-// A C++ class held by an RAII handle (`layout(cpp_opaque)`).
+// A C++ class: `inlineLayout` uses inline aligned stack storage (`layout(cpp)`); otherwise an RAII handle
+// (`layout(cpp_opaque)`).
 struct BindgenClass {
   std::string name;
   std::string cppType;
+  long long sizeBytes = 0;
+  long long alignBytes = 0;
+  bool inlineLayout = false;
   std::vector<BindgenMember> members;
 };
 

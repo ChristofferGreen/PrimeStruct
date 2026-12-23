@@ -76,6 +76,10 @@ std::string externArgumentsProblem(const Transform &external, bool allowSymbol) 
       if (value.empty() || value.find_first_of("\n\r\"") != std::string::npos) {
         return "extern " + key + " must be a plain non-empty string";
       }
+    } else if (allowSymbol && (key == "cpp_inline_size" || key == "cpp_inline_align")) {
+      if (value.empty() || value.find_first_not_of("0123456789") != std::string::npos) {
+        return "extern " + key + " must be a positive integer string";
+      }
     } else {
       return "extern has unknown argument " + key +
              (allowSymbol ? " (expected symbol, abi, lib, header or std)"
