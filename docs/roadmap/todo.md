@@ -167,12 +167,12 @@ of sync with them.
 | TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | ready | verify-advanced |
 | TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | ready | verify-advanced |
 | TODO-8021 | Speed up `primec --lint=raise` via incremental/cached canonicalization, pre-filtering, and parallel proposal verification | ready | raise-lint-perf |
-| TODO-8022 | Parallelize independent SMT solver invocations in `primec --prove` (`--prove-jobs`) | ready | verify-smt-perf |
+| TODO-8022 | Parallelize independent SMT solver invocations in `primec --prove` (`--prove-jobs`) | claimed | verify-smt-perf |
 | TODO-8023 | Decouple `primevm` from `primec_driver_lib` and compiler frontend/backends to shrink VM binary footprint | ready | runtime-footprint |
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | ready | ssa-lowerer |
-| TODO-8025 | Replace `std::system()` and `popen()` shell spawning in `primec-bindgen` with direct `argv` process execution | ready | bindgen-safety |
-| TODO-8026 | Handle `End` terminators and `AddressOfLocal` in structured Wasm SSA emitter and retire legacy tracked-stack emitter | ready | ssa-backends |
-| TODO-8027 | Split oversized stdlib `.prime` monoliths (`native.prime`, `image.prime`, `outline.prime`) and add stdlib file-size checks | ready | stdlib-modularity |
+| TODO-8025 | Replace `std::system()` and `popen()` shell spawning in `primec-bindgen` with direct `argv` process execution | claimed | bindgen-safety |
+| TODO-8026 | Handle `End` terminators and `AddressOfLocal` in structured Wasm SSA emitter and retire legacy tracked-stack emitter | claimed | ssa-backends |
+| TODO-8027 | Split oversized stdlib `.prime` monoliths (`native.prime`, `image.prime`, `outline.prime`) and add stdlib file-size checks | claimed | stdlib-modularity |
 | TODO-8028 | Burn down `surface_audit_exemptions.txt` (98 files) and retire dead legacy/compat/experimental collection files | ready | collection-cleanup |
 | TODO-8029 | Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings | ready | build-hygiene |
 
@@ -190,12 +190,8 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-7728 (verify-advanced): Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion
 - TODO-7729 (verify-advanced): Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers
 - TODO-8021 (raise-lint-perf): Speed up `primec --lint=raise` via incremental/cached canonicalization, pre-filtering, and parallel proposal verification
-- TODO-8022 (verify-smt-perf): Parallelize independent SMT solver invocations in `primec --prove` (`--prove-jobs`)
 - TODO-8023 (runtime-footprint): Decouple `primevm` from `primec_driver_lib` and compiler frontend/backends to shrink VM binary footprint
 - TODO-8024 (ssa-lowerer): Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
-- TODO-8025 (bindgen-safety): Replace `std::system()` and `popen()` shell spawning in `primec-bindgen` with direct `argv` process execution
-- TODO-8026 (ssa-backends): Handle `End` terminators and `AddressOfLocal` in structured Wasm SSA emitter and retire legacy tracked-stack emitter
-- TODO-8027 (stdlib-modularity): Split oversized stdlib `.prime` monoliths (`native.prime`, `image.prime`, `outline.prime`) and add stdlib file-size checks
 - TODO-8028 (collection-cleanup): Burn down `surface_audit_exemptions.txt` (98 files) and retire dead legacy/compat/experimental collection files
 - TODO-8029 (build-hygiene): Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings
 
@@ -917,9 +913,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `RaiseLint` and `RaiseLintCommand` canonicalization performance and determinism only.
 
-- [ ] TODO-8022: Parallelize independent SMT solver invocations in `primec --prove` (`--prove-jobs`)
+- [~] TODO-8022: Parallelize independent SMT solver invocations in `primec --prove` (`--prove-jobs`)
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8022), 2026-12-23
   - created_at: 2026-12-23
   - phase: Architecture audit (2026-12-23)
   - parallel_track: verify-smt-perf
@@ -958,9 +955,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: direct `SsaModule` lowering from HIR in `compiler/ir/lowerer/` only.
 
-- [ ] TODO-8025: Replace `std::system()` and `popen()` shell spawning in `primec-bindgen` with direct `argv` process execution
+- [~] TODO-8025: Replace `std::system()` and `popen()` shell spawning in `primec-bindgen` with direct `argv` process execution
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8025), 2026-12-23
   - created_at: 2026-12-23
   - phase: Architecture audit (2026-12-23)
   - parallel_track: bindgen-safety
@@ -972,9 +970,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: process spawning inside `tools/bindgen/` only.
 
-- [ ] TODO-8026: Handle `End` terminators and `AddressOfLocal` in structured Wasm SSA emitter and retire legacy tracked-stack emitter
+- [~] TODO-8026: Handle `End` terminators and `AddressOfLocal` in structured Wasm SSA emitter and retire legacy tracked-stack emitter
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8026), 2026-12-23
   - created_at: 2026-12-23
   - phase: Architecture audit (2026-12-23)
   - parallel_track: ssa-backends
@@ -986,9 +985,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - all Wasm tests and `./scripts/compile.sh --release` pass
   - stop_rule: Wasm backend direct-SSA completion and legacy fallback retirement only.
 
-- [ ] TODO-8027: Split oversized stdlib `.prime` monoliths (`native.prime`, `image.prime`, `outline.prime`) and add stdlib file-size checks
+- [~] TODO-8027: Split oversized stdlib `.prime` monoliths (`native.prime`, `image.prime`, `outline.prime`) and add stdlib file-size checks
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8027), 2026-12-23
   - created_at: 2026-12-23
   - phase: Architecture audit (2026-12-23)
   - parallel_track: stdlib-modularity
