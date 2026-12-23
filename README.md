@@ -1,157 +1,55 @@
 # PrimeStruct
 
-PrimeStruct is an experimental systems programming language built around one
-structural core.
+[![Release Gate](https://github.com/ChristofferGreen/PrimeStruct/actions/workflows/release-gate.yml/badge.svg)](https://github.com/ChristofferGreen/PrimeStruct/actions/workflows/release-gate.yml)
+[![iOS Embed](https://github.com/ChristofferGreen/PrimeStruct/actions/workflows/ios-embed.yml/badge.svg)](https://github.com/ChristofferGreen/PrimeStruct/actions/workflows/ios-embed.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-The same source language can be:
-- compiled to a native executable directly
-- compiled to C++ and then to a native executable
-- run directly on the PrimeScript VM
-- lowered to GPU-oriented backends for the supported subset
+**PrimeStruct** is an experimental systems programming language built around a single structural AST core, explicit boundary effects, and deterministic multi-target compilation.
 
-Everything lowers through one canonical IR first. The goal is a language that
-stays readable, keeps important behavior visible, and still compiles through
-one deterministic core.
+One readable source program lowers through a canonical **Envelope** representation into a typed intermediate representation (IR), targeting direct native executables, optimizing C++, a deterministic VM, WebAssembly, GPU shaders, and an embeddable C++ runtime.
 
-At a glance:
-- pure helpers can stay short
-- effects such as allocation and IO can be part of the function boundary
-- locals can stay concise when the initializer already shows enough
-- the readable surface still lowers through one small canonical core before IR
+[**Documentation Hub**](docs/README.md) · [**Getting Started**](docs/manual/01-getting-started.md) · [**Language Guide**](docs/manual/02-language-guide.md) · [**Language Reference**](docs/manual/03-language-reference.md) · [**Toolchain & CLI**](docs/manual/04-toolchain-and-cli.md) · [**Standard Library**](docs/manual/05-standard-library.md) · [**Embedding & FFI**](docs/manual/06-embedding-and-ffi.md)
 
-## The Envelope Model
+---
 
-PrimeStruct is built around one canonical form: the envelope.
+## Why PrimeStruct?
 
-```prime
-[transform-list] name<template-list>(param-list) { body }
-```
+- **Visible Effects & Capabilities** — Side effects belong to the function signature. Functions without `[effects(...)]` default only to console output (`io_out`); writing an explicit `effects(...)` list replaces that default, so heap allocation must be declared with `effects(heap_alloc)` (or `effects(heap_alloc, io_out)` if also printing), and `[effects(none)]` (or `[pure]`) is compiler-checked purity. Build scripts and untrusted modules can be sandboxed with `--allow-effects` and `--allow-import`.
+- **Readable Surface, One Structural Core** — Day-to-day code uses familiar operators, inferred local bindings (`count{load_count()}`), labeled arguments, method sugar, and structured control flow. Under the hood, every definition and call normalizes to one canonical AST shape—the **Envelope**—keeping tooling, hashing, and semantics uniform.
+- **Multi-Target by Construction** — All backends consume the same validated semantic product and typed IR, with consistent two's-complement wrapping arithmetic, ownership lifecycles, and deterministic trap semantics across native, C++, VM, and Wasm targets.
+- **Verification & Tooling Built In** — `primec` ships with unit and shrinking property-based testing (`--test`), SMT-backed formal verification (`--prove` via Z3 or cvc5), a token-preserving canonical formatter (`--format`), a semantic raise linter (`--lint=raise`), PrimeStruct-native build graphs (`primec build`), C/C++ binding generation (`primec bind`), and an LSP server (`primec-lsp`).
 
-Definitions and executions both use that same shape in the AST. A definition
-has a body. An execution is the same envelope with an implicit empty body, so
-`fib(10)` and `print_line("hello")` are execution envelopes.
+---
 
-The syntax pieces are:
-- `[...]`: transforms and attributes. This is where return envelopes, effects,
-  visibility, traits, and markers such as `struct` live.
-- `name`: the definition name or call target.
-- `<...>`: optional template arguments.
-- `(...)`: parameters on a definition, arguments on an execution.
-- `{...}`: a definition body. For bindings, braces hold the initializer.
+## A Quick Taste
 
-For example, in `[int] fib([int] n) { ... }`, the first `[int]` says the
-definition returns an `int`, `fib` is the name, `([int] n)` is the parameter
-list, and `{ ... }` is the body.
+### 1. Explicit effects and concise bindings
 
-This envelope idea underpins the whole language. Surface features such as
-operator syntax, `if (...) { ... } else { ... }`, indexing, and method sugar
-are rewritten into a smaller envelope-based core before semantic analysis and
-IR lowering.
-
-## Reading The Surface
-
-The surface syntax is compact. These rules make the examples below easier to
-read:
-- `name{expr}` introduces a local binding when the initializer already fixes
-  the type.
-- `[Type] name{expr}` is the same idea with an explicit type pin.
-- `[int effects(io_err)]` means "this helper returns an `int` and may perform
-  `io_err` effects." A helper with no `[effects(...)]` gets the default set
-  (`io_out`, so it can print), and `[effects(none)]` asks the compiler to prove
-  it does nothing at all.
-- The return type can be left out when the body shows it: `twice([int] n) {
-  return(n * 2) }` is fine.
-- Write plain literals: `0`, `1`, `-1`, `"text"`. The compiler fills in the
-  literal suffixes (`0i32`), the `return<...>` wrapping and the default effects
-  before lowering. Code full of `0i32` and `[return<int>]` is the
-  bottom-level canonical spelling, meant for dumps and spec work, not for
-  programs; it is not how PrimeStruct is supposed to read.
-
-## Language Levels
-
-PrimeStruct is organized into four language levels. Each higher level lowers
-into the one below it:
-- `0.Concrete`: fully explicit canonical envelopes
-- `1.Template`: canonical syntax plus explicit templates
-- `2.Inference`: canonical syntax plus `auto` and omitted envelopes
-- `3.Surface`: the readable surface with operator sugar, indexing, collection
-  literals, and block-style control flow
-
-The `examples/` tree follows the same naming, so `examples/0.Concrete/` shows
-the fully explicit form and `examples/3.Surface/` shows the intended user-facing
-surface, while `examples/4.Transforms/` shows checked transform modules and
-consumers without defining a new language level.
-
-## Feature Snapshot
-
-Current language features include:
-- envelope-based definitions and executions
-- explicit effects: a function that allocates says `effects(heap_alloc)`, so
-  no call hides an allocation; the default set is only `io_out`
-- structs with defaults, methods, visibility, and static members
-- enums (`[enum]`) and tagged sums (`[sum]` with `pick`)
-- template parameters plus omitted-envelope and `auto`-based inference
-- namespaces, slash-path imports, and public/private import visibility
-- arrays, vectors, maps, indexing, and collection method sugar
-- labeled arguments and labeled struct construction
-- `if`, `while`, `for`, and operator surface syntax that lower into the
-  canonical core
-- ownership-aware moves with `move(...)`
-- borrowing through `Reference<T>` with exclusivity rules
-- `Result<T, Error>` plus `?` propagation and `on_error` handlers
-- struct reflection through `reflect` and `meta.*` queries
-- multiple execution targets: VM, direct native, C++-backed native, Wasm, and
-  GPU-oriented backends
-
-Current concurrency model:
-- the language makes mutability, effects, moves, and borrows explicit
-- thread and queue placement are still host-driven rather than spelled as core
-  language annotations
-
-## Examples
-
-Hello world:
+Allocation and I/O never hide behind ordinary calls. Pure helpers stay compact, while allocating functions state `effects(heap_alloc)` at their boundary:
 
 ```prime
-[int]
+import /std/collections/*
+
+[int effects(none)]
+dot_product([vector<int>] left, [vector<int>] right) {
+  [mut] total{0}
+  for([int mut] i{0}; i < left.count(); ++i) {
+    total = total + left[i] * right[i]
+  }
+  return(total)
+}
+
+[int effects(heap_alloc, io_out)]
 main() {
-  print_line("Hello, world!")
+  [vector<int> mut] weights{2, 4, 6}
+  weights.push(8)
+  inputs{vector<int>{1, 3, 5, 7}}
+  print_line(dot_product(weights, inputs))
   return(0)
 }
 ```
 
-Fibonacci:
-
-```prime
-[int]
-fib([int] n) {
-  if (n < 2) {
-    return(n)
-  } else {
-    return(fib(n - 1) + fib(n - 2))
-  }
-}
-
-[int]
-main() {
-  return(fib(10))
-}
-```
-
-Struct defaults and field labels:
-
-```prime
-[struct]
-Rect {
-  [int] width{1}
-  [int] height{2}
-}
-
-area_with_default_height() {
-  rect{Rect{[width] 4}}
-  return(rect.width * rect.height)
-}
-```
+### 2. Algebraic data types and exhaustive matching
 
 Algebraic sum values:
 
@@ -173,7 +71,7 @@ Shape {
   [Rectangle] rectangle
 }
 
-[int]
+[int effects(none)]
 shape_score([Shape] shape) {
   return(pick(shape) {
     circle(c) {
@@ -197,307 +95,163 @@ main() {
 }
 ```
 
-Effects at the boundary. Allocation is never hidden: a function that builds a
-`String`, a vector or a closure declares `heap_alloc`, and every caller that
-reaches it does too. Leaving it out is a compile error that names the call
-(`/std/text/stringFrom requires heap_alloc effect in /greeting`):
+### 3. Contracts, error handling, tests, and formal proofs
+
+Runtime preconditions (`require`), postconditions (`ensure`), `Result<T, E>` propagation (`?` with `on_error`), property tests (`[test]`), and SMT-verified proofs (`[pure prove]`) live in the same language:
 
 ```prime
-import /std/text/*
-import /std/text/view/*
+import /std/test/*
 
-[int effects(none)]
-square([int] n) {
-  return(n * n)
-}
-
-[String effects(heap_alloc)]
-greeting([string] name) {
-  return(stringFrom("Hello, ") + stringFrom(name))
-}
-
-[int effects(heap_alloc)]
-main() {
-  [String] text{greeting("PrimeStruct")}
-  return(text.count() + square(3))
-}
-```
-
-`square` is checked pure; `greeting` and `main` say they allocate. Text comes in
-three forms: `string` is a literal or a fixed string value, `String` is owned,
-growable text (`/std/text`), and `StringView` is a borrowed slice of either
-(`text.view()`). `+` joins `String` values into one allocation; today it needs
-`import /std/text/view/*` beside `/std/text/*`, and a literal operand is
-wrapped with `stringFrom` (both are being fixed: TODO-6414, TODO-6415).
-
-Enums:
-
-```prime
-[enum generate(Equal, NotEqual)]
-Role() {
-  check
-  practice
-  review
-}
-
-[int]
-weight([Role] role) {
-  if(role == Role.review) {
-    return(3)
+[int pure prove require(lo <= hi) ensure(result >= lo && result <= hi)]
+clamp_value([int] value, [int] lo, [int] hi) {
+  if(value < lo) {
+    return(lo)
   }
-  return(1)
-}
-
-[int]
-main() {
-  return(weight(Role.review) + weight(Role.check))
-}
-```
-
-Entries count up from `0` unless given a value (`check = 5`). Use an enum, not
-a string, for a fixed set of categories. `generate(Equal, NotEqual)` is what
-gives `==` today (TODO-6429 makes it the default).
-
-Initializer-first local bindings:
-
-```prime
-[int]
-clamp_to_limit([int] start) {
-  [mut] current{start}
-  limit{5}
-
-  while(current < limit) {
-    current = current + 1
+  if(value > hi) {
+    return(hi)
   }
-
-  return(current)
-}
-```
-
-If you want the type spelled out, use `[int] limit{5}`.
-
-Error handling:
-
-```prime
-import /std/file/*
-
-[Result<int, FileError>]
-load_count() {
-  return(Result.ok(7))
+  return(value)
 }
 
-[effects(io_err)]
-report_file_error([FileError] err) {
-  print_line_error(err.why())
-}
-
-[int effects(io_err) on_error<FileError, report_file_error>]
-main() {
-  count{load_count()}
-  return(count?)
-}
-```
-
-The entrypoint is explicit about both error handling and effects without
-forcing that ceremony onto every pure helper.
-
-Named arguments:
-
-```prime
-[int]
-compute_score([int] base, [int] bonus, [int] penalty) {
-  return(base + bonus - penalty)
+[test require(lo <= hi) effects(none)]
+clamp_stays_in_bounds([int] value, [int] lo, [int] hi) {
+  clamped{clamp_value(value, lo, hi)}
+  check(clamped >= lo && clamped <= hi)
 }
 
 [int]
 main() {
-  return(compute_score([base] 10, [bonus] 4, [penalty] 2))
+  print_line(clamp_value(42, [lo] 0, [hi] 10))
+  return(0)
 }
 ```
 
-Collections:
+Run the property test across 100 generated trials or discharge the contract mathematically with Z3/cvc5:
 
-```prime
-import /std/collections/*
-
-lookup_value() {
-  pairs{map<int, int>{7=10, 9=4}}
-  return(pairs[7] + pairs[9])
-}
+```bash
+primec --test clamp.prime
+primec --prove clamp.prime
 ```
 
-Use `import /std/collections/*` for top-level collection examples that rely on
-bare collection names, method sugar, or direct indexing.
+---
 
-## Easy To Get Wrong
+## Architecture & Targets
 
-Notes for people (and coding agents) reading or writing PrimeStruct for the
-first time, collected from real first attempts:
-- Do not copy the canonical spelling. Older examples and dumps show `0i32`,
-  `[return<int>]` and `effects(...)` on every line; programs use the surface
-  form above. [`docs/guides/CodeExamples.md`](docs/guides/CodeExamples.md) is the style
-  authority.
-- `effects(heap_alloc)` is not boilerplate to remove. It is the point: the
-  signature says the function allocates. Leave out `[effects]` only where the
-  default (`io_out`) is right, and use `effects(none)` for code that must stay
-  pure.
-- Use labeled arguments (`compute_score([base] 10, [bonus] 4)`) or labeled
-  construction (`Item{[id] "L1", [lesson] 6}`) when a call has several
-  parameters of the same type, instead of a long positional list.
-- Use `[enum]` for categories rather than strings.
-- `print_line` takes literals, numbers and `string` bindings; run-time `String`
-  text cannot be printed with it yet (TODO-6364).
-- Collection walks are index loops today:
-  `for([int mut] i{0}; i < items.count(); ++i) { ... }`. A range form
-  `for([T] item : items)` is planned (TODO-6430).
-- Check the spec and `docs/guides/CodeExamples.md` before deciding a feature is
-  missing; if it really is, file it in `docs/roadmap/todo.md`.
+Every PrimeStruct source unit passes through a deterministic front-end and IR pipeline before backend emission:
 
-For a larger program, `apps/` has web apps built on `/std/web`
-(`todo_web`, `hello_button`) and `apps/hsk1_tutor`, a full
-server-rendered app.
+```mermaid
+flowchart LR
+  S["Surface Source (.prime)"] --> E["Canonical Envelope AST"]
+  E --> V["Semantic Validation & Product"]
+  V --> IR["Typed IR & Optimizer (-O0..-O3)"]
+  IR --> N["Direct Native (--emit=native)"]
+  IR --> C["Optimizing C++ (--emit=optexe)"]
+  IR --> VM["PrimeScript VM (primevm)"]
+  IR --> W["WebAssembly (wasi / browser)"]
+  IR --> G["GPU Shaders (SPIR-V / GLSL)"]
+  IR --> L["Library Archive (.psa)"]
+```
 
-## What PrimeStruct Emphasizes
+| Target | Invocation | Primary Use Case |
+| --- | --- | --- |
+| **Direct Native** | `primec app.prime -o app` (`--emit=native`) | Fast direct native binary emission (default target) |
+| **Optimizing C++** | `primec --emit=optexe app.prime -o app` | Structured C++ lowered through host `clang++ -O2` with `layout(c)` fidelity |
+| **PrimeScript VM** | `primevm app.prime` / `primec --emit=vm` | Deterministic execution, seeded task scheduling, sync replay, and DAP debugging |
+| **WebAssembly** | `primec --emit=wasm --wasm-profile wasi\|browser` | Portable WASI CLI modules and zero-import browser Wasm modules |
+| **GPU Compute / Shaders** | `primec --emit=spirv` / `--emit=glsl` | Lowering the supported numeric/vector/matrix subset to SPIR-V and GLSL |
+| **Library Archive** | `primec --emit=lib mod.prime -o mod.psa` | Deterministic, SHA-256 verified module archives linked via `--library` |
+| **C++ Embedding** | `PrimeStruct::embed` / `embed_runtime` | Full in-process compile+run engine or ~200–435 KB bytecode-only host runtime (iOS-ready) |
 
-PrimeStruct is not aiming to look maximally familiar. It is trying to make a
-few things easier to see in source code:
-- what a function returns
-- what effects it may perform
-- when a local binding is simply "bind this name to this initializer"
-- how readable surface syntax maps to one deterministic canonical core
+---
 
-If some syntax looks unusual at first glance, that is usually because
-PrimeStruct favors visible structure over inherited C-family defaults.
+## Toolchain Overview
 
-## Concurrency And Threads
+| Tool / Command | Purpose |
+| --- | --- |
+| `primec <file.prime> -o <out>` | Compile PrimeStruct source to native, C++, IR, Wasm, SPIR-V, GLSL, or `.psa` libraries |
+| `primec build [dir]` | Evaluate a sandboxed `make.prime` build graph (`--profile build`) and execute targets |
+| `primec --test <file.prime>` | Run `[test]` unit tests and shrinking property tests (`--emit-coverage` for JSON hit counts) |
+| `primec --prove <file.prime>` | Verify `[pure prove]` contracts via Z3/cvc5 (`--prove-strict` for CI, `--emit-smt` for VCs) |
+| `primec --format [--write] <file>` | Format source into canonical layout while verifying AST hash equivalence |
+| `primec --lint=raise <file>` | Suggest idiomatic surface rewrites proven to produce the identical canonical program |
+| `primec --emit=outline <file>` | Export a deterministic JSON program outline (signatures, effects, purity, call graph, hashes) |
+| `primec bind <header.h>` | Generate `[extern]` PrimeStruct FFI bindings from C or C++ (`--c++`) headers |
+| `primevm <file.prime>` | Execute source or `.psir` modules with deterministic task scheduling and time-travel debugging |
+| `primec-lsp` | Language Server Protocol server over stdio (diagnostics, symbols, hover, go-to-definition, formatting) |
 
-PrimeStruct takes a conservative view of multithreading.
-
-The language tries to make the pieces that matter for concurrent code explicit:
-- bindings are immutable by default
-- `mut` is spelled on writable state
-- effects are part of the function boundary
-- `move(...)` and `Reference<T>` make ownership and borrowing visible
-
-At the same time, PrimeStruct does not currently bake queue or thread placement
-into ordinary source code. Scheduling is host-driven today, so programs do not
-carry thread-affinity or runner annotations in the language core yet.
-
-The idea is to keep the core semantics deterministic and portable across the
-VM, direct native emission, C++-backed native builds, and GPU-oriented targets.
-Ownership, borrowing, effects, and evaluation order are part of the language;
-thread placement and runtime scheduling policy are currently part of the host
-environment.
+---
 
 ## Quick Start
 
-Prerequisites:
-- Bash-compatible shell
-- CMake 3.20+
-- A C++23 compiler such as `clang++` or `g++`
-- Python 3
-- `rg` (`ripgrep`)
+### Prerequisites
 
-Build the release configuration and run the test gate:
+- Bash-compatible shell (macOS or Linux)
+- CMake 3.20+
+- A C++23 compiler (`clang++` or `g++`)
+- Python 3 and `rg` (`ripgrep`)
+
+### 1. Build the Toolchain
+
+Build the release binaries (`build-release/primec`, `build-release/primevm`, `build-release/primec-lsp`) and run the test suite:
 
 ```bash
 ./scripts/compile.sh --release
 ```
 
-Run a program on the VM:
+*(Pass `--skip-tests` during local setup if you only want to build the binaries.)*
 
-```bash
-./build-release/primevm examples/0.Concrete/hello_world.prime --entry /main
+### 2. Compile and Run Your First Program
+
+Create a small `hello.prime` file:
+
+```prime
+[int]
+main() {
+  print_line("Hello from PrimeStruct!")
+  return(0)
+}
 ```
 
-Compile a program to a native executable through the C++ path:
+Run it directly on the PrimeScript VM, or compile it to a standalone native executable:
 
 ```bash
-./build-release/primec --emit=exe examples/0.Concrete/hello_world.prime -o hello
+# Run directly on the VM
+./build-release/primevm hello.prime
+
+# Compile to a native executable (default --emit=native)
+./build-release/primec hello.prime -o hello
 ./hello
+
+# Compile via the optimizing C++ backend
+./build-release/primec --emit=optexe hello.prime -o hello_opt
+./hello_opt
 ```
 
-Compile a program to a native executable through the direct native path:
+---
 
-```bash
-./build-release/primec --emit=native examples/0.Concrete/hello_world.prime -o hello_native
-./hello_native
-```
+## Documentation
 
-If you want the default debug build instead:
+PrimeStruct documentation is organized into a **User Manual** for developers using the language and a **Specification & Internals** collection for language design and compiler contributors:
 
-```bash
-./scripts/compile.sh
-```
+| Guide | Description |
+| --- | --- |
+| [**Documentation Hub**](docs/README.md) | Complete map of user guides, formal specifications, and architecture notes |
+| [**1. Getting Started**](docs/manual/01-getting-started.md) | Building, running programs, `make.prime` build scripts, formatting, testing, and `primec-lsp` |
+| [**2. Language Guide**](docs/manual/02-language-guide.md) | Practical tour of bindings, effects, structs, sum types, borrowing, `Result`, and generics |
+| [**3. Language Reference**](docs/manual/03-language-reference.md) | Formal reference for the Envelope AST, language levels, type system, effects, and memory rules |
+| [**4. Toolchain & CLI Manual**](docs/manual/04-toolchain-and-cli.md) | Complete manual for `primec`, `primevm`, `--test`, `--prove`, `--format`, `--lint=raise`, and outlines |
+| [**5. Standard Library Reference**](docs/manual/05-standard-library.md) | User-facing catalog of `/std/*` modules (collections, text, math, I/O, net/HTTP, sync, FFI) |
+| [**6. Embedding & Foreign Interop**](docs/manual/06-embedding-and-ffi.md) | Embedding PrimeStruct in C++/iOS hosts and calling C/C++ libraries via `/std/ffi` and `primec bind` |
+| [**Language Specification Index**](docs/PrimeStruct.md) | Split normative specification (`docs/spec/*.md`) and design notes |
+| [**Surface Coding Style**](docs/guides/CodeExamples.md) | Idiomatic surface syntax guidelines and stdlib style boundaries |
+| [**Contributor Workflow**](AGENTS.md) | Build, testing, architecture guardrails, and contribution conventions |
 
-For more runnable samples, start in:
-- [`examples/0.Concrete/`](examples/0.Concrete/)
-- [`examples/3.Surface/`](examples/3.Surface/)
-- [`examples/4.Transforms/`](examples/4.Transforms/)
+---
 
-Inspect the pipeline stages directly:
+## Project Status
 
-```bash
-./build-release/primec --dump-stage=pre_ast examples/0.Concrete/hello_world.prime
-./build-release/primec --dump-stage=ast examples/0.Concrete/hello_world.prime
-./build-release/primec --dump-stage=ast-semantic examples/0.Concrete/hello_world.prime
-./build-release/primec --dump-stage=semantic-product examples/0.Concrete/hello_world.prime
-./build-release/primec --dump-stage=ir examples/0.Concrete/hello_world.prime
-./build-release/primec --dump-stage=ir-lowered examples/0.Concrete/hello_world.prime
-./build-release/primec --dump-stage=ir-optimized -O1 examples/0.Concrete/hello_world.prime
-```
-
-Run the architecture triage dashboard when source-locks, include-layer
-exceptions, semantic-product fact families, file size hotspots, or graph and
-semantic-memory budget artifacts need a quick read:
-
-```bash
-python3 scripts/checks/architecture_health_dashboard.py --root .
-```
-
-## Where To Go Next
-
-- [`docs/PrimeStruct.md`](docs/PrimeStruct.md) for the main language and
-  compiler design document
-- [`docs/guides/PrimeStruct_SyntaxSpec.md`](docs/guides/PrimeStruct_SyntaxSpec.md) for syntax
-  and entry-point rules
-- [`docs/guides/CodeExamples.md`](docs/guides/CodeExamples.md) for readable PrimeStruct
-  example style
-- [`docs/guides/Coding_Guidelines.md`](docs/guides/Coding_Guidelines.md) for broader code and
-  API guidance
-- [`examples/`](examples/) for runnable samples by language level
-- [`AGENTS.md`](AGENTS.md) for contributor workflow and repo rules
-
-## Useful Facts
-
-- Default entry path: `/main`
-- Entry definitions may take either no parameters or one `array<string>`
-  parameter
-- `primec` is the compiler and `primevm` runs programs on the VM
-- `primec --emit=native` emits a native executable directly
-- `primec --emit=cpp` emits C++, and `primec --emit=exe` uses the C++ path to
-  produce a native executable
-- `primec --emit=optexe` (executable) and `--emit=optcpp` (source) emit
-  structured C++ that the host compiler optimizes: IR stack slots and locals
-  become C++ variables, blocks become labels, and `-O<n>` also sets the host
-  `clang++` level (default `-O2`). Output matches the VM; `CallHost` is not
-  supported
-- imports are expanded before semantics, so compilation works over one
-  flattened unit by default
-- `--dump-stage=pre_ast|ast|ast-semantic|semantic-product|ir|ir-lowered|ir-optimized`
-  exposes the main compiler stages for debugging and tooling
-- the shared IR optimizer runs at `-O2` by default for `primevm` and the VM,
-  native and optexe outputs (`--opt-list` shows the passes, `--opt-report`
-  what they did); `-O0` turns it off and is the default for dumps, debug
-  sessions and the other output kinds
-- Release builds live in `build-release/`
-- Debug builds live in `build-debug/`
-
-## Status
-
-PrimeStruct is experimental. The language and toolchain are evolving quickly,
-and backward compatibility is not guaranteed yet.
+PrimeStruct is under active development. The language surface, IR schema, and standard library are evolving rapidly, and source or binary backward compatibility is not guaranteed yet.
 
 ## License
 
-Licensed under the terms in [`LICENSE`](LICENSE).
+Licensed under the [MIT License](LICENSE).
