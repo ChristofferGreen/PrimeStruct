@@ -164,9 +164,6 @@ of sync with them.
 | TODO-8031 | Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam | ready | ssa-lowerer |
 | TODO-8032 | Emit typed signatures and local/slot types from `HirModule` during lowering | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
-| TODO-8043 | Add budgeted SSA function inliner (`inline`) and interprocedural dead-function elimination (`dce-funcs`) | claimed | ssa-opt-inline |
-| TODO-8044 | Add Correlated Value Propagation and Jump Threading (`cvp`) SSA pass | claimed | ssa-opt-cvp |
-| TODO-8045 | Add partial per-address `local-sroa` and intra-block indirect load forwarding (`mem-forward`) | claimed | ssa-opt-mem |
 
 ### Ready Now
 
@@ -839,45 +836,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - lowered `SsaModule` passes `verifySsaModule` and differential parity across VM, `optexe`, `arm64` native, and Wasm
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
-
-- [~] TODO-8043: Add budgeted SSA function inliner (`inline`) and interprocedural dead-function elimination (`dce-funcs`)
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8043), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: SSA optimizer passes wave 2 (2026-12-23)
-  - parallel_track: ssa-opt-inline
-  - scope: Add `SsaPassInline.cpp` (`inline`, `-O2`, after `peephole`, before `local-sroa`) handling direct non-recursive `Call`/`CallVoid` into non-import callees with multi-block CFGs, traps, and early returns under effect/capability/size budgets, plus `SsaPassDeadFunctions.cpp` (`dce-funcs`, `-O2`, after `dead-store`) removing unreachable functions and remapping function indices. Sync `IrSsaSession` via `convertSsaToPsir` when function count/layout changes.
-  - acceptance:
-    - unit tests cover multi-block/trap/early-return inlining, local remapping, recursion/effect guards, and dead-function removal with call-index remapping
-    - `ir_optimizer|ir_ssa` ctests and `primestruct.ir.passes` pass
-    - differential `-O2` parity reports 0 differing and Wasm `-O2` benchmark sum does not regress
-  - stop_rule: `inline`, `dce-funcs`, `IrSsaSession` sync fix, registration, and tests only.
-
-- [~] TODO-8044: Add Correlated Value Propagation and Jump Threading (`cvp`) SSA pass
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8044), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: SSA optimizer passes wave 2 (2026-12-23)
-  - parallel_track: ssa-opt-cvp
-  - scope: Add `compiler/ir/src/optimizer/ssa/SsaPassCvp.cpp` (`cvp`, `-O2`, after `sccp`, before `gvn`) performing dominator-tree scoped path-sensitive integer fact propagation to fold implied downstream `CondBr`/`Cmp*` (never inverting floats) and safe single-hop jump threading over block parameters (respecting `blocksWithExternallyUsedParams`).
-  - acceptance:
-    - unit tests cover dominated redundant guard folding, `x >= 0` folding `x < 0`, `x == c` propagation, float non-folding, and jump threading over block params
-    - `ir_optimizer|ir_ssa` ctests and `primestruct.ir.passes` pass
-    - differential `-O2` parity reports 0 differing and Wasm `-O2` benchmark sum does not regress
-  - stop_rule: `cvp` SSA pass registration and tests only.
-
-- [~] TODO-8045: Add partial per-address `local-sroa` and intra-block indirect load forwarding (`mem-forward`)
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8045), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: SSA optimizer passes wave 2 (2026-12-23)
-  - parallel_track: ssa-opt-mem
-  - scope: Upgrade `SsaPassLocalSroa.cpp` to soundly rewrite non-escaping constant-offset local field accesses instead of bailing out all-or-nothing per function when unrelated addresses escape, and add `SsaPassMemForward.cpp` (`mem-forward`, `-O2`, after `gvn`, before `copy-prop`) forwarding intra-block `StoreIndirect -> LoadIndirect` and `LoadIndirect -> LoadIndirect` for matching SSA addresses/types with conservative invalidation on aliasing stores, calls, and pinned `StoreLocal`/`FileReadByte`.
-  - acceptance:
-    - unit tests cover partial `local-sroa` with soundness guards and `mem-forward` store/load forwarding plus invalidation rules
-    - `ir_optimizer|ir_ssa` ctests and `primestruct.ir.passes` pass
-    - differential `-O2` parity reports 0 differing and `struct_copy.prime` / total Wasm `-O2` benchmark sum does not regress
-  - stop_rule: `local-sroa` upgrade, `mem-forward` pass registration, and tests only.

@@ -3632,6 +3632,9 @@ are left unarchived.
 | TODO-8040 | Rematerialize trivial constants in `SsaStackPlan`/`SsaToPsir` and stop hoisting/GVN-sharing constants acros... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8041 | Add single-predecessor block merging and comparison-negation branch canonicalization to `cfg-simplify` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8042 | Extend `peephole` with wrapping integer reassociation and comparison/bitwise idiom folding | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8043 | Add budgeted SSA function inliner (`inline`) and interprocedural dead-function elimination (`dce-funcs`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8044 | Add Correlated Value Propagation and Jump Threading (`cvp`) SSA pass | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8045 | Add partial per-address `local-sroa` and intra-block indirect load forwarding (`mem-forward`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 
 <!-- INDEX-END -->
 
