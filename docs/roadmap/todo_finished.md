@@ -3643,6 +3643,7 @@ are left unarchived.
 | TODO-8063 | Burn down remaining 36 collection surface-audit exemptions and ratchet `BASELINE_EXEMPT_FILE_COUNT` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8064 | Add deterministic per-function parallel SSA optimization and content-addressed function optimization caching | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8065 | Add compiler-backed API doc generator, stdlib summaries, generated API reference, and searchable HTML viewer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8068 | Clean up generated API docs by filtering internal substrates/intrinsics, grouping methods under owning type... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-24 |
 
 <!-- INDEX-END -->
 

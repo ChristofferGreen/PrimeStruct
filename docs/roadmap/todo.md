@@ -178,7 +178,6 @@ of sync with them.
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
 | TODO-8066 | Replace hardcoded `SoaColumns2`..`SoaColumns16` overlays with variadic `SoaColumns<Ts...>` via mapped type packs and compile-time pack iteration | ready | stdlib-generics |
 | TODO-8067 | Replace remaining fixed-arity and type-suffixed stdlib overlays (`mapSingle`/`mapPair`, `soaVectorSingle`, `stringFrom*`/`append*`) with variadic and generic APIs | ready | stdlib-generics |
-| TODO-8068 | Clean up generated API docs by filtering internal substrates/intrinsics, grouping methods under owning types, and fixing C++ default-arg rendering | ready | api-docs |
 
 ### Ready Now
 
@@ -1045,17 +1044,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - Legacy `mapSingle`/`mapPair`, `soaVectorSingle`, and redundant type-suffixed `stringFrom*`/`append*` overlays are retired (or clearly marked internal/private where required by substrate)
     - Stdlib tests, `scripts/checks/check_stdlib_manifests.py`, `scripts/codegen/generate_api_docs.py --check`, and `./scripts/compile.sh --release` pass
   - stop_rule: Stdlib overlay consolidation in `map.prime`, `soa.prime`, and `string.prime`, caller/test updates, and API doc regeneration only.
-
-- [~] TODO-8068: Clean up generated API docs by filtering internal substrates/intrinsics, grouping methods under owning types, and fixing C++ default-arg rendering
-  - owner: ai
-  - status: ready
-  - claimed_by: agent-api-docs-cleanup (workspaces/agent-api-docs-cleanup/PrimeStruct), 2026-12-24
-  - created_at: 2026-12-24
-  - phase: Documentation & Tooling (2026-12-24)
-  - parallel_track: api-docs
-  - scope: Refine `scripts/codegen/generate_api_docs.py` and `tools/api_doc_viewer/index.html` so `docs/api/` reads like a curated `rustdoc`-style reference: exclude internal collection substrate files (`soa_storage.prime`, `soa_storage/`, `buffer_checked.prime`, `buffer_unchecked.prime`, `equality.prime`), hide `__*` runtime intrinsics (such as `/std/sync/__psatomic_*`) and `*Impl`/`*_internal` helpers from public pages, group methods and `Copy`/`Move`/`Destroy` lifecycle badges under their owning `struct`/`sum`/`enum` instead of a flat list, suppress duplicate root compatibility aliases (`/ContainerError/*`), and fix C++ braced default-argument truncation (`linkArgs = {}`) in `docs/api/cpp-embed.md`.
-  - acceptance:
-    - `python3 scripts/codegen/generate_api_docs.py` regenerates clean, type-grouped `docs/api/std/*.md`, `docs/api/README.md`, and `docs/api/cpp-embed.md` with zero `soaColumns*`, `buffer_checked`, `buffer_unchecked`, `__psatomic_*`, or truncated C++ default-arg signatures
-    - `tools/api_doc_viewer/index.html` displays grouped type methods and lifecycle badges cleanly
-    - `scripts/codegen/generate_api_docs.py --check`, `scripts/checks/check_api_docs.py`, and `tests/scripts/test_check_api_docs.py` pass
-  - stop_rule: `generate_api_docs.py`, `tools/api_doc_viewer/index.html`, regenerated `docs/api/`, and API doc policy tests only.
