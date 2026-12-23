@@ -66,6 +66,12 @@ bool runLocalSroaSsa(SsaFunction &function,
                      bool &changed,
                      std::string &error);
 
+bool runMem2RegSsa(SsaFunction &function,
+                   const SsaModule &module,
+                   const IrPassContext &context,
+                   bool &changed,
+                   std::string &error);
+
 bool runTailMergeSsa(SsaFunction &function,
                      const SsaModule &module,
                      const IrPassContext &context,

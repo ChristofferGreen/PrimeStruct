@@ -2701,3 +2701,191 @@ TEST_CASE("licm preserves zero-trip loop semantics") {
   REQUIRE(nonzeroOutcome.ok);
   CHECK(nonzeroOutcome.result == 72);
 }
+
+TEST_CASE("mem2reg promotes straight-line local store and load") {
+  primec::IrModule module = moduleOf(
+      assemble({"PushI32 42", "StoreLocal 0", "LoadLocal 0", "PushI32 1", "AddI32", "ReturnI32"}),
+      0);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"mem2reg"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  CHECK(text.find("StoreLocal") == std::string::npos);
+  CHECK(text.find("LoadLocal") == std::string::npos);
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 43);
+}
+
+TEST_CASE("mem2reg inserts block parameter at branch join") {
+  // Branch on argc (0 args -> false arm = 20, 1 arg -> true arm = 10). Local 0 is stored on both
+  // arms and loaded at the join block.
+  primec::IrModule module = moduleOf(assemble({"PushArgc",
+                                               "JumpIfZero 5",
+                                               "PushI32 10",
+                                               "StoreLocal 0",
+                                               "Jump 7",
+                                               "PushI32 20",
+                                               "StoreLocal 0",
+                                               "LoadLocal 0",
+                                               "ReturnI32"}),
+                                     0);
+  primec::SsaModule ssa;
+  std::string error;
+  REQUIRE_MESSAGE(primec::convertPsirToSsa(module, ssa, error), error);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"mem2reg"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  REQUIRE_MESSAGE(
+      primec::optimizeSsaModule(ssa, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  REQUIRE_MESSAGE(primec::verifySsaModule(ssa, error), error);
+  const std::string ssaText = primec::formatSsaModule(ssa);
+  CAPTURE(ssaText);
+  // Join block must gain a block parameter and no StoreLocal/LoadLocal #0 should remain.
+  CHECK(ssaText.find("StoreLocal #0") == std::string::npos);
+  CHECK(ssaText.find("LoadLocal #0") == std::string::npos);
+  bool hasJoinParam = false;
+  for (size_t b = 1; b < ssa.functions[0].blocks.size(); ++b) {
+    if (!ssa.functions[0].blocks[b].params.empty()) {
+      hasJoinParam = true;
+      break;
+    }
+  }
+  CHECK(hasJoinParam);
+
+  primec::IrModule lowered;
+  REQUIRE_MESSAGE(primec::convertSsaToPsir(ssa, lowered, error), error);
+  const optimizer_test::Outcome t = optimizer_test::run(lowered, {"arg"});
+  REQUIRE(t.ok);
+  CHECK(t.result == 10);
+  const optimizer_test::Outcome f = optimizer_test::run(lowered, {});
+  REQUIRE(f.ok);
+  CHECK(f.result == 20);
+}
+
+TEST_CASE("mem2reg leaves loop-carried local untouched") {
+  // i = 0; while (i < 5) { i = i + 1; } return i;
+  // Loop-carried locals require a phi at the loop header, which mem2reg skips so SsaToPsir does
+  // not emit back-edge parallel-copy shuffles or hide loop-carried accumulators from if-convert.
+  primec::IrModule module = moduleOf(assemble({"PushI32 0",
+                                               "StoreLocal 0",
+                                               "LoadLocal 0",
+                                               "PushI32 5",
+                                               "CmpLtI32",
+                                               "JumpIfZero 11",
+                                               "LoadLocal 0",
+                                               "PushI32 1",
+                                               "AddI32",
+                                               "StoreLocal 0",
+                                               "Jump 2",
+                                               "LoadLocal 0",
+                                               "ReturnI32"}),
+                                     0);
+  primec::SsaModule ssa;
+  std::string error;
+  REQUIRE_MESSAGE(primec::convertPsirToSsa(module, ssa, error), error);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"mem2reg"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  REQUIRE_MESSAGE(
+      primec::optimizeSsaModule(ssa, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  REQUIRE_MESSAGE(primec::verifySsaModule(ssa, error), error);
+  CHECK(report.runs.size() == 1);
+  CHECK_FALSE(report.runs[0].changed);
+  const std::string ssaText = primec::formatSsaModule(ssa);
+  CAPTURE(ssaText);
+  CHECK(ssaText.find("StoreLocal #0") != std::string::npos);
+  CHECK(ssaText.find("LoadLocal #0") != std::string::npos);
+
+  primec::IrModule lowered;
+  REQUIRE_MESSAGE(primec::convertSsaToPsir(ssa, lowered, error), error);
+  const optimizer_test::Outcome outcome = optimizer_test::run(lowered);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 5);
+}
+
+TEST_CASE("mem2reg leaves pinned and FileReadByte locals untouched") {
+  // Pinned via AddressOfLocal.
+  {
+    primec::IrModule module = moduleOf(
+        assemble(
+            {"PushI32 7", "StoreLocal 0", "AddressOfLocal 0", "Pop", "LoadLocal 0", "ReturnI32"}),
+        0);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"mem2reg"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+        error);
+    CHECK(report.runs.size() == 1);
+    CHECK_FALSE(report.runs[0].changed);
+    const std::string text = listing(module);
+    CHECK(text.find("StoreLocal local 0") != std::string::npos);
+    CHECK(text.find("LoadLocal local 0") != std::string::npos);
+  }
+  // Written by FileReadByte (local 0 is handle/param 0, local 1 is target).
+  {
+    primec::IrModule module = moduleOf(assemble({"PushI32 99",
+                                                 "StoreLocal 1",
+                                                 "LoadLocal 0",
+                                                 "FileReadByte 1",
+                                                 "Pop",
+                                                 "LoadLocal 1",
+                                                 "ReturnI32"}),
+                                       1);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"mem2reg"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+        error);
+    CHECK(report.runs.size() == 1);
+    CHECK_FALSE(report.runs[0].changed);
+    const std::string text = listing(module);
+    CHECK(text.find("StoreLocal local 1") != std::string::npos);
+    CHECK(text.find("LoadLocal local 1") != std::string::npos);
+  }
+}
+
+TEST_CASE("erase-proved-checks runs cleanly after mem2reg") {
+  primec::IrModule module = moduleOf(assemble({"PushI32 5",
+                                               "StoreLocal 0",
+                                               "LoadLocal 0",
+                                               "PushI32 0",
+                                               "CmpLtI32",
+                                               "JumpIfZero 7",
+                                               "Trap 1",
+                                               "LoadLocal 0",
+                                               "ReturnI32"}),
+                                     0);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"mem2reg", "erase-proved-checks"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  CHECK(text.find("StoreLocal") == std::string::npos);
+  CHECK(text.find("LoadLocal") == std::string::npos);
+  CHECK(text.find("Trap") == std::string::npos);
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 5);
+}

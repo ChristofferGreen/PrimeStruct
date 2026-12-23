@@ -84,15 +84,48 @@ std::vector<SsaValueId> throughParameters(const std::vector<SsaValueId> &args,
   return mapped;
 }
 
+// Marks blocks that define a block parameter read outside the defining block. Threading around such
+// a block could make it unreachable (or break its dominance over the reader) while leaving the
+// parameter live in the reader.
+std::vector<uint8_t> blocksWithExternallyUsedParams(const SsaFunction &function) {
+  std::vector<uint8_t> used(function.blocks.size(), 0);
+  const auto mark = [&](SsaBlockId readerBlock, SsaValueId value) {
+    if (value == SsaNoValue || value >= function.values.size()) {
+      return;
+    }
+    const SsaValue &def = function.values[value];
+    if (def.isBlockParam && def.block != readerBlock && def.block < used.size()) {
+      used[def.block] = 1;
+    }
+  };
+  for (size_t blockId = 0; blockId < function.blocks.size(); ++blockId) {
+    const SsaBlockId reader = static_cast<SsaBlockId>(blockId);
+    const SsaBlock &block = function.blocks[blockId];
+    for (const SsaInstruction &instruction : block.instructions) {
+      for (const SsaValueId operand : instruction.operands) {
+        mark(reader, operand);
+      }
+    }
+    mark(reader, block.terminator.value);
+    for (const SsaBranchTarget *edge : {&block.terminator.onTrue, &block.terminator.onFalse}) {
+      for (const SsaValueId arg : edge->args) {
+        mark(reader, arg);
+      }
+    }
+  }
+  return used;
+}
+
 // An edge into an empty block that only branches goes where that branch goes; when the block tests one of its
 // parameters and the edge passes a constant for it, the test is already decided.
 bool threadEdge(const SsaFunction &function,
                 SsaBranchTarget &edge,
+                const std::vector<uint8_t> &paramUsedExternally,
                 std::vector<SsaValueId> &seeds) {
   bool changed = false;
   for (size_t step = 0; step <= function.blocks.size(); ++step) {
     const SsaBlock &target = function.blocks[edge.block];
-    if (!target.instructions.empty()) {
+    if (!target.instructions.empty() || paramUsedExternally[edge.block] != 0) {
       break;
     }
     const SsaTerminator &terminator = target.terminator;
@@ -130,14 +163,15 @@ bool threadEdge(const SsaFunction &function,
 }
 
 bool threadEdges(SsaFunction &function, std::vector<SsaValueId> &seeds) {
+  const std::vector<uint8_t> paramUsedExternally = blocksWithExternallyUsedParams(function);
   bool changed = false;
   for (SsaBlock &block : function.blocks) {
     SsaTerminator &terminator = block.terminator;
     if (terminator.kind == SsaTerminatorKind::Br) {
-      changed |= threadEdge(function, terminator.onTrue, seeds);
+      changed |= threadEdge(function, terminator.onTrue, paramUsedExternally, seeds);
     } else if (terminator.kind == SsaTerminatorKind::CondBr) {
-      changed |= threadEdge(function, terminator.onTrue, seeds);
-      changed |= threadEdge(function, terminator.onFalse, seeds);
+      changed |= threadEdge(function, terminator.onTrue, paramUsedExternally, seeds);
+      changed |= threadEdge(function, terminator.onFalse, paramUsedExternally, seeds);
     }
   }
   return changed;
