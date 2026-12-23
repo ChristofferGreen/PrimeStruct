@@ -164,6 +164,13 @@ add_test(
 )
 set_tests_properties(PrimeStruct_benchmark_report_self_test PROPERTIES TIMEOUT 120)
 
+add_test(
+  NAME PrimeStruct_perf_regression_self_test
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_perf_regression.py
+          --self-test
+)
+set_tests_properties(PrimeStruct_perf_regression_self_test PROPERTIES TIMEOUT 60)
+
 # The load generator of benchmarks/http: its exit codes and messages only. Nothing in the gate measures time or
 # throughput; the measurements are made by hand (benchmarks/http/README.md).
 add_test(

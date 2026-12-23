@@ -1,0 +1,100 @@
+{
+  "benchmarks": {
+    "aggregate": {
+      "compile_seconds": 0.016436,
+      "exec_median_seconds": {
+        "native": 0.010122,
+        "optexe": 0.008221,
+        "vm": 0.069121
+      },
+      "ir_instructions_after": 39,
+      "ir_instructions_before": 45,
+      "source": "benchmarks/aggregate.prime",
+      "wasm_bytes": 347
+    },
+    "call_fib": {
+      "compile_seconds": 0.022182,
+      "exec_median_seconds": {
+        "native": 0.020271,
+        "optexe": 0.029763,
+        "vm": 0.103862
+      },
+      "ir_instructions_after": 25,
+      "ir_instructions_before": 32,
+      "source": "benchmarks/call_fib.prime",
+      "wasm_bytes": 314
+    },
+    "float_series": {
+      "compile_seconds": 0.016839,
+      "exec_median_seconds": {
+        "native": 0.021281,
+        "optexe": 0.029876,
+        "vm": 0.185078
+      },
+      "ir_instructions_after": 41,
+      "ir_instructions_before": 45,
+      "source": "benchmarks/float_series.prime",
+      "wasm_bytes": 388
+    },
+    "json_parse": {
+      "compile_seconds": 0.033928,
+      "exec_median_seconds": {
+        "native": 0.020142,
+        "optexe": 0.014318,
+        "vm": 0.137896
+      },
+      "ir_instructions_after": 285,
+      "ir_instructions_before": 378,
+      "source": "benchmarks/json_parse.prime",
+      "wasm_bytes": 1212
+    },
+    "json_scan": {
+      "compile_seconds": 0.020135,
+      "exec_median_seconds": {
+        "native": 0.015603,
+        "optexe": 0.009265,
+        "vm": 0.072304
+      },
+      "ir_instructions_after": 107,
+      "ir_instructions_before": 147,
+      "source": "benchmarks/json_scan.prime",
+      "wasm_bytes": 738
+    },
+    "struct_copy": {
+      "compile_seconds": 0.321103,
+      "exec_median_seconds": {
+        "native": 0.205797,
+        "optexe": 0.122721,
+        "vm": 1.674636
+      },
+      "ir_instructions_after": 5820,
+      "ir_instructions_before": 8602,
+      "source": "benchmarks/struct_copy.prime",
+      "wasm_bytes": 44721
+    },
+    "vector_sum": {
+      "compile_seconds": 0.069124,
+      "exec_median_seconds": {
+        "optexe": 0.038083,
+        "vm": 0.462464
+      },
+      "ir_instructions_after": 163,
+      "ir_instructions_before": 225,
+      "source": "benchmarks/vector_sum.prime",
+      "wasm_bytes": 4329
+    }
+  },
+  "max_wasm_total_bytes": 55000,
+  "opt_level": "O2",
+  "platform": {
+    "machine": "arm64",
+    "system": "Darwin"
+  },
+  "runs": 3,
+  "schema": "primestruct_perf_baseline_v1",
+  "totals": {
+    "ir_instructions_after": 6480,
+    "ir_instructions_before": 9474,
+    "wasm_bytes": 52049
+  }
+}
