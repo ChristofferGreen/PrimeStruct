@@ -362,13 +362,66 @@ private:
 
   bool lowerDefinitionTransforms(Definition &def) {
     const size_t proveCount = countTransformsNamed(def.transforms, "prove");
-    for (const Transform &transform : def.transforms) {
-      if (transform.name == "invariant" || transform.name == "decreases") {
+    bool sawDecreases = false;
+    std::vector<Expr> decreasesMarkers;
+    std::vector<Transform> kept;
+    kept.reserve(def.transforms.size());
+    for (Transform &transform : def.transforms) {
+      if (transform.name == "invariant") {
         return failAt(transform, transform.name + " is only valid on a for or while loop, not on " + def.fullPath);
+      }
+      if (transform.name == "decreases") {
+        if (proveCount == 0 || hasTransformNamed(def.transforms, "namespace") ||
+            isStructLikeDefinition(def) || hasTransformNamed(def.transforms, "sum")) {
+          return failAt(transform,
+                        transform.name + " is only valid on a for or while loop, not on " +
+                            def.fullPath);
+        }
+        if (!transform.templateArgs.empty() || transform.arguments.empty()) {
+          return failAt(transform, "decreases takes one or more terms: decreases(...)");
+        }
+        if (sawDecreases) {
+          return failAt(transform, "duplicate decreases on " + def.fullPath);
+        }
+        sawDecreases = true;
+        for (const std::string &argument : transform.arguments) {
+          Lexer lexer(argument);
+          Parser parser(lexer.tokenize());
+          Expr parsed;
+          std::string parseError;
+          if (!parser.parseExpression(parsed, def.namespacePrefix, parseError)) {
+            return failAt(transform, "decreases argument is not an expression: " + argument);
+          }
+          relocate(parsed, transform.sourceLine, transform.sourceColumn);
+          record(
+              "decreases", def, exprText(parsed), "", transform.sourceLine, transform.sourceColumn);
+          Expr zero = makeI32LiteralExpr(0);
+          zero.hasImplicitSuffix = true;
+          zero.sourceLine = transform.sourceLine;
+          zero.sourceColumn = transform.sourceColumn;
+          Expr predicate = makeBinaryCallExpr("greater_equal", std::move(parsed), std::move(zero));
+          predicate.setNamespacePrefix(def.namespacePrefix);
+          predicate.sourceLine = transform.sourceLine;
+          predicate.sourceColumn = transform.sourceColumn;
+          decreasesMarkers.push_back(
+              makeGhostPredicate("__proof_decreases_" + std::to_string(nextId_++),
+                                 std::move(predicate),
+                                 def.namespacePrefix,
+                                 transform.sourceLine,
+                                 transform.sourceColumn));
+        }
+        continue;
       }
       if (transform.name == "ghost") {
         return failAt(transform, "ghost is only valid on a local or a parameter, not on " + def.fullPath);
       }
+      kept.push_back(std::move(transform));
+    }
+    def.transforms = std::move(kept);
+    if (!decreasesMarkers.empty()) {
+      def.statements.insert(def.statements.begin(),
+                            std::make_move_iterator(decreasesMarkers.begin()),
+                            std::make_move_iterator(decreasesMarkers.end()));
     }
     if (proveCount == 0) {
       return true;

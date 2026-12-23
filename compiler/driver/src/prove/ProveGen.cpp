@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <functional>
 
 namespace primec::prove {
 
@@ -47,6 +48,79 @@ bool isScalar(const SType &type) {
   return type.kind == SType::Kind::Int || type.kind == SType::Kind::Bool || type.kind == SType::Kind::Enum;
 }
 
+std::string sanitizeIdent(const std::string &raw) {
+  std::string out;
+  for (const char c : raw) {
+    out += (std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_') ? c : '_';
+  }
+  return out;
+}
+
+void appendDatatypeFields(const std::string &prefix,
+                          const SType &type,
+                          const std::function<std::string(const SType &)> &sortFn,
+                          std::vector<std::pair<std::string, std::string>> &out) {
+  switch (type.kind) {
+  case SType::Kind::Struct:
+    for (const auto &field : type.fields) {
+      appendDatatypeFields(prefix + "_" + field.first, field.second, sortFn, out);
+    }
+    break;
+  case SType::Kind::Seq:
+    out.emplace_back(prefix + "_arr", sortFn(type));
+    out.emplace_back(prefix + "_len", "(_ BitVec 32)");
+    break;
+  case SType::Kind::Unit:
+    break;
+  default:
+    out.emplace_back(prefix, sortFn(type));
+    break;
+  }
+}
+
+void appendPayloadTerms(const SVal &val, std::vector<std::string> &out) {
+  switch (val.type.kind) {
+  case SType::Kind::Struct:
+    for (const SVal &part : val.parts) {
+      appendPayloadTerms(part, out);
+    }
+    break;
+  case SType::Kind::Seq:
+    out.push_back(val.term);
+    out.push_back(val.len);
+    break;
+  case SType::Kind::Unit:
+    break;
+  default:
+    out.push_back(val.term);
+    break;
+  }
+}
+
+SVal buildPayloadFromAccessors(const std::string &sumTerm,
+                               const std::string &prefix,
+                               const SType &type) {
+  SVal val;
+  val.type = type;
+  switch (type.kind) {
+  case SType::Kind::Struct:
+    for (const auto &field : type.fields) {
+      val.parts.push_back(
+          buildPayloadFromAccessors(sumTerm, prefix + "_" + field.first, field.second));
+    }
+    return val;
+  case SType::Kind::Seq:
+    val.term = "(" + prefix + "_arr " + sumTerm + ")";
+    val.len = "(" + prefix + "_len " + sumTerm + ")";
+    return val;
+  case SType::Kind::Unit:
+    return val;
+  default:
+    val.term = "(" + prefix + " " + sumTerm + ")";
+    return val;
+  }
+}
+
 // The words SMT-LIB or a solver reads as syntax.
 bool isReservedSymbol(const std::string &name) {
   static const std::set<std::string> Reserved = {
@@ -81,6 +155,21 @@ const Definition *Generator::findDefinition(const std::string &name, const std::
     const size_t slash = scope.rfind('/');
     scope = slash == std::string::npos ? std::string() : scope.substr(0, slash);
   }
+}
+
+const Definition *Generator::enclosingStructOf(const Definition &def) const {
+  if (hasTransform(def.transforms, "static")) {
+    return nullptr;
+  }
+  const size_t parentEnd = def.fullPath.rfind('/');
+  if (parentEnd == std::string::npos || parentEnd == 0) {
+    return nullptr;
+  }
+  const Definition *parent = findDefinition(def.fullPath.substr(0, parentEnd), "");
+  if (parent != nullptr && hasTransform(parent->transforms, "struct")) {
+    return parent;
+  }
+  return nullptr;
 }
 
 bool Generator::resolveType(const std::string &rawName,
@@ -154,6 +243,30 @@ bool Generator::resolveType(const std::string &rawName,
     }
     return true;
   }
+  if (hasTransform(def->transforms, "sum")) {
+    out = SType{};
+    out.kind = SType::Kind::Sum;
+    out.name = def->fullPath;
+    for (const Expr &stmt : def->statements) {
+      if (stmt.isBinding && stmt.transforms().size() == 1) {
+        SType payloadType;
+        const Transform &payload = stmt.transforms().front();
+        if (!resolveType(payload.name, payload.templateArgs, def->namespacePrefix, payloadType)) {
+          return false;
+        }
+        out.variants.push_back(
+            SumVariantType{stmt.name(), std::make_shared<const SType>(payloadType)});
+      } else if (stmt.kind() == Expr::Kind::Name && !stmt.isBinding && stmt.args().empty()) {
+        out.variants.push_back(SumVariantType{stmt.name(), nullptr});
+      } else if (stmt.isCall() && !stmt.isBinding && stmt.args().empty() &&
+                 stmt.transforms().empty()) {
+        out.variants.push_back(SumVariantType{stmt.name(), nullptr});
+      } else {
+        return false;
+      }
+    }
+    return !out.variants.empty();
+  }
   return false;
 }
 
@@ -186,6 +299,93 @@ bool Generator::transformType(const std::vector<Transform> &transforms,
   return true;
 }
 
+std::string Generator::sumDatatypeName(const SType &type) const {
+  std::string name = sanitizeIdent(type.name);
+  if (!name.empty() && name.front() == '_') {
+    name.erase(name.begin());
+  }
+  return "dt_" + name;
+}
+
+std::string Generator::sumCtorName(const SType &type, const std::string &variant) const {
+  return sumDatatypeName(type) + "_" + sanitizeIdent(variant);
+}
+
+std::string Generator::sumAccessorName(const SType &type,
+                                       const std::string &variant,
+                                       const std::string &suffix) const {
+  return sumCtorName(type, variant) + (suffix.empty() ? "_payload" : suffix);
+}
+
+void Generator::ensureDatatype(const SType &type) {
+  if (type.kind != SType::Kind::Sum) {
+    return;
+  }
+  const std::string dtName = sumDatatypeName(type);
+  if (!declaredDatatypes_.insert(dtName).second) {
+    return;
+  }
+  std::function<void(const SType &)> ensureNested = [&](const SType &t) {
+    if (t.kind == SType::Kind::Sum) {
+      ensureDatatype(t);
+    } else if (t.kind == SType::Kind::Struct) {
+      for (const auto &field : t.fields) {
+        ensureNested(field.second);
+      }
+    }
+  };
+  for (const SumVariantType &variant : type.variants) {
+    if (variant.payload != nullptr) {
+      ensureNested(*variant.payload);
+    }
+  }
+  auto sortFn = [this](const SType &t) { return sortOf(t); };
+  std::string decl = "(declare-datatype " + dtName + " (";
+  for (const SumVariantType &variant : type.variants) {
+    decl += " (" + sumCtorName(type, variant.name);
+    if (variant.payload != nullptr) {
+      std::vector<std::pair<std::string, std::string>> fields;
+      appendDatatypeFields(
+          sumAccessorName(type, variant.name, ""), *variant.payload, sortFn, fields);
+      for (const auto &field : fields) {
+        decl += " (" + field.first + " " + field.second + ")";
+      }
+    }
+    decl += ")";
+  }
+  decl += " ))\n";
+  text_ += decl;
+}
+
+SVal Generator::extractSumPayload(const SVal &sumVal, const SumVariantType &variant) {
+  if (variant.payload == nullptr) {
+    return SVal{};
+  }
+  return buildPayloadFromAccessors(
+      sumVal.term, sumAccessorName(sumVal.type, variant.name, ""), *variant.payload);
+}
+
+SVal Generator::buildSumValue(const SType &type,
+                              const SumVariantType &variant,
+                              const SVal *payload) {
+  ensureDatatype(type);
+  const std::string ctor = sumCtorName(type, variant.name);
+  if (variant.payload == nullptr || payload == nullptr) {
+    return scalar(type, ctor);
+  }
+  std::vector<std::string> args;
+  appendPayloadTerms(*payload, args);
+  if (args.empty()) {
+    return scalar(type, ctor);
+  }
+  std::string term = "(" + ctor;
+  for (const std::string &arg : args) {
+    term += " " + arg;
+  }
+  term += ")";
+  return scalar(type, term);
+}
+
 std::string Generator::sortOf(const SType &type) const {
   switch (type.kind) {
   case SType::Kind::Bool:
@@ -194,6 +394,8 @@ std::string Generator::sortOf(const SType &type) const {
     return "(_ BitVec " + std::to_string(type.width) + ")";
   case SType::Kind::Enum:
     return "(_ BitVec 32)";
+  case SType::Kind::Sum:
+    return sumDatatypeName(type);
   case SType::Kind::Seq:
     return "(Array (_ BitVec 32) " + sortOf(*type.elem) + ")";
   default:
@@ -327,6 +529,10 @@ SVal Generator::freshVal(const std::string &base, const SType &type) {
     value.term = declare(base, sortOf(type));
     text_ += "(assert (bvult " + value.term + " " + bvLiteral(static_cast<uint64_t>(type.enumCount), 32) + "))\n";
     return value;
+  case SType::Kind::Sum:
+    ensureDatatype(type);
+    value.term = declare(base, sortOf(type));
+    return value;
   case SType::Kind::Unit:
     return value;
   default:
@@ -376,6 +582,11 @@ SVal Generator::zeroVal(const std::string &base, const SType &type) {
   case SType::Kind::Seq:
     value.term = declare(base, sortOf(type));
     value.len = bvLiteral(0, 32);
+    return value;
+  case SType::Kind::Sum:
+    if (!type.variants.empty() && type.variants.front().payload == nullptr) {
+      return buildSumValue(type, type.variants.front(), nullptr);
+    }
     return value;
   default:
     return value;
@@ -618,6 +829,9 @@ ProveScript Generator::generate(const Definition &def) {
   prefix_ = def.namespacePrefix;
   bounded_ = false;
   bound_ = 0;
+  currentDecreases_.clear();
+  entryMeasures_.clear();
+  declaredDatatypes_.clear();
   failed_ = false;
   st_ = State{};
   entryParams_.clear();
@@ -650,6 +864,9 @@ ProveScript Generator::generate(const Definition &def) {
   script.obligations = obligations_;
   script.assumptions = assumptions_;
   script.symbols = symbols_;
+  if (const auto selfParam = entryParams_.find("this"); selfParam != entryParams_.end()) {
+    script.parameters.push_back(ProveParameter{"this", termOf(selfParam->second)});
+  }
   for (const Expr &parameter : def.parameters) {
     const auto found = entryParams_.find(parameter.name());
     if (found != entryParams_.end()) {

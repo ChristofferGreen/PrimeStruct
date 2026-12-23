@@ -90,16 +90,31 @@ main() {
   CHECK(has(result.out, "1 obligations: 1 proved, 0 failed, 0 unknown, 0 unsupported\n"));
 }
 
-TEST_CASE("a function the prover cannot express is reported and not proved") {
-  const RunResult result = proveSource("unsupported/app.prime", R"([f64 pure prove]
-half([f64] x) {
-  return(x / 2.0)
+TEST_CASE("--emit-smt of extended_constructs is the golden script") {
+  const RunResult result = prove("extended_constructs.prime", "--emit-smt");
+  CHECK(result.exitCode == 0);
+  CHECK(result.out == readFile(fixture("extended_constructs.smt2")));
 }
 
-[i32 pure prove ensure(result >= 0)]
-counted([i32] x) {
-  [i32 mut] t{x}
-  loop(3) { t = t + 1 }
+TEST_CASE("extended_constructs runs through the fake solver with zero unsupported obligations") {
+  const RunResult result = prove("extended_constructs.prime", fakeSolverFlags());
+  CHECK(result.exitCode == 0);
+  CHECK(has(result.out, "proved /Point/total: ensure:"));
+  CHECK(has(result.out, "proved /add_three_loop: ensure:"));
+  CHECK(has(result.out, "proved /sum_to: decreases:"));
+  CHECK(has(result.out, "proved /unwrap_nonneg: ensure:"));
+  CHECK(has(result.out, "proved /wrap_i32: ensure:"));
+  CHECK(has(result.out, "10 obligations: 10 proved, 0 failed, 0 unknown, 0 unsupported\n"));
+}
+
+TEST_CASE("symbolic loop(n) emits a cut-point loop and calling a struct method passes this") {
+  const RunResult loopResult = proveSource("symbolic_loop/app.prime",
+                                           R"([i32 pure prove require(n >= 0) ensure(result >= 0)]
+spin([i32] n) {
+  [i32 mut] t{0}
+  loop(n) {
+    t = t + 1
+  }
   return(t)
 }
 
@@ -107,10 +122,86 @@ counted([i32] x) {
 main() {
   return(0)
 }
-)", fakeSolverFlags());
+)",
+                                           "--emit-smt");
+  CHECK(loopResult.exitCode == 0);
+  CHECK(has(loopResult.out, "(declare-const loop_i (_ BitVec 32))\n"));
+  CHECK_FALSE(has(loopResult.out, "not supported"));
+
+  const RunResult methodResult = proveSource("struct_method_call/app.prime",
+                                             R"([struct]
+Point {
+  [i32] x{0}
+  [i32] y{0}
+
+  [i32 pure prove ensure(result == this.x + this.y)]
+  total() {
+    return(this.x + this.y)
+  }
+}
+
+[i32 pure prove ensure(result == p.x + p.y)]
+sum_point([Point] p) {
+  return(p.total())
+}
+
+[i32]
+main() {
+  return(0)
+}
+)",
+                                             "--emit-smt");
+  CHECK(methodResult.exitCode == 0);
+  CHECK(has(methodResult.out, "(declare-const result_total (_ BitVec 32))\n"));
+  CHECK_FALSE(has(methodResult.out, "not supported"));
+}
+
+TEST_CASE("a recursive function without decreases has an obligation no solver can prove") {
+  const RunResult result = proveSource("recursive_no_decreases/app.prime",
+                                       R"([i32 pure prove require(n >= 0) ensure(result >= 0)]
+countdown([i32] n) {
+  if(n == 0) {
+    return(0)
+  }
+  return(countdown(n - 1))
+}
+
+[i32]
+main() {
+  return(0)
+}
+)",
+                                       "--emit-smt");
+  CHECK(result.exitCode == 0);
+  CHECK(has(result.out,
+            "(termination): the recursive function has no decreases clause, so its termination is "
+            "not proved\n"));
+  CHECK(has(result.out, "(assert (not false))\n"));
+}
+
+TEST_CASE("a function the prover cannot express is reported and not proved") {
+  const RunResult result = proveSource("unsupported/app.prime",
+                                       R"([f64 pure prove]
+half([f64] x) {
+  return(x / 2.0)
+}
+
+[i32 pure prove]
+str_len([string] s) {
+  return(0)
+}
+
+[i32]
+main() {
+  return(0)
+}
+)",
+                                       fakeSolverFlags());
   CHECK(result.exitCode == 1);
   CHECK(has(result.out, "unsupported /half: unsupported: the type of parameter x is not supported in a proof"));
-  CHECK(has(result.out, "unsupported /counted: unsupported: this statement is not supported in a proof yet: loop(3, do())"));
+  CHECK(has(
+      result.out,
+      "unsupported /str_len: unsupported: the type of parameter s is not supported in a proof"));
   CHECK(has(result.out, "2 obligations: 0 proved, 0 failed, 0 unknown, 2 unsupported\n"));
 }
 

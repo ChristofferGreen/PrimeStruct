@@ -70,8 +70,10 @@ bool Generator::checkSameType(const SVal &a, const SVal &b, const Expr &at) {
   if (failed_) {
     return false;
   }
-  if (a.type.kind != b.type.kind || (a.type.kind == SType::Kind::Int &&
-                                     (a.type.width != b.type.width || a.type.isSigned != b.type.isSigned))) {
+  if (a.type.kind != b.type.kind ||
+      (a.type.kind == SType::Kind::Int &&
+       (a.type.width != b.type.width || a.type.isSigned != b.type.isSigned)) ||
+      (a.type.kind == SType::Kind::Sum && a.type.name != b.type.name)) {
     fail(&at, "operands of different types in " + describe(at));
     return false;
   }
@@ -400,6 +402,170 @@ SVal Generator::evalConstruct(const Expr &expr, const SType &type) {
   return failed_ ? SVal{} : result;
 }
 
+SVal Generator::evalConstructSum(const Expr &expr, const SType &type) {
+  ensureDatatype(type);
+  const std::vector<Expr> &args = expr.args();
+  if (args.empty()) {
+    if (!type.variants.empty() && type.variants.front().payload == nullptr) {
+      return buildSumValue(type, type.variants.front(), nullptr);
+    }
+    fail(&expr, "default construction of " + type.name + " requires the first variant to be unit");
+    return SVal{};
+  }
+  if (args.size() == 1 && !expr.argNames().empty() && expr.argNames()[0].has_value()) {
+    const std::string &variantName = *expr.argNames()[0];
+    for (const SumVariantType &variant : type.variants) {
+      if (variant.name == variantName) {
+        if (variant.payload == nullptr) {
+          fail(&expr, "unit variant " + variantName + " does not take a payload");
+          return SVal{};
+        }
+        const SVal payload = eval(args[0], variant.payload.get());
+        return failed_ ? SVal{} : buildSumValue(type, variant, &payload);
+      }
+    }
+    fail(&expr, "unknown variant " + variantName + " of " + type.name);
+    return SVal{};
+  }
+  if (args.size() == 1 && args[0].isName() && st_.env.find(args[0].name()) == st_.env.end()) {
+    for (const SumVariantType &variant : type.variants) {
+      if (variant.name == args[0].name() && variant.payload == nullptr) {
+        return buildSumValue(type, variant, nullptr);
+      }
+    }
+  }
+  if (args.size() == 1) {
+    const SVal value = eval(args[0], nullptr);
+    if (failed_) {
+      return SVal{};
+    }
+    if (value.type.kind == SType::Kind::Sum && value.type.name == type.name) {
+      return value;
+    }
+    const SumVariantType *match = nullptr;
+    for (const SumVariantType &variant : type.variants) {
+      if (variant.payload == nullptr) {
+        continue;
+      }
+      const bool same =
+          variant.payload->kind == value.type.kind &&
+          (value.type.kind != SType::Kind::Int ||
+           (variant.payload->width == value.type.width &&
+            variant.payload->isSigned == value.type.isSigned)) &&
+          (value.type.kind != SType::Kind::Struct || variant.payload->name == value.type.name) &&
+          (value.type.kind != SType::Kind::Enum || variant.payload->name == value.type.name) &&
+          (value.type.kind != SType::Kind::Sum || variant.payload->name == value.type.name);
+      if (same) {
+        if (match != nullptr) {
+          fail(&expr, "ambiguous variant construction for " + type.name);
+          return SVal{};
+        }
+        match = &variant;
+      }
+    }
+    if (match != nullptr) {
+      return buildSumValue(type, *match, &value);
+    }
+  }
+  fail(&expr, "unsupported sum construction: " + describe(expr));
+  return SVal{};
+}
+
+SVal Generator::evalPick(const Expr &expr, const SType *hint) {
+  if (expr.args().size() != 1 || !expr.hasBodyArguments || expr.bodyArguments().empty()) {
+    fail(&expr, "pick requires a sum value and variant arms: " + describe(expr));
+    return SVal{};
+  }
+  const SVal subject = eval(expr.args()[0], nullptr);
+  if (failed_ || subject.type.kind != SType::Kind::Sum) {
+    fail(&expr, "pick subject must be a sum value: " + describe(expr));
+    return SVal{};
+  }
+  ensureDatatype(subject.type);
+  const std::string subjectTerm = define("pick_s", sortOf(subject.type), subject.term);
+  SVal boundSubject = subject;
+  boundSubject.term = subjectTerm;
+  std::vector<SVal> armValues;
+  std::vector<std::string> armGuards;
+  const SType *armHint = hint;
+  for (size_t i = 0; i < expr.bodyArguments().size(); ++i) {
+    const Expr &arm = expr.bodyArguments()[i];
+    if (!arm.isCall()) {
+      fail(&arm, "a pick expression arm must be a variant arm: " + describe(arm));
+      return SVal{};
+    }
+    const SumVariantType *variant = nullptr;
+    for (const SumVariantType &v : subject.type.variants) {
+      if (v.name == arm.name()) {
+        variant = &v;
+        break;
+      }
+    }
+    if (variant == nullptr) {
+      fail(&arm, "unknown pick variant: " + arm.name());
+      return SVal{};
+    }
+    const Expr *bodyExpr = nullptr;
+    if (arm.hasBodyArguments && arm.bodyArguments().size() == 1) {
+      bodyExpr = &arm.bodyArguments()[0];
+    } else if (variant->payload == nullptr && !arm.hasBodyArguments && arm.args().size() == 1) {
+      const Expr &init = arm.args()[0];
+      if (init.isCall() && init.name() == "block" && init.hasBodyArguments && init.args().empty()) {
+        if (init.bodyArguments().size() == 1) {
+          bodyExpr = &init.bodyArguments()[0];
+        }
+      } else {
+        bodyExpr = &init;
+      }
+    }
+    if (bodyExpr == nullptr) {
+      fail(&arm, "a pick expression arm must have one expression: " + describe(arm));
+      return SVal{};
+    }
+    const std::string tester =
+        "((_ is " + sumCtorName(subject.type, variant->name) + ") " + subjectTerm + ")";
+    std::optional<SVal> shadowed;
+    std::string binderName;
+    if (variant->payload != nullptr) {
+      if (arm.args().size() != 1 || !arm.args()[0].isName()) {
+        fail(&arm, "payload variant arm requires a binder: " + arm.name());
+        return SVal{};
+      }
+      binderName = arm.args()[0].name();
+      const auto found = st_.env.find(binderName);
+      if (found != st_.env.end()) {
+        shadowed = found->second;
+      }
+      st_.env[binderName] = extractSumPayload(boundSubject, *variant);
+    }
+    guards_.push_back(tester);
+    const SVal armVal = eval(*bodyExpr, armHint);
+    guards_.pop_back();
+    if (!binderName.empty()) {
+      if (shadowed.has_value()) {
+        st_.env[binderName] = *shadowed;
+      } else {
+        st_.env.erase(binderName);
+      }
+    }
+    if (failed_) {
+      return SVal{};
+    }
+    if (armValues.empty()) {
+      armHint = &armVal.type;
+    } else if (!checkSameType(armValues.front(), armVal, expr)) {
+      return SVal{};
+    }
+    armValues.push_back(armVal);
+    armGuards.push_back(tester);
+  }
+  std::vector<std::pair<std::string, const SVal *>> choices;
+  for (size_t i = 0; i < armValues.size(); ++i) {
+    choices.emplace_back(i + 1 == armValues.size() ? "true" : armGuards[i], &armValues[i]);
+  }
+  return mergeVals(choices, "pick_value");
+}
+
 SVal Generator::evalSequence(const Expr &expr) {
   SType elem;
   if (expr.templateArgs().size() != 1 || !resolveType(expr.templateArgs()[0], {}, expr.namespacePrefix(), elem) ||
@@ -522,13 +688,13 @@ SVal Generator::evalMinMaxAbs(const Expr &expr, const SType *hint) {
                                        : "(ite " + less + " " + b.term + " " + a.term + ")");
 }
 
-SVal Generator::evalUserCall(const Expr &expr, const Definition &callee) {
-  if (&callee == current_) {
-    fail(&expr, "a recursive call is not supported in a proof yet: " + describe(expr));
-    return SVal{};
-  }
-  if (callee.parameters.size() != expr.args().size() ||
-      std::any_of(expr.argNames().begin(), expr.argNames().end(), [](const auto &n) { return n.has_value(); })) {
+SVal Generator::evalUserCall(const Expr &expr, const Definition &callee, const SVal *receiver) {
+  const bool isRecursive = (&callee == current_);
+  const size_t argOffset = (receiver != nullptr && expr.isMethodCall) ? 1 : 0;
+  if (callee.parameters.size() + argOffset != expr.args().size() ||
+      std::any_of(expr.argNames().begin(), expr.argNames().end(), [](const auto &n) {
+        return n.has_value();
+      })) {
     fail(&expr, "only a call with positional arguments is supported in a proof: " + describe(expr));
     return SVal{};
   }
@@ -543,6 +709,9 @@ SVal Generator::evalUserCall(const Expr &expr, const Definition &callee) {
     }
   }
   std::map<std::string, SVal> calleeEnv;
+  if (receiver != nullptr) {
+    calleeEnv["this"] = *receiver;
+  }
   for (size_t i = 0; i < callee.parameters.size(); ++i) {
     SType parameterType;
     bool parameterFound = false;
@@ -551,7 +720,7 @@ SVal Generator::evalUserCall(const Expr &expr, const Definition &callee) {
       fail(&expr, "a parameter of " + callee.fullPath + " has a type that is not supported in a proof");
       return SVal{};
     }
-    calleeEnv[callee.parameters[i].name()] = eval(expr.args()[i], &parameterType);
+    calleeEnv[callee.parameters[i].name()] = eval(expr.args()[i + argOffset], &parameterType);
   }
   if (failed_) {
     return SVal{};
@@ -579,10 +748,21 @@ SVal Generator::evalUserCall(const Expr &expr, const Definition &callee) {
     }
   }
   std::vector<std::pair<std::string, std::string>> goals;
+  std::vector<SVal> recursiveAfter;
   ++inPredicate_;
   for (const auto &requirement : requires_) {
     const SVal goal = eval(requirement.first.expr, nullptr);
     goals.emplace_back(goal.term, requirement.second);
+  }
+  if (isRecursive && !currentDecreases_.empty()) {
+    for (const Clause &clause : currentDecreases_) {
+      const SVal after = eval(clause.expr, nullptr);
+      if (failed_ || after.type.kind != SType::Kind::Int) {
+        fail(nullptr, "a decreases term must be an integer: " + clause.text);
+        break;
+      }
+      recursiveAfter.push_back(after);
+    }
   }
   SVal result;
   {
@@ -608,6 +788,31 @@ SVal Generator::evalUserCall(const Expr &expr, const Definition &callee) {
           expr.sourceLine,
           expr.sourceColumn,
           true);
+  }
+  if (isRecursive) {
+    if (currentDecreases_.empty()) {
+      check("termination",
+            "the recursive function has no decreases clause, so its termination is not proved",
+            "false",
+            expr.sourceLine,
+            expr.sourceColumn);
+    } else {
+      for (size_t i = 0; i < recursiveAfter.size(); ++i) {
+        if (recursiveAfter[i].type.isSigned) {
+          check("decreases-bounded",
+                "decreases(" + currentDecreases_[i].text + ") is not negative",
+                "(bvsge " + recursiveAfter[i].term + " " +
+                    bvLiteral(0, recursiveAfter[i].type.width) + ")",
+                expr.sourceLine,
+                expr.sourceColumn);
+        }
+      }
+      check("decreases",
+            "the decreases terms get smaller in each recursive call",
+            lexLess(recursiveAfter, entryMeasures_),
+            expr.sourceLine,
+            expr.sourceColumn);
+    }
   }
   for (const std::string &fact : facts) {
     assume(fact);
@@ -697,6 +902,9 @@ SVal Generator::evalCall(const Expr &expr, const SType *hint) {
   if (name == "if") {
     return evalIfValue(expr, hint);
   }
+  if (name == "pick" && !expr.isMethodCall) {
+    return evalPick(expr, hint);
+  }
   if ((name == "forall" || name == "exists") && !expr.isMethodCall) {
     return evalQuantifier(expr);
   }
@@ -704,13 +912,36 @@ SVal Generator::evalCall(const Expr &expr, const SType *hint) {
     return evalSequence(expr);
   }
   SType structType;
-  if (!expr.isMethodCall && resolveType(expr.name(), expr.templateArgs(), expr.namespacePrefix(), structType) &&
-      structType.kind == SType::Kind::Struct) {
-    return evalConstruct(expr, structType);
+  if (!expr.isMethodCall &&
+      resolveType(expr.name(), expr.templateArgs(), expr.namespacePrefix(), structType)) {
+    if (structType.kind == SType::Kind::Struct) {
+      return evalConstruct(expr, structType);
+    }
+    if (structType.kind == SType::Kind::Sum) {
+      return evalConstructSum(expr, structType);
+    }
   }
   if (!expr.isMethodCall) {
     if (const Definition *callee = findDefinition(expr.name(), expr.namespacePrefix())) {
+      const Definition *calleeOwner = enclosingStructOf(*callee);
+      if (calleeOwner != nullptr) {
+        const auto selfIt = st_.env.find("this");
+        if (selfIt != st_.env.end() && selfIt->second.type.name == calleeOwner->fullPath) {
+          return evalUserCall(expr, *callee, &selfIt->second);
+        }
+      }
       return evalUserCall(expr, *callee);
+    }
+  }
+  if (expr.isMethodCall && !expr.args().empty()) {
+    const SVal receiver = eval(expr.args()[0], nullptr);
+    if (failed_) {
+      return SVal{};
+    }
+    if (receiver.type.kind == SType::Kind::Struct) {
+      if (const Definition *callee = findDefinition(receiver.type.name + "/" + expr.name(), "")) {
+        return evalUserCall(expr, *callee, &receiver);
+      }
     }
   }
   fail(&expr, "this call is not supported in a proof yet: " + describe(expr));

@@ -9,15 +9,6 @@ namespace primec::prove {
 
 namespace {
 
-const Transform *findTransform(const std::vector<Transform> &transforms, const std::string &name) {
-  for (const Transform &transform : transforms) {
-    if (transform.name == name) {
-      return &transform;
-    }
-  }
-  return nullptr;
-}
-
 // The `N` of `bounded(N)`; the printer writes the type of the literal after it.
 int boundedArgument(const Transform &prove) {
   if (prove.arguments.size() != 1) {
@@ -79,6 +70,22 @@ bool Generator::readReturnType(const Definition &def) {
 }
 
 bool Generator::bindParameters(const Definition &def) {
+  if (const Definition *owner = enclosingStructOf(def)) {
+    SType selfType;
+    if (!resolveType(owner->fullPath, {}, "", selfType)) {
+      failAt(def.sourceLine,
+             def.sourceColumn,
+             "the type of struct " + owner->fullPath + " is not supported in a proof");
+      return false;
+    }
+    SVal selfValue;
+    {
+      const RoleScope role(role_, roleSource_, "parameter", "this");
+      selfValue = freshVal("this", selfType);
+    }
+    st_.env["this"] = selfValue;
+    entryParams_["this"] = selfValue;
+  }
   for (const Expr &parameter : def.parameters) {
     SType type;
     bool found = false;
@@ -155,14 +162,6 @@ void Generator::run(const Definition &def) {
   if (!readReturnType(def)) {
     return;
   }
-  const size_t parentEnd = def.fullPath.rfind('/');
-  if (parentEnd != std::string::npos && parentEnd > 0) {
-    const Definition *parent = findDefinition(def.fullPath.substr(0, parentEnd), "");
-    if (parent != nullptr && findTransform(parent->transforms, "struct") != nullptr) {
-      failAt(def.sourceLine, def.sourceColumn, "a struct method is not proved yet");
-      return;
-    }
-  }
   if (!def.templateArgs.empty()) {
     failAt(def.sourceLine, def.sourceColumn, "a generic function is proved through its instances, which this prover does not take yet");
     return;
@@ -173,6 +172,35 @@ void Generator::run(const Definition &def) {
   assumeRequires(def);
   if (failed_) {
     return;
+  }
+  for (const Transform &transform : def.transforms) {
+    if (transform.name != "decreases") {
+      continue;
+    }
+    for (const std::string &argument : transform.arguments) {
+      Clause clause;
+      if (!parseClause(argument, transform, def.namespacePrefix, clause)) {
+        return;
+      }
+      currentDecreases_.push_back(std::move(clause));
+    }
+  }
+  if (!currentDecreases_.empty()) {
+    for (const Clause &clause : currentDecreases_) {
+      const SVal measure = evalQuiet(clause.expr, nullptr);
+      if (failed_ || measure.type.kind != SType::Kind::Int) {
+        fail(nullptr, "a decreases term must be an integer: " + clause.text);
+        return;
+      }
+      entryMeasures_.push_back(defineVal("measure", measure));
+      if (measure.type.isSigned) {
+        check("decreases-bounded",
+              "decreases(" + clause.text + ") is not negative",
+              "(bvsge " + measure.term + " " + bvLiteral(0, measure.type.width) + ")",
+              clause.line,
+              clause.column);
+      }
+    }
   }
   entryPc_ = st_.pc;
   execBlock(def.statements);
@@ -279,8 +307,12 @@ void Generator::execStatement(const Expr &statement) {
     execAssign(statement);
   } else if (name == "if") {
     execIf(statement);
+  } else if (name == "pick") {
+    execPick(statement);
   } else if (name == "while" || name == "for") {
     execLoop(statement);
+  } else if (name == "loop") {
+    execCountedLoop(statement);
   } else if (name == "return") {
     execReturn(statement);
   } else if (name == "assert") {
@@ -302,7 +334,12 @@ void Generator::execBinding(const Expr &statement) {
     return;
   }
   SVal value;
-  if (!statement.args().empty()) {
+  if (found && type.kind == SType::Kind::Sum) {
+    value = evalConstructSum(statement, type);
+    if (failed_) {
+      return;
+    }
+  } else if (!statement.args().empty()) {
     value = eval(statement.args()[0], found ? &type : nullptr);
     if (failed_) {
       return;
@@ -436,6 +473,174 @@ void Generator::execIf(const Expr &statement) {
     return;
   }
   mergeStates(arms);
+}
+
+void Generator::execPick(const Expr &statement) {
+  if (statement.args().size() != 1 || !statement.hasBodyArguments ||
+      statement.bodyArguments().empty()) {
+    fail(&statement, "pick requires a sum value and variant arms: " + describe(statement));
+    return;
+  }
+  const SVal subject = eval(statement.args()[0], nullptr);
+  if (failed_ || subject.type.kind != SType::Kind::Sum) {
+    fail(&statement, "pick subject must be a sum value: " + describe(statement));
+    return;
+  }
+  ensureDatatype(subject.type);
+  const std::string subjectTerm = define("pick_s", sortOf(subject.type), subject.term);
+  SVal boundSubject = subject;
+  boundSubject.term = subjectTerm;
+  const State base = st_;
+  std::vector<State> arms;
+  for (const Expr &arm : statement.bodyArguments()) {
+    if (!arm.isCall()) {
+      fail(&arm, "pick arms require variant(payload) { ... }: " + describe(arm));
+      return;
+    }
+    const SumVariantType *variant = nullptr;
+    for (const SumVariantType &v : subject.type.variants) {
+      if (v.name == arm.name()) {
+        variant = &v;
+        break;
+      }
+    }
+    if (variant == nullptr) {
+      fail(&arm, "unknown pick variant: " + arm.name());
+      return;
+    }
+    std::vector<Expr> singleBody;
+    const std::vector<Expr> *armBody = nullptr;
+    if (arm.hasBodyArguments) {
+      armBody = &arm.bodyArguments();
+    } else if (variant->payload == nullptr && arm.args().size() == 1) {
+      const Expr &init = arm.args()[0];
+      if (init.isCall() && init.name() == "block" && init.hasBodyArguments && init.args().empty()) {
+        armBody = &init.bodyArguments();
+      } else {
+        singleBody.push_back(init);
+        armBody = &singleBody;
+      }
+    }
+    if (armBody == nullptr) {
+      fail(&arm, "pick arms require variant(payload) { ... }: " + describe(arm));
+      return;
+    }
+    st_ = base;
+    assume("((_ is " + sumCtorName(subject.type, variant->name) + ") " + subjectTerm + ")");
+    std::string binderName;
+    std::optional<SVal> shadowed;
+    if (variant->payload != nullptr) {
+      if (arm.args().size() != 1 || !arm.args()[0].isName()) {
+        fail(&arm, "payload variant arm requires a binder: " + arm.name());
+        return;
+      }
+      binderName = arm.args()[0].name();
+      const auto found = st_.env.find(binderName);
+      if (found != st_.env.end()) {
+        shadowed = found->second;
+      }
+      st_.env[binderName] = extractSumPayload(boundSubject, *variant);
+    }
+    execBlock(*armBody);
+    if (!binderName.empty()) {
+      if (shadowed.has_value()) {
+        st_.env[binderName] = *shadowed;
+      } else {
+        st_.env.erase(binderName);
+      }
+    }
+    arms.push_back(st_);
+  }
+  if (failed_) {
+    return;
+  }
+  mergeStates(arms);
+}
+
+void Generator::execCountedLoop(const Expr &statement) {
+  if (statement.args().size() != 2 || !statement.args()[1].isCall() ||
+      !statement.args()[1].hasBodyArguments) {
+    fail(&statement, "this loop form is not supported in a proof yet: " + describe(statement));
+    return;
+  }
+  SType i32;
+  i32.kind = SType::Kind::Int;
+  const SVal count = eval(statement.args()[0], &i32);
+  if (failed_ || count.type.kind != SType::Kind::Int) {
+    fail(&statement, "loop count must be an integer: " + describe(statement.args()[0]));
+    return;
+  }
+  const Expr &body = statement.args()[1];
+  const std::string limitTerm = define("loop_n", sortOf(count.type), count.term);
+  const std::string zero = bvLiteral(0, count.type.width);
+  const std::string one = bvLiteral(1, count.type.width);
+  const std::string ltOp = count.type.isSigned ? "bvslt" : "bvult";
+  const std::string leOp = count.type.isSigned ? "bvsle" : "bvule";
+  const std::string geOp = count.type.isSigned ? "bvsge" : "bvuge";
+
+  // Unroll constant loops directly up to a small cap so no invariant is needed for `loop(3) { ... }`.
+  std::optional<uint64_t> constCount;
+  if (statement.args()[0].isLiteral()) {
+    const int64_t raw = static_cast<int64_t>(statement.args()[0].literalValue());
+    if (count.type.isSigned && raw >= 0 && raw <= 64) {
+      constCount = static_cast<uint64_t>(raw);
+    } else if (!count.type.isSigned && statement.args()[0].literalValue() <= 64) {
+      constCount = statement.args()[0].literalValue();
+    }
+  }
+  if (constCount.has_value()) {
+    for (uint64_t i = 0; i < *constCount && !failed_ && !st_.dead; ++i) {
+      execBlock(body.bodyArguments());
+    }
+    return;
+  }
+  if (bounded_) {
+    std::vector<State> exits;
+    std::string counter = zero;
+    for (int round = 0; round <= bound_; ++round) {
+      const std::string cond =
+          define("c", "Bool", "(" + ltOp + " " + counter + " " + limitTerm + ")");
+      const State saved = st_;
+      assume("(not " + cond + ")");
+      exits.push_back(st_);
+      st_ = saved;
+      if (round == bound_) {
+        break;
+      }
+      assume(cond);
+      execBlock(body.bodyArguments());
+      if (failed_) {
+        return;
+      }
+      if (st_.dead) {
+        break;
+      }
+      counter = define("loop_i", sortOf(count.type), "(bvadd " + counter + " " + one + ")");
+    }
+    mergeStates(exits);
+    return;
+  }
+  // Cut-point encoding for symbolic `loop(n)`: the counter runs from 0 to max(0, n), with built-in termination.
+  std::map<std::string, bool> modified;
+  collectModified(body, modified);
+  havocModified(modified);
+  const std::string counter = declare("loop_i", sortOf(count.type));
+  assume("(" + geOp + " " + counter + " " + zero + ")");
+  if (count.type.isSigned) {
+    assume("(or (" + leOp + " " + limitTerm + " " + zero + ") (" + leOp + " " + counter + " " +
+           limitTerm + "))");
+  } else {
+    assume("(" + leOp + " " + counter + " " + limitTerm + ")");
+  }
+  const State head = st_;
+  const std::string cond = define("c", "Bool", "(" + ltOp + " " + counter + " " + limitTerm + ")");
+  assume(cond);
+  execBlock(body.bodyArguments());
+  if (failed_) {
+    return;
+  }
+  st_ = head;
+  assume("(not " + cond + ")");
 }
 
 void Generator::execReturn(const Expr &statement) {

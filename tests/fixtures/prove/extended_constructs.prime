@@ -1,0 +1,60 @@
+// Sums with pick, struct methods, counted loop(n), and recursive [prove] functions with decreases.
+
+[sum]
+MaybeI32 {
+  none
+  [i32] some
+}
+
+[i32 pure prove ensure(result >= 0)]
+unwrap_nonneg([MaybeI32] m) {
+  return(pick(m) {
+    none { 0 }
+    some(v) {
+      if(v >= 0) {
+        v
+      } else {
+        0
+      }
+    }
+  })
+}
+
+[MaybeI32 pure prove ensure(result == MaybeI32{[some] x})]
+wrap_i32([i32] x) {
+  return(MaybeI32{[some] x})
+}
+
+[struct]
+Point {
+  [i32] x{0}
+  [i32] y{0}
+
+  [i32 pure prove ensure(result == this.x + this.y)]
+  total() {
+    return(this.x + this.y)
+  }
+}
+
+[i32 pure prove require(x >= 0, x < 100) ensure(result == x + 3)]
+add_three_loop([i32] x) {
+  [i32 mut] t{x}
+  loop(3) {
+    t = t + 1
+  }
+  return(t)
+}
+
+[i32 pure prove require(n >= 0) decreases(n) ensure(result >= 0)]
+sum_to([i32] n) {
+  if(n == 0) {
+    return(0)
+  }
+  [i32] sub{sum_to(n - 1)}
+  return(sub + (n - n))
+}
+
+[i32]
+main() {
+  return(0)
+}

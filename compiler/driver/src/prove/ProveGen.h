@@ -18,15 +18,24 @@
 
 namespace primec::prove {
 
+struct SType;
+
+struct SumVariantType {
+  std::string name;
+  // Null for a unit variant; otherwise the payload type.
+  std::shared_ptr<const SType> payload;
+};
+
 struct SType {
-  enum class Kind { Unit, Bool, Int, Enum, Struct, Seq };
+  enum class Kind { Unit, Bool, Int, Enum, Struct, Sum, Seq };
   Kind kind = Kind::Unit;
   int width = 32;
   bool isSigned = true;
-  // The path of an enum or struct.
+  // The path of an enum, struct or sum.
   std::string name;
   int enumCount = 0;
   std::vector<std::pair<std::string, SType>> fields;
+  std::vector<SumVariantType> variants;
   // The element of a `vector<T>` or `array<T>`: a scalar.
   std::shared_ptr<const SType> elem;
 };
@@ -65,6 +74,7 @@ public:
 private:
   // ProveGen.cpp: types, values, names and the script text.
   const Definition *findDefinition(const std::string &name, const std::string &prefix) const;
+  const Definition *enclosingStructOf(const Definition &def) const;
   bool resolveType(const std::string &name,
                    const std::vector<std::string> &args,
                    const std::string &prefix,
@@ -75,6 +85,13 @@ private:
                      bool &found,
                      bool lenient = false);
   std::string sortOf(const SType &type) const;
+  std::string sumDatatypeName(const SType &type) const;
+  std::string sumCtorName(const SType &type, const std::string &variant) const;
+  std::string
+  sumAccessorName(const SType &type, const std::string &variant, const std::string &suffix) const;
+  void ensureDatatype(const SType &type);
+  SVal extractSumPayload(const SVal &sumVal, const SumVariantType &variant);
+  SVal buildSumValue(const SType &type, const SumVariantType &variant, const SVal *payload);
   std::string uniqueName(const std::string &base);
   std::string declare(const std::string &base, const std::string &sort);
   std::string define(const std::string &base, const std::string &sort, const std::string &term);
@@ -116,10 +133,12 @@ private:
   SVal evalFieldAccess(const Expr &expr);
   bool isFieldOfStructValue(const Expr &expr) const;
   SVal evalConstruct(const Expr &expr, const SType &type);
+  SVal evalConstructSum(const Expr &expr, const SType &type);
+  SVal evalPick(const Expr &expr, const SType *hint);
   SVal evalSequence(const Expr &expr);
   SVal evalIfValue(const Expr &expr, const SType *hint);
   SVal evalQuantifier(const Expr &expr);
-  SVal evalUserCall(const Expr &expr, const Definition &callee);
+  SVal evalUserCall(const Expr &expr, const Definition &callee, const SVal *receiver = nullptr);
   SVal evalMinMaxAbs(const Expr &expr, const SType *hint);
   SVal boolVal(std::string term) const;
   bool checkSameType(const SVal &a, const SVal &b, const Expr &at);
@@ -141,7 +160,9 @@ private:
   void execBinding(const Expr &statement);
   void execAssign(const Expr &statement);
   void execIf(const Expr &statement);
+  void execPick(const Expr &statement);
   void execLoop(const Expr &statement);
+  void execCountedLoop(const Expr &statement);
   void execReturn(const Expr &statement);
   void execAssert(const Expr &statement);
   void execAssume(const Expr &statement);
@@ -166,6 +187,9 @@ private:
   bool bounded_ = false;
   int bound_ = 0;
   SType returnType_;
+  std::vector<Clause> currentDecreases_;
+  std::vector<SVal> entryMeasures_;
+  std::set<std::string> declaredDatatypes_;
   bool failed_ = false;
   State st_;
   std::map<std::string, SVal> entryParams_;

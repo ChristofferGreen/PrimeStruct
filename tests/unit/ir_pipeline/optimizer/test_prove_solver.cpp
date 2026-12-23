@@ -42,6 +42,13 @@ TEST_CASE("the solver discharges binary_search") {
   CHECK(has(result.out, "22 obligations: 22 proved, 0 failed, 0 unknown, 0 unsupported\n"));
 }
 
+TEST_CASE("the solver discharges extended_constructs") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult result = prove("extended_constructs.prime");
+  CHECK(result.exitCode == 0);
+  CHECK(has(result.out, "10 obligations: 10 proved, 0 failed, 0 unknown, 0 unsupported\n"));
+}
+
 TEST_CASE("the solver rejects the off-by-one binary search") {
   REQUIRE_SOLVER_OR_SKIP();
   const RunResult result = prove("binary_search_off_by_one.prime");
