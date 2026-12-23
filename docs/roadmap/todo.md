@@ -1017,9 +1017,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
 
-- [ ] TODO-8066: Replace hardcoded `SoaColumns2`..`SoaColumns16` overlays with variadic `SoaColumns<Ts...>` via mapped type packs and compile-time pack iteration
+- [~] TODO-8066: Replace hardcoded `SoaColumns2`..`SoaColumns16` overlays with variadic `SoaColumns<Ts...>` via mapped type packs and compile-time pack iteration
   - owner: ai
   - status: ready
+  - claimed_by: agent-variadic-soa (workspaces/agent-variadic-soa/PrimeStruct), 2026-12-24
   - created_at: 2026-12-24
   - phase: Generic Stdlib Consolidation (2026-12-24)
   - parallel_track: stdlib-generics
