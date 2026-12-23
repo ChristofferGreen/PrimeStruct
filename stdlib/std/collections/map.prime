@@ -6,15 +6,15 @@ import /std/collections/vector/*
 
 namespace std {
   namespace collections {
-  namespace map {
-  [public struct]
+  [namespace summary("Associative key-value map container backed by stdlib vectors.")] map {
+  [public struct summary("Key-value entry pair stored in a map.")]
   Entry<K, V>() {
     [public K] key
     [public V] value
   }
 
   // member_prefix="map"
-  [public struct key_value_type]
+  [public struct key_value_type summary("Associative key-value map container mapping Comparable keys K to values V.")]
   MapValue<K, V>() {
     [private Vector<K> mut] keys{vector<K>()}
     [private Vector<V> mut] payloads{vector<V>()}

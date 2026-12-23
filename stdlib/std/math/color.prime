@@ -1,6 +1,6 @@
 namespace std {
   namespace math {
-  [public return<f32> effects(none)]
+  [public return<f32> effects(none) summary("Convert a single sRGB channel in [0, 1] to linear space.")]
   srgbToLinearChannel([f32] c) {
     if(c <= 0.04045) {
       return(c / 12.92)
@@ -9,7 +9,7 @@ namespace std {
     }
   }
 
-  [public return<f32> effects(none)]
+  [public return<f32> effects(none) summary("Convert a single linear channel in [0, 1] to sRGB space.")]
   linearToSrgbChannel([f32] c) {
     if(c <= 0.0031308) {
       return(c * 12.92)
@@ -18,7 +18,7 @@ namespace std {
     }
   }
 
-  [public struct]
+  [public struct summary("Linear-space RGB color with floating-point channels.")]
   ColorRGB() {
     [public f32] r{0.0}
     [public f32] g{0.0}
@@ -75,7 +75,7 @@ namespace std {
     }
   }
 
-  [public struct]
+  [public struct summary("Linear-space RGBA color with floating-point channels.")]
   ColorRGBA() {
     [public f32] r{0.0}
     [public f32] g{0.0}
@@ -126,7 +126,7 @@ namespace std {
     }
   }
 
-  [public struct]
+  [public struct summary("Gamma-encoded sRGB color with floating-point channels.")]
   ColorSRGB() {
     [public f32] r{0.0}
     [public f32] g{0.0}
@@ -144,7 +144,7 @@ namespace std {
     }
   }
 
-  [public struct]
+  [public struct summary("Gamma-encoded sRGBA color with floating-point channels.")]
   ColorSRGBA() {
     [public f32] r{0.0}
     [public f32] g{0.0}

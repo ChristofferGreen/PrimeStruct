@@ -6,7 +6,7 @@ import /std/panic/*
 
 namespace std {
   namespace collections {
-  namespace vector {
+  [namespace summary("Growable heap-backed contiguous vector container.")] vector {
   [effects(heap_alloc), return<Pointer<T>>]
   vectorAllocStorage<T>([i32] count) {
     return(bufferAlloc<T>(count))
@@ -17,7 +17,7 @@ namespace std {
     bufferFreeUninitialized<T>(ptr)
   }
 
-  [public struct collection_type sendable]
+  [public struct collection_type sendable summary("Growable heap-backed contiguous sequence of T with RAII ownership.")]
   Vector<T>() {
     [private i32] fieldCount{0i32}
     [private i32] fieldCapacity{0i32}

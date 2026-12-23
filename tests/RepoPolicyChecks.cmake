@@ -602,6 +602,20 @@ add_test(
 )
 set_tests_properties(PrimeStruct_spec_docs_self_test PROPERTIES TIMEOUT 60)
 
+# Compiler-backed API reference integrity (docs/api/README.md, docs/api/std/*.md, cpp-embed.md, viewer, Doxyfile).
+add_test(
+  NAME PrimeStruct_api_docs
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_api_docs.py
+          --root ${CMAKE_SOURCE_DIR}
+)
+set_tests_properties(PrimeStruct_api_docs PROPERTIES TIMEOUT 60)
+add_test(
+  NAME PrimeStruct_api_docs_unit
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/scripts/test_check_api_docs.py
+          --repo-root ${CMAKE_SOURCE_DIR}
+)
+set_tests_properties(PrimeStruct_api_docs_unit PROPERTIES TIMEOUT 60)
+
 # The tracked stdlib symbol manifests must equal what the generator writes.
 add_test(
   NAME PrimeStruct_stdlib_manifests_fresh

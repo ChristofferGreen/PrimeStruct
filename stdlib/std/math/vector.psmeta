@@ -10,25 +10,25 @@
 path = /std/math/Vec2
 start_line = 3
 end_line = 7
-content_hash = a36073a65143a199
+content_hash = eaf1d172c8555167
 
 [symbol]
 path = /std/math/Vec2/lengthSquared
 start_line = 10
 end_line = 13
-content_hash = fa5280a13db0bdec
+content_hash = c6e592a60a83224e
 
 [symbol]
 path = /std/math/Vec2/length
 start_line = 15
 end_line = 18
-content_hash = 2654ec7c0078913b
+content_hash = aa64df8d2921ded4
 
 [symbol]
 path = /std/math/Vec2/dot
 start_line = 20
 end_line = 23
-content_hash = d37a0e3ea1d9e10c
+content_hash = 81b27232627a8a59
 
 [symbol]
 path = /std/math/Vec2/add
@@ -64,7 +64,7 @@ content_hash = 3689c1131cd89fce
 path = /std/math/Vec2/toNormalized
 start_line = 54
 end_line = 62
-content_hash = 32bcdabb933e1e6b
+content_hash = aaf1b9db5bb6c2ea
 
 [symbol]
 path = /std/math/Vec2/normalize
@@ -106,7 +106,7 @@ content_hash = dbf90c0982be706e
 path = /std/math/Vec3
 start_line = 109
 end_line = 114
-content_hash = ba8466a1925d6633
+content_hash = 38a11c9a4eba6bb3
 
 [symbol]
 path = /std/math/Vec3/lengthSquared
@@ -172,7 +172,7 @@ content_hash = 234584567e36ffd8
 path = /std/math/Vec3/cross
 start_line = 177
 end_line = 184
-content_hash = 4996cf97cb0b0764
+content_hash = 7ddbac217b07deed
 
 [symbol]
 path = /std/math/Vec3/reflect
@@ -220,7 +220,7 @@ content_hash = dd0377c526f12885
 path = /std/math/Vec4
 start_line = 261
 end_line = 267
-content_hash = aed2d7f69087d3da
+content_hash = 5abb8683184bcd20
 
 [symbol]
 path = /std/math/Vec4/lengthSquared

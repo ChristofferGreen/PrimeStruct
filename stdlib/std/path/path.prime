@@ -8,10 +8,10 @@ import /std/text/view/*
 import /std/collections/vector/*
 
 namespace std {
-namespace path {
+[namespace summary("Pure lexical POSIX path manipulation helpers.")] path {
 
   // True when the path starts with "/".
-  [public return<bool> effects(none)]
+  [public return<bool> effects(none) summary("Return true when path begins with '/'.")]
   is_absolute([StringView] path) {
     return(path.count() > 0i32 && path.byteAt(0i32) == 47u8)
   }
@@ -94,7 +94,7 @@ namespace path {
   // `base` joined with `path`: `path` alone when it is absolute or `base` is empty, `base` alone when `path` is empty,
   // else the two with one separator between them (none is added when `base` already ends with one). Nothing is
   // resolved: join("a", "../b") is "a/../b".
-  [public return<String> effects(heap_alloc)]
+  [public return<String> effects(heap_alloc) summary("Join base and path with a single separator without resolving '.' or '..'.")]
   join([StringView] base, [StringView] path) {
     if(is_absolute(path) || base.empty()) {
       return(path.toOwned())
@@ -112,7 +112,7 @@ namespace path {
 
   // The path without its last component and the separators before it: "a/b" gives "a", "/a" and "/" give "/", and a
   // path with no separator (including "") gives ".".
-  [public return<String> effects(heap_alloc)]
+  [public return<String> effects(heap_alloc) summary("Return path without its final component, or '.' when there is no separator.")]
   parent([StringView] path) {
     [StringView] body{without_trailing_separators(path)}
     if(body.empty()) {

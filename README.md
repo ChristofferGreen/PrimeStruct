@@ -8,7 +8,7 @@
 
 One readable source program lowers through a canonical **Envelope** representation into a typed intermediate representation (IR), targeting direct native executables, optimizing C++, a deterministic VM, WebAssembly, GPU shaders, and an embeddable C++ runtime.
 
-[**Documentation Hub**](docs/README.md) · [**Getting Started**](docs/manual/01-getting-started.md) · [**Language Guide**](docs/manual/02-language-guide.md) · [**Language Reference**](docs/manual/03-language-reference.md) · [**Toolchain & CLI**](docs/manual/04-toolchain-and-cli.md) · [**Standard Library**](docs/manual/05-standard-library.md) · [**Embedding & FFI**](docs/manual/06-embedding-and-ffi.md)
+[**Documentation Hub**](docs/README.md) · [**Getting Started**](docs/manual/01-getting-started.md) · [**Language Guide**](docs/manual/02-language-guide.md) · [**Language Reference**](docs/manual/03-language-reference.md) · [**Toolchain & CLI**](docs/manual/04-toolchain-and-cli.md) · [**Standard Library**](docs/manual/05-standard-library.md) · [**API Reference**](docs/api/README.md) · [**Embedding & FFI**](docs/manual/06-embedding-and-ffi.md)
 
 ---
 

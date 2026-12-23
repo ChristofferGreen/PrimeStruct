@@ -1,7 +1,7 @@
 import /std/math/*
 namespace std {
   namespace math {
-  [public struct]
+  [public struct summary("Single-precision rotation quaternion with (x, y, z, w) components.")]
   Quat() {
     [public f32] x{0.0}
     [public f32] y{0.0}
@@ -15,12 +15,12 @@ namespace std {
       return(self.x * self.x + self.y * self.y + self.z * self.z + self.w * self.w)
     }
 
-    [public return<f32> effects(none)]
+    [public return<f32> effects(none) summary("Return the Euclidean norm of this quaternion.")]
     length([Quat] self) {
       return(/std/math/sqrt(self.lengthSquared()))
     }
 
-    [public return<Quat> effects(none)]
+    [public return<Quat> effects(none) summary("Return a unit-length copy of this quaternion, or self when length is non-positive.")]
     toNormalized([Quat] self) {
       [f32] len{self.length()}
       if(len <= 0.0) {
@@ -108,7 +108,7 @@ namespace std {
     })
   }
 
-  [public return<Mat3> effects(none)]
+  [public return<Mat3> effects(none) summary("Convert a quaternion rotation to a 3x3 rotation matrix.")]
   quat_to_mat3([Quat] value) {
     [Quat] q{value.toNormalized()}
     [f32] xx{q.x * q.x}
@@ -133,7 +133,7 @@ namespace std {
     })
   }
 
-  [public return<Mat4> effects(none)]
+  [public return<Mat4> effects(none) summary("Convert a quaternion rotation to a 4x4 affine rotation matrix.")]
   quat_to_mat4([Quat] value) {
     [Mat3] basis{quat_to_mat3(value)}
     return(Mat4{
@@ -144,7 +144,7 @@ namespace std {
     })
   }
 
-  [public return<Quat> effects(none)]
+  [public return<Quat> effects(none) summary("Convert a 3x3 orthonormal rotation matrix to a unit quaternion.")]
   mat3_to_quat([Mat3] value) {
     [f32] trace{value.m00 + value.m11 + value.m22}
     if(trace > 0.0) {

@@ -1,0 +1,31 @@
+# Scoped Doxygen configuration for the public C++ embedding API only.
+# Run from the repository root: doxygen docs/Doxyfile
+
+PROJECT_NAME           = "PrimeStruct C++ Embed API"
+PROJECT_BRIEF          = "Public C++ embedding headers (primec::embed)"
+OUTPUT_DIRECTORY       = build-release/docs/doxygen
+CREATE_SUBDIRS         = NO
+
+INPUT                  = runtime/embed/include/primec/embed
+FILE_PATTERNS          = *.h
+RECURSIVE              = NO
+EXCLUDE_SYMBOLS        = primec::embed::detail
+
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = NO
+EXTRACT_LOCAL_CLASSES  = NO
+
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_LATEX         = NO
+GENERATE_MAN           = NO
+GENERATE_RTF           = NO
+GENERATE_XML           = NO
+
+SEARCHENGINE           = YES
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = NO
+JAVADOC_AUTOBRIEF      = YES
+OPTIMIZE_OUTPUT_FOR_C  = NO

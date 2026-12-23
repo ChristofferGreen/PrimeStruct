@@ -16,6 +16,7 @@ The **User Manual** (`docs/manual/`) is the standard entry point for learning Pr
 | [**4. Toolchain & CLI Manual**](manual/04-toolchain-and-cli.md) | Complete CLI guide for `primec` (backends, `-O0`..`-O3` optimizer, run profiles & sandboxing, `primec build`, `--test` & `--emit-coverage`, `--prove` SMT verification, `--format`, `--lint=raise`, `.psa` library archives, JSON outlines, `--dump-stage`), `primevm` (task scheduling, sync replay, DAP debugging), `primec bind`, and `primec-lsp` |
 | [**5. Standard Library Reference**](manual/05-standard-library.md) | User-facing catalog of core builtins and `/std/*` modules: collections (`array`, `vector`, `map`, `soa`, `Slice`, `tuple`), `Maybe` & `Result`, text & Unicode (`string`, `String`, `StringView`), math & linear algebra (`Vec*`, `Mat*`, `Quat`, `Color*`), filesystem & OS, JSON/net/HTTP, `/std/sync`, `/std/test`, `/std/build`, and `/std/ffi` |
 | [**6. Embedding & Foreign Interop**](manual/06-embedding-and-ffi.md) | Two-way native integration: embedding PrimeStruct into C++ desktop, server, and iOS hosts (`PrimeStruct::embed` and `PrimeStruct::embed_runtime`), and calling C/C++ libraries from PrimeStruct via `/std/ffi`, `layout(c)`, `[extern]`, and `primec bind` |
+| [**Generated API Reference**](api/README.md) | Compiler-backed reference for public `/std/*` modules (effects, purity badges, contracts, struct fields, enum/sum variants) and the public `primec::embed` C++ API, regenerated via `scripts/codegen/generate_api_docs.py` (`docs/Doxyfile` for C++ Doxygen HTML) |
 
 ---
 

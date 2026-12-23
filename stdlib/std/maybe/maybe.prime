@@ -1,25 +1,25 @@
 namespace std {
   namespace maybe {
-  [public sum]
+  [public sum summary("An optional value holding either nothing (none) or a value of type T (some).")]
   Maybe<T> {
     none
     [T] some
   }
 
-  [public return<Maybe<T>> effects(none)]
+  [public return<Maybe<T>> effects(none) summary("Wrap value in a present Maybe<T>.")]
   some<T>([T] value) {
     [Maybe<T>] result{[some] value}
     return(result)
   }
 
-  [public return<Maybe<T>> effects(none)]
+  [public return<Maybe<T>> effects(none) summary("Construct an empty Maybe<T> containing none.")]
   none<T>() {
     [Maybe<T>] result{}
     return(result)
   }
 
   // The value of a `some`, or `fallback` for `none`.
-  [public return<T> effects(none)]
+  [public return<T> effects(none) summary("Return the contained value for some, or fallback for none.")]
   /Maybe/unwrapOr<T>([Maybe<T>] self, [T] fallback) {
     return(pick(self) {
       none {
@@ -31,7 +31,7 @@ namespace std {
     })
   }
 
-  [public return<bool> effects(none)]
+  [public return<bool> effects(none) summary("Return true when this Maybe holds none.")]
   /Maybe/isEmpty<T>([Maybe<T>] self) {
     return(pick(self) {
       none {
@@ -43,7 +43,7 @@ namespace std {
     })
   }
 
-  [public return<bool> effects(none)]
+  [public return<bool> effects(none) summary("Return true when this Maybe holds some(value).")]
   /Maybe/isSome<T>([Maybe<T>] self) {
     return(pick(self) {
       none {
@@ -55,7 +55,7 @@ namespace std {
     })
   }
 
-  [public return<bool> effects(none)]
+  [public return<bool> effects(none) summary("Return true when this Maybe holds none.")]
   /Maybe/is_empty<T>([Maybe<T>] self) {
     return(pick(self) {
       none {
@@ -67,7 +67,7 @@ namespace std {
     })
   }
 
-  [public return<bool> effects(none)]
+  [public return<bool> effects(none) summary("Return true when this Maybe holds some(value).")]
   /Maybe/is_some<T>([Maybe<T>] self) {
     return(pick(self) {
       none {

@@ -1,23 +1,23 @@
 namespace std {
   namespace math {
-  [public struct]
+  [public struct summary("Two-component single-precision vector.")]
   Vec2() {
     [public f32] x{0.0}
     [public f32] y{0.0}
   }
 
   namespace Vec2 {
-    [public return<f32> effects(none)]
+    [public return<f32> effects(none) summary("Return the squared Euclidean length of this vector.")]
     lengthSquared([Vec2] self) {
       return(self.x * self.x + self.y * self.y)
     }
 
-    [public return<f32> effects(none)]
+    [public return<f32> effects(none) summary("Return the Euclidean length of this vector.")]
     length([Vec2] self) {
       return(/std/math/sqrt(self.lengthSquared()))
     }
 
-    [public return<f32> effects(none)]
+    [public return<f32> effects(none) summary("Return the dot product of self and other.")]
     dot([Vec2] self, [Vec2] other) {
       return(self.x * other.x + self.y * other.y)
     }
@@ -51,7 +51,7 @@ namespace std {
       })
     }
 
-    [public return<Vec2> effects(none)]
+    [public return<Vec2> effects(none) summary("Return a unit-length copy of this vector, or self when length is non-positive.")]
     toNormalized([Vec2] self) {
       [f32] len{self.length()}
       if(len <= 0.0) {
@@ -106,7 +106,7 @@ namespace std {
     })
   }
 
-  [public struct]
+  [public struct summary("Three-component single-precision vector.")]
   Vec3() {
     [public f32] x{0.0}
     [public f32] y{0.0}
@@ -174,7 +174,7 @@ namespace std {
       return(self.toNormalized())
     }
 
-    [public return<Vec3> effects(none)]
+    [public return<Vec3> effects(none) summary("Return the 3D cross product of self and other.")]
     cross([Vec3] self, [Vec3] other) {
       return(Vec3{
         self.y * other.z - self.z * other.y,
@@ -258,7 +258,7 @@ namespace std {
     })
   }
 
-  [public struct]
+  [public struct summary("Four-component single-precision vector.")]
   Vec4() {
     [public f32] x{0.0}
     [public f32] y{0.0}

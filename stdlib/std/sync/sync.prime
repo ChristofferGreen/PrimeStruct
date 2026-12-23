@@ -30,7 +30,7 @@
 import /std/maybe/*
 
 namespace std {
-  namespace sync {
+  [namespace summary("Shared synchronization primitives for concurrent tasks: Atomic, Mutex, RwLock, and Channel.")] sync {
   [host return<i32>]
   __psatomic_load_i32([Pointer<i64>] cell) {
   }
@@ -214,7 +214,7 @@ namespace std {
   }
 
   // `Mutex<Tally>{Tally{}}` makes a mutex owning a copy of that value. `T` is a sendable type.
-  [public struct sendable]
+  [public struct sendable summary("Reference-counted exclusive lock owning a sendable value of type T.")]
   Mutex<T>() {
     [ctor_only T move] initial
     [private Pointer<i64> mut] cell{mutexCellAlloc()}
@@ -329,7 +329,7 @@ namespace std {
   }
 
   // `RwLock<Tally>{Tally{}}` makes a lock owning a copy of that value. `T` is a sendable type.
-  [public struct sendable]
+  [public struct sendable summary("Writer-preferring reference-counted reader-writer lock owning a sendable value of type T.")]
   RwLock<T>() {
     [ctor_only T move] initial
     [private Pointer<i64> mut] cell{rwlockCellAlloc()}
@@ -476,7 +476,7 @@ namespace std {
   }
 
   // `Channel<i64>{[capacity] 4i32}` makes a channel that holds up to four items. `T` is a sendable type.
-  [public struct sendable]
+  [public struct sendable summary("Bounded reference-counted MPMC message queue for sendable values of type T.")]
   Channel<T>() {
     [i32] capacity{1i32}
     [private Pointer<i64> mut] cell{channelCellAlloc(capacity)}
@@ -586,7 +586,7 @@ namespace std {
   }
 
   // `Atomic<i64>{0i64}` makes a cell holding 0. `T` is i32 or i64.
-  [public struct sendable]
+  [public struct sendable summary("Sequentially consistent reference-counted atomic integer cell (i32 or i64).")]
   Atomic<T>() {
     [ctor_only T] initial{convert<T>(0i32)}
     [private Pointer<i64> mut] cell{atomicCellAlloc(convert<i64>(initial))}

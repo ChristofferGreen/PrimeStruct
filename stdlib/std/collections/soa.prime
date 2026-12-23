@@ -7,8 +7,8 @@ import /std/collections/soa_storage/*
 // experimental_soa_vector (TODO-4633).
 namespace std {
   namespace collections {
-  namespace soa {
-  [public struct collection_type]
+  [namespace summary("Structure-of-arrays (SoA) column-oriented container.")] soa {
+  [public struct collection_type summary("Column-oriented container storing struct elements in separate field buffers.")]
   SoaVector<T>() {
     [public SoaColumn<T> mut] storage{soaColumnNew<T>()}
 
@@ -50,7 +50,7 @@ namespace std {
     [i32] fieldCount{soaSupportedFieldCount<T>()}
   }
 
-  [public effects(heap_alloc), return<SoaVector<T>>]
+  [public effects(heap_alloc), return<SoaVector<T>> summary("Create an empty SoaVector<T>.")]
   soaVectorNew<T>() {
     soaVectorValidateType<T>()
     return(SoaVector<T>{})
@@ -65,7 +65,7 @@ namespace std {
     return(out)
   }
 
-  [public effects(heap_alloc), return<SoaVector<T>>]
+  [public effects(heap_alloc), return<SoaVector<T>> summary("Convert a vector<T> (AoS) into a column-oriented SoaVector<T>.")]
   soaVectorFromAos<T>([vector<T>] values) {
     soaVectorValidateType<T>()
     [SoaVector<T> mut] out{soaVectorNew<T>()}

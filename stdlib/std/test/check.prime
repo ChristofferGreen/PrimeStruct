@@ -2,8 +2,8 @@
 // of a `[test]` with a failed contract when `condition` is false, which `primec --test` reports as a failure (and, in a
 // property test, shrinks the inputs of). It has no effects, so a condition is checked without side effects.
 namespace std {
-  namespace test {
-  [public return<void> effects(none) require(!ok -> false)]
+  [namespace summary("Pure assertion helpers for unit and property tests.")] test {
+  [public return<void> effects(none) require(!ok -> false) summary("Fail the enclosing test when ok is false, enabling shrinking in property tests.")]
   check([bool] ok) {
   }
   }

@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrimeStruct API Reference</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #59636e;
+      --accent: #0969da;
+      --code-bg: #eff2f5;
+      --pure-bg: #dafbe1;
+      --pure-fg: #116329;
+      --alloc-bg: #fff8c5;
+      --alloc-fg: #7d4e00;
+      --mut-bg: #ffeff7;
+      --mut-fg: #82071e;
+      --world-bg: #ffebe9;
+      --world-fg: #a40e26;
+      --contract-bg: #ddf4ff;
+      --contract-fg: #0550ae;
+      --pill-bg: #eaeef2;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --border: #30363d;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --accent: #58a6ff;
+        --code-bg: #1f242c;
+        --pure-bg: #0f2f1f;
+        --pure-fg: #7ee787;
+        --alloc-bg: #3b2a00;
+        --alloc-fg: #f2cc60;
+        --mut-bg: #3c1224;
+        --mut-fg: #ff9bce;
+        --world-bg: #3d1116;
+        --world-fg: #ff7b72;
+        --contract-bg: #0c2d6b;
+        --contract-fg: #79c0ff;
+        --pill-bg: #21262d;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .brand span { color: var(--accent); }
+    #search {
+      flex: 1 1 260px;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      min-height: calc(100vh - 57px);
+    }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { border-right: none !important; border-bottom: 1px solid var(--border); max-height: 220px; }
+    }
+    aside {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      padding: 12px;
+      overflow-y: auto;
+    }
+    .side-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 10px 6px 6px;
+    }
+    .mod-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      padding: 5px 8px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      font-size: 13px;
+    }
+    .mod-btn:hover { background: var(--pill-bg); }
+    .mod-btn.active { background: var(--accent); color: #fff; }
+    .mod-count { font-size: 11px; opacity: 0.75; }
+    main {
+      padding: 18px 24px 48px;
+      max-width: 1080px;
+      width: 100%;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .summary-bar {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+      justify-content: space-between;
+    }
+    .sym-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+      word-break: break-word;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--text);
+    }
+    .badge.pure { background: var(--pure-bg); color: var(--pure-fg); }
+    .badge.allocates { background: var(--alloc-bg); color: var(--alloc-fg); }
+    .badge.mutates_arguments { background: var(--mut-bg); color: var(--mut-fg); }
+    .badge.touches_world { background: var(--world-bg); color: var(--world-fg); }
+    .badge.contract { background: var(--contract-bg); color: var(--contract-fg); }
+    pre.sig {
+      margin: 8px 0 6px;
+      padding: 8px 10px;
+      background: var(--code-bg);
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+    }
+    .doc { margin: 6px 0 0; font-size: 13.5px; }
+    .meta { margin-top: 6px; font-size: 12px; color: var(--muted); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 12.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      text-align: left;
+    }
+    th { background: var(--code-bg); font-weight: 600; }
+    .notice {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">PrimeStruct <span>API</span></div>
+    <input id="search" type="search" placeholder="Search symbols, paths, summaries (fuzzy)..." autocomplete="off">
+    <div id="stats" style="font-size:12px;color:var(--muted)"></div>
+  </header>
+  <div class="layout">
+    <aside>
+      <div class="side-title">Modules</div>
+      <div id="sidebar"></div>
+    </aside>
+    <main>
+      <div class="filters" id="kind-filters"></div>
+      <div class="filters" id="purity-filters"></div>
+      <div class="summary-bar" id="summary-bar"></div>
+      <div id="results"></div>
+    </main>
+  </div>
+  <script>
+    const KINDS = ["all", "struct", "enum", "sum", "function", "method", "cpp"];
+    const PURITIES = ["all", "pure", "allocates", "mutates_arguments", "touches_world"];
+    const state = { data: null, module: "all", kind: "all", purity: "all", query: "" };
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fuzzyScore(text, query) {
+      if (!query) return 1;
+      const hay = text.toLowerCase();
+      const needle = query.toLowerCase().trim();
+      if (!needle) return 1;
+      const exact = hay.indexOf(needle);
+      if (exact !== -1) return 1000 - exact;
+      let hi = 0;
+      let score = 0;
+      for (let ni = 0; ni < needle.length; ni++) {
+        const idx = hay.indexOf(needle[ni], hi);
+        if (idx === -1) return 0;
+        score += idx === hi ? 4 : 1;
+        hi = idx + 1;
+      }
+      return score;
+    }
+
+    function renderFilters() {
+      const kf = document.getElementById("kind-filters");
+      kf.innerHTML = KINDS.map(k =>
+        `<button class="pill ${state.kind === k ? "active" : ""}" data-kind="${k}">${k === "all" ? "All kinds" : k}</button>`
+      ).join("");
+      kf.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => { state.kind = btn.dataset.kind; renderFilters(); renderResults(); };
+      });
+
+      const pf = document.getElementById("purity-filters");
+      pf.innerHTML = PURITIES.map(p =>
+        `<button class="pill ${state.purity === p ? "active" : ""}" data-purity="${p}">${p === "all" ? "All purity" : p}</button>`
+      ).join("");
+      pf.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => { state.purity = btn.dataset.purity; renderFilters(); renderResults(); };
+      });
+    }
+
+    function renderSidebar() {
+      const sb = document.getElementById("sidebar");
+      const total = state.data.symbols.length;
+      const items = [{ id: "all", label: "All modules", count: total }];
+      for (const m of state.data.modules) {
+        items.push({ id: m.id, label: m.id, count: m.symbolCount });
+      }
+      if (state.data.cppCount > 0) {
+        items.push({ id: "cpp-embed", label: "cpp-embed (primec::embed)", count: state.data.cppCount });
+      }
+      sb.innerHTML = items.map(it =>
+        `<button class="mod-btn ${state.module === it.id ? "active" : ""}" data-mod="${escapeHtml(it.id)}">
+          <span>${escapeHtml(it.label)}</span>
+          <span class="mod-count">${it.count}</span>
+        </button>`
+      ).join("");
+      sb.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => { state.module = btn.dataset.mod; renderSidebar(); renderResults(); };
+      });
+    }
+
+    function renderDetails(sym) {
+      let html = "";
+      if (sym.fields && sym.fields.length) {
+        html += `<table><thead><tr><th>Field</th><th>Type / Default</th></tr></thead><tbody>` +
+          sym.fields.map(f => `<tr><td><code>${escapeHtml(f.name)}</code></td><td><code>${escapeHtml(f.detail)}</code></td></tr>`).join("") +
+          `</tbody></table>`;
+      }
+      if (sym.entries && sym.entries.length) {
+        html += `<table><thead><tr><th>Entry</th><th>Value</th></tr></thead><tbody>` +
+          sym.entries.map(e => `<tr><td><code>${escapeHtml(e.name)}</code></td><td><code>${escapeHtml(e.detail || "")}</code></td></tr>`).join("") +
+          `</tbody></table>`;
+      }
+      if (sym.variants && sym.variants.length) {
+        html += `<table><thead><tr><th>Variant</th><th>Payload</th></tr></thead><tbody>` +
+          sym.variants.map(v => `<tr><td><code>${escapeHtml(v.name)}</code></td><td><code>${escapeHtml(v.detail || "unit")}</code></td></tr>`).join("") +
+          `</tbody></table>`;
+      }
+      return html;
+    }
+
+    function renderResults() {
+      const out = document.getElementById("results");
+      const bar = document.getElementById("summary-bar");
+      const matches = [];
+      for (const sym of state.data.symbols) {
+        if (state.module !== "all" && sym.module !== state.module) continue;
+        if (state.kind !== "all" && sym.kind !== state.kind) continue;
+        if (state.purity !== "all" && sym.purity !== state.purity) continue;
+        const hay = `${sym.path} ${sym.name} ${sym.module} ${sym.summary || ""} ${sym.signature || ""}`;
+        const score = fuzzyScore(hay, state.query);
+        if (score > 0) matches.push({ sym, score });
+      }
+      matches.sort((a, b) => b.score - a.score || a.sym.path.localeCompare(b.sym.path));
+      bar.textContent = `Showing ${matches.length} symbol${matches.length === 1 ? "" : "s"}` +
+        (state.module !== "all" ? ` in ${state.module}` : "");
+      if (!matches.length) {
+        out.innerHTML = `<div class="notice">No matching symbols. Try clearing a filter or broadening your search.</div>`;
+        return;
+      }
+      out.innerHTML = matches.slice(0, 400).map(({ sym }) => {
+        const badges = [`<span class="badge">${escapeHtml(sym.kind)}</span>`];
+        if (sym.purity) {
+          badges.push(`<span class="badge ${escapeHtml(sym.purity)}">${escapeHtml(sym.purity)}</span>`);
+        }
+        if (sym.effects && sym.effects.length) {
+          badges.push(`<span class="badge">effects(${escapeHtml(sym.effects.join(", "))})</span>`);
+        }
+        if (sym.contracts && sym.contracts.length) {
+          for (const c of sym.contracts) {
+            badges.push(`<span class="badge contract">${escapeHtml(c)}</span>`);
+          }
+        }
+        const sig = sym.signature ? `<pre class="sig">${escapeHtml(sym.signature)}</pre>` : "";
+        const doc = sym.summary ? `<p class="doc">${escapeHtml(sym.summary)}</p>` : "";
+        const src = sym.source ? `<div class="meta">${escapeHtml(sym.source)}${sym.line ? ":" + sym.line : ""}</div>` : "";
+        return `<article class="card">
+          <div class="card-head">
+            <div class="sym-path">${escapeHtml(sym.path)}</div>
+            <div class="badges">${badges.join("")}</div>
+          </div>
+          ${sig}
+          ${doc}
+          ${renderDetails(sym)}
+          ${src}
+        </article>`;
+      }).join("");
+    }
+
+    async function init() {
+      renderFilters();
+      document.getElementById("search").addEventListener("input", e => {
+        state.query = e.target.value;
+        renderResults();
+      });
+      try {
+        const res = await fetch("./api_index.json");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        state.data = await res.json();
+        document.getElementById("stats").textContent =
+          `${state.data.modules.length} stdlib modules · ${state.data.symbols.length} symbols`;
+        renderSidebar();
+        renderResults();
+      } catch (err) {
+        document.getElementById("results").innerHTML = `<div class="notice">
+          <strong>Could not load <code>./api_index.json</code>.</strong><br>
+          If you opened this file directly via <code>file://</code>, browsers block local fetch requests.
+          Serve this directory with a local HTTP server instead:<br>
+          <code>python3 -m http.server -d &lt;site-dir&gt; 8080</code>
+        </div>`;
+      }
+    }
+    init();
+  </script>
+</body>
+</html>

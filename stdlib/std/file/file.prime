@@ -1,14 +1,14 @@
-[public effects(file_read), return<Result<File<Read>, FileError>>]
+[public effects(file_read), return<Result<File<Read>, FileError>> summary("Open a file for reading.")]
 /File/openRead([string] path) {
   return(File<Read>(path))
 }
 
-[public effects(file_write), return<Result<File<Write>, FileError>>]
+[public effects(file_write), return<Result<File<Write>, FileError>> summary("Open or create a file for writing.")]
 /File/openWrite([string] path) {
   return(File<Write>(path))
 }
 
-[public effects(file_write), return<Result<File<Append>, FileError>>]
+[public effects(file_write), return<Result<File<Append>, FileError>> summary("Open or create a file for appending.")]
 /File/openAppend([string] path) {
   return(File<Append>(path))
 }

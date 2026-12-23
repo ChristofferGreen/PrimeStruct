@@ -50,13 +50,13 @@
 
 namespace std {
   namespace collections {
-  [public struct]
+  [public struct summary("Error code payload returned by fallible container operations.")]
   ContainerError() {
     [public i32] code{0i32}
   }
 
   namespace ContainerError {
-    [public return<string> effects(none)]
+    [public return<string> effects(none) summary("Return a human-readable description of err.")]
     why([ContainerError] err) {
       if(err.code == 1i32) {
         return("container missing key"utf8)
@@ -78,7 +78,7 @@ namespace std {
       return(err.code)
     }
 
-    [public return<ContainerError> effects(none)]
+    [public return<ContainerError> effects(none) summary("Construct a ContainerError indicating a requested map key was not found.")]
     missingKey() {
       return(ContainerError{1i32})
     }
@@ -88,7 +88,7 @@ namespace std {
       return(missingKey())
     }
 
-    [public return<ContainerError> effects(none)]
+    [public return<ContainerError> effects(none) summary("Construct a ContainerError indicating an index was outside valid bounds.")]
     indexOutOfBounds() {
       return(ContainerError{2i32})
     }
@@ -98,12 +98,12 @@ namespace std {
       return(indexOutOfBounds())
     }
 
-    [public return<ContainerError> effects(none)]
+    [public return<ContainerError> effects(none) summary("Construct a ContainerError indicating a container was empty.")]
     empty() {
       return(ContainerError{3i32})
     }
 
-    [public return<ContainerError> effects(none)]
+    [public return<ContainerError> effects(none) summary("Construct a ContainerError indicating container capacity was exceeded.")]
     capacityExceeded() {
       return(ContainerError{4i32})
     }

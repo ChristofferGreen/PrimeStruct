@@ -1,0 +1,58 @@
+name: API Docs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'stdlib/**'
+      - 'runtime/embed/include/**'
+      - 'scripts/codegen/generate_api_docs.py'
+      - 'tools/api_doc_viewer/**'
+      - '.github/workflows/api-docs.yml'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure and build primec
+        run: |
+          cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-release --target primec --parallel "$(nproc)"
+
+      - name: Generate API docs and static HTML site
+        run: |
+          python3 scripts/codegen/generate_api_docs.py \
+            --root . \
+            --build-dir build-release \
+            --html-out site
+
+      - name: Verify generated API docs
+        run: |
+          python3 scripts/checks/check_api_docs.py --root .
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

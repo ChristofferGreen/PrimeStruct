@@ -1,21 +1,21 @@
 namespace std {
-  namespace tuple {
-  [public struct]
+  [namespace summary("Heterogeneous fixed-size product types indexed at compile time.")] tuple {
+  [public struct summary("Heterogeneous product type storing values of types Ts... in order.")]
   tuple<Ts...>() {
     [Ts...] values
   }
 
-  [public return<Ts[Index]> effects(none)]
+  [public return<Ts[Index]> effects(none) summary("Return the element at compile-time Index by value.")]
   get<Index, Ts...>([tuple<Ts...>] values) {
     return(pack_at<Index, values>(values))
   }
 
-  [public return<Reference<Ts[Index]>> effects(none)]
+  [public return<Reference<Ts[Index]>> effects(none) summary("Return a reference to the element at compile-time Index.")]
   get_ref<Index, Ts...>([Reference<tuple<Ts...>>] values) {
     return(pack_at<Index, values>(values))
   }
 
-  [public return<tuple<Ts...>> effects(none)]
+  [public return<tuple<Ts...>> effects(none) summary("Construct a tuple<Ts...> from the provided values.")]
   make_tuple<Ts...>([Ts...] values) {
     return(/std/tuple/tuple<Ts...>{[spread] values})
   }

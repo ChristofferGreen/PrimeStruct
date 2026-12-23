@@ -8,7 +8,7 @@ import /std/text/view/*
 import /std/collections/slice/*
 
 namespace std {
-namespace ffi {
+[namespace summary("C ABI type aliases, raw pointers, and borrowed NUL-terminated C strings.")] ffi {
 
 // `char` as a signed byte.
 [public alias<i8> effects(none)]
@@ -37,19 +37,19 @@ c_size() {}
 c_ssize() {}
 
 // The pointee of `RawPointer<c_void>`, an address of unknown type: it has no fields and no value.
-[public struct]
+[public struct summary("Opaque pointee type for untyped RawPointer<c_void> addresses.")]
 c_void() {}
 
 // A nullable address of a `T` that a foreign function returns or takes (docs/spec/pointers-and-references.md). It is
 // only an address: safe code can copy it, compare it and pass it on, but cannot dereference it, index it or borrow
 // through it, so it never stands for valid storage the way a `Pointer<T>` does. The address 0 is the null pointer.
-[public struct]
+[public struct summary("Nullable raw memory address exchanged with foreign C code (0 is null).")]
 RawPointer<T>() {
   [u64] address{0}
 }
 
 // The raw address of a pointer, to hand to foreign code. Only unsafe code turns a pointer into a number.
-[public unsafe_api return<RawPointer<T>> effects(none)]
+[public unsafe_api return<RawPointer<T>> effects(none) summary("Convert a Pointer<T> into a raw numeric address for foreign code.")]
 rawFrom<T>([Pointer<T>] pointer) {
   return(RawPointer<T>{[address] convert<u64>(pointer)})
 }
@@ -58,7 +58,7 @@ rawFrom<T>([Pointer<T>] pointer) {
 // the address is live, because the C++ emitters and native hold real machine addresses and cannot test for that, and
 // one program must give the same answer on every backend. A foreign address is therefore only as valid as the library
 // that returned it.
-[public unsafe_api return<Maybe<Pointer<T>>> effects(none)]
+[public unsafe_api return<Maybe<Pointer<T>>> effects(none) summary("Convert a non-null RawPointer<T> to some(Pointer<T>), or none for null.")]
 checked<T>([RawPointer<T>] raw) {
   if(equal(raw.address, 0)) {
     return(/std/maybe/none<Pointer<T>>())
@@ -107,12 +107,12 @@ writeC<T>([RawPointer<c_void>] raw, [T] value) {
 // as if written `cStr(value)` or `cStrOpt(value)`: the text must not hold a NUL byte and must be followed by one (a
 // literal and a `String` are), or the program stops, so C sees exactly the text and never reads past it. Nothing is
 // copied: the address is the text's own and is valid while the text is.
-[public struct]
+[public struct summary("Borrowed non-null NUL-terminated C string pointer (const char *).")]
 CStr() {
   [u64] address{0}
 }
 
-[public struct]
+[public struct summary("Borrowed nullable NUL-terminated C string pointer (const char * or null).")]
 CStrOpt() {
   [u64] address{0}
 }

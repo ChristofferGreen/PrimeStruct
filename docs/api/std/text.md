@@ -1,0 +1,1063 @@
+# `/std/text`
+
+[← API Reference Index](../README.md)
+
+**89** public symbols (7 `pure`).
+
+## Summary
+
+| Symbol | Kind | Purity | Effects | Summary |
+| --- | --- | --- | --- | --- |
+| `/std/text/String` | `struct` | `touches_world` | `effects(none)` |  |
+| `/std/text/String/hash` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/String/opAt` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/String/opEqual` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/String/opGreaterEqual` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/String/opGreaterThan` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/String/opLessEqual` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/String/opLessThan` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/String/opNotEqual` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/String/opPlus` | `method` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/String/opPlusMany` | `method` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/String/slice` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/String/view` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/StringArena` | `struct` | `pure` | `effects(none)` |  |
+| `/std/text/argumentText` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/beginStringArena` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/heapLiveBlocks` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/interner/Interner` | `struct` | `touches_world` | `effects(none)` |  |
+| `/std/text/interner/Symbol` | `struct` | `pure` | `effects(none)` |  |
+| `/std/text/printString` | `function` | `touches_world` | `effects(io_out)` |  |
+| `/std/text/printStringError` | `function` | `touches_world` | `effects(io_err)` |  |
+| `/std/text/secret/Secret` | `struct` | `touches_world` | `effects(none)` |  |
+| `/std/text/secret/secretOf` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/setStringMemoryLimit` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/shared/SharedString` | `struct` | `touches_world` | `effects(none)` |  |
+| `/std/text/shared/sharedFrom` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringArenaBytes` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/stringArenaDepth` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/stringFilled` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringFrom` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringFromBool` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringFromF32` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringFromF64` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringFromF64Fixed` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringFromF64Scientific` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringFromI32` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringFromI64` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringFromI64Radix` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringFromU64` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringFromU64Radix` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringHeapAllocations` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/stringHeapBytesFree` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/stringHeapBytesInUse` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/stringHeapChunks` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/stringHeapLargeBlocks` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/stringHeapLargeBytes` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/stringWithCapacity` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/string_map/StringMap` | `struct` | `pure` | `effects(none)` |  |
+| `/std/text/unicode/caseFoldText` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/unicode/equalsIgnoreCase` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/unicode/toLowerText` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/unicode/toUpperText` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/unicode_norm/graphemeCountOf` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/unicode_norm/graphemeLengthAt` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/unicode_norm/normalizeNfcText` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/unicode_norm/normalizeNfdText` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/unicode_norm/pointAt` | `function` | `pure` | `effects(none)` |  |
+| `/std/text/unicode_norm/pointCount` | `function` | `pure` | `effects(none)` |  |
+| `/std/text/unicode_norm/pushPoint` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/view/LiteralText` | `struct` | `touches_world` | `effects(none)` |  |
+| `/std/text/view/StringView` | `struct` | `touches_world` | `effects(none)` |  |
+| `/std/text/view/StringView/caseFold` | `method` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/view/StringView/equalsIgnoreCase` | `method` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/view/StringView/graphemeCount` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/view/StringView/graphemeLength` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/view/StringView/isNfc` | `method` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/view/StringView/normalizeNfc` | `method` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/view/StringView/normalizeNfd` | `method` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/view/StringView/opAt` | `method` | `pure` | `effects(none)` |  |
+| `/std/text/view/StringView/opEqual` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/view/StringView/opGreaterEqual` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/view/StringView/opGreaterThan` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/view/StringView/opLessEqual` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/view/StringView/opLessThan` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/view/StringView/opNotEqual` | `method` | `touches_world` | `effects(none)` |  |
+| `/std/text/view/StringView/opPlusMany` | `method` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/view/StringView/toLower` | `method` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/view/StringView/toUpper` | `method` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/view/appendText` | `function` | `touches_world` | `effects(file_read, file_write)` |  |
+| `/std/text/view/appendView` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/view/formatText` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/view/joinWith` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/view/literalTextOf` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/view/printView` | `function` | `touches_world` | `effects(io_out)` |  |
+| `/std/text/view/printViewError` | `function` | `touches_world` | `effects(io_err)` |  |
+| `/std/text/view/readTextInto` | `function` | `touches_world` | `effects(file_read, heap_alloc)` |  |
+| `/std/text/view/textOf` | `function` | `touches_world` | `effects(none)` |  |
+| `/std/text/view/viewFollowedByNul` | `function` | `pure` | `effects(none)` |  |
+| `/std/text/view/writeText` | `function` | `touches_world` | `effects(file_read, file_write)` |  |
+
+## Structs
+
+### `/std/text/String`
+
+`struct` · `touches_world` · `effects(none)`
+
+```prime
+struct String
+```
+
+| Field | Type / Default |
+| --- | --- |
+| `ownsData` | `[bool, mut] {false}` |
+| `Copy` | `[mut, effects(heap_alloc)] ([Reference<Self>] other) {` |
+| `Destroy` | `[mut, effects(heap_alloc)] () {` |
+| `Move` | `[mut, effects(none)] ([Reference<Self>] other) {` |
+
+Source: [`stdlib/std/text/string.prime:172`](../../../stdlib/std/text/string.prime#L172)
+
+### `/std/text/StringArena`
+
+`struct` · `pure` · `effects(none)`
+
+```prime
+struct StringArena
+```
+
+| Field | Type / Default |
+| --- | --- |
+| `Destroy` | `[effects(none)] () {` |
+
+Source: [`stdlib/std/text/string.prime:844`](../../../stdlib/std/text/string.prime#L844)
+
+### `/std/text/interner/Interner`
+
+`struct` · `touches_world` · `effects(none)`
+
+```prime
+struct Interner
+```
+
+| Field | Type / Default |
+| --- | --- |
+| `names` | `[/std/text/string_map/StringMap<i32>, mut] {/std/text/string_map/StringMap<i32>{}}` |
+
+Source: [`stdlib/std/text/interner.prime:37`](../../../stdlib/std/text/interner.prime#L37)
+
+### `/std/text/interner/Symbol`
+
+`struct` · `pure` · `effects(none)`
+
+```prime
+struct Symbol
+```
+
+Source: [`stdlib/std/text/interner.prime:16`](../../../stdlib/std/text/interner.prime#L16)
+
+### `/std/text/secret/Secret`
+
+`struct` · `touches_world` · `effects(none)`
+
+```prime
+struct Secret
+```
+
+| Field | Type / Default |
+| --- | --- |
+| `Destroy` | `[mut, effects(heap_alloc)] () {` |
+| `count` | `[effects(none), return<i32>, imported(secret)] () {}` |
+| `empty` | `[effects(none), return<bool>, imported(secret)] () {}` |
+| `equalsConstantTime` | `[effects(none), return<bool>, imported(secret)] ([/std/text/secret/Secret] other) {}` |
+| `equalsViewConstantTime` | `[effects(none), return<bool>, imported(secret)] ([/std/text/view/StringView] other) {}` |
+| `fill` | `[mut, effects(heap_alloc), return<void>, imported(secret)] ([/std/text/view/StringView] source) {}` |
+| `reveal` | `[effects(none), return</std/text/view/StringView>, imported(secret)] () {}` |
+
+Source: [`stdlib/std/text/secret.prime:32`](../../../stdlib/std/text/secret.prime#L32)
+
+### `/std/text/shared/SharedString`
+
+`struct` · `touches_world` · `effects(none)`
+
+```prime
+struct SharedString
+```
+
+| Field | Type / Default |
+| --- | --- |
+| `Copy` | `[mut, effects(none)] ([Reference<Self>] other) {` |
+| `Destroy` | `[mut, effects(heap_alloc)] () {` |
+| `Move` | `[mut, effects(none)] ([Reference<Self>] other) {` |
+| `count` | `[effects(none), return<i32>, imported(shared)] () {}` |
+| `empty` | `[effects(none), return<bool>, imported(shared)] () {}` |
+| `fill` | `[mut, effects(heap_alloc), return<void>, imported(shared)] ([/std/text/view/StringView] source) {}` |
+| `owners` | `[effects(none), return<i32>, imported(shared)] () {}` |
+| `view` | `[effects(none), return</std/text/view/StringView>, imported(shared)] () {}` |
+
+Source: [`stdlib/std/text/shared.prime:18`](../../../stdlib/std/text/shared.prime#L18)
+
+### `/std/text/string_map/StringMap`
+
+`struct` · `pure` · `effects(none)`
+
+```prime
+struct StringMap<V>
+```
+
+| Field | Type / Default |
+| --- | --- |
+| `pool` | `[String, mut] {String{}}` |
+| `offsets` | `[Vector<i32>, mut] {vector<i32>()}` |
+| `lengths` | `[Vector<i32>, mut] {vector<i32>()}` |
+| `hashes` | `[Vector<u64>, mut] {vector<u64>()}` |
+| `values` | `[Vector<V>, mut] {vector<V>()}` |
+| `table` | `[Vector<i32>, mut] {vector<i32>()}` |
+| `seed` | `[u64, mut] {0u64}` |
+| `garbage` | `[i32, mut] {0i32}` |
+| `count` | `[return<i32>, effects(none)] () {` |
+| `empty` | `[return<bool>, effects(none)] () {` |
+| `keyAt` | `[return</std/text/view/StringView>, effects(none)] ([i32] index) {` |
+| `valueAt` | `[return<V>, effects(none)] ([i32] index) {` |
+| `setSeed` | `[mut, effects(none)] ([u64] newSeed) {` |
+| `homeSlot` | `[return<i32>, effects(none)] ([u64] hash) {` |
+| `nextSlot` | `[return<i32>, effects(none)] ([i32] slot) {` |
+| `setTable` | `[mut, effects(none)] ([i32] slot, [i32] entry) {` |
+| `entryHolds` | `[return<bool>, effects(none)] ([i32] entry, [/std/text/view/StringView] key) {` |
+| `findSlot` | `[return<i32>, effects(none)] ([/std/text/view/StringView] key, [u64] hash) {` |
+| `indexOf` | `[return<i32>, effects(none)] ([/std/text/view/StringView] key) {` |
+| `contains` | `[return<bool>, effects(none)] ([/std/text/view/StringView] key) {` |
+| `at` | `[return<V>, effects(none)] ([/std/text/view/StringView] key) {` |
+| `getOr` | `[return<V>, effects(none)] ([/std/text/view/StringView] key, [V] fallback) {` |
+| `tryGet` | `[return<bool>, effects(none)] ([/std/text/view/StringView] key, [V, mut] out) {` |
+| `placeEntry` | `[mut, effects(none)] ([i32] entry) {` |
+| `rebuildTable` | `[mut, effects(heap_alloc)] ([i32] cap) {` |
+| `storeValue` | `[mut, effects(none)] ([i32] index, [V] value) {` |
+| `insert` | `[mut, effects(heap_alloc)] ([/std/text/view/StringView] key, [V] value) {` |
+| `removeSlot` | `[mut, effects(none)] ([i32] start) {` |
+| `erase` | `[mut, effects(heap_alloc), return<bool>] ([/std/text/view/StringView] key) {` |
+| `compact` | `[mut, effects(heap_alloc)] () {` |
+| `clear` | `[mut, effects(heap_alloc)] () {` |
+
+Source: [`stdlib/std/text/string_map.prime:20`](../../../stdlib/std/text/string_map.prime#L20)
+
+### `/std/text/view/LiteralText`
+
+`struct` · `touches_world` · `effects(none)`
+
+```prime
+struct LiteralText
+```
+
+Source: [`stdlib/std/text/view.prime:664`](../../../stdlib/std/text/view.prime#L664)
+
+### `/std/text/view/StringView`
+
+`struct` · `touches_world` · `effects(none)`
+
+```prime
+struct StringView
+```
+
+Source: [`stdlib/std/text/view.prime:58`](../../../stdlib/std/text/view.prime#L58)
+
+## Functions & Methods
+
+### `/std/text/String/hash`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+hash([/std/text/String] self) -> u64
+```
+
+Source: [`stdlib/std/text/view.prime:852`](../../../stdlib/std/text/view.prime#L852)
+
+### `/std/text/String/opAt`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opAt([/std/text/String] self, [i32] index) -> u8
+```
+
+Source: [`stdlib/std/text/view.prime:941`](../../../stdlib/std/text/view.prime#L941)
+
+### `/std/text/String/opEqual`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opEqual([/std/text/String] self, [/std/text/String] other) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:905`](../../../stdlib/std/text/view.prime#L905)
+
+### `/std/text/String/opGreaterEqual`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opGreaterEqual([/std/text/String] self, [/std/text/String] other) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:935`](../../../stdlib/std/text/view.prime#L935)
+
+### `/std/text/String/opGreaterThan`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opGreaterThan([/std/text/String] self, [/std/text/String] other) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:929`](../../../stdlib/std/text/view.prime#L929)
+
+### `/std/text/String/opLessEqual`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opLessEqual([/std/text/String] self, [/std/text/String] other) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:923`](../../../stdlib/std/text/view.prime#L923)
+
+### `/std/text/String/opLessThan`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opLessThan([/std/text/String] self, [/std/text/String] other) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:917`](../../../stdlib/std/text/view.prime#L917)
+
+### `/std/text/String/opNotEqual`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opNotEqual([/std/text/String] self, [/std/text/String] other) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:911`](../../../stdlib/std/text/view.prime#L911)
+
+### `/std/text/String/opPlus`
+
+`method` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+opPlus([/std/text/String] self, [/std/text/String] other) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/view.prime:859`](../../../stdlib/std/text/view.prime#L859)
+
+### `/std/text/String/opPlusMany`
+
+`method` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+opPlusMany([/std/text/String] self, [args</std/text/view/StringView>] parts) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/view.prime:871`](../../../stdlib/std/text/view.prime#L871)
+
+### `/std/text/String/slice`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+slice([/std/text/String] self, [i32] start, [i32] end) -> /std/text/view/StringView
+```
+
+Source: [`stdlib/std/text/view.prime:846`](../../../stdlib/std/text/view.prime#L846)
+
+### `/std/text/String/view`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+view([/std/text/String] self) -> /std/text/view/StringView
+```
+
+Source: [`stdlib/std/text/view.prime:841`](../../../stdlib/std/text/view.prime#L841)
+
+### `/std/text/argumentText`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+argumentText([i32] index) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:789`](../../../stdlib/std/text/string.prime#L789)
+
+### `/std/text/beginStringArena`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+beginStringArena() -> /std/text/StringArena
+```
+
+Source: [`stdlib/std/text/string.prime:854`](../../../stdlib/std/text/string.prime#L854)
+
+### `/std/text/heapLiveBlocks`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+heapLiveBlocks() -> i32
+```
+
+Source: [`stdlib/std/text/string.prime:829`](../../../stdlib/std/text/string.prime#L829)
+
+### `/std/text/printString`
+
+`function` · `touches_world` · `effects(io_out)`
+
+```prime
+printString([/std/text/String] text, [bool] newline) -> void
+```
+
+Source: [`stdlib/std/text/string.prime:882`](../../../stdlib/std/text/string.prime#L882)
+
+### `/std/text/printStringError`
+
+`function` · `touches_world` · `effects(io_err)`
+
+```prime
+printStringError([/std/text/String] text, [bool] newline) -> void
+```
+
+Source: [`stdlib/std/text/string.prime:891`](../../../stdlib/std/text/string.prime#L891)
+
+### `/std/text/secret/secretOf`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+secretOf([/std/text/view/StringView] text) -> /std/text/secret/Secret
+```
+
+Source: [`stdlib/std/text/secret.prime:76`](../../../stdlib/std/text/secret.prime#L76)
+
+### `/std/text/setStringMemoryLimit`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+setStringMemoryLimit([u64] bytes) -> void
+```
+
+Source: [`stdlib/std/text/string.prime:871`](../../../stdlib/std/text/string.prime#L871)
+
+### `/std/text/shared/sharedFrom`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+sharedFrom([/std/text/view/StringView] text) -> /std/text/shared/SharedString
+```
+
+Source: [`stdlib/std/text/shared.prime:122`](../../../stdlib/std/text/shared.prime#L122)
+
+### `/std/text/stringArenaBytes`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+stringArenaBytes() -> u64
+```
+
+Source: [`stdlib/std/text/string.prime:866`](../../../stdlib/std/text/string.prime#L866)
+
+### `/std/text/stringArenaDepth`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+stringArenaDepth() -> i32
+```
+
+Source: [`stdlib/std/text/string.prime:861`](../../../stdlib/std/text/string.prime#L861)
+
+### `/std/text/stringFilled`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringFilled([i32] times, [u8] value) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:772`](../../../stdlib/std/text/string.prime#L772)
+
+### `/std/text/stringFrom`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringFrom([string] text) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:780`](../../../stdlib/std/text/string.prime#L780)
+
+### `/std/text/stringFromBool`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringFromBool([bool] value) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:736`](../../../stdlib/std/text/string.prime#L736)
+
+### `/std/text/stringFromF32`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringFromF32([f32] value) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:750`](../../../stdlib/std/text/string.prime#L750)
+
+### `/std/text/stringFromF64`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringFromF64([f64] value) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:743`](../../../stdlib/std/text/string.prime#L743)
+
+### `/std/text/stringFromF64Fixed`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringFromF64Fixed([f64] value, [i32] precision) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:757`](../../../stdlib/std/text/string.prime#L757)
+
+### `/std/text/stringFromF64Scientific`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringFromF64Scientific([f64] value, [i32] precision) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:764`](../../../stdlib/std/text/string.prime#L764)
+
+### `/std/text/stringFromI32`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringFromI32([i32] value) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:701`](../../../stdlib/std/text/string.prime#L701)
+
+### `/std/text/stringFromI64`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringFromI64([i64] value) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:708`](../../../stdlib/std/text/string.prime#L708)
+
+### `/std/text/stringFromI64Radix`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringFromI64Radix([i64] value, [i32] radix) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:722`](../../../stdlib/std/text/string.prime#L722)
+
+### `/std/text/stringFromU64`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringFromU64([u64] value) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:715`](../../../stdlib/std/text/string.prime#L715)
+
+### `/std/text/stringFromU64Radix`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringFromU64Radix([u64] value, [i32] radix) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:729`](../../../stdlib/std/text/string.prime#L729)
+
+### `/std/text/stringHeapAllocations`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+stringHeapAllocations() -> u64
+```
+
+Source: [`stdlib/std/text/string.prime:835`](../../../stdlib/std/text/string.prime#L835)
+
+### `/std/text/stringHeapBytesFree`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+stringHeapBytesFree() -> u64
+```
+
+Source: [`stdlib/std/text/string.prime:812`](../../../stdlib/std/text/string.prime#L812)
+
+### `/std/text/stringHeapBytesInUse`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+stringHeapBytesInUse() -> u64
+```
+
+Source: [`stdlib/std/text/string.prime:807`](../../../stdlib/std/text/string.prime#L807)
+
+### `/std/text/stringHeapChunks`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+stringHeapChunks() -> i32
+```
+
+Source: [`stdlib/std/text/string.prime:802`](../../../stdlib/std/text/string.prime#L802)
+
+### `/std/text/stringHeapLargeBlocks`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+stringHeapLargeBlocks() -> i32
+```
+
+Source: [`stdlib/std/text/string.prime:817`](../../../stdlib/std/text/string.prime#L817)
+
+### `/std/text/stringHeapLargeBytes`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+stringHeapLargeBytes() -> u64
+```
+
+Source: [`stdlib/std/text/string.prime:822`](../../../stdlib/std/text/string.prime#L822)
+
+### `/std/text/stringWithCapacity`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+stringWithCapacity([i32] capacityWanted) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/string.prime:794`](../../../stdlib/std/text/string.prime#L794)
+
+### `/std/text/unicode/caseFoldText`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+caseFoldText([/std/text/view/StringView] text) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/unicode.prime:86`](../../../stdlib/std/text/unicode.prime#L86)
+
+### `/std/text/unicode/equalsIgnoreCase`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+equalsIgnoreCase([/std/text/view/StringView] left, [/std/text/view/StringView] right) -> bool
+```
+
+Source: [`stdlib/std/text/unicode.prime:113`](../../../stdlib/std/text/unicode.prime#L113)
+
+### `/std/text/unicode/toLowerText`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+toLowerText([/std/text/view/StringView] text) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/unicode.prime:76`](../../../stdlib/std/text/unicode.prime#L76)
+
+### `/std/text/unicode/toUpperText`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+toUpperText([/std/text/view/StringView] text) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/unicode.prime:81`](../../../stdlib/std/text/unicode.prime#L81)
+
+### `/std/text/unicode_norm/graphemeCountOf`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+graphemeCountOf([/std/text/view/StringView] text) -> i32
+```
+
+Source: [`stdlib/std/text/unicode_norm.prime:350`](../../../stdlib/std/text/unicode_norm.prime#L350)
+
+### `/std/text/unicode_norm/graphemeLengthAt`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+graphemeLengthAt([/std/text/view/StringView] text, [i32] offset) -> i32
+```
+
+Source: [`stdlib/std/text/unicode_norm.prime:282`](../../../stdlib/std/text/unicode_norm.prime#L282)
+
+### `/std/text/unicode_norm/normalizeNfcText`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+normalizeNfcText([/std/text/view/StringView] text) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/unicode_norm.prime:238`](../../../stdlib/std/text/unicode_norm.prime#L238)
+
+### `/std/text/unicode_norm/normalizeNfdText`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+normalizeNfdText([/std/text/view/StringView] text) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/unicode_norm.prime:232`](../../../stdlib/std/text/unicode_norm.prime#L232)
+
+### `/std/text/unicode_norm/pointAt`
+
+`function` · `pure` · `effects(none)`
+
+```prime
+pointAt([/std/text/String] buffer, [i32] index) -> i32
+```
+
+Source: [`stdlib/std/text/unicode_norm.prime:71`](../../../stdlib/std/text/unicode_norm.prime#L71)
+
+### `/std/text/unicode_norm/pointCount`
+
+`function` · `pure` · `effects(none)`
+
+```prime
+pointCount([/std/text/String] buffer) -> i32
+```
+
+Source: [`stdlib/std/text/unicode_norm.prime:66`](../../../stdlib/std/text/unicode_norm.prime#L66)
+
+### `/std/text/unicode_norm/pushPoint`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+pushPoint([/std/text/String, mut] buffer, [i32] point) -> void
+```
+
+Source: [`stdlib/std/text/unicode_norm.prime:77`](../../../stdlib/std/text/unicode_norm.prime#L77)
+
+### `/std/text/view/StringView/caseFold`
+
+`method` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+caseFold([/std/text/view/StringView] self) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/unicode.prime:102`](../../../stdlib/std/text/unicode.prime#L102)
+
+### `/std/text/view/StringView/equalsIgnoreCase`
+
+`method` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+equalsIgnoreCase([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+```
+
+Source: [`stdlib/std/text/unicode.prime:107`](../../../stdlib/std/text/unicode.prime#L107)
+
+### `/std/text/view/StringView/graphemeCount`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+graphemeCount([/std/text/view/StringView] self) -> i32
+```
+
+Source: [`stdlib/std/text/unicode_norm.prime:378`](../../../stdlib/std/text/unicode_norm.prime#L378)
+
+### `/std/text/view/StringView/graphemeLength`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+graphemeLength([/std/text/view/StringView] self, [i32] offset) -> i32
+```
+
+Source: [`stdlib/std/text/unicode_norm.prime:383`](../../../stdlib/std/text/unicode_norm.prime#L383)
+
+### `/std/text/view/StringView/isNfc`
+
+`method` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+isNfc([/std/text/view/StringView] self) -> bool
+```
+
+Source: [`stdlib/std/text/unicode_norm.prime:372`](../../../stdlib/std/text/unicode_norm.prime#L372)
+
+### `/std/text/view/StringView/normalizeNfc`
+
+`method` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+normalizeNfc([/std/text/view/StringView] self) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/unicode_norm.prime:362`](../../../stdlib/std/text/unicode_norm.prime#L362)
+
+### `/std/text/view/StringView/normalizeNfd`
+
+`method` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+normalizeNfd([/std/text/view/StringView] self) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/unicode_norm.prime:367`](../../../stdlib/std/text/unicode_norm.prime#L367)
+
+### `/std/text/view/StringView/opAt`
+
+`method` · `pure` · `effects(none)`
+
+```prime
+opAt([/std/text/view/StringView] self, [i32] index) -> u8
+```
+
+Source: [`stdlib/std/text/view.prime:982`](../../../stdlib/std/text/view.prime#L982)
+
+### `/std/text/view/StringView/opEqual`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opEqual([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:946`](../../../stdlib/std/text/view.prime#L946)
+
+### `/std/text/view/StringView/opGreaterEqual`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opGreaterEqual([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:976`](../../../stdlib/std/text/view.prime#L976)
+
+### `/std/text/view/StringView/opGreaterThan`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opGreaterThan([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:970`](../../../stdlib/std/text/view.prime#L970)
+
+### `/std/text/view/StringView/opLessEqual`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opLessEqual([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:964`](../../../stdlib/std/text/view.prime#L964)
+
+### `/std/text/view/StringView/opLessThan`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opLessThan([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:958`](../../../stdlib/std/text/view.prime#L958)
+
+### `/std/text/view/StringView/opNotEqual`
+
+`method` · `touches_world` · `effects(none)`
+
+```prime
+opNotEqual([/std/text/view/StringView] self, [/std/text/view/StringView] other) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:952`](../../../stdlib/std/text/view.prime#L952)
+
+### `/std/text/view/StringView/opPlusMany`
+
+`method` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+opPlusMany([/std/text/view/StringView] self, [args</std/text/view/StringView>] parts) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/view.prime:889`](../../../stdlib/std/text/view.prime#L889)
+
+### `/std/text/view/StringView/toLower`
+
+`method` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+toLower([/std/text/view/StringView] self) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/unicode.prime:92`](../../../stdlib/std/text/unicode.prime#L92)
+
+### `/std/text/view/StringView/toUpper`
+
+`method` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+toUpper([/std/text/view/StringView] self) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/unicode.prime:97`](../../../stdlib/std/text/unicode.prime#L97)
+
+### `/std/text/view/appendText`
+
+`function` · `touches_world` · `effects(file_read, file_write)`
+
+```prime
+appendText([/std/text/view/StringView] path, [/std/text/view/StringView] text) -> i32
+```
+
+Source: [`stdlib/std/text/view.prime:736`](../../../stdlib/std/text/view.prime#L736)
+
+### `/std/text/view/appendView`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+appendView([/std/text/String, mut] out, [/std/text/view/StringView] other) -> void
+```
+
+Source: [`stdlib/std/text/view.prime:988`](../../../stdlib/std/text/view.prime#L988)
+
+### `/std/text/view/formatText`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+formatText([/std/text/view/StringView] pattern, [args</std/text/view/StringView>] values) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/view.prime:765`](../../../stdlib/std/text/view.prime#L765)
+
+### `/std/text/view/joinWith`
+
+`function` · `touches_world` · `effects(heap_alloc)`
+
+```prime
+joinWith([/std/text/view/StringView] separator, [args</std/text/view/StringView>] parts) -> /std/text/String
+```
+
+Source: [`stdlib/std/text/view.prime:742`](../../../stdlib/std/text/view.prime#L742)
+
+### `/std/text/view/literalTextOf`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+literalTextOf([string] text) -> /std/text/view/LiteralText
+```
+
+Source: [`stdlib/std/text/view.prime:675`](../../../stdlib/std/text/view.prime#L675)
+
+### `/std/text/view/printView`
+
+`function` · `touches_world` · `effects(io_out)`
+
+```prime
+printView([/std/text/view/StringView] text, [bool] newline) -> void
+```
+
+Source: [`stdlib/std/text/view.prime:994`](../../../stdlib/std/text/view.prime#L994)
+
+### `/std/text/view/printViewError`
+
+`function` · `touches_world` · `effects(io_err)`
+
+```prime
+printViewError([/std/text/view/StringView] text, [bool] newline) -> void
+```
+
+Source: [`stdlib/std/text/view.prime:1003`](../../../stdlib/std/text/view.prime#L1003)
+
+### `/std/text/view/readTextInto`
+
+`function` · `touches_world` · `effects(file_read, heap_alloc)`
+
+```prime
+readTextInto([/std/text/view/StringView] path, [/std/text/String, mut] out) -> i32
+```
+
+Source: [`stdlib/std/text/view.prime:704`](../../../stdlib/std/text/view.prime#L704)
+
+### `/std/text/view/textOf`
+
+`function` · `touches_world` · `effects(none)`
+
+```prime
+textOf([string] text) -> /std/text/view/StringView
+```
+
+Source: [`stdlib/std/text/view.prime:655`](../../../stdlib/std/text/view.prime#L655)
+
+### `/std/text/view/viewFollowedByNul`
+
+`function` · `pure` · `effects(none)`
+
+```prime
+viewFollowedByNul([/std/text/view/StringView] text) -> bool
+```
+
+Source: [`stdlib/std/text/view.prime:1014`](../../../stdlib/std/text/view.prime#L1014)
+
+### `/std/text/view/writeText`
+
+`function` · `touches_world` · `effects(file_read, file_write)`
+
+```prime
+writeText([/std/text/view/StringView] path, [/std/text/view/StringView] text) -> i32
+```
+
+Source: [`stdlib/std/text/view.prime:730`](../../../stdlib/std/text/view.prime#L730)
