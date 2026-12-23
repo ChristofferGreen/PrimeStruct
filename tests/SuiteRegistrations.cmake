@@ -1082,4 +1082,10 @@ if(TARGET PrimeStruct_lsp_tests)
   add_test(NAME "PrimeStruct_lsp_server" COMMAND ${lspTestCommand})
   set_tests_properties("PrimeStruct_lsp_server" PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
 endif()
+if(TARGET PrimeStruct_compiler_fuzz_tests)
+  primestructWatchedCommand(compilerFuzzTestCommand 60 $<TARGET_FILE:PrimeStruct_compiler_fuzz_tests>
+                            "--test-suite=primestruct.misc.compiler_fuzz" "--order-by=file")
+  add_test(NAME "PrimeStruct_compiler_fuzz" COMMAND ${compilerFuzzTestCommand})
+  set_tests_properties("PrimeStruct_compiler_fuzz" PROPERTIES TIMEOUT 60 LABELS "parallel-safe")
+endif()
 

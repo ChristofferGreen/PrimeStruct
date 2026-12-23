@@ -826,6 +826,19 @@ if(TARGET primec_lsp_lib)
   primestructEnableWarnings(PrimeStruct_lsp_tests)
 endif()
 
+add_executable(PrimeStruct_compiler_fuzz_tests
+  ${CMAKE_SOURCE_DIR}/tests/unit/test_main.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/misc/test_compiler_fuzz.cpp
+)
+target_include_directories(PrimeStruct_compiler_fuzz_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
+target_link_libraries(PrimeStruct_compiler_fuzz_tests PRIVATE primec_driver_lib)
+add_dependencies(PrimeStruct_compiler_fuzz_tests primec primevm)
+target_compile_definitions(PrimeStruct_compiler_fuzz_tests PRIVATE
+  PRIMESTRUCT_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+  PRIMESTRUCT_TEST_PRIMEC_PATH="$<TARGET_FILE:primec>"
+  PRIMESTRUCT_TEST_PRIMEVM_PATH="$<TARGET_FILE:primevm>")
+primestructEnableWarnings(PrimeStruct_compiler_fuzz_tests)
+
 if(PRIMESTRUCT_ENABLE_TSAN_SEMANTICS_SMOKE)
   add_executable(PrimeStruct_semantics_tsan_smoke
     ${CMAKE_SOURCE_DIR}/tests/unit/test_main.cpp
