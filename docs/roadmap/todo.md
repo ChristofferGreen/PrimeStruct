@@ -1032,9 +1032,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `scripts/checks/check_stdlib_manifests.py` and `./scripts/compile.sh --release` pass
   - stop_rule: Mapped type-pack expansion, compile-time pack iteration, `soa_storage` variadic migration, and tests only.
 
-- [ ] TODO-8067: Replace remaining fixed-arity and type-suffixed stdlib overlays (`mapSingle`/`mapPair`, `soaVectorSingle`, `stringFrom*`/`append*`) with variadic and generic APIs
+- [~] TODO-8067: Replace remaining fixed-arity and type-suffixed stdlib overlays (`mapSingle`/`mapPair`, `soaVectorSingle`, `stringFrom*`/`append*`) with variadic and generic APIs
   - owner: ai
   - status: ready
+  - claimed_by: agent-stdlib-overlays (workspaces/agent-stdlib-overlays/PrimeStruct), 2026-12-24
   - created_at: 2026-12-24
   - phase: Generic Stdlib Consolidation (2026-12-24)
   - parallel_track: stdlib-generics
