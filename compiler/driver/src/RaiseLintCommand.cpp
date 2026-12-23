@@ -16,6 +16,7 @@
 #include <set>
 #include <sstream>
 #include <thread>
+#include <unordered_map>
 #include <unordered_set>
 #include <variant>
 
@@ -216,11 +217,13 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
   compileOptions.dumpDefinition.clear();
   compileOptions.skipSemanticProductForNonConsumingPath = false;
 
+  std::vector<Definition> basePostMonomorphDefs;
   auto sourceCache = makeCompilePipelineSourceCache();
   CompilePipelineRunConfig baseConfig;
   baseConfig.sourceCache = sourceCache;
   baseConfig.skipOutlineEmit = true;
   baseConfig.skipSemanticProductForNonConsumingPath = false;
+  baseConfig.capturePostMonomorphDefs = &basePostMonomorphDefs;
 
   CompilePipelineErrorStage stage = CompilePipelineErrorStage::None;
   std::string error;
@@ -229,6 +232,11 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
     return emitCliFailure(err, options, describeCompilePipelineFailure(*failure));
   }
   const CompilePipelineOutput &baseOutput = std::get<CompilePipelineSuccessResult>(base).output;
+  std::unordered_map<std::string, const Definition *> basePostMonomorphByPath;
+  basePostMonomorphByPath.reserve(basePostMonomorphDefs.size());
+  for (const Definition &def : basePostMonomorphDefs) {
+    basePostMonomorphByPath.emplace(def.fullPath, &def);
+  }
   const std::vector<RaiseLintFile> files = userSourceFiles(baseOutput, options);
 
   const std::vector<Definition> &baseParsedDefs = baseOutput.parsedDefinitions;
@@ -275,6 +283,7 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
     probeConfig.sourceCache = sourceCache;
     probeConfig.skipOutlineEmit = true;
     probeConfig.skipSemanticProductForNonConsumingPath = (comparison != RaiseComparison::Inferred);
+    probeConfig.basePostMonomorphDefs = &basePostMonomorphByPath;
 
     std::unordered_set<std::string> incrementalDefs;
     const int mode = comparison == RaiseComparison::Inferred ? 1

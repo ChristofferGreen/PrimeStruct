@@ -125,6 +125,10 @@ std::unordered_set<size_t> collectFieldBodyOpenBraces(const RaiseScan &scan) {
     if (cursor < tokens.size() && tokens[cursor].kind == TokenKind::LAngle) {
       cursor = afterAngles(tokens, cursor);
     }
+    if (cursor < tokens.size() && tokens[cursor].kind == TokenKind::LBrace) {
+      openBraces.insert(cursor);
+      continue;
+    }
     if (cursor >= tokens.size() || tokens[cursor].kind != TokenKind::LParen) {
       continue;
     }
@@ -173,7 +177,7 @@ std::vector<RaiseCandidate> scanInferredBindingTypes(const RaiseScan &scan) {
       continue;
     }
     std::vector<Word> words;
-    if (!splitWords(scan, i, close, words)) {
+    if (!splitWords(scan, i, close, words) || isFieldTypeDefinition(words)) {
       continue;
     }
     // One word names the type and the others qualify the binding; a list that is not so shaped is left alone.
@@ -187,6 +191,18 @@ std::vector<RaiseCandidate> scanInferredBindingTypes(const RaiseScan &scan) {
       typeWord = w;
     }
     if (!single || typeWord == words.size()) {
+      continue;
+    }
+    // `dropWrittenType` in CanonicalProgramText treats transforms with template args as qualifiers and keeps them,
+    // so a binding whose type has `<...>` can never compare equal in `inferredCanonicalProgramText`.
+    bool hasTemplateArgs = false;
+    for (size_t t = words[typeWord].first; t <= words[typeWord].last; ++t) {
+      if (tokens[t].kind == TokenKind::LAngle) {
+        hasTemplateArgs = true;
+        break;
+      }
+    }
+    if (hasTemplateArgs) {
       continue;
     }
     RaiseCandidate candidate;
@@ -249,7 +265,7 @@ std::vector<RaiseCandidate> scanInferredTemplateArguments(const RaiseScan &scan)
       continue;
     }
     const size_t close = scan.closing(after);
-    if (close >= tokens.size() ||
+    if (close >= tokens.size() || close == after + 1 ||
         (close + 1 < tokens.size() && tokens[close + 1].kind == TokenKind::LBrace &&
          startsStatement(tokens, i)) ||
         commentBetween(scan, i + 1, after)) {

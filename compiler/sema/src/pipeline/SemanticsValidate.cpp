@@ -1,6 +1,7 @@
 #include <cstdio>
 #include "primec/support/Hash.h"
 #include "primec/semantics/Semantics.h"
+#include "primec/support/CompileContext.h"
 #include "primec/semantics/SemanticsBenchmark.h"
 #include "primec/semantics/SemanticValidationPlan.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -492,8 +493,16 @@ bool runSemanticValidationManifestPass(const semantics::SemanticValidationPassMa
         }
         return false;
       }
-      return semantics::rewriteReflectionGeneratedHelpersForPackSpecializations(state.program,
-                                                                                state.error);
+      if (!semantics::rewriteReflectionGeneratedHelpersForPackSpecializations(state.program,
+                                                                              state.error)) {
+        return false;
+      }
+      if (auto *capture = static_cast<std::vector<Definition> *>(
+              CompileContext::current().capturePostMonomorphDefs);
+          capture != nullptr) {
+        *capture = state.program.definitions;
+      }
+      return true;
     } catch (const std::exception &ex) {
       state.error = std::string("template monomorphization exception: ") + ex.what();
       return false;

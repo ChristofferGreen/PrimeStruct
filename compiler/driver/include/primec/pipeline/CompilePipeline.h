@@ -77,6 +77,9 @@ struct CompilePipelineRunConfig {
                      bool &rejectBeforeSemantics,
                      std::unordered_set<std::string> &onlyValidateOut)>
       preSemanticHook;
+  // Optional raise-lint snapshot hooks forwarded to CompileContext.
+  void *capturePostMonomorphDefs = nullptr;
+  const void *basePostMonomorphDefs = nullptr;
 };
 
 struct CompilePipelineOutput {

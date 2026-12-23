@@ -15,6 +15,7 @@
 #include "monomorph/collections/TemplateMonomorphExperimentalCollectionValueRewrites.h"
 #include "monomorph/rewrites/TemplateMonomorphExpressionRewrite.h"
 #include "monomorph/TemplateMonomorphFallbackTypeInference.h"
+#include "primec/support/CompileContext.h"
 #include "monomorph/TemplateMonomorphFinalOrchestration.h"
 #include "monomorph/TemplateMonomorphImplicitTemplateInference.h"
 #include "monomorph/TemplateMonomorphMethodTargets.h"
@@ -54,17 +55,16 @@ void buildImportAliases(Context &ctx) {
   ctx.importAliasTargets.clear();
   const std::string InternalVectorTypePath =
       semantics::canonicalVectorTypeIdentityPrefix() + "Vector";
-  const auto &directImportPaths = ctx.program.sourceImports.empty()
-                                      ? ctx.program.imports
-                                      : ctx.program.sourceImports;
+  const auto &directImportPaths =
+      ctx.program.sourceImports.empty() ? ctx.program.imports : ctx.program.sourceImports;
   auto stdlibSurfaceImportAliasPriority = [](const StdlibSurfaceMetadata &metadata) {
     switch (metadata.shape) {
-      case StdlibSurfaceShape::ConstructorFamily:
-        return 30;
-      case StdlibSurfaceShape::ErrorFamily:
-        return 20;
-      case StdlibSurfaceShape::HelperFamily:
-        return 10;
+    case StdlibSurfaceShape::ConstructorFamily:
+      return 30;
+    case StdlibSurfaceShape::ErrorFamily:
+      return 20;
+    case StdlibSurfaceShape::HelperFamily:
+      return 10;
     }
     return 0;
   };
@@ -116,28 +116,26 @@ void buildImportAliases(Context &ctx) {
   auto shouldSkipWildcardAlias = [](const std::string &prefix, const std::string &remainder) {
     return prefix == "/std/collections" && (remainder == "vector" || remainder == "map");
   };
-  auto shouldKeepSoaHelperTargetOutOfImportAliases =
-      [](const std::string &aliasName, const std::string &targetPath) {
-        return targetPath.rfind(templateMonomorphCompatibilitySoaHelperPrefix(),
-                                0) == 0 &&
-               (aliasName == "count" || aliasName == "get" ||
-                aliasName == "ref" || aliasName == collection_helpers::kCountRef ||
-                aliasName == collection_helpers::kGetRef || aliasName == collection_helpers::kRefRef ||
-                aliasName == "reserve" || aliasName == "push" ||
-                aliasName == templateMonomorphSoaToAosHelperName() ||
-                aliasName == templateMonomorphSoaToAosHelperName(true));
-      };
+  auto shouldKeepSoaHelperTargetOutOfImportAliases = [](const std::string &aliasName,
+                                                        const std::string &targetPath) {
+    return targetPath.rfind(templateMonomorphCompatibilitySoaHelperPrefix(), 0) == 0 &&
+           (aliasName == "count" || aliasName == "get" || aliasName == "ref" ||
+            aliasName == collection_helpers::kCountRef ||
+            aliasName == collection_helpers::kGetRef || aliasName == collection_helpers::kRefRef ||
+            aliasName == "reserve" || aliasName == "push" ||
+            aliasName == templateMonomorphSoaToAosHelperName() ||
+            aliasName == templateMonomorphSoaToAosHelperName(true));
+  };
   auto recordAliasTarget =
       [](std::unordered_map<std::string, std::vector<std::string>> &targetAliasTargets,
          const std::string &aliasName,
          const std::string &targetPath) {
-    auto &targets = targetAliasTargets[aliasName];
-    if (std::find(targets.begin(), targets.end(), targetPath) == targets.end()) {
-      targets.push_back(targetPath);
-    }
-  };
-  auto targetsForAliasMap =
-      [&](std::unordered_map<std::string, std::string> &targetAliases)
+        auto &targets = targetAliasTargets[aliasName];
+        if (std::find(targets.begin(), targets.end(), targetPath) == targets.end()) {
+          targets.push_back(targetPath);
+        }
+      };
+  auto targetsForAliasMap = [&](std::unordered_map<std::string, std::string> &targetAliases)
       -> std::unordered_map<std::string, std::vector<std::string>> & {
     if (&targetAliases == &ctx.directImportAliases) {
       return ctx.directImportAliasTargets;
@@ -167,43 +165,39 @@ void buildImportAliases(Context &ctx) {
   auto registerStdlibSurfaceExactAlias =
       [&](std::unordered_map<std::string, std::string> &targetAliases,
           const std::string &importPath) {
-    const StdlibSurfaceMetadata *metadata =
-        findStdlibSurfaceImportAliasMetadata(importPath);
-    if (metadata == nullptr) {
-      return false;
-    }
-    const size_t slash = importPath.find_last_of('/');
-    const std::string aliasName =
-        slash == std::string::npos ? importPath : importPath.substr(slash + 1);
-    if (aliasName.empty()) {
-      return false;
-    }
-    registerDefinitionAlias(
-        targetAliases, aliasName, std::string(metadata->canonicalPath));
-    return true;
-  };
+        const StdlibSurfaceMetadata *metadata = findStdlibSurfaceImportAliasMetadata(importPath);
+        if (metadata == nullptr) {
+          return false;
+        }
+        const size_t slash = importPath.find_last_of('/');
+        const std::string aliasName =
+            slash == std::string::npos ? importPath : importPath.substr(slash + 1);
+        if (aliasName.empty()) {
+          return false;
+        }
+        registerDefinitionAlias(targetAliases, aliasName, std::string(metadata->canonicalPath));
+        return true;
+      };
   auto registerStdlibSurfaceWildcardAliases =
-      [&](std::unordered_map<std::string, std::string> &targetAliases,
-          const std::string &prefix) {
-    for (const StdlibSurfaceMetadata &metadata : stdlibSurfaceRegistry()) {
-      if (metadata.canonicalImportRoot != prefix) {
-        continue;
-      }
-      for (const std::string_view spelling : metadata.importAliasSpellings) {
-        if (spelling.empty() || spelling.front() == '/') {
-          continue;
+      [&](std::unordered_map<std::string, std::string> &targetAliases, const std::string &prefix) {
+        for (const StdlibSurfaceMetadata &metadata : stdlibSurfaceRegistry()) {
+          if (metadata.canonicalImportRoot != prefix) {
+            continue;
+          }
+          for (const std::string_view spelling : metadata.importAliasSpellings) {
+            if (spelling.empty() || spelling.front() == '/') {
+              continue;
+            }
+            const StdlibSurfaceMetadata *preferred =
+                findStdlibSurfaceWildcardAliasMetadata(prefix, spelling);
+            if (preferred != &metadata) {
+              continue;
+            }
+            registerDefinitionAlias(
+                targetAliases, std::string(spelling), std::string(preferred->canonicalPath));
+          }
         }
-        const StdlibSurfaceMetadata *preferred =
-            findStdlibSurfaceWildcardAliasMetadata(prefix, spelling);
-        if (preferred != &metadata) {
-          continue;
-        }
-        registerDefinitionAlias(
-            targetAliases, std::string(spelling),
-            std::string(preferred->canonicalPath));
-      }
-    }
-  };
+      };
   for (const auto &importPath : directImportPaths) {
     if (importPath.empty() || importPath[0] != '/') {
       continue;
@@ -221,8 +215,7 @@ void buildImportAliases(Context &ctx) {
       registerStdlibSurfaceWildcardAliases(ctx.directImportAliases, prefix);
       if (prefix == collection_paths::moduleRoot(collection_paths::kVectorFolder)) {
         if (ctx.sourceDefs.count(InternalVectorTypePath) > 0) {
-          registerDefinitionAlias(
-              ctx.directImportAliases, "Vector", InternalVectorTypePath);
+          registerDefinitionAlias(ctx.directImportAliases, "Vector", InternalVectorTypePath);
         }
       }
       const std::string scopedPrefix = prefix + "/";
@@ -301,7 +294,8 @@ void buildImportAliases(Context &ctx) {
     return;
   }
 
-  std::unordered_set<std::string> directImportSet(directImportPaths.begin(), directImportPaths.end());
+  std::unordered_set<std::string> directImportSet(directImportPaths.begin(),
+                                                  directImportPaths.end());
   for (const auto &importPath : ctx.program.imports) {
     if (directImportSet.count(importPath) != 0 || importPath.empty() || importPath[0] != '/') {
       continue;
@@ -319,8 +313,7 @@ void buildImportAliases(Context &ctx) {
       registerStdlibSurfaceWildcardAliases(ctx.transitiveImportAliases, prefix);
       if (prefix == collection_paths::moduleRoot(collection_paths::kVectorFolder)) {
         if (ctx.sourceDefs.count(InternalVectorTypePath) > 0) {
-          registerDefinitionAlias(
-              ctx.transitiveImportAliases, "Vector", InternalVectorTypePath);
+          registerDefinitionAlias(ctx.transitiveImportAliases, "Vector", InternalVectorTypePath);
         }
         // Fall through to the member scans so transitive collection
         // module imports expose their helper names to stdlib-scoped
@@ -336,8 +329,7 @@ void buildImportAliases(Context &ctx) {
         if (remainder.empty() || remainder.find('/') != std::string::npos) {
           continue;
         }
-        if (shouldSkipWildcardAlias(prefix, remainder) ||
-            semantics::isRootBuiltinName(remainder)) {
+        if (shouldSkipWildcardAlias(prefix, remainder) || semantics::isRootBuiltinName(remainder)) {
           continue;
         }
         registerAlias(ctx.transitiveImportAliases, remainder, publicPath);
@@ -351,8 +343,7 @@ void buildImportAliases(Context &ctx) {
         if (remainder.empty() || remainder.find('/') != std::string::npos) {
           continue;
         }
-        if (shouldSkipWildcardAlias(prefix, remainder) ||
-            semantics::isRootBuiltinName(remainder)) {
+        if (shouldSkipWildcardAlias(prefix, remainder) || semantics::isRootBuiltinName(remainder)) {
           continue;
         }
         registerAlias(ctx.transitiveImportAliases, remainder, publicPath);
@@ -372,8 +363,7 @@ void buildImportAliases(Context &ctx) {
         if (remainder.empty() || remainder.find('/') != std::string::npos) {
           continue;
         }
-        if (shouldSkipWildcardAlias(prefix, remainder) ||
-            semantics::isRootBuiltinName(remainder)) {
+        if (shouldSkipWildcardAlias(prefix, remainder) || semantics::isRootBuiltinName(remainder)) {
           continue;
         }
         registerDefinitionAlias(ctx.transitiveImportAliases, remainder, path);
@@ -406,7 +396,8 @@ void buildImportAliases(Context &ctx) {
   }
 }
 
-bool isPathUnderTemplateRoot(const std::string &path, const std::unordered_set<std::string> &templateRoots) {
+bool isPathUnderTemplateRoot(const std::string &path,
+                             const std::unordered_set<std::string> &templateRoots) {
   for (const auto &root : templateRoots) {
     if (isPathPrefix(root, path)) {
       return true;
@@ -418,7 +409,28 @@ bool isPathUnderTemplateRoot(const std::string &path, const std::unordered_set<s
 bool rewriteMonomorphizedDefinitions(Context &ctx,
                                      const std::unordered_set<std::string> &templateRoots,
                                      std::string &error) {
+  const auto *onlyDefs = CompileContext::current().onlyValidateDefinitions;
+  const auto *baseDefs = static_cast<const std::unordered_map<std::string, const Definition *> *>(
+      CompileContext::current().basePostMonomorphDefs);
+  const bool useBaseDefs = onlyDefs != nullptr && baseDefs != nullptr;
   for (const auto &def : ctx.program.definitions) {
+    if (useBaseDefs && onlyDefs->count(def.fullPath) == 0) {
+      if (isPathUnderTemplateRoot(def.fullPath, templateRoots)) {
+        const bool isPublic = std::any_of(def.transforms.begin(),
+                                          def.transforms.end(),
+                                          [](const Transform &t) { return t.name == "public"; });
+        if (isPublic && !def.templateArgs.empty()) {
+          ctx.droppedTemplatePaths.push_back(def.fullPath);
+        }
+        continue;
+      }
+      if (const auto baseIt = baseDefs->find(def.fullPath); baseIt != baseDefs->end()) {
+        if (ctx.outputPaths.insert(baseIt->second->fullPath).second) {
+          ctx.outputDefs.push_back(*baseIt->second);
+        }
+        continue;
+      }
+    }
     Definition clone = def;
     std::string overloadInternalPath;
     std::string overloadName;
@@ -444,8 +456,7 @@ bool rewriteMonomorphizedDefinitions(Context &ctx,
     // form — their template siblings get instantiated on demand. Skip the full
     // rewrite pass for these to avoid O(n) traversals over thousands of bodies.
     const bool isConcreteInternal =
-        def.templateArgs.empty() &&
-        def.namespacePrefix.find("/internal_") != std::string::npos;
+        def.templateArgs.empty() && def.namespacePrefix.find("/internal_") != std::string::npos;
     if (!isConcreteInternal) {
       if (!rewriteDefinition(clone, SubstMap{}, {}, ctx, error)) {
         return false;
@@ -453,6 +464,13 @@ bool rewriteMonomorphizedDefinitions(Context &ctx,
     }
     if (ctx.outputPaths.insert(clone.fullPath).second) {
       ctx.outputDefs.push_back(std::move(clone));
+    }
+  }
+  if (useBaseDefs) {
+    for (const auto &[path, baseDef] : *baseDefs) {
+      if (onlyDefs->count(path) == 0 && ctx.outputPaths.insert(path).second) {
+        ctx.outputDefs.push_back(*baseDef);
+      }
     }
   }
   return true;

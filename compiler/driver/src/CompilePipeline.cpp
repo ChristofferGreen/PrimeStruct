@@ -427,6 +427,8 @@ static bool runCompilePipelineRound(const Options &options,
   }
 
   std::unordered_set<std::string> onlyValidateDefs;
+  compileContext.capturePostMonomorphDefs = runConfig.capturePostMonomorphDefs;
+  compileContext.basePostMonomorphDefs = runConfig.basePostMonomorphDefs;
   if (runConfig.preSemanticHook) {
     bool rejectBeforeSemantics = false;
     runConfig.preSemanticHook(output.program, rejectBeforeSemantics, onlyValidateDefs);

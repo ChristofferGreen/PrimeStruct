@@ -28,6 +28,9 @@ void TypeChecker::ensureOnErrorSnapshotFactCache() const {
 }
 
 std::vector<TypeMetadataSnapshotEntry> TypeChecker::typeMetadataSnapshotForSemanticProduct() const {
+  if (CompileContext::current().onlyValidateDefinitions != nullptr) {
+    return {};
+  }
   std::vector<TypeMetadataSnapshotEntry> entries;
   entries.reserve(state_.program.definitions.size());
 
@@ -87,6 +90,9 @@ std::vector<TypeMetadataSnapshotEntry> TypeChecker::typeMetadataSnapshotForSeman
 
 std::vector<StructFieldMetadataSnapshotEntry>
 TypeChecker::structFieldMetadataSnapshotForSemanticProduct() {
+  if (CompileContext::current().onlyValidateDefinitions != nullptr) {
+    return {};
+  }
   std::vector<StructFieldMetadataSnapshotEntry> entries;
 
   auto withPreservedError = [&](const std::function<bool()> &fn) {
@@ -130,6 +136,9 @@ TypeChecker::structFieldMetadataSnapshotForSemanticProduct() {
 
 std::vector<SumTypeMetadataSnapshotEntry>
 TypeChecker::sumTypeMetadataSnapshotForSemanticProduct() const {
+  if (CompileContext::current().onlyValidateDefinitions != nullptr) {
+    return {};
+  }
   std::vector<SumTypeMetadataSnapshotEntry> entries;
   entries.reserve(state_.program.definitions.size());
 
@@ -155,6 +164,9 @@ TypeChecker::sumTypeMetadataSnapshotForSemanticProduct() const {
 
 std::vector<SumVariantMetadataSnapshotEntry>
 TypeChecker::sumVariantMetadataSnapshotForSemanticProduct() const {
+  if (CompileContext::current().onlyValidateDefinitions != nullptr) {
+    return {};
+  }
   std::vector<SumVariantMetadataSnapshotEntry> entries;
   for (const auto &def : state_.program.definitions) {
     if (!hasSumTransformSnapshot(def)) {
@@ -441,6 +453,9 @@ std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanti
 }
 
 std::vector<ArrayExtentFactSnapshotEntry> TypeChecker::arrayExtentFactSnapshotForSemanticProduct() {
+  if (CompileContext::current().onlyValidateDefinitions != nullptr) {
+    return {};
+  }
   std::vector<ArrayExtentFactSnapshotEntry> entries;
   std::unordered_map<std::string, std::size_t> staticExtentsByResolvedPath;
   std::unordered_map<std::string, std::string> extentExpressionsByResolvedPath;
@@ -546,6 +561,9 @@ std::vector<ArrayExtentFactSnapshotEntry> TypeChecker::arrayExtentFactSnapshotFo
 }
 
 std::vector<ReturnFactSnapshotEntry> TypeChecker::returnFactSnapshotForSemanticProduct() {
+  if (CompileContext::current().onlyValidateDefinitions != nullptr) {
+    return {};
+  }
   std::vector<ReturnFactSnapshotEntry> entries;
   entries.reserve(state_.program.definitions.size());
 
@@ -603,18 +621,27 @@ TypeChecker::localAutoFactSnapshotForSemanticProduct() const {
 }
 
 std::vector<QueryFactSnapshotEntry> TypeChecker::queryFactSnapshotForSemanticProduct() {
+  if (CompileContext::current().onlyValidateDefinitions != nullptr) {
+    return {};
+  }
   ensureQuerySnapshotFactCaches();
   queryFactSnapshotCacheValid_ = false;
   return std::exchange(queryFactSnapshotCache_, {});
 }
 
 std::vector<TryValueSnapshotEntry> TypeChecker::tryFactSnapshotForSemanticProduct() {
+  if (CompileContext::current().onlyValidateDefinitions != nullptr) {
+    return {};
+  }
   ensureCallAndTrySnapshotFactCaches(true, false);
   tryValueSnapshotCacheValid_ = false;
   return std::exchange(tryValueSnapshotCache_, {});
 }
 
 std::vector<OnErrorSnapshotEntry> TypeChecker::onErrorFactSnapshotForSemanticProduct() {
+  if (CompileContext::current().onlyValidateDefinitions != nullptr) {
+    return {};
+  }
   ensureOnErrorSnapshotFactCache();
   onErrorSnapshotFactCacheValid_ = false;
   return std::exchange(onErrorSnapshotCache_, {});

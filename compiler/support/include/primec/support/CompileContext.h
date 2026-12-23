@@ -81,6 +81,10 @@ public:
   // Optional incremental validation filter (used by raise-lint probes): when non-null,
   // semantic validation validates only definitions whose fullPath is in this set.
   const std::unordered_set<std::string> *onlyValidateDefinitions = nullptr;
+  // Optional raise-lint snapshot hooks: the base compile captures post-monomorphization
+  // definitions; incremental probes reuse unchanged definitions instead of re-monomorphizing them.
+  void *capturePostMonomorphDefs = nullptr;
+  const void *basePostMonomorphDefs = nullptr;
 
   CompileContext() = default;
   CompileContext(const CompileContext &) = delete;

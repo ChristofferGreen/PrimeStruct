@@ -170,16 +170,29 @@ void verifyRulesParallel(const std::vector<RaiseLintFile> &files,
   size_t activeTasks = 0;
   bool done = false;
 
+  const size_t workerCount = std::max<size_t>(1, std::min<size_t>(maxWorkers, 16));
   for (size_t ruleIndex = 0; ruleIndex < ruleStates.size(); ++ruleIndex) {
-    if (!ruleStates[ruleIndex].proposals.empty() && !ruleStates[ruleIndex].ruleDigest.empty()) {
-      queue.push_back(VerifyTask{ruleIndex, 0, ruleStates[ruleIndex].proposals.size()});
+    const size_t count = ruleStates[ruleIndex].proposals.size();
+    if (count == 0 || ruleStates[ruleIndex].ruleDigest.empty()) {
+      continue;
+    }
+    // Pre-split large rules into per-worker chunks so all workers start busy immediately.
+    if (count >= workerCount * 4 && workerCount > 1) {
+      size_t begin = 0;
+      for (size_t w = 0; w < workerCount; ++w) {
+        const size_t end = (w + 1 == workerCount) ? count : (count * (w + 1)) / workerCount;
+        if (end > begin) {
+          queue.push_back(VerifyTask{ruleIndex, begin, end});
+          begin = end;
+        }
+      }
+    } else {
+      queue.push_back(VerifyTask{ruleIndex, 0, count});
     }
   }
   if (queue.empty()) {
     return;
   }
-
-  const size_t workerCount = std::max<size_t>(1, std::min<size_t>(maxWorkers, 16));
   auto worker = [&]() {
     while (true) {
       VerifyTask task;
@@ -209,10 +222,19 @@ void verifyRulesParallel(const std::vector<RaiseLintFile> &files,
 
       {
         std::lock_guard<std::mutex> lock(queueMutex);
-        if (!matched && task.last - task.first > 1) {
-          const size_t middle = task.first + (task.last - task.first) / 2;
-          queue.push_back(VerifyTask{task.ruleIndex, task.first, middle});
-          queue.push_back(VerifyTask{task.ruleIndex, middle, task.last});
+        const size_t span = task.last - task.first;
+        if (!matched && span > 1) {
+          // Fan out across idle workers on large ranges to reduce sequential search depth.
+          const size_t splitWays = std::min<size_t>(span, std::max<size_t>(2, workerCount));
+          const size_t ways = span >= splitWays * 2 ? splitWays : 2;
+          size_t begin = task.first;
+          for (size_t w = 0; w < ways; ++w) {
+            const size_t end = (w + 1 == ways) ? task.last : task.first + (span * (w + 1)) / ways;
+            if (end > begin) {
+              queue.push_back(VerifyTask{task.ruleIndex, begin, end});
+              begin = end;
+            }
+          }
         }
         --activeTasks;
         if (queue.empty() && activeTasks == 0) {
