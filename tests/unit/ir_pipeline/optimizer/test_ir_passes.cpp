@@ -3354,6 +3354,8 @@ TEST_CASE("licm does not hoist standalone trivial constants out of a loop") {
   REQUIRE(jumpIfZeroPos != std::string::npos);
   REQUIRE(push123Pos != std::string::npos);
   CHECK(push123Pos > jumpIfZeroPos);
+}
+
 TEST_CASE("cfg-simplify merges single-predecessor linear blocks with and without params") {
   // Without block params: three linear blocks collapse into one.
   expectGolden(
