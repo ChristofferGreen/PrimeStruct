@@ -303,7 +303,7 @@ target_include_directories(primec_sema_lib PUBLIC
   ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
 # The private headers sit in domain directories of src/ and are included as "<domain>/Header.h".
 target_include_directories(primec_sema_lib PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(primec_sema_lib PUBLIC primec_syntax_lib primec_support_lib)
+target_link_libraries(primec_sema_lib PUBLIC primec_syntax_lib)
 primestructEnableWarnings(primec_sema_lib)
 
 # TODO-5352: SemanticsValidator.h (and the standard headers it pulls in) is

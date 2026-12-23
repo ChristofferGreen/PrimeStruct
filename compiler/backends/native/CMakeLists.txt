@@ -14,7 +14,7 @@ set(PRIMESTRUCT_NATIVE_SOURCES
 
 add_library(primec_native_lib ${PRIMESTRUCT_NATIVE_SOURCES})
 target_include_directories(primec_native_lib PUBLIC ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
-target_link_libraries(primec_native_lib PUBLIC primec_ir_core_lib primec_frontend_lib primec_support_lib)
+target_link_libraries(primec_native_lib PUBLIC primec_ir_core_lib)
 primestructEnableWarnings(primec_native_lib)
 
 # The VM's native execution tier: the native emitter's in-process images run against the

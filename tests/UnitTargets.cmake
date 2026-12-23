@@ -41,7 +41,7 @@ add_executable(PrimeStruct_misc_tests
 )
 target_include_directories(PrimeStruct_misc_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR}
   ${CMAKE_SOURCE_DIR}/compiler/ir/lowerer)
-target_link_libraries(PrimeStruct_misc_tests PRIVATE primec_driver_lib primec_ir_lib)
+target_link_libraries(PrimeStruct_misc_tests PRIVATE primec_driver_lib)
 primestructEnableWarnings(PrimeStruct_misc_tests)
 
 # Shared IR CFG utilities and the stack-effect table: structure
@@ -77,7 +77,7 @@ add_executable(PrimeStruct_ir_ssa_corpus_tests
 )
 target_include_directories(PrimeStruct_ir_ssa_corpus_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
 target_compile_definitions(PrimeStruct_ir_ssa_corpus_tests PRIVATE PRIMESTRUCT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-target_link_libraries(PrimeStruct_ir_ssa_corpus_tests PRIVATE primec_driver_lib primec_ir_lib primec_backend_registry_lib primec_backend_emitters_lib primec_support_lib primec_runtime_lib)
+target_link_libraries(PrimeStruct_ir_ssa_corpus_tests PRIVATE primec_driver_lib primec_backend_emitters_lib)
 primestructEnableWarnings(PrimeStruct_ir_ssa_corpus_tests)
 
 # IR optimizer building blocks:
@@ -116,7 +116,7 @@ add_executable(PrimeStruct_ir_optimizer_tests
 )
 target_include_directories(PrimeStruct_ir_optimizer_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
 target_compile_definitions(PrimeStruct_ir_optimizer_tests PRIVATE PRIMESTRUCT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-target_link_libraries(PrimeStruct_ir_optimizer_tests PRIVATE primec_driver_lib primec_ir_lib primec_backend_registry_lib primec_backend_emitters_lib primec_native_jit_lib primec_support_lib primec_runtime_lib)
+target_link_libraries(PrimeStruct_ir_optimizer_tests PRIVATE primec_driver_lib primec_backend_emitters_lib primec_native_jit_lib)
 primestructEnableWarnings(PrimeStruct_ir_optimizer_tests)
 
 # One program, many execution forms: each case runs through the VM kernels,
@@ -189,7 +189,7 @@ target_include_directories(PrimeStruct_collection_parity_tests PRIVATE ${CMAKE_S
                            ${CMAKE_SOURCE_DIR}/tests/unit/collection_parity)
 target_compile_definitions(PrimeStruct_collection_parity_tests PRIVATE
                            PRIMESTRUCT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-target_link_libraries(PrimeStruct_collection_parity_tests PRIVATE primec_driver_lib primec_ir_lib primec_backend_registry_lib primec_runtime_lib)
+target_link_libraries(PrimeStruct_collection_parity_tests PRIVATE primec_driver_lib)
 primestructEnableWarnings(PrimeStruct_collection_parity_tests)
 # One shard per helper family (each row costs two pipeline runs, so a family
 # takes tens of seconds; running them in parallel keeps the gate short), plus
@@ -767,7 +767,7 @@ add_executable(PrimeStruct_semantics_tests
 target_include_directories(PrimeStruct_semantics_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR}
   ${CMAKE_SOURCE_DIR}/compiler/sema/src
   ${CMAKE_SOURCE_DIR}/compiler/ir/lowerer)
-target_link_libraries(PrimeStruct_semantics_tests PRIVATE primec_driver_lib primec_ir_lib)
+target_link_libraries(PrimeStruct_semantics_tests PRIVATE primec_driver_lib)
 primestructEnableWarnings(PrimeStruct_semantics_tests)
 
 add_executable(PrimeStruct_text_filter_tests
@@ -821,7 +821,7 @@ if(PRIMESTRUCT_ENABLE_TSAN_SEMANTICS_SMOKE)
     ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_tsan_smoke.cpp
   )
   target_include_directories(PrimeStruct_semantics_tsan_smoke PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
-  target_link_libraries(PrimeStruct_semantics_tsan_smoke PRIVATE primec_driver_lib primec_ir_lib)
+  target_link_libraries(PrimeStruct_semantics_tsan_smoke PRIVATE primec_driver_lib)
   primestructEnableWarnings(PrimeStruct_semantics_tsan_smoke)
 
   add_executable(PrimeStruct_embed_tsan_smoke

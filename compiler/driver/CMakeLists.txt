@@ -75,17 +75,17 @@ add_library(primec_driver_lib ${PRIMESTRUCT_DRIVER_SOURCES})
 target_include_directories(primec_driver_lib PUBLIC
   ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
 target_link_libraries(primec_driver_lib PUBLIC
-  primec_ir_lib primec_backend_registry_lib primec_runtime_lib primec_frontend_lib primec_support_lib)
+  primec_backend_registry_lib primec_runtime_lib)
 primestructEnableWarnings(primec_driver_lib)
 
 # Compatibility umbrellas for targets that want the whole compiler.
 add_library(primec_backend_lib INTERFACE)
 target_include_directories(primec_backend_lib INTERFACE ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
-target_link_libraries(primec_backend_lib INTERFACE primec_backend_registry_lib primec_driver_lib primec_ir_lib)
+target_link_libraries(primec_backend_lib INTERFACE primec_driver_lib)
 
 add_library(primec_lib INTERFACE)
 target_include_directories(primec_lib INTERFACE ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
-target_link_libraries(primec_lib INTERFACE primec_backend_lib primec_frontend_lib primec_support_lib)
+target_link_libraries(primec_lib INTERFACE primec_backend_lib)
 
 install(TARGETS primec_driver_lib
         EXPORT PrimeStructTargets
