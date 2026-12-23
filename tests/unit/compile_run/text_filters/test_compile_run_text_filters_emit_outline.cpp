@@ -534,4 +534,121 @@ TEST_CASE("emit-outline of a program that does not validate prints a diagnostic 
   CHECK(run.err.find("missing_function") != std::string::npos);
 }
 
+namespace {
+std::string fieldOf(const std::string &outline, const std::string &path, const std::string &key) {
+  const size_t entry = outline.find("\"path\": \"" + path + "\"");
+  if (entry == std::string::npos) {
+    return {};
+  }
+  const size_t end = outline.find("\n    }", entry);
+  const size_t at = outline.find("\"" + key + "\": ", entry);
+  if (at == std::string::npos || at > end) {
+    return {};
+  }
+  const size_t from = at + key.size() + 4;
+  if (outline[from] == '"') {
+    return outline.substr(from + 1, outline.find('"', from + 1) - (from + 1));
+  }
+  const size_t stop = outline.find_first_of(",\n", from);
+  return outline.substr(from, stop - from);
+}
+} // namespace
+
+TEST_CASE("emit-outline publishes proof_status, vacuity_status and transitive trust_debt") {
+  const std::string source = writeTemp(
+      "outline_proof_debt.prime",
+      "namespace verified {\n"
+      "  [pure i32 prove require(x >= 0) ensure(result >= 0)]\n"
+      "  clean_leaf([i32] x) {\n"
+      "    return(x)\n"
+      "  }\n"
+      "  [pure i32 prove require(x >= 0) ensure(result >= 0)]\n"
+      "  clean_caller([i32] x) {\n"
+      "    return(clean_leaf(x))\n"
+      "  }\n"
+      "}\n"
+      "namespace debt {\n"
+      "  [pure i32]\n"
+      "  unproved_leaf([i32] x) {\n"
+      "    return(x)\n"
+      "  }\n"
+      "  [pure i32 prove require(x >= 0) ensure(result >= 0)]\n"
+      "  assumed_leaf([i32] x) {\n"
+      "    assume(\"trusted\", x >= 0)\n"
+      "    return(x)\n"
+      "  }\n"
+      "  [pure i32 prove(bounded(8)) require(x >= 0) ensure(result >= 0)]\n"
+      "  bounded_leaf([i32] x) {\n"
+      "    return(x)\n"
+      "  }\n"
+      "  [pure i32 prove require(x >= 0) ensure(result >= 0)]\n"
+      "  calls_unproved([i32] x) {\n"
+      "    return(unproved_leaf(x))\n"
+      "  }\n"
+      "  [pure i32 prove require(x >= 0) ensure(result >= 0)]\n"
+      "  calls_assumed([i32] x) {\n"
+      "    return(assumed_leaf(x))\n"
+      "  }\n"
+      "  [pure i32 prove require(x >= 0) ensure(result >= 0)]\n"
+      "  calls_bounded([i32] x) {\n"
+      "    return(bounded_leaf(x))\n"
+      "  }\n"
+      "  [pure i32 prove]\n"
+      "  cycle_a([i32] x) {\n"
+      "    if(x <= 0) {\n"
+      "      return(0)\n"
+      "    }\n"
+      "    return(cycle_b(x - 1))\n"
+      "  }\n"
+      "  [pure i32 prove]\n"
+      "  cycle_b([i32] x) {\n"
+      "    return(cycle_a(x - 1))\n"
+      "  }\n"
+      "}\n"
+      "[test void effects(none)]\n"
+      "prop_check([i32] x) {\n"
+      "  assert(x == x)\n"
+      "}\n"
+      "[return<int>]\n"
+      "main() {\n"
+      "  return(/verified/clean_caller(1) + /debt/calls_unproved(1) + /debt/calls_assumed(1) + "
+      "/debt/calls_bounded(1) + /debt/cycle_a(1))\n"
+      "}\n");
+  const OutlineRun run = runOutline(source, "", "proof_debt");
+  REQUIRE(run.exitCode == 0);
+  // Fully proved namespace: all children proved with 0 trust debt.
+  CHECK(fieldOf(run.out, "/verified/clean_leaf", "proof_status") == "proved");
+  CHECK(fieldOf(run.out, "/verified/clean_leaf", "vacuity_status") == "checked");
+  CHECK(fieldOf(run.out, "/verified/clean_leaf", "trust_debt") == "0");
+  CHECK(fieldOf(run.out, "/verified/clean_caller", "proof_status") == "proved");
+  CHECK(fieldOf(run.out, "/verified/clean_caller", "trust_debt") == "0");
+  CHECK(fieldOf(run.out, "/verified", "proof_status") == "proved");
+  CHECK(fieldOf(run.out, "/verified", "vacuity_status") == "checked");
+  CHECK(fieldOf(run.out, "/verified", "trust_debt") == "0");
+  // Trust debt propagation from assume, bounded, and unproved callees.
+  CHECK(fieldOf(run.out, "/debt/unproved_leaf", "proof_status") == "none");
+  CHECK(fieldOf(run.out, "/debt/unproved_leaf", "trust_debt") == "0");
+  CHECK(fieldOf(run.out, "/debt/assumed_leaf", "proof_status") == "proved");
+  CHECK(fieldOf(run.out, "/debt/assumed_leaf", "trust_debt") == "1");
+  CHECK(fieldOf(run.out, "/debt/bounded_leaf", "proof_status") == "bounded(8)");
+  CHECK(fieldOf(run.out, "/debt/bounded_leaf", "trust_debt") == "1");
+  CHECK(fieldOf(run.out, "/debt/calls_unproved", "proof_status") == "proved");
+  CHECK(fieldOf(run.out, "/debt/calls_unproved", "trust_debt") == "1");
+  CHECK(fieldOf(run.out, "/debt/calls_assumed", "proof_status") == "proved");
+  CHECK(fieldOf(run.out, "/debt/calls_assumed", "trust_debt") == "1");
+  CHECK(fieldOf(run.out, "/debt/calls_bounded", "proof_status") == "proved");
+  CHECK(fieldOf(run.out, "/debt/calls_bounded", "trust_debt") == "1");
+  // Cycle between proved functions terminates with 0 trust debt.
+  CHECK(fieldOf(run.out, "/debt/cycle_a", "proof_status") == "proved");
+  CHECK(fieldOf(run.out, "/debt/cycle_a", "trust_debt") == "0");
+  CHECK(fieldOf(run.out, "/debt/cycle_b", "proof_status") == "proved");
+  CHECK(fieldOf(run.out, "/debt/cycle_b", "trust_debt") == "0");
+  // Namespace aggregates worst proof_status and sums trust_debt.
+  CHECK(fieldOf(run.out, "/debt", "proof_status") == "none");
+  CHECK(fieldOf(run.out, "/debt", "vacuity_status") == "checked");
+  CHECK(fieldOf(run.out, "/debt", "trust_debt") == "5");
+  // Parameterized [test] reports property_tested.
+  CHECK(fieldOf(run.out, "/prop_check", "proof_status") == "property_tested");
+}
+
 TEST_SUITE_END();

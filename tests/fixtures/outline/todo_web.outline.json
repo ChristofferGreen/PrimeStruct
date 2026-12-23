@@ -20,7 +20,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/TodoList",
@@ -40,7 +43,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 12
     },
     {
       "path": "/TodoList/add",
@@ -60,7 +66,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/TodoList/indexOf",
@@ -80,7 +89,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/TodoList/remove",
@@ -100,7 +112,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/collections/vector/vectorRemoveAt__t7f9b6142fc244e93",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 11
     },
     {
       "path": "/TodoList/toggle",
@@ -120,7 +135,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/TodoList/toggle",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/Visits",
@@ -140,7 +158,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/acme_base64url",
@@ -160,7 +181,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/acme_certificate_covers",
@@ -180,7 +204,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/acme_certificate_time",
@@ -200,7 +227,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/acme_csr",
@@ -220,7 +250,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/acme_directory_setting",
@@ -240,7 +273,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/envOr",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 23
     },
     {
       "path": "/acme_jwk",
@@ -260,7 +296,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/acme_key_new",
@@ -280,7 +319,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/acme_settings",
@@ -300,7 +342,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/envOr",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 30
     },
     {
       "path": "/acme_sha256_base64url",
@@ -320,7 +365,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/acme_sign",
@@ -340,7 +388,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/button_form",
@@ -360,7 +411,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 33
     },
     {
       "path": "/log_serve_error",
@@ -380,7 +434,10 @@
       "purity": "touches_world",
       "purityCause": "/log_serve_error",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/main",
@@ -400,7 +457,10 @@
       "purity": "touches_world",
       "purityCause": "/serve_with_acme",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 445
     },
     {
       "path": "/net_accept",
@@ -420,7 +480,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/net_close",
@@ -440,7 +503,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/net_connect_host",
@@ -460,7 +526,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/net_listen",
@@ -480,7 +549,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/net_poll",
@@ -500,7 +572,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/net_port",
@@ -520,7 +595,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/net_recv",
@@ -540,7 +618,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/net_send",
@@ -560,7 +641,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/net_wake",
@@ -580,7 +664,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/net_wake_drain",
@@ -600,7 +687,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/net_wake_open",
@@ -620,7 +710,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_block_stop_signals",
@@ -640,7 +733,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_cpu_count",
@@ -660,7 +756,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_env_or",
@@ -680,7 +779,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_file_size",
@@ -700,7 +802,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_log_line",
@@ -720,7 +825,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_make_directories",
@@ -740,7 +848,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_monotonic_ms",
@@ -760,7 +871,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_read_file",
@@ -780,7 +894,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_remove_file",
@@ -800,7 +917,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_stop_requested",
@@ -820,7 +940,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_stop_signal_fd",
@@ -840,7 +963,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_wall_seconds",
@@ -860,7 +986,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/ps_os_write_file_atomic",
@@ -880,7 +1009,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/serve_with_acme",
@@ -900,7 +1032,10 @@
       "purity": "touches_world",
       "purityCause": "/serve_with_acme",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 441
     },
     {
       "path": "/setting",
@@ -920,7 +1055,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/envOr",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 18
     },
     {
       "path": "/std",
@@ -940,7 +1078,10 @@
       "purity": "touches_world",
       "purityCause": "/std/acme/acme_base64url_of",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 9501
     },
     {
       "path": "/std/acme",
@@ -960,7 +1101,10 @@
       "purity": "touches_world",
       "purityCause": "/std/acme/acme_base64url_of",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4572
     },
     {
       "path": "/std/acme/AcmeAuthorization",
@@ -980,7 +1124,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/AcmeCertificate",
@@ -1000,7 +1147,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/AcmeClient",
@@ -1020,7 +1170,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2136
     },
     {
       "path": "/std/acme/AcmeClient/answerChallenge",
@@ -1040,7 +1193,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 182
     },
     {
       "path": "/std/acme/AcmeClient/discover",
@@ -1060,7 +1216,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 163
     },
     {
       "path": "/std/acme/AcmeClient/downloadCertificate",
@@ -1080,7 +1239,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 182
     },
     {
       "path": "/std/acme/AcmeClient/explain",
@@ -1100,7 +1262,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 71
     },
     {
       "path": "/std/acme/AcmeClient/fetchNonce",
@@ -1120,7 +1285,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 162
     },
     {
       "path": "/std/acme/AcmeClient/finalizeOrder",
@@ -1140,7 +1308,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 184
     },
     {
       "path": "/std/acme/AcmeClient/keyAuthorization",
@@ -1160,7 +1331,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 18
     },
     {
       "path": "/std/acme/AcmeClient/newOrder",
@@ -1180,7 +1354,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 188
     },
     {
       "path": "/std/acme/AcmeClient/plain",
@@ -1200,7 +1377,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/findByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 119
     },
     {
       "path": "/std/acme/AcmeClient/post",
@@ -1220,7 +1400,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 180
     },
     {
       "path": "/std/acme/AcmeClient/readAuthorization",
@@ -1240,7 +1423,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 183
     },
     {
       "path": "/std/acme/AcmeClient/readOrder",
@@ -1260,7 +1446,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 69
     },
     {
       "path": "/std/acme/AcmeClient/refreshOrder",
@@ -1280,7 +1469,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 184
     },
     {
       "path": "/std/acme/AcmeClient/registerAccount",
@@ -1300,7 +1492,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 187
     },
     {
       "path": "/std/acme/AcmeClient/takeNonce",
@@ -1320,7 +1515,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/findByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 36
     },
     {
       "path": "/std/acme/AcmeClient/useAccountKey",
@@ -1340,7 +1538,10 @@
       "purity": "touches_world",
       "purityCause": "/std/acme/acme_jwk_of",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 28
     },
     {
       "path": "/std/acme/AcmeConfig",
@@ -1360,7 +1561,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/AcmeOrder",
@@ -1380,7 +1584,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/AcmeRenewal",
@@ -1400,7 +1607,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/UrlParts",
@@ -1420,7 +1630,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acmeAccountFailedCode",
@@ -1440,7 +1653,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acmeCertificateInvalidCode",
@@ -1460,7 +1676,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acmeChallengeFailedCode",
@@ -1480,7 +1699,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acmeCryptoFailedCode",
@@ -1500,7 +1722,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acmeDirectoryFailedCode",
@@ -1520,7 +1745,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acmeNonceRetries",
@@ -1540,7 +1768,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acmeOrderFailedCode",
@@ -1560,7 +1791,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acmeStateErrorCode",
@@ -1580,7 +1814,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acmeTermsNotAgreedCode",
@@ -1600,7 +1837,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acmeTimeoutCode",
@@ -1620,7 +1860,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acmeUserAgent",
@@ -1640,7 +1883,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acme_backoff_ms",
@@ -1660,7 +1906,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acme_base64url_of",
@@ -1680,7 +1929,10 @@
       "purity": "touches_world",
       "purityCause": "/std/acme/acme_base64url_of",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 18
     },
     {
       "path": "/std/acme/acme_certificate_covers_names",
@@ -1700,7 +1952,10 @@
       "purity": "touches_world",
       "purityCause": "/std/acme/acme_certificate_covers_names",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/acme/acme_certificate_seconds",
@@ -1720,7 +1975,10 @@
       "purity": "touches_world",
       "purityCause": "/std/acme/acme_certificate_seconds",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/acme/acme_challenge_folder",
@@ -1740,7 +1998,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 24
     },
     {
       "path": "/std/acme/acme_config",
@@ -1760,7 +2021,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 16
     },
     {
       "path": "/std/acme/acme_context",
@@ -1780,7 +2044,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 288
     },
     {
       "path": "/std/acme/acme_csr_of",
@@ -1800,7 +2067,10 @@
       "purity": "touches_world",
       "purityCause": "/std/acme/acme_csr_of",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 18
     },
     {
       "path": "/std/acme/acme_generate_key",
@@ -1820,7 +2090,10 @@
       "purity": "touches_world",
       "purityCause": "/std/acme/acme_generate_key",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 17
     },
     {
       "path": "/std/acme/acme_jwk_of",
@@ -1840,7 +2113,10 @@
       "purity": "touches_world",
       "purityCause": "/std/acme/acme_jwk_of",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 18
     },
     {
       "path": "/std/acme/acme_load",
@@ -1860,7 +2136,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 49
     },
     {
       "path": "/std/acme/acme_log",
@@ -1880,7 +2159,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/logLine",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 21
     },
     {
       "path": "/std/acme/acme_log_failure",
@@ -1900,7 +2182,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/logLine",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 26
     },
     {
       "path": "/std/acme/acme_order",
@@ -1920,7 +2205,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 276
     },
     {
       "path": "/std/acme/acme_pause",
@@ -1940,7 +2228,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 103
     },
     {
       "path": "/std/acme/acme_production_directory",
@@ -1960,7 +2251,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acme_renew_if_due",
@@ -1980,7 +2274,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 282
     },
     {
       "path": "/std/acme/acme_renew_loop",
@@ -2000,7 +2297,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/logLine",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 292
     },
     {
       "path": "/std/acme/acme_renewal_seconds",
@@ -2020,7 +2320,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acme_sign_es256",
@@ -2040,7 +2343,10 @@
       "purity": "touches_world",
       "purityCause": "/std/acme/acme_sign_es256",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 18
     },
     {
       "path": "/std/acme/acme_staging_directory",
@@ -2060,7 +2366,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/acme_thumbprint_of",
@@ -2080,7 +2389,10 @@
       "purity": "touches_world",
       "purityCause": "/std/acme/acme_thumbprint_of",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 18
     },
     {
       "path": "/std/acme/acme_wait",
@@ -2100,7 +2412,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/pollWatch",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 18
     },
     {
       "path": "/std/acme/certificate_failure",
@@ -2120,7 +2435,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 16
     },
     {
       "path": "/std/acme/challenge_answer",
@@ -2140,7 +2458,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 52
     },
     {
       "path": "/std/acme/challenge_file",
@@ -2160,7 +2481,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 18
     },
     {
       "path": "/std/acme/challenge_prefix",
@@ -2180,7 +2504,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/challenge_publish",
@@ -2200,7 +2527,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 33
     },
     {
       "path": "/std/acme/challenge_serve_once",
@@ -2220,7 +2550,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 84
     },
     {
       "path": "/std/acme/challenge_token_valid",
@@ -2240,7 +2573,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4
     },
     {
       "path": "/std/acme/challenge_withdraw",
@@ -2260,7 +2596,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 24
     },
     {
       "path": "/std/acme/check_certificate",
@@ -2280,7 +2619,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 25
     },
     {
       "path": "/std/acme/complete_authorization",
@@ -2300,7 +2642,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 240
     },
     {
       "path": "/std/acme/finish_text",
@@ -2320,7 +2665,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 14
     },
     {
       "path": "/std/acme/jws_text",
@@ -2340,7 +2688,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 31
     },
     {
       "path": "/std/acme/open_account",
@@ -2360,7 +2711,10 @@
       "purity": "touches_world",
       "purityCause": "/std/acme/acme_jwk_of",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 47
     },
     {
       "path": "/std/acme/owned",
@@ -2380,7 +2734,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 15
     },
     {
       "path": "/std/acme/request_failure",
@@ -2400,7 +2757,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/acme/request_target",
@@ -2420,7 +2780,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 16
     },
     {
       "path": "/std/acme/split_https_url",
@@ -2440,7 +2803,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 35
     },
     {
       "path": "/std/acme/split_pair",
@@ -2460,7 +2826,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 30
     },
     {
       "path": "/std/acme/state_file",
@@ -2480,7 +2849,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 18
     },
     {
       "path": "/std/acme/wait_for_order",
@@ -2500,7 +2872,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 228
     },
     {
       "path": "/std/collections",
@@ -2520,7 +2895,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/collections/vector/vectorRemoveAt__t7f9b6142fc244e93",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 69
     },
     {
       "path": "/std/collections/buffer_unchecked",
@@ -2540,7 +2918,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/collections/buffer_unchecked/bufferOffsetUnsafe",
@@ -2560,7 +2941,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/collections/buffer_unchecked/bufferReinterpret",
@@ -2580,7 +2964,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/collections/slice",
@@ -2600,7 +2987,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/collections/slice/ReadSlice",
@@ -2620,7 +3010,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/collections/slice/ReadSlice/count",
@@ -2640,7 +3033,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/collections/slice/ReadSlice/dataUnsafe",
@@ -2660,7 +3056,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/collections/slice/ReadSlice/takeFirst",
@@ -2680,7 +3079,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/collections/slice/WriteSlice",
@@ -2700,7 +3102,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/collections/slice/WriteSlice/count",
@@ -2720,7 +3125,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/collections/slice/WriteSlice/dataUnsafe",
@@ -2740,7 +3148,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/collections/slice/clampCount",
@@ -2760,7 +3171,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/collections/slice/readSliceMake",
@@ -2780,7 +3194,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/collections/slice/writeSliceMake",
@@ -2800,7 +3217,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/collections/vector",
@@ -2820,7 +3240,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/collections/vector/vectorRemoveAt__t7f9b6142fc244e93",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 67
     },
     {
       "path": "/std/collections/vector/at",
@@ -2840,7 +3263,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 7
     },
     {
       "path": "/std/collections/vector/remove_at",
@@ -2860,7 +3286,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/collections/vector/vectorRemoveAt__t7f9b6142fc244e93",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 9
     },
     {
       "path": "/std/collections/vector/slice",
@@ -2880,7 +3309,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/collections/vector/sliceMut",
@@ -2900,7 +3332,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 7
     },
     {
       "path": "/std/collections/vector/vectorBorrowSlot",
@@ -2920,7 +3355,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4
     },
     {
       "path": "/std/collections/vector/vectorCheckIndex",
@@ -2940,7 +3378,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/collections/vector/vectorCheckShape",
@@ -2960,7 +3401,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/collections/vector/vectorDropSlot",
@@ -2980,7 +3424,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4
     },
     {
       "path": "/std/collections/vector/vectorElementRef",
@@ -3000,7 +3447,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 6
     },
     {
       "path": "/std/collections/vector/vectorElementsFrom",
@@ -3020,7 +3470,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/collections/vector/vectorInitSlot",
@@ -3040,7 +3493,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4
     },
     {
       "path": "/std/collections/vector/vectorRemoveAt",
@@ -3060,7 +3516,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/collections/vector/vectorRemoveAt__t7f9b6142fc244e93",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 8
     },
     {
       "path": "/std/collections/vector/vectorSliceMut",
@@ -3080,7 +3539,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 6
     },
     {
       "path": "/std/collections/vector/vectorSlotUnsafe",
@@ -3100,7 +3562,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/collections/vector/vectorTakeSlot",
@@ -3120,7 +3585,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4
     },
     {
       "path": "/std/html",
@@ -3140,7 +3608,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 436
     },
     {
       "path": "/std/html/Writer",
@@ -3160,7 +3631,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 436
     },
     {
       "path": "/std/html/Writer/appendName",
@@ -3180,7 +3654,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 15
     },
     {
       "path": "/std/html/Writer/attribute",
@@ -3200,7 +3677,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 21
     },
     {
       "path": "/std/html/Writer/beginBody",
@@ -3220,7 +3700,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 16
     },
     {
       "path": "/std/html/Writer/beginElement",
@@ -3240,7 +3723,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 21
     },
     {
       "path": "/std/html/Writer/beginForm",
@@ -3260,7 +3746,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 26
     },
     {
       "path": "/std/html/Writer/beginPage__ov2",
@@ -3280,7 +3769,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 28
     },
     {
       "path": "/std/html/Writer/booleanAttribute",
@@ -3300,7 +3792,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 20
     },
     {
       "path": "/std/html/Writer/button",
@@ -3320,7 +3815,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 28
     },
     {
       "path": "/std/html/Writer/closeTag",
@@ -3340,7 +3838,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 15
     },
     {
       "path": "/std/html/Writer/element",
@@ -3360,7 +3861,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 25
     },
     {
       "path": "/std/html/Writer/endElement",
@@ -3380,7 +3884,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 21
     },
     {
       "path": "/std/html/Writer/endForm",
@@ -3400,7 +3907,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 24
     },
     {
       "path": "/std/html/Writer/endPage",
@@ -3420,7 +3930,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 16
     },
     {
       "path": "/std/html/Writer/escaped",
@@ -3440,7 +3953,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 19
     },
     {
       "path": "/std/html/Writer/fragmentTarget",
@@ -3460,7 +3976,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 24
     },
     {
       "path": "/std/html/Writer/input",
@@ -3480,7 +3999,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 27
     },
     {
       "path": "/std/html/Writer/raw",
@@ -3500,7 +4022,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 19
     },
     {
       "path": "/std/html/Writer/script",
@@ -3520,7 +4045,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 28
     },
     {
       "path": "/std/html/Writer/text",
@@ -3540,7 +4068,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 21
     },
     {
       "path": "/std/html/Writer/voidElement",
@@ -3560,7 +4091,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 22
     },
     {
       "path": "/std/http",
@@ -3580,7 +4114,10 @@
       "purity": "touches_world",
       "purityCause": "/std/http/server/open_listeners",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2694
     },
     {
       "path": "/std/http/AppRoute",
@@ -3600,7 +4137,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/LiteralText",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/ClientConfig",
@@ -3620,7 +4160,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/ClientRequest",
@@ -3640,7 +4183,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 35
     },
     {
       "path": "/std/http/ClientRequest/appendHeaderText",
@@ -3660,7 +4206,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 15
     },
     {
       "path": "/std/http/ClientRequest/header",
@@ -3680,7 +4229,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 20
     },
     {
       "path": "/std/http/ClientResponse",
@@ -3700,7 +4252,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 19
     },
     {
       "path": "/std/http/ClientResponse/header",
@@ -3720,7 +4275,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/findByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 19
     },
     {
       "path": "/std/http/ClientResponse/succeeded",
@@ -3740,7 +4298,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/Request",
@@ -3760,7 +4321,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 130
     },
     {
       "path": "/std/http/Request/allowsReuse",
@@ -3780,7 +4344,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 32
     },
     {
       "path": "/std/http/Request/hasHeader",
@@ -3800,7 +4367,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 22
     },
     {
       "path": "/std/http/Request/header",
@@ -3820,7 +4390,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 28
     },
     {
       "path": "/std/http/Request/headerCount",
@@ -3840,7 +4413,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 13
     },
     {
       "path": "/std/http/Request/headerLine",
@@ -3860,7 +4436,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 15
     },
     {
       "path": "/std/http/Request/length",
@@ -3880,7 +4459,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/Request/needsMore",
@@ -3900,7 +4482,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/Request/outcome",
@@ -3920,7 +4505,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/Request/pathParam",
@@ -3940,7 +4528,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 20
     },
     {
       "path": "/std/http/Response",
@@ -3960,7 +4551,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 159
     },
     {
       "path": "/std/http/Response/appendHeaderText",
@@ -3980,7 +4574,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 15
     },
     {
       "path": "/std/http/Response/clear",
@@ -4000,7 +4597,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/http/Response/clear",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/http/Response/header",
@@ -4020,7 +4620,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 20
     },
     {
       "path": "/std/http/Response/redirect__ov3",
@@ -4040,7 +4643,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 24
     },
     {
       "path": "/std/http/Response/serialize",
@@ -4060,7 +4666,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 25
     },
     {
       "path": "/std/http/Response/serializeConnection",
@@ -4080,7 +4689,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 24
     },
     {
       "path": "/std/http/Response/serializeReply",
@@ -4100,7 +4712,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 23
     },
     {
       "path": "/std/http/Response/text",
@@ -4120,7 +4735,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 26
     },
     {
       "path": "/std/http/append_status_line",
@@ -4140,7 +4758,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 19
     },
     {
       "path": "/std/http/check_header_lines",
@@ -4160,7 +4781,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/findByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 21
     },
     {
       "path": "/std/http/clientInvalidRequestCode",
@@ -4180,7 +4804,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/clientInvalidResponseCode",
@@ -4200,7 +4827,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/clientTooLargeCode",
@@ -4220,7 +4850,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/client_decode_chunked",
@@ -4240,7 +4873,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 37
     },
     {
       "path": "/std/http/client_exchange",
@@ -4260,7 +4896,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 86
     },
     {
       "path": "/std/http/client_failure",
@@ -4280,7 +4919,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/client_read_body",
@@ -4300,7 +4942,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/findByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 60
     },
     {
       "path": "/std/http/client_read_head",
@@ -4320,7 +4965,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsRecvInto",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 35
     },
     {
       "path": "/std/http/client_read_more",
@@ -4340,7 +4988,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsRecvInto",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 21
     },
     {
       "path": "/std/http/client_request",
@@ -4360,7 +5011,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 15
     },
     {
       "path": "/std/http/client_request_text",
@@ -4380,7 +5034,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 27
     },
     {
       "path": "/std/http/client_status_of",
@@ -4400,7 +5057,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/findByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 19
     },
     {
       "path": "/std/http/client_text_unusable",
@@ -4420,7 +5080,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/http/header_line_name",
@@ -4440,7 +5103,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/findByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 8
     },
     {
       "path": "/std/http/header_line_value",
@@ -4460,7 +5126,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 13
     },
     {
       "path": "/std/http/header_list_has",
@@ -4480,7 +5149,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 22
     },
     {
       "path": "/std/http/https_request",
@@ -4500,7 +5172,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 111
     },
     {
       "path": "/std/http/incomplete_request",
@@ -4520,7 +5195,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/is_digits",
@@ -4540,7 +5218,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/http/is_header_name",
@@ -4560,7 +5241,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/http/is_method_token",
@@ -4580,7 +5264,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/http/parseRequest",
@@ -4600,7 +5287,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 44
     },
     {
       "path": "/std/http/parseRequestBytes",
@@ -4620,7 +5310,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 55
     },
     {
       "path": "/std/http/path_param",
@@ -4640,7 +5333,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 19
     },
     {
       "path": "/std/http/reasonPhrase",
@@ -4660,7 +5356,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/segment_end",
@@ -4680,7 +5379,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 12
     },
     {
       "path": "/std/http/server",
@@ -4700,7 +5402,10 @@
       "purity": "touches_world",
       "purityCause": "/std/http/server/open_listeners",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1687
     },
     {
       "path": "/std/http/server/Connections",
@@ -4720,7 +5425,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/HandshakeStep",
@@ -4740,7 +5448,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/Listeners",
@@ -4760,7 +5471,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/RequestLog",
@@ -4780,7 +5494,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/ServeError",
@@ -4800,7 +5517,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/http/server/ServeError/why",
@@ -4820,7 +5540,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/http/server/ServerConfig",
@@ -4840,7 +5563,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/SlotBuffers",
@@ -4860,7 +5586,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/SlotDone",
@@ -4880,7 +5609,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/SlotJob",
@@ -4900,7 +5632,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/advance_handshake",
@@ -4920,7 +5655,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/close",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 11
     },
     {
       "path": "/std/http/server/bytes_waiting",
@@ -4940,7 +5678,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsPending",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/http/server/close_connection",
@@ -4960,7 +5701,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/close",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4
     },
     {
       "path": "/std/http/server/close_returned",
@@ -4980,7 +5724,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/close",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/http/server/close_slot",
@@ -5000,7 +5747,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/close",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 13
     },
     {
       "path": "/std/http/server/copy_slot_request",
@@ -5020,7 +5770,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 16
     },
     {
       "path": "/std/http/server/drain_rounds",
@@ -5040,7 +5793,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/drain_shared_slot",
@@ -5060,7 +5816,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/close",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 32
     },
     {
       "path": "/std/http/server/drain_wait_ms",
@@ -5080,7 +5839,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/finish_response",
@@ -5100,7 +5862,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 28
     },
     {
       "path": "/std/http/server/hand_over_connection",
@@ -5120,7 +5885,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/monotonicMs",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 22
     },
     {
       "path": "/std/http/server/has_free_slot",
@@ -5140,7 +5908,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 8
     },
     {
       "path": "/std/http/server/host_name",
@@ -5160,7 +5931,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/findByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 10
     },
     {
       "path": "/std/http/server/keeps_connection",
@@ -5180,7 +5954,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 34
     },
     {
       "path": "/std/http/server/listen_on",
@@ -5200,7 +5977,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/listen",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/http/server/make_connections",
@@ -5220,7 +6000,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/max_workers",
@@ -5240,7 +6023,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/not_ready",
@@ -5260,7 +6046,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/http/server/open_listeners",
@@ -5280,7 +6069,10 @@
       "purity": "touches_world",
       "purityCause": "/std/http/server/open_listeners",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 9
     },
     {
       "path": "/std/http/server/own_bytes",
@@ -5300,7 +6092,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/http/server/poll_slots",
@@ -5320,7 +6115,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/close",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 240
     },
     {
       "path": "/std/http/server/recv_bytes",
@@ -5340,7 +6138,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/recvInto",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 6
     },
     {
       "path": "/std/http/server/redirect_response",
@@ -5360,7 +6161,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 75
     },
     {
       "path": "/std/http/server/return_slot",
@@ -5380,7 +6184,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/wake",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 20
     },
     {
       "path": "/std/http/server/run_workers",
@@ -5400,7 +6207,10 @@
       "purity": "touches_world",
       "purityCause": "/std/http/server/run_workers__t1f8f5f27864bca37",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 240
     },
     {
       "path": "/std/http/server/running_config",
@@ -5420,7 +6230,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/localPort",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/http/server/send_text",
@@ -5440,7 +6253,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/send",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 10
     },
     {
       "path": "/std/http/server/serveWorkers",
@@ -5460,7 +6276,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/close",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 240
     },
     {
       "path": "/std/http/server/serveWorkersUntil",
@@ -5480,7 +6299,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/close",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 240
     },
     {
       "path": "/std/http/server/slot_buffers",
@@ -5500,7 +6322,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/slot_bytes",
@@ -5520,7 +6345,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/slot_done",
@@ -5540,7 +6368,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/slot_store",
@@ -5560,7 +6391,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 9
     },
     {
       "path": "/std/http/server/slot_window",
@@ -5580,7 +6414,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/http/server/take_ready",
@@ -5600,7 +6437,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 8
     },
     {
       "path": "/std/http/server/take_slot",
@@ -5620,7 +6460,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/monotonicMs",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 10
     },
     {
       "path": "/std/http/server/take_slots",
@@ -5640,7 +6483,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/monotonicMs",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 26
     },
     {
       "path": "/std/http/server/wait_ready",
@@ -5660,7 +6506,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/pollWatch",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 12
     },
     {
       "path": "/std/http/server/wants_redirect",
@@ -5680,7 +6529,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/watch_socket",
@@ -5700,7 +6552,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/http/server/watch_socket",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 7
     },
     {
       "path": "/std/http/server/withRequestLog",
@@ -5720,7 +6575,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/server/work_slot",
@@ -5740,7 +6598,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 160
     },
     {
       "path": "/std/http/server/work_slots",
@@ -5760,7 +6621,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 177
     },
     {
       "path": "/std/http/sessions",
@@ -5780,7 +6644,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/sessions/SessionConfig",
@@ -5800,7 +6667,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/sessions/Sessions",
@@ -5820,7 +6690,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/http/statusResponse",
@@ -5840,7 +6713,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 20
     },
     {
       "path": "/std/http/status_has_no_body",
@@ -5860,7 +6736,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/json",
@@ -5880,7 +6759,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 774
     },
     {
       "path": "/std/json/Document",
@@ -5900,7 +6782,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 427
     },
     {
       "path": "/std/json/Document/addNode",
@@ -5920,7 +6805,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/json/Document/addNode",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 6
     },
     {
       "path": "/std/json/Document/at",
@@ -5940,7 +6828,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/json/Document/count",
@@ -5960,7 +6851,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/json/Document/fail",
@@ -5980,7 +6874,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/json/Document/fail",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/json/Document/failAt",
@@ -6000,7 +6897,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/json/Document/failAt",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/json/Document/get",
@@ -6020,7 +6920,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 16
     },
     {
       "path": "/std/json/Document/isArray",
@@ -6040,7 +6943,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/json/Document/isNumber",
@@ -6060,7 +6966,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 6
     },
     {
       "path": "/std/json/Document/isObject",
@@ -6080,7 +6989,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/json/Document/isString",
@@ -6100,7 +7012,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 6
     },
     {
       "path": "/std/json/Document/isValue",
@@ -6120,7 +7035,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/json/Document/key",
@@ -6140,7 +7058,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 12
     },
     {
       "path": "/std/json/Document/kindOf",
@@ -6160,7 +7081,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/json/Document/link",
@@ -6180,7 +7104,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/json/Document/link",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 6
     },
     {
       "path": "/std/json/Document/load",
@@ -6200,7 +7127,10 @@
       "purity": "touches_world",
       "purityCause": "/std/json/Document/parseArray",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 53
     },
     {
       "path": "/std/json/Document/parseArray",
@@ -6220,7 +7150,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 51
     },
     {
       "path": "/std/json/Document/parseNumber",
@@ -6240,7 +7173,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 32
     },
     {
       "path": "/std/json/Document/parseObject",
@@ -6260,7 +7196,10 @@
       "purity": "touches_world",
       "purityCause": "/std/json/Document/parseArray",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 51
     },
     {
       "path": "/std/json/Document/parseValue",
@@ -6280,7 +7219,10 @@
       "purity": "touches_world",
       "purityCause": "/std/json/Document/parseArray",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 51
     },
     {
       "path": "/std/json/Document/parseWord",
@@ -6300,7 +7242,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/textOf",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 16
     },
     {
       "path": "/std/json/Document/parsed",
@@ -6320,7 +7265,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/json/Document/peek",
@@ -6340,7 +7288,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4
     },
     {
       "path": "/std/json/Document/readEscape",
@@ -6360,7 +7311,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 22
     },
     {
       "path": "/std/json/Document/readHex4",
@@ -6380,7 +7334,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/json/Document/readHex4",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 7
     },
     {
       "path": "/std/json/Document/readString",
@@ -6400,7 +7357,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 31
     },
     {
       "path": "/std/json/Document/root",
@@ -6420,7 +7380,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/json/Document/skipDigits",
@@ -6440,7 +7403,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/json/Document/skipDigits",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 6
     },
     {
       "path": "/std/json/Document/skipSpace",
@@ -6460,7 +7426,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/json/Document/skipSpace",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/json/Document/text",
@@ -6480,7 +7449,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 14
     },
     {
       "path": "/std/json/DocumentNode",
@@ -6500,7 +7472,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/json/Writer",
@@ -6520,7 +7495,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 238
     },
     {
       "path": "/std/json/Writer/beginArray",
@@ -6540,7 +7518,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 22
     },
     {
       "path": "/std/json/Writer/beginObject",
@@ -6560,7 +7541,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 22
     },
     {
       "path": "/std/json/Writer/beginValue",
@@ -6580,7 +7564,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 21
     },
     {
       "path": "/std/json/Writer/boolValue",
@@ -6600,7 +7587,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 22
     },
     {
       "path": "/std/json/Writer/endArray",
@@ -6620,7 +7610,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 16
     },
     {
       "path": "/std/json/Writer/endObject",
@@ -6640,7 +7633,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 16
     },
     {
       "path": "/std/json/Writer/key",
@@ -6660,7 +7656,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 26
     },
     {
       "path": "/std/json/Writer/quoted",
@@ -6680,7 +7679,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 21
     },
     {
       "path": "/std/json/Writer/rawValue",
@@ -6700,7 +7702,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 25
     },
     {
       "path": "/std/json/Writer/separator",
@@ -6720,7 +7725,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 20
     },
     {
       "path": "/std/json/Writer/stringValue",
@@ -6740,7 +7748,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 27
     },
     {
       "path": "/std/json/hex_value",
@@ -6760,7 +7771,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/json/is_digit",
@@ -6780,7 +7794,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/json/is_plain_string_byte",
@@ -6800,7 +7817,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/json/is_space",
@@ -6820,7 +7840,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/json/parse",
@@ -6840,7 +7863,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 55
     },
     {
       "path": "/std/json/parseLimited",
@@ -6860,7 +7886,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 54
     },
     {
       "path": "/std/json/simple_escape",
@@ -6880,7 +7909,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/maybe",
@@ -6900,7 +7932,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/maybe/Maybe",
@@ -6920,7 +7955,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/maybe/none",
@@ -6940,7 +7978,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/net",
@@ -6960,7 +8001,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/accept",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 104
     },
     {
       "path": "/std/net/WakePipe",
@@ -6980,7 +8024,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/net/accept",
@@ -7000,7 +8047,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/accept",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/againCode",
@@ -7020,7 +8070,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/net/close",
@@ -7040,7 +8093,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/close",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/closedCode",
@@ -7060,7 +8116,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/net/connectHost",
@@ -7080,7 +8139,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/connectHost",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/net/interruptedCode",
@@ -7100,7 +8162,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/net/listen",
@@ -7120,7 +8185,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/listen",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/listenLoopback",
@@ -7140,7 +8208,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/listenLoopback",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/localPort",
@@ -7160,7 +8231,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/localPort",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/pollWatch",
@@ -7180,7 +8254,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/pollWatch",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/net/recvInto",
@@ -7200,7 +8277,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/recvInto",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/net/send",
@@ -7220,7 +8300,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/send",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/sendFrom",
@@ -7240,7 +8323,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/sendFrom",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/net/takeWakes",
@@ -7260,7 +8346,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/takeWakes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/timeoutCode",
@@ -7280,7 +8369,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/net/tls",
@@ -7300,7 +8392,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsBegin",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 83
     },
     {
       "path": "/std/net/tls/certificateRejectedCode",
@@ -7320,7 +8415,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/net/tls/handshakeFailedCode",
@@ -7340,7 +8438,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/net/tls/tlsBegin",
@@ -7360,7 +8461,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsBegin",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/tls/tlsClientContext",
@@ -7380,7 +8484,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsClientContext",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/net/tls/tlsClientContextFromFile",
@@ -7400,7 +8507,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsClientContext",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 30
     },
     {
       "path": "/std/net/tls/tlsClose",
@@ -7420,7 +8530,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsClose",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/tls/tlsConnect",
@@ -7440,7 +8553,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsConnect",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/net/tls/tlsContext",
@@ -7460,7 +8576,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsContext",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/net/tls/tlsContextFromFiles",
@@ -7480,7 +8599,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsContext",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 30
     },
     {
       "path": "/std/net/tls/tlsFreeContext",
@@ -7500,7 +8622,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsFreeContext",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/tls/tlsHandshake",
@@ -7520,7 +8645,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsHandshake",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/tls/tlsPending",
@@ -7540,7 +8668,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsPending",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/tls/tlsRecvInto",
@@ -7560,7 +8691,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsRecvInto",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/net/tls/tlsReplaceCertificate",
@@ -7580,7 +8714,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsReplaceCertificate",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/net/tls/tlsSendFrom",
@@ -7600,7 +8737,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/tls/tlsSendFrom",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/net/tls/tlsUnavailableCode",
@@ -7620,7 +8760,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/net/wake",
@@ -7640,7 +8783,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/wake",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/net/wakePipe",
@@ -7660,7 +8806,10 @@
       "purity": "touches_world",
       "purityCause": "/std/net/wakePipe",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/os",
@@ -7680,7 +8829,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/blockStopSignals",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 30
     },
     {
       "path": "/std/os/blockStopSignals",
@@ -7700,7 +8852,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/blockStopSignals",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/os/cpuCount",
@@ -7720,7 +8875,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/cpuCount",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/os/envOr",
@@ -7740,7 +8898,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/envOr",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/os/logLine",
@@ -7760,7 +8921,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/logLine",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/os/makeDirectories",
@@ -7780,7 +8944,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/makeDirectories",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/os/monotonicMs",
@@ -7800,7 +8967,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/monotonicMs",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/os/readFile",
@@ -7820,7 +8990,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/readFile",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 17
     },
     {
       "path": "/std/os/removeFile",
@@ -7840,7 +9013,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/removeFile",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/os/stopRequested",
@@ -7860,7 +9036,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/stopRequested",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/os/stopSignalFd",
@@ -7880,7 +9059,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/stopSignalFd",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/os/wallSeconds",
@@ -7900,7 +9082,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/wallSeconds",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/os/writeFileAtomic",
@@ -7920,7 +9105,10 @@
       "purity": "touches_world",
       "purityCause": "/std/os/writeFileAtomic",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/panic",
@@ -7940,7 +9128,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/panic/panic",
@@ -7960,7 +9151,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync",
@@ -7980,7 +9174,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/atomicAdd__ov2_0",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 390
     },
     {
       "path": "/std/sync/Atomic",
@@ -8000,7 +9197,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/atomicCellAlloc",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 8
     },
     {
       "path": "/std/sync/Atomic/add",
@@ -8020,7 +9220,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/atomicAdd__ov2_0",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/sync/Atomic/exchange",
@@ -8040,7 +9243,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/atomicExchange__ov2_0",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/sync/Atomic/load",
@@ -8060,7 +9266,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/atomicLoad__ov2_0",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/sync/Atomic/store",
@@ -8080,7 +9289,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/atomicStore__ov2_0",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/sync/Channel",
@@ -8100,7 +9312,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/channelCellAlloc",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 27
     },
     {
       "path": "/std/sync/Channel/close",
@@ -8120,7 +9335,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/Channel__t1deaf0edda6b7da6/close",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/sync/Channel/receive",
@@ -8140,7 +9358,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/Channel__t1deaf0edda6b7da6/receive",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 11
     },
     {
       "path": "/std/sync/Channel/send",
@@ -8160,7 +9381,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/Channel__t1deaf0edda6b7da6/send",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 11
     },
     {
       "path": "/std/sync/MutexHold",
@@ -8180,7 +9404,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/RwLock",
@@ -8200,7 +9427,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/rwlockCellAlloc",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 320
     },
     {
       "path": "/std/sync/RwLock/read",
@@ -8220,7 +9450,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/rwlockEnterRead",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 160
     },
     {
       "path": "/std/sync/RwLock/write",
@@ -8240,7 +9473,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/rwlockEnterWrite",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 160
     },
     {
       "path": "/std/sync/RwReadHold",
@@ -8260,7 +9496,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/RwWriteHold",
@@ -8280,7 +9519,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/__psatomic_add_i32",
@@ -8300,7 +9542,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/__psatomic_exchange_i32",
@@ -8320,7 +9565,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/__psatomic_load_i32",
@@ -8340,7 +9588,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/__psatomic_load_i64",
@@ -8360,7 +9611,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/__psatomic_store_i32",
@@ -8380,7 +9634,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/__psatomic_store_i64",
@@ -8400,7 +9657,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/__pschannel_send_closed",
@@ -8420,7 +9680,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/__pscondition_notify",
@@ -8440,7 +9703,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/__pscondition_wait",
@@ -8460,7 +9726,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/__psmutex_lock",
@@ -8480,7 +9749,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/atomicAdd__ov2_0",
@@ -8500,7 +9772,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/atomicAdd__ov2_0",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/sync/atomicCellAlloc",
@@ -8520,7 +9795,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/atomicCellAlloc",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/sync/atomicExchange__ov2_0",
@@ -8540,7 +9818,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/atomicExchange__ov2_0",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/sync/atomicLoad__ov2_0",
@@ -8560,7 +9841,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/atomicLoad__ov2_0",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/sync/atomicStore__ov2_0",
@@ -8580,7 +9864,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/atomicStore__ov2_0",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/sync/channelCapacity",
@@ -8600,7 +9887,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/channelCellAlloc",
@@ -8620,7 +9910,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/channelCellAlloc",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/sync/channelField",
@@ -8640,7 +9933,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/channelGet",
@@ -8660,7 +9956,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/channelGet",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/sync/channelItemsAlloc",
@@ -8680,7 +9979,10 @@
       "purity": "allocates",
       "purityCause": "/std/sync/channelItemsAlloc__t1deaf0edda6b7da6",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/sync/channelPut",
@@ -8700,7 +10002,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/channelGet",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/sync/channelSet",
@@ -8720,7 +10025,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/channelSet",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/sync/channelTake",
@@ -8740,7 +10048,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/channelGet",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/sync/channelWrap",
@@ -8760,7 +10071,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/mutexValueAlloc",
@@ -8780,7 +10094,10 @@
       "purity": "allocates",
       "purityCause": "/std/sync/mutexValueAlloc__tfb5192dfe9e9eb41",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/mutexValueBorrow",
@@ -8800,7 +10117,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/sync/rwlockCellAlloc",
@@ -8820,7 +10140,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/rwlockCellAlloc",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/sync/rwlockEnterRead",
@@ -8840,7 +10163,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/rwlockEnterRead",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 7
     },
     {
       "path": "/std/sync/rwlockEnterWrite",
@@ -8860,7 +10186,10 @@
       "purity": "touches_world",
       "purityCause": "/std/sync/rwlockEnterWrite",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 7
     },
     {
       "path": "/std/text",
@@ -8880,7 +10209,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 379
     },
     {
       "path": "/std/text/String",
@@ -8900,7 +10232,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 197
     },
     {
       "path": "/std/text/String/adoptBlock",
@@ -8920,7 +10255,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/adoptBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4
     },
     {
       "path": "/std/text/String/append",
@@ -8940,7 +10278,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 14
     },
     {
       "path": "/std/text/String/appendBytes",
@@ -8960,7 +10301,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 13
     },
     {
       "path": "/std/text/String/appendDigits",
@@ -8980,7 +10324,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 11
     },
     {
       "path": "/std/text/String/appendFilled",
@@ -9000,7 +10347,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 17
     },
     {
       "path": "/std/text/String/appendI64",
@@ -9020,7 +10370,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 13
     },
     {
       "path": "/std/text/String/appendI64Radix",
@@ -9040,7 +10393,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 12
     },
     {
       "path": "/std/text/String/back",
@@ -9060,7 +10416,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/text/String/byteAt",
@@ -9080,7 +10439,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/text/String/clear",
@@ -9100,7 +10462,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/text/String/clear",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/String/count",
@@ -9120,7 +10485,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/String/empty",
@@ -9140,7 +10508,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/String/equalsText",
@@ -9160,7 +10531,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/text/String/growFor",
@@ -9180,7 +10554,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 9
     },
     {
       "path": "/std/text/String/growTo",
@@ -9200,7 +10577,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 8
     },
     {
       "path": "/std/text/String/insertFilled",
@@ -9220,7 +10600,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 16
     },
     {
       "path": "/std/text/String/moveToBlock",
@@ -9240,7 +10623,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 6
     },
     {
       "path": "/std/text/String/openGap",
@@ -9260,7 +10646,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 13
     },
     {
       "path": "/std/text/String/popByte",
@@ -9280,7 +10669,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/text/String/popByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/text/String/pushByte",
@@ -9300,7 +10692,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 11
     },
     {
       "path": "/std/text/String/pushCodePoint",
@@ -9320,7 +10715,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 12
     },
     {
       "path": "/std/text/String/reserve",
@@ -9340,7 +10738,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 8
     },
     {
       "path": "/std/text/String/resize",
@@ -9360,7 +10761,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 20
     },
     {
       "path": "/std/text/String/view",
@@ -9380,7 +10784,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/__pstext_alloc",
@@ -9400,7 +10807,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/__pstext_argument",
@@ -9420,7 +10830,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/__pstext_capacity",
@@ -9440,7 +10853,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/__pstext_compare",
@@ -9460,7 +10876,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/__pstext_fill",
@@ -9480,7 +10899,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/__pstext_find",
@@ -9500,7 +10922,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/__pstext_free",
@@ -9520,7 +10945,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/__pstext_literal",
@@ -9540,7 +10968,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/__pstext_move",
@@ -9560,7 +10991,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/argumentText",
@@ -9580,7 +11014,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/argumentText",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/compareBytes",
@@ -9600,7 +11037,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/fillBytes",
@@ -9620,7 +11060,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/fillBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/findByte",
@@ -9640,7 +11083,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/findByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/isCodePointBoundary",
@@ -9660,7 +11106,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/moveBytes",
@@ -9680,7 +11129,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/moveBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/stringFrom",
@@ -9700,7 +11152,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 15
     },
     {
       "path": "/std/text/stringWithCapacity",
@@ -9720,7 +11175,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 9
     },
     {
       "path": "/std/text/textAddress",
@@ -9740,7 +11198,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/textBlockCapacity",
@@ -9760,7 +11221,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/textBlockCapacity",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/textLoad",
@@ -9780,7 +11244,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/textStore",
@@ -9800,7 +11267,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/view",
@@ -9820,7 +11290,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 151
     },
     {
       "path": "/std/text/view/LiteralText",
@@ -9840,7 +11313,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/LiteralText",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/view/LiteralText/view",
@@ -9860,7 +11336,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/view/StringView",
@@ -9880,7 +11359,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 114
     },
     {
       "path": "/std/text/view/StringView/byteAt",
@@ -9900,7 +11382,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/text/view/StringView/bytes",
@@ -9920,7 +11405,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/view/StringView/contains",
@@ -9940,7 +11428,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 9
     },
     {
       "path": "/std/text/view/StringView/count",
@@ -9960,7 +11451,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/view/StringView/empty",
@@ -9980,7 +11474,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/view/StringView/endsWith",
@@ -10000,7 +11497,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/text/view/StringView/equals",
@@ -10020,7 +11520,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/text/view/StringView/equalsIgnoreAsciiCase",
@@ -10040,7 +11543,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/view/StringView/equalsText",
@@ -10060,7 +11566,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/text/view/StringView/indexOf",
@@ -10080,7 +11589,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 8
     },
     {
       "path": "/std/text/view/StringView/indexOfByte",
@@ -10100,7 +11612,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/findByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/text/view/StringView/indexOfFrom",
@@ -10120,7 +11635,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 8
     },
     {
       "path": "/std/text/view/StringView/isBoundary",
@@ -10140,7 +11658,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/view/StringView/lineAt",
@@ -10160,7 +11681,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/findByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/text/view/StringView/lineCount",
@@ -10180,7 +11704,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/findByte",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/text/view/StringView/parseI32Into",
@@ -10200,7 +11727,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/text/view/StringView/parseI32Into",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4
     },
     {
       "path": "/std/text/view/StringView/parseI32Or",
@@ -10220,7 +11750,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/text/view/StringView/parseU64RadixInto",
@@ -10240,7 +11773,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/text/view/StringView/parseU64RadixInto",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/text/view/StringView/slice",
@@ -10260,7 +11796,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4
     },
     {
       "path": "/std/text/view/StringView/splitCount",
@@ -10280,7 +11819,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 9
     },
     {
       "path": "/std/text/view/StringView/splitPart",
@@ -10300,7 +11842,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 12
     },
     {
       "path": "/std/text/view/StringView/startsWith",
@@ -10320,7 +11865,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/text/view/StringView/toOwned",
@@ -10340,7 +11888,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 16
     },
     {
       "path": "/std/text/view/StringView/trim",
@@ -10360,7 +11911,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 5
     },
     {
       "path": "/std/text/view/StringView/trimEnd",
@@ -10380,7 +11934,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/text/view/StringView/trimStart",
@@ -10400,7 +11957,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/text/view/__pstext_literal",
@@ -10420,7 +11980,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/view/isAsciiSpace",
@@ -10440,7 +12003,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/text/view/literalTextOf",
@@ -10460,7 +12026,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/literalTextOf",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/view/textIndexOfFrom",
@@ -10480,7 +12049,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 7
     },
     {
       "path": "/std/text/view/textOf",
@@ -10500,7 +12072,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/textOf",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/view/textParseI64",
@@ -10520,7 +12095,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/text/view/textParseI64Radix",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/text/view/textParseI64Radix",
@@ -10540,7 +12118,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/text/view/textParseI64Radix",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/text/view/textParseInteger",
@@ -10560,7 +12141,10 @@
       "purity": "mutates_arguments",
       "purityCause": "/std/text/view/textParseInteger",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/view/textValidPrefix",
@@ -10580,7 +12164,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 9
     },
     {
       "path": "/std/text/view/textViewOfBytes",
@@ -10600,7 +12187,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/StringView",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/text/view/twoWayFind",
@@ -10620,7 +12210,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 6
     },
     {
       "path": "/std/text/view/utf8ErrorOffset",
@@ -10640,7 +12233,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/std/text/view/utf8ErrorOffsetOfBytes",
@@ -10660,7 +12256,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4
     },
     {
       "path": "/std/web",
@@ -10680,7 +12279,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 53
     },
     {
       "path": "/std/web/RegionRenderer",
@@ -10700,7 +12302,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/LiteralText",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/web/WebApp",
@@ -10720,7 +12325,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 23
     },
     {
       "path": "/std/web/WebApp/get",
@@ -10740,7 +12348,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/LiteralText",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/web/WebApp/post",
@@ -10760,7 +12371,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/LiteralText",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/std/web/WebApp/region",
@@ -10780,7 +12394,10 @@
       "purity": "touches_world",
       "purityCause": "/std/web/WebApp__t4538c414b55b2a9b/region",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 15
     },
     {
       "path": "/std/web/WebApp/route",
@@ -10800,7 +12417,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/view/LiteralText",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/std/web/fragmentScriptPath",
@@ -10820,7 +12440,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/std/web/writeFragmentScript",
@@ -10840,7 +12463,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 30
     },
     {
       "path": "/tls_begin",
@@ -10860,7 +12486,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/tls_client_context_new",
@@ -10880,7 +12509,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/tls_close",
@@ -10900,7 +12532,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/tls_connect",
@@ -10920,7 +12555,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/tls_context_free",
@@ -10940,7 +12578,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/tls_context_new",
@@ -10960,7 +12601,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/tls_context_replace",
@@ -10980,7 +12624,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/tls_handshake",
@@ -11000,7 +12647,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/tls_pending",
@@ -11020,7 +12670,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/tls_recv",
@@ -11040,7 +12693,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/tls_send",
@@ -11060,7 +12716,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/todo_app",
@@ -11080,7 +12739,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 19
     },
     {
       "path": "/todo_id",
@@ -11100,7 +12762,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/compareBytes",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 26
     },
     {
       "path": "/todo_page",
@@ -11120,7 +12785,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 55
     },
     {
       "path": "/todo_route",
@@ -11140,7 +12808,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/append",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 22
     },
     {
       "path": "/write_items",
@@ -11160,7 +12831,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 43
     },
     {
       "path": "/write_style",
@@ -11180,7 +12854,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 28
     },
     {
       "path": "/write_todo",
@@ -11200,7 +12877,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 42
     },
     {
       "path": "/write_todos",
@@ -11220,7 +12900,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 44
     },
     {
       "path": "/write_todos__fnref",
@@ -11240,7 +12923,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 45
     },
     {
       "path": "/write_todos__fnref/call",
@@ -11260,7 +12946,10 @@
       "purity": "touches_world",
       "purityCause": "/std/text/String/moveToBlock",
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 45
     }
   ]
 }

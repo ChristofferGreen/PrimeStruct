@@ -320,15 +320,78 @@ namespace outline {
     return(d.nodes.count() > 0i32 && d.outline.get(d.nodes[0], "trust") >= 0i32)
   }
 
-  // The machine trust of definition `i`: `none`, `tested` or `contracted` (the lowest of what is beneath a namespace or a
-  // type), `unknown` when nothing beneath it is a function.
+  // The machine trust of definition `i`: `proved` (only when `proof_status == "proved"` and `trust_debt == 0`),
+  // `property_tested`, `none`, `tested` or `contracted` (the lowest of what is beneath a namespace or a type),
+  // `unknown` when nothing beneath it is a function.
+  [return<StringView> effects(none)]
+  lensProofStatusAt([Describer] d, [i32] i) {
+    [StringView] status{d.outline.text(d.outline.get(d.nodes[i], "proof_status"))}
+    if(status.empty()) {
+      return("none")
+    }
+    return(status)
+  }
+
+  [return<StringView> effects(none)]
+  lensVacuityStatusAt([Describer] d, [i32] i) {
+    [StringView] status{d.outline.text(d.outline.get(d.nodes[i], "vacuity_status"))}
+    if(status.empty()) {
+      return("none")
+    }
+    return(status)
+  }
+
+  [return<i64> effects(none)]
+  lensTrustDebtAt([Describer] d, [i32] i) {
+    return(d.outline.asI64Or(d.outline.get(d.nodes[i], "trust_debt"), 0i64))
+  }
+
+  [return<bool> effects(none)]
+  lensIsFullyProved([Describer] d, [i32] i) {
+    return(lensProofStatusAt(d, i).equalsText("proved") && lensTrustDebtAt(d, i) == 0i64)
+  }
+
   [return<StringView> effects(none)]
   lensTrustAt([Describer] d, [i32] i) {
+    if(lensIsFullyProved(d, i)) {
+      return("proved")
+    }
+    if(lensProofStatusAt(d, i).equalsText("property_tested")) {
+      return("property_tested")
+    }
     [StringView] level{d.outline.text(d.outline.get(d.nodes[i], "trust"))}
     if(level.empty()) {
       return("unknown")
     }
     return(level)
+  }
+
+  // Draws Trust Lens verification badges on a box's title row: `Proved` (green, only when proof_status is `proved` and
+  // transitive `trust_debt` is 0), `Property-tested`, `Trust Debt: N`, and `Vacuous`. Returns the next x coordinate.
+  [return<i32> effects(heap_alloc)]
+  lensTrustBadges([Describer mut] d, [i32] i, [i32] x, [i32] y) {
+    if(!d.trusting) {
+      return(x)
+    }
+    [i32 mut] at{x}
+    if(lensIsFullyProved(d, i)) {
+      at = at + d.leaf("badge", "", at, y, "proved", "Proved") + Metrics.gap
+    } else {
+      if(lensProofStatusAt(d, i).equalsText("property_tested")) {
+        at = at + d.leaf("badge", "", at, y, "property_tested", "Property-tested") + Metrics.gap
+      }
+    }
+    [i64] debt{lensTrustDebtAt(d, i)}
+    if(debt > 0i64) {
+      [String mut] label{String{}}
+      label.append("Trust Debt: ")
+      label.appendI64(debt)
+      at = at + d.leaf("badge", "", at, y, "trust_debt", label.view()) + Metrics.gap
+    }
+    if(lensVacuityStatusAt(d, i).equalsText("vacuous")) {
+      at = at + d.leaf("badge", "", at, y, "vacuous", "Vacuous") + Metrics.gap
+    }
+    return(at)
   }
 
   // The function that sets the trust of a namespace or a type; empty for a function.
@@ -337,7 +400,7 @@ namespace outline {
     return(d.outline.text(d.outline.get(d.nodes[i], "trustCause")))
   }
 
-  // The tooltip of a box in the trust lens: the level, the function that lowers a namespace's, and the review mark.
+  // The tooltip of a box in the trust lens: the level, the function that lowers a namespace's, trust debt, and the review mark.
   [String effects(heap_alloc)]
   lensTrustTip([Describer] d, [i32] i) {
     [String mut] line{String{}}
@@ -349,9 +412,17 @@ namespace outline {
     line.append(": ")
     appendView(line, lensTrustAt(d, i))
     [StringView] cause{lensTrustCauseAt(d, i)}
-    if(!cause.empty() && !lensTrustAt(d, i).equalsText("contracted")) {
+    if(!cause.empty() && !lensTrustAt(d, i).equalsText("contracted") && !lensTrustAt(d, i).equalsText("proved")) {
       line.append(", lowered by ")
       appendView(line, cause)
+    }
+    [i64] debt{lensTrustDebtAt(d, i)}
+    if(debt > 0i64) {
+      line.append(", trust debt ")
+      line.appendI64(debt)
+    }
+    if(lensVacuityStatusAt(d, i).equalsText("vacuous")) {
+      line.append(", vacuous")
     }
     if(d.noteAt(i, "review").equalsText("reviewed")) {
       line.append(", reviewed")
@@ -366,18 +437,29 @@ namespace outline {
     if(!d.trusting) {
       return()
     }
+    [i32 mut] proved{0i32}
+    [i32 mut] propertyTested{0i32}
     [i32 mut] contracted{0i32}
     [i32 mut] tested{0i32}
     [i32 mut] bare{0i32}
+    [i64 mut] totalDebt{0i64}
     for([i32 mut] j{0i32}, j < d.nodes.count(), j++) {
       if(lensCounted(d, j) && lensTrustCauseAt(d, j).empty()) {
-        if(lensTrustAt(d, j).equalsText("contracted")) {
+        totalDebt = totalDebt + lensTrustDebtAt(d, j)
+        [StringView] level{lensTrustAt(d, j)}
+        if(level.equalsText("proved")) {
+          proved = proved + 1i32
+        }
+        if(level.equalsText("property_tested")) {
+          propertyTested = propertyTested + 1i32
+        }
+        if(level.equalsText("contracted")) {
           contracted = contracted + 1i32
         }
-        if(lensTrustAt(d, j).equalsText("tested")) {
+        if(level.equalsText("tested")) {
           tested = tested + 1i32
         }
-        if(lensTrustAt(d, j).equalsText("none")) {
+        if(level.equalsText("none")) {
           bare = bare + 1i32
         }
       }
@@ -397,9 +479,19 @@ namespace outline {
     counts.appendI64(convert<i64>(bare))
     counts.append(" none")
     d.reportRow("", 0i32, x, "muted", counts.view())
+    if(proved > 0i32 || propertyTested > 0i32 || totalDebt > 0i64) {
+      [String mut] proofs{String{}}
+      proofs.appendI64(convert<i64>(proved))
+      proofs.append(" proved, ")
+      proofs.appendI64(convert<i64>(propertyTested))
+      proofs.append(" property-tested, trust debt ")
+      proofs.appendI64(totalDebt)
+      d.reportRow("", 0i32, x, "muted", proofs.view())
+    }
     if(d.entered >= 0i32) {
       [StringView] cause{lensTrustCauseAt(d, d.entered)}
-      if(!cause.empty() && !lensTrustAt(d, d.entered).equalsText("contracted") && d.indexOf(cause) >= 0i32) {
+      if(!cause.empty() && !lensTrustAt(d, d.entered).equalsText("contracted") &&
+         !lensTrustAt(d, d.entered).equalsText("proved") && d.indexOf(cause) >= 0i32) {
         d.reportRow(cause, 1i32, x, "link", cause)
       }
     }

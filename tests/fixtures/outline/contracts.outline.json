@@ -20,7 +20,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": [{"kind": "require", "text": "greater_than(n, 0i32)"}, {"kind": "ensure", "text": "greater_equal(result, 0i32)"}, {"kind": "ensure", "text": "less_equal(result, n)"}]
+      "contracts": [{"kind": "require", "text": "greater_than(n, 0i32)"}, {"kind": "ensure", "text": "greater_equal(result, 0i32)"}, {"kind": "ensure", "text": "less_equal(result, n)"}],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/main",
@@ -40,7 +43,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/plain_double",
@@ -60,7 +66,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     }
   ]
 }

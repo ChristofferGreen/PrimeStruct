@@ -20,7 +20,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 3
     },
     {
       "path": "/geometry/Axis",
@@ -40,7 +43,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/geometry/Axis/Equal",
@@ -60,7 +66,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/geometry/Axis/NotEqual",
@@ -80,7 +89,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/geometry/Point",
@@ -100,7 +112,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/geometry/Point/total",
@@ -120,7 +135,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/geometry/double_it",
@@ -140,7 +158,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 0
     },
     {
       "path": "/geometry/helper",
@@ -160,7 +181,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 1
     },
     {
       "path": "/geometry/inner",
@@ -180,7 +204,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/geometry/inner/twice",
@@ -200,7 +227,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 2
     },
     {
       "path": "/main",
@@ -220,7 +250,10 @@
       "purity": "pure",
       "purityCause": null,
       "pure": false,
-      "contracts": []
+      "contracts": [],
+      "proof_status": "none",
+      "vacuity_status": "none",
+      "trust_debt": 4
     }
   ]
 }

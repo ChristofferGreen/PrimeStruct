@@ -118,7 +118,8 @@ std::vector<std::string> describeOnVm(const std::vector<Job> &jobs, int runs = 1
       now.push_back(readFile(path));
     }
     if (run > 0) {
-      CHECK_MESSAGE(now == descriptions, "run " << run << " wrote other bytes than run " << run - 1);
+      CHECK_MESSAGE(now == descriptions,
+                    "run " << run << " wrote other bytes than run " << run - 1);
     }
     descriptions = now;
   }
@@ -132,7 +133,8 @@ void checkGolden(const std::string &actual, const std::string &goldenName) {
     std::ofstream(golden, std::ios::binary) << actual;
     return;
   }
-  CHECK_MESSAGE(actual == readFile(golden), goldenName << " differs from the description printed by /std/outline");
+  CHECK_MESSAGE(actual == readFile(golden),
+                goldenName << " differs from the description printed by /std/outline");
 }
 } // namespace
 
@@ -635,6 +637,63 @@ TEST_CASE("the trust lens of an outline made without coverage says so") {
   CHECK(described[0].find("\"color\":\"error\"") != std::string::npos);
   CHECK(described[0].find("no coverage") != std::string::npos);
   CHECK(described[0].find("\"color\":\"tested\"") == std::string::npos);
+}
+
+TEST_CASE("the trust lens shows Proved only when proof_status is proved and trust_debt is zero") {
+  const std::string outlinePath = scratch("trust_badges.outline.json");
+  std::ofstream(outlinePath, std::ios::binary)
+      << "{\n"
+         "  \"outlineVersion\": 1,\n"
+         "  \"entry\": \"/clean\",\n"
+         "  \"definitions\": [\n"
+         "    {\"path\": \"/clean\", \"kind\": \"function\", \"visibility\": \"public\", "
+         "\"signature\": null, \"summary\": \"\", \"source\": null, "
+         "\"effects\": {\"declared\": null, \"inferred\": []}, "
+         "\"callees\": [], \"callers\": [], \"children\": [], \"descendants\": 0, "
+         "\"instances\": 0, \"templateParameters\": [], \"hash\": null, "
+         "\"purity\": \"pure\", \"purityCause\": null, \"pure\": true, \"contracts\": [], "
+         "\"proof_status\": \"proved\", \"vacuity_status\": \"checked\", \"trust_debt\": 0, "
+         "\"coverage\": {\"reached\": 1, \"total\": 1, \"tests\": []}, "
+         "\"trust\": \"contracted\", \"trustCause\": null},\n"
+         "    {\"path\": \"/indebted\", \"kind\": \"function\", \"visibility\": \"public\", "
+         "\"signature\": null, \"summary\": \"\", \"source\": null, "
+         "\"effects\": {\"declared\": null, \"inferred\": []}, "
+         "\"callees\": [], \"callers\": [], \"children\": [], \"descendants\": 0, "
+         "\"instances\": 0, \"templateParameters\": [], \"hash\": null, "
+         "\"purity\": \"pure\", \"purityCause\": null, \"pure\": true, \"contracts\": [], "
+         "\"proof_status\": \"proved\", \"vacuity_status\": \"vacuous\", \"trust_debt\": 2, "
+         "\"coverage\": {\"reached\": 1, \"total\": 1, \"tests\": []}, "
+         "\"trust\": \"contracted\", \"trustCause\": null},\n"
+         "    {\"path\": \"/prop\", \"kind\": \"function\", \"visibility\": \"private\", "
+         "\"signature\": null, \"summary\": \"\", \"source\": null, "
+         "\"effects\": {\"declared\": null, \"inferred\": []}, "
+         "\"callees\": [], \"callers\": [], \"children\": [], \"descendants\": 0, "
+         "\"instances\": 0, \"templateParameters\": [], \"hash\": null, "
+         "\"purity\": \"pure\", \"purityCause\": null, \"pure\": false, \"contracts\": [], "
+         "\"proof_status\": \"property_tested\", \"vacuity_status\": \"none\", \"trust_debt\": 0, "
+         "\"coverage\": {\"reached\": 0, \"total\": 1, \"tests\": []}, "
+         "\"trust\": \"none\", \"trustCause\": null}\n"
+         "  ]\n"
+         "}\n";
+  const std::string text = describeOnVm({{outlinePath, "", "trust"}})[0];
+  // /clean has proof_status=proved and trust_debt=0 -> green Proved box and badge.
+  CHECK(boxLine(text, "/clean").find("\"color\":\"proved\"") != std::string::npos);
+  CHECK(text.find("\"color\":\"proved\",\"tooltip\":null,\"text\":\"Proved\"") !=
+        std::string::npos);
+  // /indebted has proof_status=proved but trust_debt=2 -> NOT green Proved; shows Trust Debt and Vacuous badges.
+  CHECK(boxLine(text, "/indebted").find("\"color\":\"proved\"") == std::string::npos);
+  CHECK(boxLine(text, "/indebted").find("\"color\":\"contracted\"") != std::string::npos);
+  CHECK(boxLine(text, "/indebted").find("trust debt 2") != std::string::npos);
+  CHECK(text.find("\"color\":\"trust_debt\",\"tooltip\":null,\"text\":\"Trust Debt: 2\"") !=
+        std::string::npos);
+  CHECK(text.find("\"color\":\"vacuous\",\"tooltip\":null,\"text\":\"Vacuous\"") !=
+        std::string::npos);
+  // /prop has proof_status=property_tested -> Property-tested badge.
+  CHECK(boxLine(text, "/prop").find("\"color\":\"property_tested\"") != std::string::npos);
+  CHECK(text.find("\"color\":\"property_tested\",\"tooltip\":null,\"text\":\"Property-tested\"") !=
+        std::string::npos);
+  // Report summary includes proved, property-tested, and total trust debt.
+  CHECK(text.find("\"text\":\"1 proved, 1 property-tested, trust debt 2\"") != std::string::npos);
 }
 
 TEST_CASE(

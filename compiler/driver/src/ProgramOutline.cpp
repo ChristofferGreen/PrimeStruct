@@ -174,7 +174,91 @@ struct OutlineNode {
   std::optional<DefinitionHashes> hashes;
   // The runtime contracts of the definition, `require` first and then `ensure`, as written (kind and predicate text).
   std::vector<std::pair<std::string, std::string>> contracts;
+  // Formal verification metadata (docs/architecture/FormalVerificationPlan.md, section 4.2).
+  OutlineProofStatus proofStatus = OutlineProofStatus::None;
+  int proofBound = 0;
+  bool hasProofStatus = false;
+  OutlineVacuityStatus vacuityStatus = OutlineVacuityStatus::None;
+  bool hasProve = false;
+  int boundedN = 0;
+  int assumeCount = 0;
+  int trustDebt = 0;
 };
+
+int parseBoundedArg(const Transform &prove) {
+  if (prove.arguments.size() != 1) {
+    return 0;
+  }
+  const std::string &text = prove.arguments.front();
+  constexpr std::string_view Prefix = "bounded(";
+  if (text.size() <= Prefix.size() + 1 || text.compare(0, Prefix.size(), Prefix) != 0 ||
+      text.back() != ')') {
+    return 0;
+  }
+  std::string digits;
+  for (size_t i = Prefix.size();
+       i + 1 < text.size() && std::isdigit(static_cast<unsigned char>(text[i])) != 0;
+       ++i) {
+    digits += text[i];
+  }
+  return digits.empty() || digits.size() > 6 ? 0 : std::stoi(digits);
+}
+
+const Transform *
+effectiveProveTransform(const Definition &definition,
+                        const std::unordered_map<std::string, const Definition *> &byPath) {
+  for (const Transform &transform : definition.transforms) {
+    if (transform.name == "prove") {
+      return &transform;
+    }
+  }
+  std::string scope = definition.fullPath;
+  for (size_t slash = scope.rfind('/'); slash != std::string::npos && slash > 0;
+       slash = scope.rfind('/')) {
+    scope = scope.substr(0, slash);
+    const auto found = byPath.find(scope);
+    if (found == byPath.end() || !hasTransform(found->second->transforms, "namespace")) {
+      continue;
+    }
+    for (const Transform &transform : found->second->transforms) {
+      if (transform.name == "prove") {
+        return &transform;
+      }
+    }
+  }
+  return nullptr;
+}
+
+int countAssumeCallsInExpr(const Expr &expr) {
+  int count = 0;
+  if (expr.isCall() && expr.name() == "assume") {
+    ++count;
+  }
+  for (const Expr &arg : expr.args()) {
+    count += countAssumeCallsInExpr(arg);
+  }
+  for (const Expr &body : expr.bodyArguments()) {
+    count += countAssumeCallsInExpr(body);
+  }
+  for (const Expr &capture : expr.lambdaInitCaptures()) {
+    count += countAssumeCallsInExpr(capture);
+  }
+  return count;
+}
+
+int countAssumeCalls(const Definition &definition) {
+  int count = 0;
+  for (const Expr &parameter : definition.parameters) {
+    count += countAssumeCallsInExpr(parameter);
+  }
+  for (const Expr &statement : definition.statements) {
+    count += countAssumeCallsInExpr(statement);
+  }
+  if (definition.returnExpr.has_value()) {
+    count += countAssumeCallsInExpr(*definition.returnExpr);
+  }
+  return count;
+}
 
 // The `require(...)` and `ensure(...)` predicates of a definition, in the order they are written.
 std::vector<std::pair<std::string, std::string>> contractsOf(const Definition &definition) {
@@ -625,7 +709,109 @@ void aggregateNamespaces(std::map<std::string, OutlineNode> &nodes) {
                                     childNode.inferredEffects.end());
         foldPurity(node, childNode.purity, childNode.purityCause);
       }
+      if (node.kind != "function" && node.kind != "method") {
+        const bool childEligible = (childNode.kind == "function" || childNode.kind == "method")
+                                       ? !childNode.declaredTest
+                                       : childNode.hasProofStatus;
+        if (childEligible) {
+          foldOutlineProofStatus(node.hasProofStatus,
+                                 node.proofStatus,
+                                 node.proofBound,
+                                 childNode.proofStatus,
+                                 childNode.proofBound);
+          foldOutlineVacuityStatus(node.vacuityStatus, childNode.vacuityStatus);
+          node.trustDebt += childNode.trustDebt;
+        }
+      }
     }
+  }
+}
+
+void applyProofFacts(std::map<std::string, OutlineNode> &nodes,
+                     const std::vector<Definition> &definitions) {
+  std::unordered_map<std::string, const Definition *> byPath;
+  for (const Definition &definition : definitions) {
+    byPath.emplace(definition.fullPath, &definition);
+  }
+  for (const Definition &definition : definitions) {
+    const std::string path = outlinePathOf(definition.fullPath);
+    const auto found = nodes.find(path);
+    if (found == nodes.end()) {
+      continue;
+    }
+    OutlineNode &node = found->second;
+    if (node.kind != "function" && node.kind != "method") {
+      continue;
+    }
+    if (!node.declaredTest) {
+      if (const Transform *prove = effectiveProveTransform(definition, byPath); prove != nullptr) {
+        node.hasProve = true;
+        const int bound = parseBoundedArg(*prove);
+        if (bound > 0 && (node.boundedN == 0 || bound < node.boundedN)) {
+          node.boundedN = bound;
+        }
+      }
+    }
+    node.assumeCount += countAssumeCalls(definition);
+  }
+  for (auto &[path, node] : nodes) {
+    if (node.kind != "function" && node.kind != "method") {
+      continue;
+    }
+    if (node.hasProve) {
+      if (node.boundedN > 0) {
+        node.proofStatus = OutlineProofStatus::Bounded;
+        node.proofBound = node.boundedN;
+      } else {
+        node.proofStatus = OutlineProofStatus::Proved;
+      }
+      if (!node.contracts.empty()) {
+        node.vacuityStatus = OutlineVacuityStatus::Checked;
+      }
+    } else if (node.declaredTest && !node.parameters.empty()) {
+      node.proofStatus = OutlineProofStatus::PropertyTested;
+    } else {
+      node.proofStatus = OutlineProofStatus::None;
+    }
+    node.hasProofStatus = !node.declaredTest;
+  }
+  // Transitive trust debt per callable node (cycle-safe BFS over callees).
+  for (auto &[path, node] : nodes) {
+    if (node.kind != "function" && node.kind != "method") {
+      continue;
+    }
+    if (node.declaredTest) {
+      node.trustDebt = 0;
+      continue;
+    }
+    int debt = node.assumeCount + (node.boundedN > 0 ? 1 : 0);
+    std::set<std::string> visited;
+    std::vector<std::string> queue;
+    visited.insert(path);
+    queue.push_back(path);
+    for (size_t head = 0; head < queue.size(); ++head) {
+      const OutlineNode &cur = nodes.at(queue[head]);
+      for (const std::string &calleePath : cur.callees) {
+        const auto calleeIt = nodes.find(calleePath);
+        if (calleeIt == nodes.end() || !visited.insert(calleePath).second) {
+          continue;
+        }
+        const OutlineNode &callee = calleeIt->second;
+        if ((callee.kind != "function" && callee.kind != "method") || callee.declaredTest) {
+          continue;
+        }
+        debt += callee.assumeCount;
+        if (callee.boundedN > 0) {
+          ++debt;
+        }
+        if (callee.proofStatus == OutlineProofStatus::None ||
+            callee.proofStatus == OutlineProofStatus::Failed) {
+          ++debt;
+        }
+        queue.push_back(calleePath);
+      }
+    }
+    node.trustDebt = debt;
   }
 }
 
@@ -834,6 +1020,11 @@ void writeNode(JsonWriter &json, const OutlineNode &node, bool withLevel, bool w
     json.raw("}");
   }
   json.raw("]");
+  json.raw(",\n      \"proof_status\": ");
+  json.string(outlineProofStatusText(node.proofStatus, node.proofBound));
+  json.raw(",\n      \"vacuity_status\": ");
+  json.string(outlineVacuityStatusName(node.vacuityStatus));
+  json.raw(",\n      \"trust_debt\": " + std::to_string(node.trustDebt));
   if (node.declaredTest) {
     json.raw(",\n      \"test\": true");
   }
@@ -908,6 +1099,7 @@ bool buildProgramOutline(const Program &program,
     applyCoverage(nodes, *options.coverage);
     applyTrust(nodes);
   }
+  applyProofFacts(nodes, parsedDefinitions != nullptr ? *parsedDefinitions : program.definitions);
   aggregateNamespaces(nodes);
 
   JsonWriter writer(json);

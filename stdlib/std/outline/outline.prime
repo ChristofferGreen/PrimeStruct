@@ -517,6 +517,7 @@ namespace outline {
         }
         item = item + 1i32
       }
+      at = lensTrustBadges(this, i, at, y)
       this.reviewMarks(i, at, y)
     }
 
