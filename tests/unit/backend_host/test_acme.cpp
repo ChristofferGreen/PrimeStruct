@@ -599,7 +599,10 @@ void getsReusesRenewsAndSwaps(Backend backend) {
     CHECK(servedFingerprint(tls.port) == firstFingerprint);
     beat("advancing the clock past two thirds of the lifetime");
     check(due + 1);
-    CHECK(server.count("renewed") == 1);
+    CHECK_MESSAGE(server.count("renewed") == 1,
+                  "expected first renewal:\n"
+                      << server.log() << "\nPebble:\n"
+                      << pebble.log());
     const StoredCertificate second = storedCertificate(state);
     CHECK(second.fingerprint != firstFingerprint);
     const std::string swapped = servedFingerprint(tls.port);
@@ -611,15 +614,28 @@ void getsReusesRenewsAndSwaps(Backend backend) {
     const int64_t secondDue = second.notBefore + (second.notAfter - second.notBefore) * 2 / 3;
     std::ofstream(state + "/broken") << "1";
     check(secondDue + 1);
-    CHECK(server.count("renewal failed") == 1);
+    CHECK_MESSAGE(server.count("renewal failed") == 1,
+                  "expected failed renewal:\n"
+                      << server.log() << "\nPebble:\n"
+                      << pebble.log());
     CHECK(server.count("renewed") == 1);
     CHECK(servedFingerprint(tls.port) == swapped);
     CHECK(storedCertificate(state).fingerprint == swapped);
     std::filesystem::remove(state + "/broken");
     check(secondDue + 1);
-    CHECK(server.count("renewed") == 2);
+    CHECK_MESSAGE(server.count("renewal failed") == 1,
+                  "recovery renewal failed:\n"
+                      << server.log() << "\nPebble:\n"
+                      << pebble.log());
+    CHECK_MESSAGE(server.count("renewed") == 2,
+                  "expected second renewal:\n"
+                      << server.log() << "\nPebble:\n"
+                      << pebble.log());
     const StoredCertificate third = storedCertificate(state);
-    CHECK(third.fingerprint != swapped);
+    CHECK_MESSAGE(third.fingerprint != swapped,
+                  "expected a new certificate after renewal:\n"
+                      << server.log() << "\nPebble:\n"
+                      << pebble.log());
     CHECK(servedFingerprint(tls.port) == third.fingerprint);
     CHECK(server.stop() == 0);
   }

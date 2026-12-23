@@ -225,6 +225,9 @@ namespace acme {
       return(acmeStateErrorCode())
     }
     [i32 mut] outcome{client.answerChallenge(authorization.challengeUrl.view())}
+    if(outcome == 0i32 && config.challengeListener >= 0i32) {
+      acme_pause(config)
+    }
     [i64] deadline{monotonicMs() + convert<i64>(config.validationTimeoutMs)}
     [bool mut] validated{false}
     while(outcome == 0i32 && !validated) {

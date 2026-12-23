@@ -85,7 +85,11 @@ mode_serve() {
         logLine(stringFrom("renewed"))
       }
       if(outcome.code != 0i32) {
-        logLine(stringFrom("renewal failed"))
+        [String mut] line{stringFrom("renewal failed (code ")}
+        line.appendI64(convert<i64>(outcome.code))
+        line.append("): ")
+        line.appendBytes(outcome.problem.data, outcome.problem.count())
+        logLine(line)
       }
       logLine(stringFrom("checked"))
     }
