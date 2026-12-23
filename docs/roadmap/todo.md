@@ -154,16 +154,13 @@ of sync with them.
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
-| TODO-7388 | Wasm emits from an `SsaModule` | blocked | ssa-backends |
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | blocked | ssa-backends |
-| TODO-7409 | A structured Wasm function is emitted from its `SsaFunction`, the tracked type stack and the PSIR walk deleted | claimed | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | claimed | ffi-cpp |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | deferred | verify-agent-ux |
@@ -713,38 +710,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: backend cutover to `SsaModule` and deletion of `IrVirtualRegister` only.
   - notes: split 2026-12-12 into TODO-7386 (the unused `IrVirtualRegister` layers are deleted), TODO-7387 (VM), TODO-7388 (Wasm), TODO-7389 (`optcpp`), TODO-7390 (ARM64 regalloc), TODO-7391 (x86_64 regalloc), TODO-7392 (`IrVirtualRegisterLowering` deleted) and TODO-7393 (wrap opcodes). This leaf finishes when they do.
 
-- [ ] TODO-7388: Wasm emits from an `SsaModule`
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7460
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
-  - parallel_track: ssa-backends
-  - depends_on: TODO-7387
-  - scope: `WasmEmitter` reads functions as SSA blocks and values (its typed stack becomes typed values) instead of walking the stack bytecode and rebuilding depths.
-  - acceptance:
-    - the Wasm emitter tests and the Wasm runtime checks pass; the six example apps run identically
-    - no `buildIrCfg` in `compiler/backends/wasm`
-  - stop_rule: Wasm only.
-  - notes: split 2026-12-12 into TODO-7408 (control flow from the SSA CFG), TODO-7409 (scalar, memory and call instructions) and TODO-7410 (helper opcodes, PSIR walk deleted); the emitter is about 15,000 lines of PSIR-opcode translation, so one commit cannot move it. `buildIrCfg` is already absent from `compiler/backends/wasm`. This leaf finishes when they do.
-
-- [~] TODO-7409: A structured Wasm function is emitted from its `SsaFunction`, and the tracked type stack and the PSIR walk are deleted for it
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7409), 2026-12-23
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
-  - parallel_track: ssa-backends
-  - scope: Second and third part of TODO-7388, taken whole (TODO-7990, TODO-7991 and TODO-7410 were merged into it on 2026-12-21: the emitter's typed stack, its operand-conversion and scratch-local bookkeeping, and the PSIR walk are one mechanism, so no opcode family can leave it alone; see todo_log.md). For a function the structurer accepts, every opcode (scalar, local, memory, indirect, call, atomic, sync, and the helper opcodes of print, file, heap, text, host) is emitted from the `SsaFunction`: an operand's wasm type is the type of its SSA value (`WasmEmitterSsaTypes.cpp` already derives them), a value lives in a wasm local or on the stack as the plan decides, and a value-yielding `if` or `loop` carries its result as a block result instead of a local. The tracked stack (`WasmLocalLayout` stack, `coerceOperands`, `acquireScratch`) and `emitInstructionRange` are then deleted for those functions. A function the structurer rejects (`End` terminators, address of a local) keeps the old emitter until it is structured.
-  - acceptance:
-    - the Wasm emitter for structured functions emits every opcode from the `SsaFunction` and its SSA types; the tracked type stack and the PSIR walk are deleted for them
-    - the -O2 benchmark module sum is at or below 60,858 bytes (the jump patterns' sum; 60,873 after TODO-7992); if the finished emitter cannot reach it, the report says why
-    - the differential corpus (`--wasm --wasm-structured`) has 0 differing, the Wasm tests, runtime checks and `./scripts/compile.sh --release` are green
-  - stop_rule: Wasm only; a failed attempt is split along what it showed, with a `todo_log.md` note.
-  - notes_2026_12_21: lang-b attempts it next. Done on the way: TODO-7988 (single-edge block parameters), TODO-7989 (local types from the SSA), TODO-7992 (constant join parameters). The 15 bytes over the jump patterns that remain are `if` results held in locals.
-  - notes_2026_12_21_b: attempted whole by lang-b, split (see todo_log.md). What the attempt landed: TODO-7994 (an `if` that yields a value is an `if (result t)`; -O2 sum 60,873 to 60,861). What it showed: the tracked stack cannot go family by family, and rewriting every helper opcode (print, file, heap, text, host: about 7,000 lines in `WasmEmitter*.cpp` that pop their operands from the tracked stack and use scratch locals) to take explicit operand locals needs a design decision before code: either an emitter that loads every operand from its SSA value's wasm local and peepholes the loads away (bytes must not grow), or a stack scheduler over the SSA values. This leaf stays open for that decision. The byte gap that did not depend on it, TODO-7995, was closed by grouping the structured locals by type (-O2 sum 60,827 against the patterns' 60,858).
-
-
 - [ ] TODO-7391: x86_64 register allocation plans from an `SsaModule`
   - owner: ai
   - status: blocked
@@ -837,23 +802,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `scripts/compile.sh --release` still rewrites the managed failing-tests block at the new path, and `PrimeStruct_failing_tests_doc` passes
   - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
-
-
-- [~] TODO-7635: Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7635), 2026-12-23
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
-  - parallel_track: ffi-cpp
-  - depends_on: TODO-7634
-  - scope: Add `[struct layout(cpp)]` for fixed-layout/trivially-relocatable C++ value types (queried for `sizeof`/`alignof` during binding/bridge generation with compile-time `static_assert` verification) so VM and Native allocate them as inline aligned stack storage instead of heap-boxed opaque handles, while keeping `optcpp`/`optexe` direct stack locals unchanged.
-  - acceptance:
-    - inline `layout(cpp)` value-type tests pass identically on `optexe`, `arm64` native, and VM with zero bridge heap allocations
-    - `static_assert` catches `sizeof`/`alignof` drift at compile time
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: inline aligned stack storage for `layout(cpp)` value types on VM and Native only.
-
 
 
 - [ ] TODO-7722: Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule`
