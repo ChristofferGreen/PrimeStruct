@@ -138,12 +138,15 @@ WasmLocalLayout computeLocalLayout(const IrFunction &function,
 
 // The local declarations of a function body: runs of equal types, for every local after the parameters (the signature
 // declares those) and the scratch locals the emitter allocated while it emitted.
-void appendLocalDecls(const WasmLocalLayout &layout, std::vector<uint8_t> &out) {
+void appendLocalDecls(const WasmLocalLayout &layout,
+                      const std::vector<uint8_t> &extraLocalTypes,
+                      std::vector<uint8_t> &out) {
   std::vector<uint8_t> types(layout.localTypes.begin() + layout.parameterCount,
                              layout.localTypes.end());
   for (const WasmScratchSlot &slot : layout.typeState.scratch) {
     types.push_back(slot.type);
   }
+  types.insert(types.end(), extraLocalTypes.begin(), extraLocalTypes.end());
   std::vector<std::pair<uint32_t, uint8_t>> runs;
   for (uint8_t type : types) {
     type = wasmValueTypeByte(type);
@@ -167,12 +170,20 @@ bool emitFunctionBody(const IrFunction &function,
                       WasmLocalLayout &localLayout,
                       const std::vector<WasmFunctionType> &functionTypes,
                       const WasmRuntimeContext &runtime,
+                      std::vector<uint8_t> &extraLocalTypes,
                       std::vector<uint8_t> &out,
                       std::string &error,
                       bool *endsInReturn) {
   if (structured != nullptr && structured->structured) {
-    return emitStructuredBody(
-        function, *structured, localLayout, functionTypes, runtime, out, error, endsInReturn);
+    return emitStructuredBody(function,
+                              *structured,
+                              localLayout,
+                              functionTypes,
+                              runtime,
+                              extraLocalTypes,
+                              out,
+                              error,
+                              endsInReturn);
   }
   return emitInstructionRange(function,
                               start,
@@ -245,6 +256,7 @@ bool lowerFunctionCode(const IrFunction &function,
   if (localLayout.addressed) {
     emitWasmFramePrologue(localLayout, runtime, outBody.instructions);
   }
+  std::vector<uint8_t> extraLocalTypes;
   bool endsInReturn = false;
   if (!emitFunctionBody(function,
                         startIndex,
@@ -252,6 +264,7 @@ bool lowerFunctionCode(const IrFunction &function,
                         localLayout,
                         functionTypes,
                         runtime,
+                        extraLocalTypes,
                         outBody.instructions,
                         error,
                         &endsInReturn)) {
@@ -263,8 +276,8 @@ bool lowerFunctionCode(const IrFunction &function,
     outBody.instructions.push_back(WasmOpUnreachable);
   }
   outBody.instructions.push_back(WasmOpEnd);
-  // The scratch locals are known only after the body is emitted.
-  appendLocalDecls(localLayout, outBody.localDecls);
+  // The scratch / extra locals are known only after the body is emitted.
+  appendLocalDecls(localLayout, extraLocalTypes, outBody.localDecls);
   return true;
 }
 
@@ -334,15 +347,15 @@ bool inferWasmLocalTypes(const IrModule &module,
         layout = std::move(shadow);
         observed = std::move(shadowObserved);
         layout.typeState.observedParams = &observed;
-      } else if (!emitFunctionBody(function,
-                                   start,
-                                   structured[f].structured ? &structured[f] : nullptr,
-                                   layout,
-                                   functionTypes,
-                                   runtime,
-                                   discarded,
-                                   error,
-                                   nullptr)) {
+      } else if (!emitInstructionRange(function,
+                                       start,
+                                       function.instructions.size(),
+                                       layout,
+                                       functionTypes,
+                                       runtime,
+                                       discarded,
+                                       error,
+                                       nullptr)) {
         return false;
       } else if (checking &&
                  (shadow.localTypes != layout.localTypes || shadowObserved != observed ||

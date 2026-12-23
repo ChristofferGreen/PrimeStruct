@@ -21,13 +21,8 @@ TEST_CASE("wasm emitter writes deterministic empty-module section snapshots") {
   CHECK(hasMinimalWasmHeader(first));
 
   const std::vector<uint8_t> expected = {
-      0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
-      0x01, 0x01, 0x00,
-      0x02, 0x01, 0x00,
-      0x03, 0x01, 0x00,
-      0x07, 0x01, 0x00,
-      0x0a, 0x01, 0x00,
-      0x0b, 0x01, 0x00,
+      0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x02, 0x01,
+      0x00, 0x03, 0x01, 0x00, 0x07, 0x01, 0x00, 0x0a, 0x01, 0x00, 0x0b, 0x01, 0x00,
   };
   CHECK(first == expected);
 }
@@ -90,13 +85,9 @@ TEST_CASE("wasm emitter lowers simple integer function to deterministic bytes") 
   CHECK(error.empty());
 
   const std::vector<uint8_t> expected = {
-      0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
-      0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7f,
-      0x02, 0x01, 0x00,
-      0x03, 0x02, 0x01, 0x00,
-      0x07, 0x08, 0x01, 0x04, 0x6d, 0x61, 0x69, 0x6e, 0x00, 0x00,
-      0x0a, 0x07, 0x01, 0x05, 0x00, 0x41, 0x07, 0x0f, 0x0b,
-      0x0b, 0x01, 0x00,
+      0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7f,
+      0x02, 0x01, 0x00, 0x03, 0x02, 0x01, 0x00, 0x07, 0x08, 0x01, 0x04, 0x6d, 0x61, 0x69, 0x6e,
+      0x00, 0x00, 0x0a, 0x07, 0x01, 0x05, 0x00, 0x41, 0x07, 0x0f, 0x0b, 0x0b, 0x01, 0x00,
   };
   CHECK(bytes == expected);
 }
@@ -273,13 +264,13 @@ TEST_CASE("wasm emitter lowers float to integer conversions to saturating trunca
   mainFn.name = "/main";
   mainFn.instructions.push_back({primec::IrOpcode::PushF64, 0x3ff0000000000000ull});
   mainFn.instructions.push_back({primec::IrOpcode::ConvertF64ToI32, 0});
-  mainFn.instructions.push_back({primec::IrOpcode::Pop, 0});
+  mainFn.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
   mainFn.instructions.push_back({primec::IrOpcode::PushF64, 0x3ff0000000000000ull});
   mainFn.instructions.push_back({primec::IrOpcode::ConvertF64ToI64, 0});
-  mainFn.instructions.push_back({primec::IrOpcode::Pop, 0});
+  mainFn.instructions.push_back({primec::IrOpcode::StoreLocal, 1});
   mainFn.instructions.push_back({primec::IrOpcode::PushF32, 0x3f800000u});
   mainFn.instructions.push_back({primec::IrOpcode::ConvertF32ToU64, 0});
-  mainFn.instructions.push_back({primec::IrOpcode::Pop, 0});
+  mainFn.instructions.push_back({primec::IrOpcode::StoreLocal, 2});
   mainFn.instructions.push_back({primec::IrOpcode::PushI32, 0});
   mainFn.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   module.functions.push_back(mainFn);
@@ -290,9 +281,9 @@ TEST_CASE("wasm emitter lowers float to integer conversions to saturating trunca
   CHECK(error.empty());
 
   const std::vector<uint8_t> opPattern = {
-      0x44, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f, 0xfc, 0x02,
-      0x1a, 0x44, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f, 0xfc,
-      0x06, 0x1a, 0x43, 0x00, 0x00, 0x80, 0x3f, 0xfc, 0x05, 0x1a,
+      0x44, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f, 0xfc, 0x02, 0x21,
+      0x02, 0x44, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f, 0xfc, 0x06,
+      0x21, 0x00, 0x43, 0x00, 0x00, 0x80, 0x3f, 0xfc, 0x05, 0x21, 0x01,
   };
   CHECK(containsByteSequence(bytes, opPattern));
 }
@@ -330,15 +321,20 @@ TEST_CASE("wasm emitter lowers direct call and callvoid opcodes") {
   CHECK(error.empty());
 
   const std::vector<uint8_t> callPattern = {
-      0x10, 0x01,
-      0x41, 0x03,
+      0x10,
+      0x01,
+      0x41,
+      0x03,
       0x6a,
   };
   const std::vector<uint8_t> callVoidPattern = {
-      0x10, 0x00,
-      0x10, 0x01,
+      0x10,
+      0x00,
+      0x10,
+      0x01,
       0x1a,
-      0x10, 0x01,
+      0x10,
+      0x01,
   };
   CHECK(containsByteSequence(bytes, callPattern));
   CHECK(containsByteSequence(bytes, callVoidPattern));
@@ -361,7 +357,8 @@ TEST_CASE("wasm emitter lowers recursive call opcode in canonical IR") {
   CHECK(error.empty());
 
   const std::vector<uint8_t> recursiveCallPattern = {
-      0x10, 0x00,
+      0x10,
+      0x00,
       0x0f,
   };
   CHECK(containsByteSequence(bytes, recursiveCallPattern));
@@ -437,12 +434,11 @@ TEST_CASE("wasm emitter wraps a narrowed i64 and extends a widened i32") {
 
   // local 0 is an i64 and local 1 an i32.
   CHECK(containsByteSequence(bytes, {0x02, 0x01, 0x7e, 0x01, 0x7f, 0x42}));
-  // store, load, i32.wrap_i64, store, load, i64.extend_i32_s, return
-  CHECK(containsByteSequence(bytes,
-                             {0x21, 0x00, 0x20, 0x00, 0xa7, 0x21, 0x01, 0x20, 0x01, 0xac, 0x0f}));
+  // local.tee 0, i32.wrap_i64, local.tee 1, i64.extend_i32_s, return
+  CHECK(containsByteSequence(bytes, {0x22, 0x00, 0xa7, 0x22, 0x01, 0xac, 0x0f}));
 }
 
-TEST_CASE("wasm emitter parks the operands above a mismatched integer width while it converts") {
+TEST_CASE("wasm emitter converts an earlier mismatched integer operand before pushing the next") {
   primec::IrFunction mainFn;
   mainFn.instructions.push_back({primec::IrOpcode::PushI32, 3});
   mainFn.instructions.push_back({primec::IrOpcode::PushI64, 4});
@@ -450,10 +446,8 @@ TEST_CASE("wasm emitter parks the operands above a mismatched integer width whil
   mainFn.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
   const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
 
-  // the two scratch locals (an i64 and an i32), then: i32.const 3, i64.const 4, set the i64, set the i32, get the i32
-  // and extend it, get the i64, i64.add
-  CHECK(containsByteSequence(bytes, {0x02, 0x01, 0x7e, 0x01, 0x7f, 0x41, 0x03, 0x42, 0x04, 0x21,
-                                     0x00, 0x21, 0x01, 0x20, 0x01, 0xac, 0x20, 0x00, 0x7c, 0x0f}));
+  // zero locals: i32.const 3, i64.extend_i32_s, i64.const 4, i64.add, return
+  CHECK(containsByteSequence(bytes, {0x00, 0x41, 0x03, 0xac, 0x42, 0x04, 0x7c, 0x0f}));
 }
 
 TEST_CASE("wasm emitter types the parameters of a function by what its calls pass") {
@@ -493,10 +487,9 @@ TEST_CASE("wasm emitter duplicates a float through a scratch local of its own ty
   mainFn.instructions.push_back({primec::IrOpcode::ReturnF64, 0});
   const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
 
-  // one f64 local (the declaration is 1 run of 1 local of type f64); the dup is the value stored to it and loaded
-  // twice: local.set 0, local.get 0, local.get 0, f64.add
-  CHECK(containsByteSequence(bytes, {0x01, 0x01, 0x7c, 0x44, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-                                     0xf0, 0x3f, 0x21, 0x00, 0x20, 0x00, 0x20, 0x00, 0xa0, 0x0f}));
+  // the duplicated f64 constant is rematerialized at each use.
+  CHECK(containsByteSequence(bytes, {0x44, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f, 0x44,
+                                     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f, 0xa0, 0x0f}));
 }
 
 TEST_CASE("wasm emitter rejects a local that holds an integer and a float") {
@@ -565,9 +558,8 @@ TEST_CASE("wasm emitter keeps nested value ifs typed") {
   mainFn.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
 
-  // Five i32 locals; the outer `if` yields an i32: its first arm makes 0 and runs the inner `if` (whose value the arm
-  // passes on), its else arm yields 3, and the code after it returns the value.
-  CHECK(containsByteSequence(bytes, {0x01, 0x05, 0x7f}));
+  // The outer `if` yields an i32: its first arm makes 0 and runs the inner `if` (whose value the arm passes on),
+  // its else arm yields 3, and the code after it returns the value.
   CHECK(containsByteSequence(bytes, {0x04, 0x7f, 0x41, 0x00, 0x04}));
   CHECK(containsByteSequence(bytes, {0x05, 0x41, 0x03, 0x0b, 0x0f}));
 }

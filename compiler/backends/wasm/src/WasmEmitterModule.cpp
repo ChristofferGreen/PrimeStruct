@@ -275,7 +275,8 @@ bool WasmEmitter::emitModuleWith(const IrModule &input,
 
   for (size_t f = 0; f < structuredFunctions.size(); ++f) {
     if (structuredFunctions[f].structured) {
-      groupStructuredLocalsByType(structuredModule.functions[f], irLocalTypes[f]);
+      groupStructuredLocalsByType(
+          structuredModule.functions[f], structuredFunctions[f].ssa, irLocalTypes[f]);
     }
   }
 
