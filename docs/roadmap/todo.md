@@ -166,14 +166,10 @@ of sync with them.
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | ready | verify-agent-ux |
 | TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | ready | verify-advanced |
 | TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | ready | verify-advanced |
-| TODO-8021 | Speed up `primec --lint=raise` via incremental/cached canonicalization, pre-filtering, and parallel proposal verification | ready | raise-lint-perf |
-| TODO-8022 | Parallelize independent SMT solver invocations in `primec --prove` (`--prove-jobs`) | claimed | verify-smt-perf |
-| TODO-8023 | Decouple `primevm` from `primec_driver_lib` and compiler frontend/backends to shrink VM binary footprint | ready | runtime-footprint |
+| TODO-8021 | Speed up `primec --lint=raise` via incremental/cached canonicalization, pre-filtering, and parallel proposal verification | claimed | raise-lint-perf |
+| TODO-8023 | Decouple `primevm` from `primec_driver_lib` and compiler frontend/backends to shrink VM binary footprint | claimed | runtime-footprint |
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | ready | ssa-lowerer |
-| TODO-8025 | Replace `std::system()` and `popen()` shell spawning in `primec-bindgen` with direct `argv` process execution | claimed | bindgen-safety |
-| TODO-8026 | Handle `End` terminators and `AddressOfLocal` in structured Wasm SSA emitter and retire legacy tracked-stack emitter | claimed | ssa-backends |
-| TODO-8027 | Split oversized stdlib `.prime` monoliths (`native.prime`, `image.prime`, `outline.prime`) and add stdlib file-size checks | claimed | stdlib-modularity |
-| TODO-8028 | Burn down `surface_audit_exemptions.txt` (98 files) and retire dead legacy/compat/experimental collection files | ready | collection-cleanup |
+| TODO-8028 | Burn down `surface_audit_exemptions.txt` (98 files) and retire dead legacy/compat/experimental collection files | claimed | collection-cleanup |
 | TODO-8029 | Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings | ready | build-hygiene |
 
 ### Ready Now
@@ -189,10 +185,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-7727 (verify-agent-ux): Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens
 - TODO-7728 (verify-advanced): Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion
 - TODO-7729 (verify-advanced): Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers
-- TODO-8021 (raise-lint-perf): Speed up `primec --lint=raise` via incremental/cached canonicalization, pre-filtering, and parallel proposal verification
-- TODO-8023 (runtime-footprint): Decouple `primevm` from `primec_driver_lib` and compiler frontend/backends to shrink VM binary footprint
 - TODO-8024 (ssa-lowerer): Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
-- TODO-8028 (collection-cleanup): Burn down `surface_audit_exemptions.txt` (98 files) and retire dead legacy/compat/experimental collection files
 - TODO-8029 (build-hygiene): Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings
 
 ### Immediate Next 10
@@ -200,13 +193,13 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 1. TODO-6861
 2. TODO-6862
 3. TODO-6866
-4. TODO-8021
-5. TODO-8022
-6. TODO-8023
-7. TODO-8024
-8. TODO-8025
-9. TODO-8026
-10. TODO-8027
+4. TODO-8024
+5. TODO-8029
+6. TODO-7211
+7. TODO-7334
+8. TODO-7722
+9. TODO-7727
+10. TODO-7728
 
 ### Priority Lanes
 
@@ -900,9 +893,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `[struct invariant(...)]`, `[type where(...)]`, and `[lemma pure prove]` only.
 
-- [ ] TODO-8021: Speed up `primec --lint=raise` via incremental/cached canonicalization, pre-filtering, and parallel proposal verification
+- [~] TODO-8021: Speed up `primec --lint=raise` via incremental/cached canonicalization, pre-filtering, and parallel proposal verification
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8021), 2026-12-23
   - created_at: 2026-12-23
   - phase: Architecture audit (2026-12-23)
   - parallel_track: raise-lint-perf
@@ -913,24 +907,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `RaiseLint` and `RaiseLintCommand` canonicalization performance and determinism only.
 
-- [~] TODO-8022: Parallelize independent SMT solver invocations in `primec --prove` (`--prove-jobs`)
+- [~] TODO-8023: Decouple `primevm` from `primec_driver_lib` and compiler frontend/backends to shrink VM binary footprint
   - owner: ai
   - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8022), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: Architecture audit (2026-12-23)
-  - parallel_track: verify-smt-perf
-  - scope: `compiler/driver/src/prove/ProveCommand.cpp:171-215` executes `prove::runSolver` sequentially across every `[prove]` function's SMT script. Add bounded parallel worker dispatch (`--prove-jobs N`, defaulting to hardware concurrency) with deterministic script-order output and atomic `.ps/proof-cache/` writes.
-  - acceptance:
-    - multi-function proof runs produce identical output and diagnostics under `--prove-jobs 1` and `--prove-jobs 4`
-    - cache writes are atomic and race-free
-    - wall-clock time drops on multi-function proof fixtures
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: parallel solver execution and cache atomicity in `compiler/driver/src/prove/` only.
-
-- [ ] TODO-8023: Decouple `primevm` from `primec_driver_lib` and compiler frontend/backends to shrink VM binary footprint
-  - owner: ai
-  - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8023), 2026-12-23
   - created_at: 2026-12-23
   - phase: Architecture audit (2026-12-23)
   - parallel_track: runtime-footprint
@@ -955,54 +935,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: direct `SsaModule` lowering from HIR in `compiler/ir/lowerer/` only.
 
-- [~] TODO-8025: Replace `std::system()` and `popen()` shell spawning in `primec-bindgen` with direct `argv` process execution
+- [~] TODO-8028: Burn down `surface_audit_exemptions.txt` (98 files) and retire dead legacy/compat/experimental collection files
   - owner: ai
   - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8025), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: Architecture audit (2026-12-23)
-  - parallel_track: bindgen-safety
-  - scope: `tools/bindgen/BindgenEffects.cpp:856` uses `std::system()` with manual `shellQuote()`, and `tools/bindgen/BindgenExtract.cpp:759` uses `popen("clang++ ...")`. Replace both with direct `argv`-array process spawning (`posix_spawn`/`fork`+`execvp` on POSIX, `CreateProcess` on Windows) capturing stdout/stderr via pipes with zero shell invocation.
-  - acceptance:
-    - `rg 'std::system|popen\(' tools/bindgen` prints nothing
-    - bindgen tests pass including headers in directories containing spaces, quotes, and shell metacharacters
-    - `check_bindgen_isolation.py` passes
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: process spawning inside `tools/bindgen/` only.
-
-- [~] TODO-8026: Handle `End` terminators and `AddressOfLocal` in structured Wasm SSA emitter and retire legacy tracked-stack emitter
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8026), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: Architecture audit (2026-12-23)
-  - parallel_track: ssa-backends
-  - scope: `compiler/backends/wasm/src/WasmEmitterStructured.cpp:17-30` rejects functions containing `SsaTerminatorKind::End` or `AddressOfLocal`, keeping the legacy tracked-stack PSIR walk (`WasmEmitterTypes.cpp`, `WasmEmitterControlFlow.cpp`) alive. Emit `SsaTerminatorKind::End` as `unreachable` and support shadow-frame `AddressOfLocal` in `DirectSsaStructuredEmitter`, then retire the legacy tracked-stack fallback.
-  - acceptance:
-    - `WasmEmitter` emits all functions through the direct-SSA path
-    - `-O2` benchmark module sum stays `<= 60,858` bytes
-    - `differential_opt_check.py --wasm --wasm-structured` reports 0 differing
-    - all Wasm tests and `./scripts/compile.sh --release` pass
-  - stop_rule: Wasm backend direct-SSA completion and legacy fallback retirement only.
-
-- [~] TODO-8027: Split oversized stdlib `.prime` monoliths (`native.prime`, `image.prime`, `outline.prime`) and add stdlib file-size checks
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8027), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: Architecture audit (2026-12-23)
-  - parallel_track: stdlib-modularity
-  - scope: `stdlib/std/ui/native/native.prime` (3,396 lines), `stdlib/std/image/image.prime` (2,738 lines), and `stdlib/std/outline/outline.prime` (2,010 lines) far exceed the 1,200-line cap enforced on C++ files. Split them into cohesive submodules preserving public re-exports, and extend `scripts/checks/check_source_file_sizes.py` to enforce a line cap on `stdlib/**/*.prime` (alongside the other `.prime` files over 1,200 lines: `view.prime`, `server.prime`, `http.prime`, `build.prime`).
-  - acceptance:
-    - public stdlib imports remain backwards-compatible
-    - all stdlib `.prime` files are below the configured cap
-    - `PrimeStruct_source_file_sizes` and `PrimeStruct_stdlib_manifests` pass
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: stdlib file splitting and `check_source_file_sizes.py` extension only.
-
-- [ ] TODO-8028: Burn down `surface_audit_exemptions.txt` (98 files) and retire dead legacy/compat/experimental collection files
-  - owner: ai
-  - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8028), 2026-12-23
   - created_at: 2026-12-23
   - phase: Architecture audit (2026-12-23)
   - parallel_track: collection-cleanup
