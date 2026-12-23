@@ -3625,6 +3625,9 @@ are left unarchived.
 | TODO-8030 | Accept pre-built `SsaModule` in `IrOptimizer`/`IrSsaSession` and remove the last `buildIrCfg` in `IrOptimiz... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8034 | Extend SSA `peephole` with algebraic simplifications and strength reduction (`x*0`, `x*2^k`, `u/2^k`, `x-x`... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8035 | Add Sparse Conditional Constant Propagation (`sccp`) SSA pass | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8036 | Add dominator-tree Global Value Numbering / CSE (`gvn`) SSA pass | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8037 | Add SSA local promotion (`mem2reg`) pass promoting non-escaped locals to SSA values and block parameters | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8038 | Add Loop-Invariant Code Motion (`licm`) SSA pass hoisting pure invariant ops and non-clobbered local loads | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8039 | Add cold trap-block tail merging (`tail-merge`) and self-tail-call to loop (`tail-self-loop`) SSA passes | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 
 <!-- INDEX-END -->

@@ -164,9 +164,6 @@ of sync with them.
 | TODO-8031 | Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam | ready | ssa-lowerer |
 | TODO-8032 | Emit typed signatures and local/slot types from `HirModule` during lowering | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
-| TODO-8036 | Add dominator-tree Global Value Numbering / CSE (`gvn`) SSA pass | claimed | ssa-opt-gvn |
-| TODO-8037 | Add SSA local promotion (`mem2reg`) pass promoting non-escaped locals to SSA values and block parameters | claimed | ssa-opt-mem2reg |
-| TODO-8038 | Add Loop-Invariant Code Motion (`licm`) SSA pass hoisting pure invariant ops and non-clobbered local loads | claimed | ssa-opt-licm |
 
 ### Ready Now
 
@@ -839,45 +836,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - lowered `SsaModule` passes `verifySsaModule` and differential parity across VM, `optexe`, `arm64` native, and Wasm
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
-
-- [~] TODO-8036: Add dominator-tree Global Value Numbering / CSE (`gvn`) SSA pass
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8036), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: SSA optimizer passes (2026-12-23)
-  - parallel_track: ssa-opt-gvn
-  - scope: Add `compiler/ir/src/optimizer/ssa/SsaPassGvn.cpp` performing dominator-tree scoped value numbering over pure, non-trapping SSA operations (with commutative operand normalization) and dominating non-clobbered `LoadLocal` redundancy elimination when no local is pinned.
-  - acceptance:
-    - unit tests cover dominated pure CSE, commutative ops, non-CSE of trapping/side-effecting ops, and store invalidation
-    - differential Wasm check reports 0 differing and `-O2` Wasm benchmark sum <= 60,858 bytes
-    - `ir_optimizer|ir_ssa` tests pass
-  - stop_rule: `gvn` SSA pass registration and tests only.
-
-- [~] TODO-8037: Add SSA local promotion (`mem2reg`) pass promoting non-escaped locals to SSA values and block parameters
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8037), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: SSA optimizer passes (2026-12-23)
-  - parallel_track: ssa-opt-mem2reg
-  - scope: Add `compiler/ir/src/optimizer/ssa/SsaPassMem2Reg.cpp` promoting non-pinned locals (skipping `FileReadByte` targets and respecting entry ABI) from `LoadLocal`/`StoreLocal` into SSA values and block parameters via dominator-tree dominance frontiers.
-  - acceptance:
-    - unit tests verify straight-line, branch-join, and loop-carried local promotion plus pinned/`FileReadByte` exclusion
-    - differential Wasm check reports 0 differing and `-O2` Wasm benchmark sum <= 60,858 bytes
-    - `ir_optimizer|ir_ssa` tests pass
-  - stop_rule: `mem2reg` SSA pass registration and tests only.
-
-- [~] TODO-8038: Add Loop-Invariant Code Motion (`licm`) SSA pass hoisting pure invariant ops and non-clobbered local loads
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8038), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: SSA optimizer passes (2026-12-23)
-  - parallel_track: ssa-opt-licm
-  - scope: Add `compiler/ir/src/optimizer/ssa/SsaPassLicm.cpp` detecting natural loops via `SsaDominators.h`, ensuring preheaders, and hoisting pure non-trapping loop-invariant SSA ops and `LoadLocal`s of locals never modified inside the loop.
-  - acceptance:
-    - unit tests verify hoisting of invariant ops/loads, non-hoisting of trapping/conditional ops and modified locals, and zero-trip loop safety
-    - differential Wasm check reports 0 differing and `-O2` Wasm benchmark sum <= 60,858 bytes
-    - `ir_optimizer|ir_ssa` tests pass
-  - stop_rule: `licm` SSA pass registration and tests only.
