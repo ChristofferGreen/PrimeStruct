@@ -164,6 +164,12 @@ of sync with them.
 | TODO-8031 | Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam | ready | ssa-lowerer |
 | TODO-8032 | Emit typed signatures and local/slot types from `HirModule` during lowering | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
+| TODO-8046 | Add SSA per-slot escape analysis in `ssaLocalEscape` so comparison-only and disjoint `AddressOfLocal`s stop pinning unrelated locals | ready | ssa-opt-escape |
+| TODO-8047 | Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission | ready | ssa-opt-wasm-cfg |
+| TODO-8048 | Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir` | ready | ssa-opt-branch-inv |
+| TODO-8049 | Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills | ready | ssa-opt-coalesce |
+| TODO-8050 | Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2` | ready | ssa-opt-sext-elim |
+| TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering | ready | ssa-opt-iv-switch |
 
 ### Ready Now
 
@@ -173,6 +179,12 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
 - TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
 - TODO-8031 (ssa-lowerer): Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam
+- TODO-8046 (ssa-opt-escape): Add SSA per-slot escape analysis in `ssaLocalEscape` so comparison-only and disjoint `AddressOfLocal`s stop pinning unrelated locals
+- TODO-8047 (ssa-opt-wasm-cfg): Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission
+- TODO-8048 (ssa-opt-branch-inv): Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir`
+- TODO-8049 (ssa-opt-coalesce): Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills
+- TODO-8050 (ssa-opt-sext-elim): Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2`
+- TODO-8051 (ssa-opt-iv-switch): Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
 
 ### Immediate Next 10
 
@@ -836,3 +848,81 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - lowered `SsaModule` passes `verifySsaModule` and differential parity across VM, `optexe`, `arm64` native, and Wasm
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
+
+- [ ] TODO-8046: Add SSA per-slot escape analysis in `ssaLocalEscape` so comparison-only and disjoint `AddressOfLocal`s stop pinning unrelated locals
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: SSA optimizer passes wave 3 (2026-12-23)
+  - parallel_track: ssa-opt-escape
+  - scope: Replace the all-or-nothing pinning in `ssaLocalEscape` when any `AddressOfLocal` survives in a function with SSA-based per-slot escape analysis: comparison-only `AddressOfLocal`s (never reaching dereferences or calls) pin zero slots, and non-escaping constant-offset addresses pin only the slots they touch. Unlocks `mem2reg`, `copy-prop`, `dead-store`, `sccp`, `gvn`, `licm`, and native regalloc on functions like `struct_copy.prime`.
+  - acceptance:
+    - unit tests cover comparison-only `AddressOfLocal`, disjoint constant-offset pinning, and escaping/dynamic-offset conservative pinning
+    - `struct_copy.prime` `-O2` runs `mem2reg`/`copy-prop`/`dead-store` instead of bailing out
+    - differential `-O2` parity reports 0 differing and Wasm `-O2` benchmark sum does not regress
+  - stop_rule: `ssaLocalEscape` SSA analysis and tests only.
+
+- [ ] TODO-8047: Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: SSA optimizer passes wave 3 (2026-12-23)
+  - parallel_track: ssa-opt-wasm-cfg
+  - scope: Update `cfg-simplify` (and `erase-proved-checks`) target masks in `IrOptimizer.cpp` from `IrTargetsUnstructured` to include Wasm/Wasm-browser now that the tracked-stack Wasm emitter is retired in favor of direct-SSA structured emission. Ensure `WasmEmitterStructured` handles merged/threaded blocks cleanly.
+  - acceptance:
+    - `primec --opt-list` lists Wasm targets for `cfg-simplify` and `erase-proved-checks`
+    - differential Wasm `-O2` check reports 0 differing and 0 emit-unsupported
+    - `struct_copy.prime` and total Wasm `-O2` benchmark sum improve or do not regress
+  - stop_rule: target-mask enablement, any minimal `WasmEmitterStructured` fix required, and tests only.
+
+- [ ] TODO-8048: Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: SSA optimizer passes wave 3 (2026-12-23)
+  - parallel_track: ssa-opt-branch-inv
+  - scope: Update `SsaToPsir.cpp` to prefer fallthrough edges and invert single-use integer comparisons (never touching float comparisons) to eliminate `CmpGtI32; JumpIfZero -> fallthrough; Jump -> target` trampolines across VM, native, and serialized IR.
+  - acceptance:
+    - `vector_sum.prime` `-O2` eliminates the redundant `JumpIfZero -> +2; Jump -> target` trampolines
+    - unit tests cover integer inversion, float non-inversion, and multi-use comparison safety
+    - differential `-O2` parity reports 0 differing and `ir_optimizer|ir_ssa` tests pass
+  - stop_rule: `SsaToPsir` branch layout/inversion and tests only.
+
+- [ ] TODO-8049: Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: SSA optimizer passes wave 3 (2026-12-23)
+  - parallel_track: ssa-opt-coalesce
+  - scope: Teach `SsaStackPlan`/`SsaToPsir` to coalesce cross-block SSA values that are unmodified aliases of an existing local slot into that slot when the local is not overwritten across the value's live range, and compact dead local indices after planning to shrink both instruction count and frame size.
+  - acceptance:
+    - `vector_sum.prime` `-O2` drops redundant `LoadLocal -> StoreLocal` alias copy-spills and shrinks `locals=`
+    - unit tests cover safe coalescing, clobber non-coalescing, and dead-slot compaction
+    - differential `-O2` parity reports 0 differing and Wasm `-O2` benchmark sum does not regress
+  - stop_rule: `SsaStackPlan`/`SsaToPsir` coalescing/compaction and tests only.
+
+- [ ] TODO-8050: Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: SSA optimizer passes wave 3 (2026-12-23)
+  - parallel_track: ssa-opt-sext-elim
+  - scope: Add a semantics-preserving SSA pass enabled at `-O2` that eliminates `SextI32(v)` when Tier 1 `SsaRangeAnalysis` proves `v` lies strictly within `[INT32_MIN, INT32_MAX]`. Unlike check erasure, this never removes fault traps and is safe to run by default at `-O2`.
+  - acceptance:
+    - `json_scan.prime` `-O2` drops the redundant inner-loop `SextI32` on the bounded index counter
+    - unit tests cover proved in-range elimination and out-of-range/unknown preservation
+    - differential `-O2` parity reports 0 differing and Wasm `-O2` benchmark sum does not regress
+  - stop_rule: redundant `SextI32` elimination pass, registration, and tests only.
+
+- [ ] TODO-8051: Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: SSA optimizer passes wave 3 (2026-12-23)
+  - parallel_track: ssa-opt-iv-switch
+  - scope: Add `iv-elim` (`-O2`) to eliminate redundant linear lockstep induction variables (e.g., `repeat(n)` countdown counters alongside linear user indices), and fold dense disjoint constant-equality chains over a byte/small int into a range + bitmask test or branchless `select` where supported (e.g., Wasm `if-convert`).
+  - acceptance:
+    - `json_scan.prime` `-O2` eliminates the redundant countdown counter and collapses the 7 consecutive byte-equality branches
+    - unit tests cover lockstep IV removal, non-linear/escaping IV preservation, and dense bitmask equivalence
+    - differential `-O2` parity reports 0 differing and Wasm `-O2` benchmark sum does not regress
+  - stop_rule: `iv-elim`, multi-way constant equality folding, registration, and tests only.
