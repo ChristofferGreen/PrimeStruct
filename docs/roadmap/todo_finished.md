@@ -3635,6 +3635,9 @@ are left unarchived.
 | TODO-8043 | Add budgeted SSA function inliner (`inline`) and interprocedural dead-function elimination (`dce-funcs`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8044 | Add Correlated Value Propagation and Jump Threading (`cvp`) SSA pass | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8045 | Add partial per-address `local-sroa` and intra-block indirect load forwarding (`mem-forward`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8058 | Scale `primec --lint=raise` to finish quickly on large multi-file apps like Lur (>12k LOC) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8059 | Add `primec-lsp` Language Server Protocol server over stdio (diagnostics, outline/symbols, go-to-definition... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8061 | Add automated runtime, compile-time, and ratcheted Wasm byte-size regression benchmark harness | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 
 <!-- INDEX-END -->
 
