@@ -60,6 +60,18 @@ bool runLocalSroaSsa(SsaFunction &function,
                      bool &changed,
                      std::string &error);
 
+bool runTailMergeSsa(SsaFunction &function,
+                     const SsaModule &module,
+                     const IrPassContext &context,
+                     bool &changed,
+                     std::string &error);
+
+bool runTailSelfLoopSsa(SsaFunction &function,
+                        const SsaModule &module,
+                        const IrPassContext &context,
+                        bool &changed,
+                        std::string &error);
+
 // Module-level SSA pass: runs Tier 1 SsaRangeAnalysis once across the module and erases proved
 // Bounds/Contract (including explicit zero-guard) branches into fault blocks.
 bool runEraseProvedChecksSsaModule(SsaModule &module,

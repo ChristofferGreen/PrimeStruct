@@ -1834,3 +1834,242 @@ TEST_CASE("optimizeSsaModuleWithPasses verify-each catches malformed SSA") {
   CHECK(error.find("ssa-breaker") != std::string::npos);
   CHECK(error.find("SSA form is invalid") != std::string::npos);
 }
+
+TEST_CASE("tail-merge deduplicates identical cold fault blocks") {
+  primec::IrModule module;
+  module.stringTable = {"oob\n"};
+  primec::IrFunction fn;
+  fn.name = "/main";
+  fn.parameterCount = 2;
+  // 0..1: store params
+  // 2..3: if p0 == 0 -> fault1 (10)
+  // 4..5: if p1 == 0 -> fault2 (13)
+  // 6..7: PushI32 0; ReturnI32
+  // 8..10: fault1: PrintString #0; PushI32 3; ReturnI32
+  // 11..13: fault2: PrintString #0; PushI32 3; ReturnI32
+  fn.instructions = assemble({
+      "StoreLocal 1",
+      "StoreLocal 0",
+      "LoadLocal 0",
+      "JumpIfZero 8",
+      "LoadLocal 1",
+      "JumpIfZero 11",
+      "PushI32 0",
+      "ReturnI32",
+      "PrintString 0",
+      "PushI32 3",
+      "ReturnI32",
+      "PrintString 0",
+      "PushI32 3",
+      "ReturnI32",
+  });
+  // Jump targets are exact instruction indices: fault1 starts at 8, fault2 starts at 11.
+  fn.instructions[3].imm = 8;
+  fn.instructions[5].imm = 11;
+  module.functions.push_back(std::move(fn));
+  module.entryIndex = 0;
+
+  primec::SsaModule beforeSsa;
+  std::string error;
+  REQUIRE_MESSAGE(primec::convertPsirToSsa(module, beforeSsa, error, nullptr, {true}), error);
+  const size_t blocksBefore = beforeSsa.functions[0].blocks.size();
+
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"tail-merge"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::optional<primec::SsaModule> afterSsa;
+  REQUIRE_MESSAGE(primec::optimizeIrModule(
+                      module, options, primec::IrValidationTarget::Vm, report, error, &afterSsa),
+                  error);
+  REQUIRE(afterSsa.has_value());
+  CHECK(afterSsa->functions[0].blocks.size() == blocksBefore - 1);
+  CHECK_MESSAGE(primec::verifySsaModule(*afterSsa, error), error);
+}
+
+TEST_CASE("tail-merge leaves blocks with distinct messages or exit codes alone") {
+  primec::IrModule module;
+  module.stringTable = {"msg_a\n", "msg_b\n"};
+  primec::IrFunction fn;
+  fn.name = "/main";
+  fn.parameterCount = 2;
+  fn.instructions = assemble({
+      "StoreLocal 1",
+      "StoreLocal 0",
+      "LoadLocal 0",
+      "JumpIfZero 8",
+      "LoadLocal 1",
+      "JumpIfZero 11",
+      "PushI32 0",
+      "ReturnI32",
+      "PrintString 0",
+      "PushI32 3",
+      "ReturnI32",
+      "PrintString 1",
+      "PushI32 3",
+      "ReturnI32",
+  });
+  fn.instructions[3].imm = 8;
+  fn.instructions[5].imm = 11;
+  module.functions.push_back(std::move(fn));
+  module.entryIndex = 0;
+
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"tail-merge"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+      error);
+  REQUIRE_FALSE(report.runs.empty());
+  CHECK_FALSE(report.runs[0].changed);
+
+  // Distinct exit codes with identical message must also stay separate.
+  module.functions[0].instructions[11].imm = 0;
+  module.functions[0].instructions[12].imm = 4;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+      error);
+  REQUIRE_FALSE(report.runs.empty());
+  CHECK_FALSE(report.runs[0].changed);
+}
+
+TEST_CASE("tail-self-loop rewrites deep tail recursion and preserves parallel copies") {
+  // fn swap_count(a: i32, b: i32, k: i32) -> i32:
+  //   if k == 0: return a
+  //   return swap_count(b, a, k - 1)
+  primec::IrModule module;
+  primec::IrFunction swapFn;
+  swapFn.name = "/swap_count";
+  swapFn.parameterCount = 3;
+  swapFn.instructions = assemble({
+      "StoreLocal 2",
+      "StoreLocal 1",
+      "StoreLocal 0",
+      "LoadLocal 2",
+      "JumpIfZero 13",
+      "LoadLocal 1",
+      "LoadLocal 0",
+      "LoadLocal 2",
+      "PushI32 1",
+      "SubI32",
+      "Call 0",
+      "ReturnI32",
+      "Jump 15",
+      "LoadLocal 0",
+      "ReturnI32",
+      "PushI32 0",
+      "ReturnI32",
+  });
+  swapFn.instructions[4].imm = 13;
+  swapFn.instructions[10].imm = 0;
+  swapFn.instructions[12].imm = 15;
+
+  primec::IrFunction mainFn;
+  mainFn.name = "/main";
+  mainFn.parameterCount = 0;
+  mainFn.instructions = assemble({
+      "PushI32 10",
+      "PushI32 20",
+      "PushI32 100001",
+      "Call 0",
+      "ReturnI32",
+  });
+  mainFn.instructions[3].imm = 0;
+
+  module.functions.push_back(std::move(swapFn));
+  module.functions.push_back(std::move(mainFn));
+  module.entryIndex = 1;
+
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"tail-self-loop"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  std::optional<primec::SsaModule> ssa;
+  REQUIRE_MESSAGE(primec::optimizeIrModule(
+                      module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                  error);
+  REQUIRE(ssa.has_value());
+  CHECK_MESSAGE(primec::verifySsaModule(*ssa, error), error);
+
+  // Self-call inside /swap_count should be eliminated.
+  for (const primec::SsaBlock &block : ssa->functions[0].blocks) {
+    for (const primec::SsaInstruction &inst : block.instructions) {
+      CHECK(inst.op != primec::IrOpcode::Call);
+    }
+  }
+
+  // 100001 swaps of (10, 20) returns 20 and executes in O(1) stack on the VM.
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE_MESSAGE(outcome.ok, outcome.error);
+  CHECK(outcome.result == 20);
+}
+
+TEST_CASE("tail-self-loop leaves non-tail recursion and local-address functions alone") {
+  // Non-tail: return 1 + f(n - 1)
+  primec::IrModule module;
+  primec::IrFunction fn;
+  fn.name = "/non_tail";
+  fn.parameterCount = 1;
+  fn.instructions = assemble({
+      "StoreLocal 0",
+      "LoadLocal 0",
+      "JumpIfZero 10",
+      "PushI32 1",
+      "LoadLocal 0",
+      "PushI32 1",
+      "SubI32",
+      "Call 0",
+      "AddI32",
+      "ReturnI32",
+      "PushI32 0",
+      "ReturnI32",
+  });
+  fn.instructions[2].imm = 10;
+  fn.instructions[7].imm = 0;
+  module.functions.push_back(std::move(fn));
+  module.entryIndex = 0;
+
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"tail-self-loop"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+      error);
+  REQUIRE_FALSE(report.runs.empty());
+  CHECK_FALSE(report.runs[0].changed);
+
+  // Local address escape: AddressOfLocal prevents tail-self-loop.
+  primec::IrModule escaped;
+  primec::IrFunction efn;
+  efn.name = "/escaped";
+  efn.parameterCount = 1;
+  efn.instructions = assemble({
+      "StoreLocal 0",
+      "AddressOfLocal 0",
+      "Pop",
+      "LoadLocal 0",
+      "JumpIfZero 10",
+      "LoadLocal 0",
+      "PushI32 1",
+      "SubI32",
+      "Call 0",
+      "ReturnI32",
+      "PushI32 0",
+      "ReturnI32",
+  });
+  efn.instructions[4].imm = 10;
+  efn.instructions[8].imm = 0;
+  escaped.functions.push_back(std::move(efn));
+  escaped.entryIndex = 0;
+
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(escaped, options, primec::IrValidationTarget::Vm, report, error),
+      error);
+  REQUIRE_FALSE(report.runs.empty());
+  CHECK_FALSE(report.runs[0].changed);
+}
