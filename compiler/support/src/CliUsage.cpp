@@ -62,8 +62,8 @@ void printDiagnosticsSection(std::ostream &err) {
       "fix");
   flagLine(err,
            "--format",
-           "Print the file in its canonical layout (with --write, rewrite it); refuses a file with "
-           "comments");
+           "Print the file in its canonical layout keeping comments (with --write, rewrite it; "
+           "with --lint=raise, apply raise-lint fixes first)");
   flagLine(err,
            "--test",
            "Run every [test] definition of the program on the VM and report pass or fail");

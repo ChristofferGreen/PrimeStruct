@@ -108,7 +108,10 @@ bool isCollectionMethodNamespace(const std::string &parent) {
 
 // Names of definitions that live under a type or collection namespace (plus builtin collection helpers).
 // A free call `name(x, ...)` whose `name` is not in this set cannot rewrite to a method call `x.name(...)`.
-std::unordered_set<std::string> collectCandidateMethodNames(const CompilePipelineOutput &output) {
+} // namespace
+
+std::unordered_set<std::string>
+collectRaiseLintCandidateMethodNames(const CompilePipelineOutput &output) {
   std::unordered_set<std::string> typePaths;
   auto recordTypes = [&](const std::vector<Definition> &definitions) {
     for (const Definition &definition : definitions) {
@@ -161,8 +164,6 @@ std::unordered_set<std::string> collectCandidateMethodNames(const CompilePipelin
   recordMethods(output.parsedDefinitions);
   return names;
 }
-
-} // namespace
 
 // The user's own files of a compiled program: the primary file and the files it imports, not the stdlib's.
 std::vector<RaiseLintFile> userSourceFiles(const CompilePipelineOutput &output,
@@ -258,7 +259,7 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
     return false;
   };
   const std::unordered_set<std::string> candidateMethodNames =
-      collectCandidateMethodNames(baseOutput);
+      collectRaiseLintCandidateMethodNames(baseOutput);
   const unsigned maxWorkers = std::clamp(std::thread::hardware_concurrency(), 1u, 8u);
   const RaiseLintResult result =
       runRaiseLint(files, canonicalize, &candidateMethodNames, maxWorkers);

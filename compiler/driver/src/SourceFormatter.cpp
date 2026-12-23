@@ -31,13 +31,37 @@ bool isArithmetic(TokenKind kind) {
          kind == TokenKind::Slash;
 }
 
-// A token of the file and the whitespace in front of it.
+bool isLineComment(const std::string &text) {
+  return text.size() >= 2 && text[0] == '/' && text[1] == '/';
+}
+
+std::string normalizeCommentText(std::string text) {
+  if (isLineComment(text)) {
+    while (!text.empty() && (text.back() == ' ' || text.back() == '\t' || text.back() == '\r')) {
+      text.pop_back();
+    }
+    return text;
+  }
+  std::string normalized;
+  normalized.reserve(text.size());
+  for (size_t i = 0; i < text.size(); ++i) {
+    if (text[i] == '\r' && i + 1 < text.size() && text[i + 1] == '\n') {
+      continue;
+    }
+    normalized.push_back(text[i]);
+  }
+  return normalized;
+}
+
+// A token or comment trivia item of the file and the whitespace in front of it.
 struct Piece {
   Token token;
   std::string text;
   // Line breaks between the previous token and this one; 0 on the first line of a run.
   int newlines = 0;
   bool spaced = false;
+  bool isComment = false;
+  bool isTrailingComment = false;
 };
 
 class Layout {
@@ -48,26 +72,30 @@ public:
   std::string write() const {
     std::string out;
     int depth = 0;
+    bool pendingTopLevelBreak = false;
     for (size_t i = 0; i < pieces_.size(); ++i) {
       const Piece &piece = pieces_[i];
       const TokenKind kind = piece.token.kind;
       if (i == 0) {
-        // The text starts at its first token.
+        // The text starts at its first token or comment.
       } else if (piece.newlines > 0) {
-        const TokenKind previous = pieces_[i - 1].token.kind;
-        const bool topLevelBoundary = depth == 0 && previous == TokenKind::RBrace;
+        const bool topLevelBoundary = depth == 0 && pendingTopLevelBreak;
         const int breaks = (piece.newlines >= 2 || topLevelBoundary) ? 2 : 1;
         out.append(static_cast<size_t>(breaks), '\n');
-        const int indent = std::max(0, depth - (isCloser(kind) ? 1 : 0));
+        pendingTopLevelBreak = false;
+        const int indent = std::max(0, depth - (!piece.isComment && isCloser(kind) ? 1 : 0));
         out.append(static_cast<size_t>(indent) * 2, ' ');
       } else {
         out += gap(i);
       }
       out += piece.text;
-      if (isOpener(kind)) {
-        ++depth;
-      } else if (isCloser(kind)) {
-        depth = std::max(0, depth - 1);
+      if (!piece.isComment) {
+        if (isOpener(kind)) {
+          ++depth;
+        } else if (isCloser(kind)) {
+          depth = std::max(0, depth - 1);
+        }
+        pendingTopLevelBreak = (depth == 0 && kind == TokenKind::RBrace);
       }
     }
     if (!out.empty()) {
@@ -91,8 +119,25 @@ private:
   // The space between token `index - 1` and token `index` on one line.
   std::string gap(size_t index) const {
     const Piece &piece = pieces_[index];
-    const TokenKind previous = pieces_[index - 1].token.kind;
+    const Piece &previousPiece = pieces_[index - 1];
+    const TokenKind previous = previousPiece.token.kind;
     const TokenKind kind = piece.token.kind;
+    if (piece.isComment) {
+      if (isLineComment(piece.text) || piece.isTrailingComment) {
+        return " ";
+      }
+      if (previous == TokenKind::LParen || previous == TokenKind::LBracket) {
+        return "";
+      }
+      return " ";
+    }
+    if (previousPiece.isComment) {
+      if (kind == TokenKind::RParen || kind == TokenKind::RBracket || kind == TokenKind::Comma ||
+          kind == TokenKind::Semicolon) {
+        return "";
+      }
+      return " ";
+    }
     if (previous == TokenKind::LParen || previous == TokenKind::LBracket) {
       return "";
     }
@@ -143,10 +188,6 @@ SourceFormatResult formatSourceText(const std::string &text) {
     if (token.kind == TokenKind::Invalid) {
       valid = false;
       result.error = "the file does not lex";
-    } else if (token.kind == TokenKind::Comment) {
-      result.error = "the file has a comment, which the formatter would lose";
-    }
-    if (!result.error.empty()) {
       result.line = token.line;
       result.column = token.column;
       return;
@@ -154,7 +195,11 @@ SourceFormatResult formatSourceText(const std::string &text) {
     Piece piece;
     const size_t start = token.span.start;
     const size_t end = token.span.end;
+    piece.isComment = (token.kind == TokenKind::Comment);
     piece.text = text.substr(start, end - start);
+    if (piece.isComment) {
+      piece.text = normalizeCommentText(std::move(piece.text));
+    }
     piece.newlines =
         static_cast<int>(std::count(text.begin() + static_cast<std::ptrdiff_t>(previousEnd),
                                     text.begin() + static_cast<std::ptrdiff_t>(start),
@@ -168,9 +213,18 @@ SourceFormatResult formatSourceText(const std::string &text) {
   if (!result.error.empty()) {
     return result;
   }
-  // The first token has no line break in front of it, whatever the file starts with.
+  // The first token or comment has no line break in front of it, whatever the file starts with.
   if (!pieces.empty()) {
     pieces.front().newlines = 0;
+  }
+  // Classify each comment as trailing (same line after code and ends its line) vs leading/inline.
+  for (size_t i = 0; i < pieces.size(); ++i) {
+    if (!pieces[i].isComment) {
+      continue;
+    }
+    const bool followsSameLine = i > 0 && pieces[i].newlines == 0;
+    const bool endsLine = i + 1 == pieces.size() || pieces[i + 1].newlines > 0;
+    pieces[i].isTrailingComment = followsSameLine && endsLine;
   }
   result.text = Layout(std::move(pieces)).write();
   return result;

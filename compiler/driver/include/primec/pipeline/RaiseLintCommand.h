@@ -13,6 +13,8 @@
 #include "primec/support/Options.h"
 
 #include <ostream>
+#include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace primec {
@@ -25,6 +27,11 @@ DiagnosticRecord raiseFindingDiagnostic(const RaiseFinding &finding);
 // stdlib is left out). Shared with `--lint=format`.
 std::vector<RaiseLintFile> userSourceFiles(const CompilePipelineOutput &output,
                                            const Options &options);
+
+// Names of definitions that live under a type or collection namespace (plus builtin collection helpers), used by
+// `PSL0008` in `runRaiseLint`. Shared with `--format --lint=raise`.
+std::unordered_set<std::string>
+collectRaiseLintCandidateMethodNames(const CompilePipelineOutput &output);
 
 int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream &err);
 

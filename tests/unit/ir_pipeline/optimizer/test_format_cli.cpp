@@ -101,15 +101,45 @@ TEST_CASE("--format of source that does not compile is a diagnostic and writes n
   CHECK(readFile(path) == source);
 }
 
-TEST_CASE("--format refuses a file that has a comment and names its position") {
-  const std::string source = "// Adds.\n[return<int>]\nmain() {\n  return(1)\n}\n";
+TEST_CASE("--format keeps comments in place, preserves canonical hashes and is idempotent") {
+  const std::string source = "// File header.\n"
+                             "\n"
+                             "// Adds.\n"
+                             "[return<int>]\n"
+                             "add( [int] a ,[int] b ) {\n"
+                             "  // body comment\n"
+                             "  return( a+b ) // sum\n"
+                             "} // end add\n"
+                             "/* Next item. */\n"
+                             "[return<int>]\n"
+                             "main ( ) {\n"
+                             "  return( add(/* first */ 1 , /* second */ 2 ) )\n"
+                             "}\n";
+  const std::string expected = "// File header.\n"
+                               "\n"
+                               "// Adds.\n"
+                               "[return<int>]\n"
+                               "add([int] a, [int] b) {\n"
+                               "  // body comment\n"
+                               "  return(a + b) // sum\n"
+                               "} // end add\n"
+                               "\n"
+                               "/* Next item. */\n"
+                               "[return<int>]\n"
+                               "main() {\n"
+                               "  return(add(/* first */ 1, /* second */ 2))\n"
+                               "}\n";
   const std::string path = writeSource("format/comment.prime", source);
+  const std::string before = hashesOf(path);
+  REQUIRE_FALSE(before.empty());
   const RunResult run = runCommand("./primec --format --write '" + path + "'");
-  CHECK(run.exitCode == 2);
+  CHECK(run.exitCode == 0);
   CHECK(run.out.empty());
-  CHECK(has(run.err, "comment"));
-  CHECK(has(run.err, "comment.prime:1:1"));
-  CHECK(readFile(path) == source);
+  CHECK(readFile(path) == expected);
+  CHECK(hashesOf(path) == before);
+  const RunResult again = runCommand("./primec --format '" + path + "'");
+  CHECK(again.exitCode == 0);
+  CHECK(again.out == expected);
 }
 
 TEST_CASE("the formatter spaces binary operators, keeps unary ones and breaks no string") {
@@ -129,10 +159,52 @@ TEST_CASE(
   CHECK(result.text == "a() {\n}\n\nb() {\n\n  return(1)\n}\n\nc() {\n}\n");
 }
 
-TEST_CASE("the formatter names a comment or an unlexable file") {
-  const SourceFormatResult comment = primec::formatSourceText("a() {\n  /* x */\n}\n");
-  CHECK_FALSE(comment.error.empty());
-  CHECK(comment.line == 2);
+TEST_CASE("the formatter keeps comments in functions, structs, and match arms and reports "
+          "unlexable files") {
+  const std::string source = "// Leading doc.\n"
+                             "\n"
+                             "[struct]\n"
+                             "Pair {\n"
+                             "  // first field\n"
+                             "  [int] a // trailing field\n"
+                             "  /* standalone block */\n"
+                             "  [int] b\n"
+                             "}\n"
+                             "[return<int>]\n"
+                             "pick([int] n) {\n"
+                             "  return(match(n,\n"
+                             "    // arm zero\n"
+                             "    0, /* zero */ 1,\n"
+                             "    // default arm\n"
+                             "    2 // fallback\n"
+                             "  ))\n"
+                             "  // before closing brace\n"
+                             "}\n";
+  const SourceFormatResult once = primec::formatSourceText(source);
+  REQUIRE(once.error.empty());
+  CHECK(once.text == "// Leading doc.\n"
+                     "\n"
+                     "[struct]\n"
+                     "Pair {\n"
+                     "  // first field\n"
+                     "  [int] a // trailing field\n"
+                     "  /* standalone block */\n"
+                     "  [int] b\n"
+                     "}\n"
+                     "\n"
+                     "[return<int>]\n"
+                     "pick([int] n) {\n"
+                     "  return(match(n,\n"
+                     "      // arm zero\n"
+                     "      0, /* zero */ 1,\n"
+                     "      // default arm\n"
+                     "      2 // fallback\n"
+                     "    ))\n"
+                     "  // before closing brace\n"
+                     "}\n");
+  const SourceFormatResult twice = primec::formatSourceText(once.text);
+  REQUIRE(twice.error.empty());
+  CHECK(twice.text == once.text);
   const SourceFormatResult invalid = primec::formatSourceText("a() {\n  \"unterminated\n}\n");
   CHECK_FALSE(invalid.error.empty());
 }
@@ -158,9 +230,8 @@ TEST_CASE(
     INFO(file.string());
     const std::string text = readFile(file);
     const SourceFormatResult once = primec::formatSourceText(text);
+    CHECK(once.error.empty());
     if (!once.error.empty()) {
-      // A file with a comment is refused, which is the documented behavior.
-      CHECK(has(once.error, "comment"));
       continue;
     }
     ++formatted;
@@ -179,7 +250,7 @@ TEST_CASE("--format of a documented example keeps its canonical form") {
     INFO(name);
     const RunResult run =
         runCommand("./primec --format '" + (repoRoot() / "examples" / name).string() + "'");
-    CHECK((run.exitCode == 0 || has(run.err, "comment")));
+    CHECK(run.exitCode == 0);
   }
 }
 
@@ -226,8 +297,8 @@ TEST_CASE("--lint=format reports an untidy file once, with the formatted text as
   CHECK(has(text.err, "[PSL0005]"));
 }
 
-TEST_CASE("--lint=format reports nothing for a formatted file, a file with a comment or without "
-          "the flag") {
+TEST_CASE("--lint=format reports nothing for a formatted file or without the flag, and reports "
+          "an untidy file with comments") {
   const std::string tidy = writeSource("format/lint_tidy.prime", TidySource);
   const RunResult tidyRun = runCommand("./primec --lint=format --emit-diagnostics '" + tidy + "'");
   CHECK(tidyRun.exitCode == 0);
@@ -237,11 +308,42 @@ TEST_CASE("--lint=format reports nothing for a formatted file, a file with a com
   const RunResult commentRun =
       runCommand("./primec --lint=format --emit-diagnostics '" + commented + "'");
   CHECK(commentRun.exitCode == 0);
-  CHECK_FALSE(has(commentRun.err, "PSL0005"));
+  CHECK(countOf(commentRun.err, "\"code\":\"PSL0005\"") == 1);
+  CHECK(has(commentRun.err,
+            "\"replacement\":\"" +
+                jsonEscaped("// Adds.\n[return<int>]\nmain() {\n  return(1)\n}\n") + "\""));
   // The raise lint alone does not report layout.
   const std::string messy = writeSource("format/lint_raise_only.prime", MessySource);
   const RunResult raise = runCommand("./primec --lint=raise --emit-diagnostics '" + messy + "'");
   CHECK_FALSE(has(raise.err, "PSL0005"));
+}
+
+TEST_CASE("--format --lint=raise applies raise-lint fixes and canonical layout together") {
+  const std::string source = "// Returns a value.\n"
+                             "[return<int>]\n"
+                             "main ( ) {\n"
+                             "return( 1i32+2i32 )\n"
+                             "}\n";
+  const std::string expected = "// Returns a value.\n"
+                               "[return<int>]\n"
+                               "main() {\n"
+                               "  return(1 + 2)\n"
+                               "}\n";
+  const std::string path = writeSource("format/combined_raise.prime", source);
+  const std::string before = hashesOf(path);
+  REQUIRE_FALSE(before.empty());
+  const RunResult printed = runCommand("./primec --format --lint=raise '" + path + "'");
+  CHECK(printed.exitCode == 0);
+  CHECK(printed.out == expected);
+  CHECK(readFile(path) == source);
+  const RunResult written = runCommand("./primec --format --lint=raise --write '" + path + "'");
+  CHECK(written.exitCode == 0);
+  CHECK(written.out.empty());
+  CHECK(readFile(path) == expected);
+  CHECK(hashesOf(path) == before);
+  const RunResult again = runCommand("./primec --format --lint=raise '" + path + "'");
+  CHECK(again.exitCode == 0);
+  CHECK(again.out == expected);
 }
 
 TEST_CASE("--lint=format of source that does not compile is a diagnostic") {

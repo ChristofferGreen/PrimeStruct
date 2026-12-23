@@ -4,8 +4,8 @@
 // formats each of the user's own source files (SourceFormatter.h) and reports a file whose text differs from its
 // formatted text as one warning (code `PSL0005`, rule `format`) that spans the whole file and carries the formatted text
 // as its fix, so an AI applies it before a person reviews the change. Like `--format`, a file is reported only when the
-// program compiled with the formatted text has the same canonical form; a file with comments, a file that does not lex
-// and a file the raise lint exempts (bridge and substrate code) are left out. The warnings go to stderr, as JSON with
+// program compiled with the formatted text has the same canonical form; a file that does not lex and a file the raise
+// lint exempts (bridge and substrate code) are left out. The warnings go to stderr, as JSON with
 // `--emit-diagnostics`; the exit status is 0 whenever the program compiles. Off by default.
 
 #include "primec/support/Diagnostics.h"

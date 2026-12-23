@@ -6141,14 +6141,15 @@ Total: 13049 test cases across 778 files.
 - --format prints the canonical layout of an untidy file and leaves the file alone
 - --format --write rewrites the file, keeps its canonical hashes and is idempotent
 - --format of source that does not compile is a diagnostic and writes nothing
-- --format refuses a file that has a comment and names its position
+- --format keeps comments in place, preserves canonical hashes and is idempotent
 - the formatter spaces binary operators, keeps unary ones and breaks no string
 - the formatter keeps one blank line between definitions and never more than one anywhere
-- the formatter names a comment or an unlexable file
+- the formatter keeps comments in functions, structs, and match arms and reports unlexable files
 - the formatter is idempotent over the example files that docs/guides/CodeExamples.md names
 - --format of a documented example keeps its canonical form
 - --lint=format reports an untidy file once, with the formatted text as the fix
-- --lint=format reports nothing for a formatted file, a file with a comment or without 
+- --lint=format reports nothing for a formatted file or without the flag, and reports an untidy file with comments
+- --format --lint=raise applies raise-lint fixes and canonical layout together
 - --lint=format of source that does not compile is a diagnostic
 
 ### test_ir_foreign_import.cpp
