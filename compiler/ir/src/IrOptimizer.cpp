@@ -2,8 +2,8 @@
 
 #include "optimizer/IrSsaSession.h"
 #include "optimizer/ssa/SsaPasses.h"
-#include "primec/ir/IrCfg.h"
-#include "primec/ir/IrOpcodeTable.h"
+#include "primec/ir/ssa/SsaFromPsir.h"
+#include "primec/ir/ssa/SsaVerifier.h"
 
 #include <algorithm>
 #include <chrono>
@@ -20,6 +20,16 @@ uint64_t countInstructions(const IrModule &module) {
   uint64_t total = 0;
   for (const IrFunction &function : module.functions) {
     total += function.instructions.size();
+  }
+  return total;
+}
+
+uint64_t countInstructions(const SsaModule &module) {
+  uint64_t total = 0;
+  for (const SsaFunction &function : module.functions) {
+    for (const SsaBlock &block : function.blocks) {
+      total += block.instructions.size();
+    }
   }
   return total;
 }
@@ -214,18 +224,11 @@ bool verifyIrModuleForOptimization(const IrModule &module,
   if (!validateIrModule(module, target, error)) {
     return false;
   }
-  for (const IrFunction &function : module.functions) {
-    IrCfg cfg;
-    IrCfgError cfgError;
-    if (!buildIrCfg(function, module, cfg, cfgError)) {
-      const IrOpcodeInfo *info = irOpcodeInfo(cfgError.opcode);
-      error = "inconsistent operand stack in " + function.name + " at instruction " +
-              std::to_string(cfgError.instructionIndex) + " (" +
-              (info != nullptr ? info->name : "?") + ")";
-      return false;
-    }
+  SsaModule ssa;
+  if (!convertPsirToSsa(module, ssa, error, nullptr, {true})) {
+    return false;
   }
-  return true;
+  return verifySsaModule(ssa, error);
 }
 
 bool irOptimizationIsNoOp(const OptimizationOptions &options, IrValidationTarget target) {
@@ -357,6 +360,75 @@ bool optimizeIrModule(IrModule &module,
                       std::optional<SsaModule> *ssa) {
   return optimizeIrModuleWithPasses(
       module, irOptimizationPasses(), options, target, report, error, ssa);
+}
+
+bool optimizeSsaModuleWithPasses(SsaModule &module,
+                                 const std::vector<IrOptimizationPass> &registry,
+                                 const OptimizationOptions &options,
+                                 IrValidationTarget target,
+                                 IrOptimizationReport &report,
+                                 std::string &error) {
+  std::vector<std::string> loweringNotes = std::move(report.loweringNotes);
+  report = {};
+  report.loweringNotes = std::move(loweringNotes);
+  report.level = options.level;
+  report.instructionsBefore = countInstructions(module);
+  report.instructionsAfter = report.instructionsBefore;
+
+  std::vector<size_t> selected;
+  if (!selectIrOptimizationPasses(registry, options, target, selected, error)) {
+    return false;
+  }
+  for (const size_t index : selected) {
+    report.selectedPasses.emplace_back(registry[index].info.name);
+  }
+
+  const IrPassContext context{target};
+  IrSsaSession ssaSession(module);
+  for (uint32_t round = 1; round <= MaxRounds && !selected.empty(); ++round) {
+    bool roundChanged = false;
+    for (const size_t index : selected) {
+      const IrOptimizationPass &pass = registry[index];
+      IrOptimizationPassReport run;
+      run.name = std::string(pass.info.name);
+      run.round = round;
+      run.instructionsBefore = countInstructions(module);
+      const auto started = std::chrono::steady_clock::now();
+      bool changed = false;
+      std::string passError;
+      const IrSsaSession::Outcome outcome =
+          ssaSession.run(pass, context, options.verifyEachPass, changed, passError);
+      const bool ok = outcome != IrSsaSession::Outcome::Failed;
+      run.microseconds =
+          static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+                                    std::chrono::steady_clock::now() - started)
+                                    .count());
+      run.instructionsAfter = countInstructions(module);
+      run.changed = changed;
+      report.runs.push_back(run);
+      report.instructionsAfter = run.instructionsAfter;
+      if (!ok) {
+        error = "optimization pass " + run.name + " failed: " + passError;
+        return false;
+      }
+      if (changed) {
+        roundChanged = true;
+      }
+    }
+    if (!roundChanged) {
+      break;
+    }
+  }
+  return true;
+}
+
+bool optimizeSsaModule(SsaModule &module,
+                       const OptimizationOptions &options,
+                       IrValidationTarget target,
+                       IrOptimizationReport &report,
+                       std::string &error) {
+  return optimizeSsaModuleWithPasses(
+      module, irOptimizationPasses(), options, target, report, error);
 }
 
 } // namespace primec

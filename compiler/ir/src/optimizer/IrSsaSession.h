@@ -27,8 +27,20 @@ public:
     Failed,
   };
 
+  IrSsaSession() = default;
+  // Wraps a pre-built SsaModule so SSA passes run directly on it without calling convertPsirToSsa.
+  explicit IrSsaSession(SsaModule &module) : externalSsa_(&module), valid_(true) {
+  }
+
   Outcome run(IrModule &module,
               const IrOptimizationPass &pass,
+              const IrPassContext &context,
+              bool verify,
+              bool &changed,
+              std::string &error);
+
+  // Runs an SSA pass directly on the session's pre-built SsaModule without converting from PSIR.
+  Outcome run(const IrOptimizationPass &pass,
               const IrPassContext &context,
               bool verify,
               bool &changed,
@@ -37,7 +49,7 @@ public:
   // Moves the SSA copy out when it is current (the PSIR module reads exactly as it does); `out` stays empty otherwise.
   // The session needs no further use after this.
   void release(std::optional<SsaModule> &out) {
-    if (valid_ && !unsupported_) {
+    if (valid_ && !unsupported_ && externalSsa_ == nullptr) {
       out = std::move(ssa_);
       valid_ = false;
     }
@@ -49,7 +61,19 @@ public:
   }
 
 private:
+  Outcome runOnActiveSsa(IrModule *module,
+                         const IrOptimizationPass &pass,
+                         const IrPassContext &context,
+                         bool verify,
+                         bool &changed,
+                         std::string &error);
+
+  SsaModule &activeSsa() {
+    return externalSsa_ != nullptr ? *externalSsa_ : ssa_;
+  }
+
   SsaModule ssa_;
+  SsaModule *externalSsa_ = nullptr;
   bool valid_ = false;
   bool unsupported_ = false;
 };

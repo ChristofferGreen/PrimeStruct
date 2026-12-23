@@ -2,6 +2,8 @@
 #include "primec/ir/IrOptimizer.h"
 #include "primec/ir/IrPreparation.h"
 #include "primec/ir/IrValidation.h"
+#include "primec/ir/ssa/SsaFromPsir.h"
+#include "primec/ir/ssa/SsaPrinter.h"
 #include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/ir/ssa/SsaVerifier.h"
 
@@ -1109,12 +1111,22 @@ TEST_CASE("validateIrModule rejects a called function that returns an address of
   const std::vector<Case> cases = {
       {"own address", assemble({"StoreLocal 0", "AddressOfLocal 1", "ReturnI64"}), true, false},
       {"own address through a local and an offset",
-       assemble({"StoreLocal 0", "AddressOfLocal 1", "StoreLocal 2", "LoadLocal 2", "PushI64 16", "AddI64",
+       assemble({"StoreLocal 0",
+                 "AddressOfLocal 1",
+                 "StoreLocal 2",
+                 "LoadLocal 2",
+                 "PushI64 16",
+                 "AddI64",
                  "ReturnI64"}),
        true,
        false},
       {"own address on one path only",
-       assemble({"StoreLocal 0", "LoadLocal 0", "JumpIfZero 5", "AddressOfLocal 1", "ReturnI64", "LoadLocal 0",
+       assemble({"StoreLocal 0",
+                 "LoadLocal 0",
+                 "JumpIfZero 5",
+                 "AddressOfLocal 1",
+                 "ReturnI64",
+                 "LoadLocal 0",
                  "ReturnI64"}),
        true,
        false},
@@ -1130,8 +1142,8 @@ TEST_CASE("validateIrModule rejects a called function that returns an address of
   for (const Case &c : cases) {
     CAPTURE(c.name);
     std::string error;
-    const bool valid =
-        primec::validateIrModule(moduleWithCallee(c.body, c.called), primec::IrValidationTarget::Vm, error);
+    const bool valid = primec::validateIrModule(
+        moduleWithCallee(c.body, c.called), primec::IrValidationTarget::Vm, error);
     CHECK_MESSAGE(valid == c.valid, error);
     if (!c.valid) {
       CHECK_MESSAGE(error.find("returns an address of its own frame") != std::string::npos, error);
@@ -1566,9 +1578,20 @@ TEST_CASE("local-sroa leaves addresses it cannot name exactly alone") {
                 "ReturnI64"}),
       // a read through an address built from a constant (a null reference plus a field
       // offset), which the VM resolves to a slot of the entry frame
-      assemble({"PushI32 0", "StoreLocal 2", "PushI64 7", "StoreLocal 1", "AddressOfLocal 0",
-                "PushI64 16", "AddI64", "LoadIndirect", "LoadLocal 2", "PushI64 16", "AddI64",
-                "LoadIndirect", "AddI64", "ReturnI64"}),
+      assemble({"PushI32 0",
+                "StoreLocal 2",
+                "PushI64 7",
+                "StoreLocal 1",
+                "AddressOfLocal 0",
+                "PushI64 16",
+                "AddI64",
+                "LoadIndirect",
+                "LoadLocal 2",
+                "PushI64 16",
+                "AddI64",
+                "LoadIndirect",
+                "AddI64",
+                "ReturnI64"}),
       // an address left on the stack on one path of a join
       assemble({"LoadLocal 0",
                 "JumpIfZero 4",
@@ -1745,4 +1768,69 @@ TEST_CASE("the optimizer hands over no SSA form when no pass ran") {
       module, options, primec::IrValidationTarget::Vm, report, error, &ssa);
   REQUIRE_MESSAGE(optimized, error);
   CHECK_FALSE(ssa.has_value());
+}
+
+TEST_CASE("optimizeSsaModule optimizes a pre-built SsaModule identically to optimizeIrModule") {
+  primec::IrModule psir = countingLoopModule();
+  const optimizer_test::Outcome expected = optimizer_test::run(psir);
+  REQUIRE(expected.ok);
+  CHECK(expected.result == 15);
+
+  primec::SsaModule prebuilt;
+  std::string error;
+  REQUIRE_MESSAGE(primec::convertPsirToSsa(psir, prebuilt, error, nullptr, {true}), error);
+
+  primec::OptimizationOptions options;
+  options.level = 2;
+  options.verifyEachPass = true;
+
+  primec::IrOptimizationReport psirReport;
+  std::optional<primec::SsaModule> fromPsir;
+  REQUIRE_MESSAGE(primec::optimizeIrModule(
+                      psir, options, primec::IrValidationTarget::Vm, psirReport, error, &fromPsir),
+                  error);
+  REQUIRE(fromPsir.has_value());
+
+  primec::IrOptimizationReport ssaReport;
+  REQUIRE_MESSAGE(primec::optimizeSsaModule(
+                      prebuilt, options, primec::IrValidationTarget::Vm, ssaReport, error),
+                  error);
+  CHECK_MESSAGE(primec::verifySsaModule(prebuilt, error), error);
+  CHECK(primec::formatSsaModule(prebuilt) == primec::formatSsaModule(*fromPsir));
+
+  primec::IrModule lowered;
+  REQUIRE_MESSAGE(primec::convertSsaToPsir(prebuilt, lowered, error), error);
+  CHECK(optimizer_test::run(lowered) == expected);
+}
+
+TEST_CASE("optimizeSsaModuleWithPasses verify-each catches malformed SSA") {
+  primec::IrModule psir = moduleOf(assemble({"ReturnVoid"}));
+  primec::SsaModule prebuilt;
+  std::string error;
+  REQUIRE_MESSAGE(primec::convertPsirToSsa(psir, prebuilt, error, nullptr, {true}), error);
+
+  const auto breakSsa = [](primec::SsaFunction &function,
+                           const primec::SsaModule &,
+                           const primec::IrPassContext &,
+                           bool &changed,
+                           std::string &) -> bool {
+    function.blocks[0].terminator = primec::SsaTerminator{};
+    function.blocks[0].terminator.kind = primec::SsaTerminatorKind::Ret;
+    function.blocks[0].terminator.value = 9999;
+    changed = true;
+    return true;
+  };
+
+  primec::IrOptimizationPass badPass;
+  badPass.info = {"ssa-breaker", "test", 1, primec::IrTargetsAll};
+  badPass.runSsa = +breakSsa;
+
+  primec::OptimizationOptions options;
+  options.level = 1;
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  CHECK_FALSE(primec::optimizeSsaModuleWithPasses(
+      prebuilt, {badPass}, options, primec::IrValidationTarget::Any, report, error));
+  CHECK(error.find("ssa-breaker") != std::string::npos);
+  CHECK(error.find("SSA form is invalid") != std::string::npos);
 }

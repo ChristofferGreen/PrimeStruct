@@ -153,6 +153,22 @@ bool optimizeIrModuleWithPasses(IrModule &module,
                                 std::string &error,
                                 std::optional<SsaModule> *ssa = nullptr);
 
+// Runs the selected built-in SSA passes directly on a pre-built SsaModule without converting from PSIR.
+// `report` is filled even on failure (instruction counts measure SSA instructions).
+bool optimizeSsaModule(SsaModule &module,
+                       const OptimizationOptions &options,
+                       IrValidationTarget target,
+                       IrOptimizationReport &report,
+                       std::string &error);
+
+// Same with an explicit registry; the seam tests use to run fake SSA passes.
+bool optimizeSsaModuleWithPasses(SsaModule &module,
+                                 const std::vector<IrOptimizationPass> &registry,
+                                 const OptimizationOptions &options,
+                                 IrValidationTarget target,
+                                 IrOptimizationReport &report,
+                                 std::string &error);
+
 // True when no pass would run for these options and target (so a caller can
 // skip the phase, and its re-validation, entirely).
 bool irOptimizationIsNoOp(const OptimizationOptions &options, IrValidationTarget target);

@@ -6360,6 +6360,8 @@ Total: 13049 test cases across 778 files.
 - expandFusedMultiplyAdd rewrites the opcodes and renumbers jumps
 - the optimizer hands over the SSA form it ran on
 - the optimizer hands over no SSA form when no pass ran
+- optimizeSsaModule optimizes a pre-built SsaModule identically to optimizeIrModule
+- optimizeSsaModuleWithPasses verify-each catches malformed SSA
 
 ### test_ir_pure_semantics.cpp
 
