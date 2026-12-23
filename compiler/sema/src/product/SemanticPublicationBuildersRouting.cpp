@@ -26,26 +26,26 @@ namespace primec {
 namespace semantics {
 namespace publicationBuilders {
 
-
 std::string normalizeCollectionSpecializationTypeName(std::string typeName) {
   typeName = normalizeBindingTypeName(typeName);
-  if (collection_helpers::isCollectionFamilyRoot(typeName, collection_helpers::CollectionFamily::Vector) ||
+  if (collection_helpers::isCollectionFamilyRoot(typeName,
+                                                 collection_helpers::CollectionFamily::Vector) ||
       typeName == collectionTypeRootForPublication("vector") ||
-      typeName == collectionTypeRootForPublication("vector", true) ||
-      typeName == "Vector" ||
+      typeName == collectionTypeRootForPublication("vector", true) || typeName == "Vector" ||
       typeName == experimentalCollectionTypeForPublication("vector", "Vector") ||
       typeName == experimentalCollectionTypeForPublication("vector", "Vector", true)) {
     return "vector";
   }
-  if (matchesStdlibSurfaceRootForPublication(typeName,
-                                             keyValueHelperSurfaceMetadataLocal()) ||
+  if (matchesStdlibSurfaceRootForPublication(typeName, keyValueHelperSurfaceMetadataLocal()) ||
       isUnspecializedExperimentalKeyValueBackingTypeForPublication(typeName)) {
     return "map";
   }
-  if (collection_helpers::isCollectionFamilyRoot(typeName, collection_helpers::CollectionFamily::Soa) ||
+  if (collection_helpers::isCollectionFamilyRoot(typeName,
+                                                 collection_helpers::CollectionFamily::Soa) ||
       typeName == collection_paths::moduleRootBare(collection_paths::kLegacySoaVectorFolder) ||
       typeName == collection_paths::moduleRoot(collection_paths::kLegacySoaVectorFolder) ||
-      typeName == collection_paths::kSoaVectorTypeName || typeName == "/SoaVector" ||
+      typeName == collection_paths::kSoaVectorTypeName ||
+      typeName == collection_helpers::kRootedSoaVectorType ||
       typeName == collection_paths::memberPathBare(collection_paths::kSoaFolder,
                                                    collection_paths::kSoaVectorTypeName) ||
       typeName == collection_paths::memberPath(collection_paths::kSoaFolder,
@@ -191,8 +191,7 @@ std::string collectionSpecializationStructPath(const CollectionSpecializationDra
                                         collection_paths::kSoaVectorTypeName) +
            mangleSemanticTemplateArgsSuffix({draft.elementTypeText});
   }
-  if (draft.collectionFamily != "map" || draft.keyTypeText.empty() ||
-      draft.valueTypeText.empty()) {
+  if (draft.collectionFamily != "map" || draft.keyTypeText.empty() || draft.valueTypeText.empty()) {
     return {};
   }
   const auto *metadata = keyValueHelperSurfaceMetadataLocal();
@@ -203,10 +202,9 @@ std::string collectionSpecializationStructPath(const CollectionSpecializationDra
          mangleSemanticTemplateArgsSuffix({draft.keyTypeText, draft.valueTypeText});
 }
 
-void publishCollectionSpecializationForBinding(
-    SemanticPublicationBuilderState &state,
-    const SemanticProgramBindingFact &bindingEntry,
-    std::string_view moduleScopePath) {
+void publishCollectionSpecializationForBinding(SemanticPublicationBuilderState &state,
+                                               const SemanticProgramBindingFact &bindingEntry,
+                                               std::string_view moduleScopePath) {
   CollectionSpecializationDraft draft;
   if (!classifyCollectionSpecialization(bindingEntry.bindingTypeText, draft)) {
     return;
@@ -260,10 +258,12 @@ void publishCollectionSpecializationForBinding(
       semanticProgramInternCallTargetString(state.semanticProgram, entry.bindingTypeText);
   entry.elementTypeTextId =
       semanticProgramInternCallTargetString(state.semanticProgram, entry.elementTypeText);
-  entry.keyTypeTextId = semanticProgramInternCallTargetString(state.semanticProgram, entry.keyTypeText);
+  entry.keyTypeTextId =
+      semanticProgramInternCallTargetString(state.semanticProgram, entry.keyTypeText);
   entry.valueTypeTextId =
       semanticProgramInternCallTargetString(state.semanticProgram, entry.valueTypeText);
-  entry.structPathId = semanticProgramInternCallTargetString(state.semanticProgram, entry.structPath);
+  entry.structPathId =
+      semanticProgramInternCallTargetString(state.semanticProgram, entry.structPath);
   entry.bindingTypeId = semanticProgramInternTypeText(state.semanticProgram, entry.bindingTypeText);
   entry.elementTypeId = semanticProgramInternTypeText(state.semanticProgram, entry.elementTypeText);
   entry.keyTypeId = semanticProgramInternTypeText(state.semanticProgram, entry.keyTypeText);
@@ -271,7 +271,8 @@ void publishCollectionSpecializationForBinding(
 
   state.semanticProgram.collectionSpecializations.push_back(std::move(entry));
   const std::size_t entryIndex = state.semanticProgram.collectionSpecializations.size() - 1;
-  state.ensureModuleResolvedArtifacts(moduleScopePath).collectionSpecializationIndices.push_back(entryIndex);
+  state.ensureModuleResolvedArtifacts(moduleScopePath)
+      .collectionSpecializationIndices.push_back(entryIndex);
   if (state.semanticProgram.collectionSpecializations.back().semanticNodeId != 0) {
     state.semanticProgram.publishedRoutingLookups.collectionSpecializationIndicesByExpr
         .insert_or_assign(state.semanticProgram.collectionSpecializations.back().semanticNodeId,
@@ -354,10 +355,10 @@ void initializeSemanticProgramPublicationShell(SemanticPublicationBuilderState &
       state.semanticProgram.executions.push_back(std::move(execution));
     }
   }
-  state.semanticProgram.moduleResolvedArtifacts.reserve(
-      state.semanticProgram.definitions.size() + state.semanticProgram.executions.size());
-  state.moduleIndexByKey.reserve(
-      state.semanticProgram.definitions.size() + state.semanticProgram.executions.size());
+  state.semanticProgram.moduleResolvedArtifacts.reserve(state.semanticProgram.definitions.size() +
+                                                        state.semanticProgram.executions.size());
+  state.moduleIndexByKey.reserve(state.semanticProgram.definitions.size() +
+                                 state.semanticProgram.executions.size());
 }
 
 void preseedSemanticProgramCallTargetStrings(SemanticPublicationBuilderState &state,
@@ -376,8 +377,7 @@ void preseedSemanticProgramCallTargetStrings(SemanticPublicationBuilderState &st
 void publishRoutingLookupIndexes(SemanticPublicationBuilderState &state) {
   auto &routingLookups = state.semanticProgram.publishedRoutingLookups;
   routingLookups.definitionIndicesByPathId.reserve(state.semanticProgram.definitions.size());
-  for (std::size_t definitionIndex = 0;
-       definitionIndex < state.semanticProgram.definitions.size();
+  for (std::size_t definitionIndex = 0; definitionIndex < state.semanticProgram.definitions.size();
        ++definitionIndex) {
     const auto &definition = state.semanticProgram.definitions[definitionIndex];
     const SymbolId fullPathId =
@@ -407,8 +407,7 @@ void publishRoutingLookupIndexes(SemanticPublicationBuilderState &state) {
     if (importPath.empty() || importPath.front() != '/') {
       continue;
     }
-    if (importPath.size() >= 2 &&
-        importPath.compare(importPath.size() - 2, 2, "/*") == 0) {
+    if (importPath.size() >= 2 && importPath.compare(importPath.size() - 2, 2, "/*") == 0) {
       const std::string prefix = importPath.substr(0, importPath.size() - 2);
       const std::string scopedPrefix = prefix + "/";
       for (const auto &definition : state.semanticProgram.definitions) {
@@ -470,8 +469,7 @@ void publishLowererPreflightFacts(SemanticPublicationBuilderState &state) {
 
   for (const auto &def : state.program.definitions) {
     if (facts.firstSoftwareNumericTypeId == InvalidSymbolId) {
-      if (std::string found = scanTransformsForSoftwareNumeric(def.transforms);
-          !found.empty()) {
+      if (std::string found = scanTransformsForSoftwareNumeric(def.transforms); !found.empty()) {
         facts.hasSoftwareNumericType = true;
         facts.firstSoftwareNumericTypeId =
             semanticProgramInternCallTargetString(state.semanticProgram, found);
@@ -497,8 +495,7 @@ void publishLowererPreflightFacts(SemanticPublicationBuilderState &state) {
 
   for (const auto &exec : state.program.executions) {
     if (facts.firstSoftwareNumericTypeId == InvalidSymbolId) {
-      if (std::string found = scanTransformsForSoftwareNumeric(exec.transforms);
-          !found.empty()) {
+      if (std::string found = scanTransformsForSoftwareNumeric(exec.transforms); !found.empty()) {
         facts.hasSoftwareNumericType = true;
         facts.firstSoftwareNumericTypeId =
             semanticProgramInternCallTargetString(state.semanticProgram, found);

@@ -113,10 +113,9 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       !expr.isMethodCall ? findHirDirectCallTarget(expr) : std::string{};
   const bool canonicalSoaColumnCount =
       scopedCallPath == collection_helpers::kCanonicalSoaStorageSoaColumnCount ||
-      scopedCallPath.rfind(
-          collection_helpers::kCanonicalSoaStorageSoaColumnCountSpecialized, 0) == 0 ||
-      semanticDirectTarget ==
-          collection_helpers::kCanonicalSoaStorageSoaColumnCount;
+      scopedCallPath.rfind(collection_helpers::kCanonicalSoaStorageSoaColumnCountSpecialized, 0) ==
+          0 ||
+      semanticDirectTarget == collection_helpers::kCanonicalSoaStorageSoaColumnCount;
   const bool canonicalSoaMethodCount =
       expr.isMethodCall && expr.args().size() == 1 && resolveCallLeafName(expr) == "count" &&
       expr.args().front().kind() == HirExprKind::Name && [&]() {
@@ -125,11 +124,11 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       }();
   if (scopedCallPath == collection_helpers::kCanonicalSoaCount ||
       scopedCallPath.rfind(collection_helpers::kCanonicalSoaCountSpecialized, 0) == 0 ||
-      scopedCallPath == "std/collections/soa/count" ||
-      scopedCallPath.rfind("std/collections/soa/count__", 0) == 0 ||
+      scopedCallPath == collection_helpers::kCanonicalSoaCountBare ||
+      scopedCallPath.rfind(collection_helpers::kCanonicalSoaCountSpecializedBare, 0) == 0 ||
       semanticMethodTarget == collection_helpers::kCanonicalSoaCount ||
-      semanticDirectTarget == collection_helpers::kCanonicalSoaCount ||
-      canonicalSoaColumnCount || canonicalSoaMethodCount) {
+      semanticDirectTarget == collection_helpers::kCanonicalSoaCount || canonicalSoaColumnCount ||
+      canonicalSoaMethodCount) {
     if (expr.args().size() != 1) {
       error = "count requires exactly one argument";
       return CountAccessCallEmitResult::Error;
@@ -139,21 +138,18 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       auto localIt = localsIn.find(target.name());
       if (localIt != localsIn.end()) {
         if (localIt->second.isArgsPack) {
-          emitInstruction(IrOpcode::LoadLocal,
-                          static_cast<uint64_t>(localIt->second.index));
+          emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index));
           emitInstruction(IrOpcode::LoadIndirect, 0);
           return CountAccessCallEmitResult::Emitted;
         }
-        emitInstruction(IrOpcode::LoadLocal,
-                        static_cast<uint64_t>(localIt->second.index));
+        emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index));
       } else if (!emitExpr(target, localsIn)) {
         return CountAccessCallEmitResult::Error;
       }
     } else if (!emitExpr(target, localsIn)) {
       return CountAccessCallEmitResult::Error;
     }
-    emitInstruction(IrOpcode::PushI64,
-                    (canonicalSoaColumnCount ? 1ull : 2ull) * IrSlotBytes);
+    emitInstruction(IrOpcode::PushI64, (canonicalSoaColumnCount ? 1ull : 2ull) * IrSlotBytes);
     emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::LoadIndirect, 0);
     return CountAccessCallEmitResult::Emitted;
@@ -202,8 +198,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       return false;
     }
     const HirExprView target = expr.args().front();
-    if (isDynamicVectorCountTargetFn != nullptr &&
-        isDynamicVectorCountTargetFn(target, localsIn)) {
+    if (isDynamicVectorCountTargetFn != nullptr && isDynamicVectorCountTargetFn(target, localsIn)) {
       return true;
     }
     if (isVectorCountTarget(target, localsIn)) {
@@ -216,12 +211,10 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     }
     const std::string receiverTypeText = semanticMethodReceiverTypeText(expr);
     return !receiverTypeText.empty() &&
-           classifySemanticCountTargetTypeText(receiverTypeText,
-                                               semanticTargetInfo) &&
+           classifySemanticCountTargetTypeText(receiverTypeText, semanticTargetInfo) &&
            semanticTargetInfo.isVector;
   };
-  const bool resolvedVectorCountMethodBuiltinTarget =
-      resolvedVectorCountMethodHasBuiltinTarget();
+  const bool resolvedVectorCountMethodBuiltinTarget = resolvedVectorCountMethodHasBuiltinTarget();
   const auto isCountLikeCall = [&]() {
     return (count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
             explicitPublishedVectorCountCall || explicitPublishedKeyValueCountCall ||
@@ -239,7 +232,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       SemanticCountTargetInfo receiverInfo;
       if (classifySemanticCountTargetTypeText(receiverTypeText, receiverInfo) &&
           !receiverInfo.isString && !receiverInfo.isCollection &&
-          // A receiver with a resolved `count` method (the stdlib `Vector<T>` struct) is an ordinary
+          // A receiver with a resolved `count` method (the stdlib dynamic-array struct) is an ordinary
           // method call.
           semanticMethodTarget.empty()) {
         error = "native backend only supports entry argument indexing";
@@ -254,12 +247,9 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     const HirExprView target = expr.args().front();
     if (helperName == "count") {
       const bool isRuntimeStringTarget =
-          inferExprKind &&
-          inferExprKind(target, localsIn) == LocalInfo::ValueKind::String;
-      if (isArrayCountCallFn(expr, localsIn) ||
-          isRuntimeStringTarget ||
-          (isStringCountCallFn != nullptr &&
-           isStringCountCallFn(expr, localsIn)) ||
+          inferExprKind && inferExprKind(target, localsIn) == LocalInfo::ValueKind::String;
+      if (isArrayCountCallFn(expr, localsIn) || isRuntimeStringTarget ||
+          (isStringCountCallFn != nullptr && isStringCountCallFn(expr, localsIn)) ||
           (isDynamicCollectionCountTargetFn != nullptr &&
            isDynamicCollectionCountTargetFn(target, localsIn)) ||
           (isDynamicVectorCountTargetFn != nullptr &&
@@ -274,8 +264,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       }
       return true;
     }
-    if ((isVectorCapacityCallFn != nullptr &&
-         isVectorCapacityCallFn(expr, localsIn)) ||
+    if ((isVectorCapacityCallFn != nullptr && isVectorCapacityCallFn(expr, localsIn)) ||
         (isDynamicVectorCapacityTargetFn != nullptr &&
          isDynamicVectorCapacityTargetFn(target, localsIn))) {
       return false;
@@ -315,18 +304,15 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         isDynamicCollectionCountTargetFn(expr.args().front(), localsIn)) ||
        (isDynamicVectorCountTargetFn != nullptr &&
         isDynamicVectorCountTargetFn(expr.args().front(), localsIn)));
-  if (explicitPublishedVectorCountCall &&
-      !namedArgVectorTemporaryCountCall &&
-      !semanticBridgeCountAccessTarget &&
-      !explicitPublishedVectorCountAccessTarget) {
+  if (explicitPublishedVectorCountCall && !namedArgVectorTemporaryCountCall &&
+      !semanticBridgeCountAccessTarget && !explicitPublishedVectorCountAccessTarget) {
     return CountAccessCallEmitResult::NotHandled;
   }
   const bool explicitPublishedVectorCapacityAccessTarget =
       explicitPublishedVectorCapacityCall && expr.args().size() == 1 &&
       isDynamicVectorCapacityTargetFn != nullptr &&
       isDynamicVectorCapacityTargetFn(expr.args().front(), localsIn);
-  if (explicitPublishedVectorCapacityCall &&
-      !explicitPublishedVectorCapacityAccessTarget) {
+  if (explicitPublishedVectorCapacityCall && !explicitPublishedVectorCapacityAccessTarget) {
     return CountAccessCallEmitResult::NotHandled;
   }
   if ((isExplicitRemovedCountLikeAliasCall(expr, "count") &&
@@ -481,8 +467,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       return false;
     }
     auto it = localsIn.find(target.name());
-    return it != localsIn.end() &&
-           it->second.valueKind == LocalInfo::ValueKind::String &&
+    return it != localsIn.end() && it->second.valueKind == LocalInfo::ValueKind::String &&
            it->second.stringSource == LocalInfo::StringSource::TableIndex;
   };
   const auto isRuntimeStringCountTarget = [&]() {
@@ -492,8 +477,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     const std::string receiverTypeText = semanticMethodReceiverTypeText(expr);
     if (!receiverTypeText.empty()) {
       SemanticCountTargetInfo receiverInfo;
-      if (classifySemanticCountTargetTypeText(receiverTypeText,
-                                              receiverInfo)) {
+      if (classifySemanticCountTargetTypeText(receiverTypeText, receiverInfo)) {
         if (receiverInfo.isString) {
           return true;
         }
@@ -543,8 +527,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     std::string explicitKeyValueAccessName;
     if (hasExplicitStdKeyValueSourceSpelling(rewrittenStringTarget) &&
         getBuiltinArrayAccessName(rewrittenStringTarget, explicitKeyValueAccessName) &&
-        (explicitKeyValueAccessName == "at" ||
-         explicitKeyValueAccessName == "at_unsafe")) {
+        (explicitKeyValueAccessName == "at" || explicitKeyValueAccessName == "at_unsafe")) {
       rewrittenStringTarget.setName(explicitKeyValueAccessName);
       rewrittenStringTarget.mutableNamespacePrefix().clear();
       rewrittenStringTarget.isMethodCall = false;
@@ -611,8 +594,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     if (count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") &&
         expr.args().size() == 1 && expr.args().front().kind() == HirExprKind::Name) {
       auto it = localsIn.find(expr.args().front().name());
-      if (it != localsIn.end() &&
-          !it->second.isArgsPack &&
+      if (it != localsIn.end() && !it->second.isArgsPack &&
           (isExperimentalSoaVectorStructLocal(it->second) ||
            (it->second.isSoaVector && !it->second.usesBuiltinCollectionLayout))) {
         emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
@@ -699,8 +681,8 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       isBareSimpleCountLikeCall("capacity") && isVectorCountTarget(expr.args().front(), localsIn) &&
       !(isDynamicVectorCapacityTargetFn &&
         isDynamicVectorCapacityTargetFn(expr.args().front(), localsIn));
-  if (blocksBareVectorCountCall || blocksLocalVectorCountCall ||
-      blocksBareVectorCapacityCall || blocksLocalVectorCapacityCall) {
+  if (blocksBareVectorCountCall || blocksLocalVectorCountCall || blocksBareVectorCapacityCall ||
+      blocksLocalVectorCapacityCall) {
     return CountAccessCallEmitResult::NotHandled;
   }
 
@@ -722,7 +704,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       // TODO-5256: an "at"-shaped argument only lowers as a string-character
       // count when the resolved access really yields a string handle. When
       // semantics classified it as anything else (e.g. a user override of
-      // /std/collections/vector/at returning a scalar), reject at compile
+      // canonical dynamic-array `at` returning a scalar), reject at compile
       // time instead of letting later lowering dereference the raw value.
       if (semanticStringTarget == SemanticStringCountTargetResolution::NonString) {
         error = "count() argument resolves to a non-string value";
@@ -826,9 +808,8 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         auto it = localsIn.find(accessTarget.name());
         if (it != localsIn.end()) {
           const LocalInfo &info = it->second;
-          stringKeyValueAccess =
-              info.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
-              info.keyValueValueKind == LocalInfo::ValueKind::String;
+          stringKeyValueAccess = info.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
+                                 info.keyValueValueKind == LocalInfo::ValueKind::String;
         }
       } else if (accessTarget.kind() == HirExprKind::Call) {
         std::string collection;
@@ -931,21 +912,20 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     std::string &error) {
-  return tryEmitCountAccessCall(
-      expr,
-      localsIn,
-      isArrayCountCallFn,
-      isVectorCapacityCallFn,
-      isStringCountCallFn,
-      isEntryArgsNameFn,
-      {},
-      {},
-      {},
-      inferExprKind,
-      resolveStringTableTarget,
-      emitExpr,
-      emitInstruction,
-      error);
+  return tryEmitCountAccessCall(expr,
+                                localsIn,
+                                isArrayCountCallFn,
+                                isVectorCapacityCallFn,
+                                isStringCountCallFn,
+                                isEntryArgsNameFn,
+                                {},
+                                {},
+                                {},
+                                inferExprKind,
+                                resolveStringTableTarget,
+                                emitExpr,
+                                emitInstruction,
+                                error);
 }
 
 } // namespace primec::ir_lowerer

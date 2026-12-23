@@ -316,7 +316,7 @@ std::optional<bool> rejectUnloweredMethodTarget(const HirExprView &expr,
           (semanticTarget == primec::collection_helpers::kCanonicalVectorCapacity &&
            expr.args().size() == 1 && isSimpleCallName(expr, "capacity")) ||
           (semanticTarget == primec::collection_helpers::kCanonicalSoaToAos &&
-           expr.args().size() == 1 && isSimpleCallName(expr, "to_aos"))) {
+           expr.args().size() == 1 && isSimpleCallName(expr, primec::collection_helpers::kToAos))) {
         // Builtin bridge forms are emitted by fallback paths below.
       } else {
         error = "semantic-product method-call target missing lowered definition: " + semanticTarget;

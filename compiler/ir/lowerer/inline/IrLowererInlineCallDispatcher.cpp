@@ -71,10 +71,10 @@ InlineCallDispatchResult InlineCallDispatcher::dispatch() {
 // TODO-5311: a bare `at(text, index)` / `at_unsafe(text, index)` on a
 // string receiver is builtin string indexing, never a key/value helper
 // call. The semantic product still labels every bare `at` with the
-// canonical /std/collections/map/at helper family, and the direct-helper
+// canonical stdlib map `at` helper family, and the direct-helper
 // resolver falls back to *any* generated specialization of that family
 // in defMap. Once a program instantiates a string-keyed map (e.g.
-// /std/collections/map/at<string, V>), the bare `at(self, index)` calls
+// stdlib map `at<string, V>`), the bare `at(self, index)` calls
 // inside /string/equal were routed onto that specialization and failed
 // with "struct parameter type mismatch". Drop key/value helper callees
 // for string receivers so the builtin string-access path handles them,

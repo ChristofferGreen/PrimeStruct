@@ -46,10 +46,8 @@ bool splitSoaSurfaceHelperPath(std::string_view path,
     path.remove_prefix(1);
   }
   const std::string publicPrefix = soa_paths::publicSoaFolder() + "/";
-  const std::string publicStdPrefix =
-      collectionPathPrefixLocal(soa_paths::publicSoaFolder());
-  const std::string compatibilityPrefix =
-      soa_paths::legacySoaFolder() + "/";
+  const std::string publicStdPrefix = collectionPathPrefixLocal(soa_paths::publicSoaFolder());
+  const std::string compatibilityPrefix = soa_paths::legacySoaFolder() + "/";
   const std::string compatibilityStdPrefix =
       collectionPathPrefixLocal(soa_paths::legacySoaFolder());
   auto splitWithPrefix = [&](std::string_view prefix, bool usesPublicSurface) {
@@ -64,8 +62,7 @@ bool splitSoaSurfaceHelperPath(std::string_view path,
     }
     return true;
   };
-  return splitWithPrefix(publicPrefix, true) ||
-         splitWithPrefix(publicStdPrefix, true) ||
+  return splitWithPrefix(publicPrefix, true) || splitWithPrefix(publicStdPrefix, true) ||
          splitWithPrefix(compatibilityPrefix, false) ||
          splitWithPrefix(compatibilityStdPrefix, false);
 }
@@ -77,14 +74,12 @@ bool isSoaReadRefHelperName(std::string_view helperName) {
 }
 
 bool isExplicitPublicSoaSurfaceHelperName(std::string_view helperName) {
-  return isSoaReadRefHelperName(helperName) ||
-         helperName == "soa" || helperName == "single" ||
-         helperName == "from_aos" || helperName == "field_view";
+  return isSoaReadRefHelperName(helperName) || helperName == "soa" || helperName == "single" ||
+         helperName == collection_helpers::kFromAos || helperName == "field_view";
 }
 
 bool isSupportedCompatibilitySoaHelperName(std::string_view helperName) {
-  return isSoaReadRefHelperName(helperName) ||
-         collection_helpers::isToAosHelperName(helperName) ||
+  return isSoaReadRefHelperName(helperName) || collection_helpers::isToAosHelperName(helperName) ||
          helperName == "push" || helperName == "reserve";
 }
 
@@ -92,8 +87,7 @@ bool isPublicSoaSurfaceNamespace(std::string_view namespacePath) {
   if (!namespacePath.empty() && namespacePath.front() == '/') {
     namespacePath.remove_prefix(1);
   }
-  return namespacePath == "soa" ||
-         namespacePath == collectionNamespaceLocal("soa");
+  return namespacePath == "soa" || namespacePath == collectionNamespaceLocal("soa");
 }
 
 bool isCompatibilitySoaSurfaceNamespace(std::string_view namespacePath) {
@@ -101,9 +95,8 @@ bool isCompatibilitySoaSurfaceNamespace(std::string_view namespacePath) {
     namespacePath.remove_prefix(1);
   }
   return namespacePath == soa_paths::legacySoaFolder() ||
-         namespacePath == pathWithoutLeadingSlash(
-                              soa_paths::collectionPath(
-                                  soa_paths::legacySoaFolder()));
+         namespacePath ==
+             pathWithoutLeadingSlash(soa_paths::collectionPath(soa_paths::legacySoaFolder()));
 }
 
 bool isSoaConversionSurfaceSpelling(std::string_view normalizedPrefix,
@@ -115,7 +108,7 @@ bool isSoaConversionSurfaceSpelling(std::string_view normalizedPrefix,
            (!usesPublicSurface && helperName == "to_soa");
   }
   if (isPublicSoaSurfaceNamespace(normalizedPrefix) &&
-      normalizedName == "to_aos") {
+      normalizedName == collection_helpers::kToAos) {
     return true;
   }
   if (isCompatibilitySoaSurfaceNamespace(normalizedPrefix) &&
@@ -143,9 +136,7 @@ bool usesExplicitPublicSoaHelperPath(std::string_view normalizedPrefix,
                                      std::string_view normalizedName) {
   bool usesPublicSurface = false;
   std::string ignoredHelperName;
-  if (splitSoaSurfaceHelperPath(normalizedName,
-                                &ignoredHelperName,
-                                &usesPublicSurface)) {
+  if (splitSoaSurfaceHelperPath(normalizedName, &ignoredHelperName, &usesPublicSurface)) {
     return usesPublicSurface;
   }
   return isPublicSoaSurfaceNamespace(normalizedPrefix);
@@ -174,8 +165,7 @@ std::string experimentalSoaStorageTypePath(bool leadingSlash) {
   // outcomes instead of rebuilding the string via concatenation on every
   // call.
   static const std::string unrooted = [] {
-    std::string path = experimentalCollectionMemberRootLocal(
-        internalSoaCollectionTypeName());
+    std::string path = experimentalCollectionMemberRootLocal(internalSoaCollectionTypeName());
     path += experimentalSoaStorageTypeName();
     return path;
   }();
@@ -184,15 +174,13 @@ std::string experimentalSoaStorageTypePath(bool leadingSlash) {
 }
 
 bool isInternalSoaCollectionTypeName(std::string_view normalizedTypeName) {
-  return typePathMatchesLocal(normalizedTypeName,
-                              internalSoaCollectionTypeName(),
-                              internalSoaCollectionTypePath(false));
+  return typePathMatchesLocal(
+      normalizedTypeName, internalSoaCollectionTypeName(), internalSoaCollectionTypePath(false));
 }
 
 bool isInternalSoaCollectionTypePath(std::string_view normalizedTypePath) {
-  return typePathMatchesLocal(normalizedTypePath,
-                              internalSoaCollectionTypeName(),
-                              internalSoaCollectionTypePath(false));
+  return typePathMatchesLocal(
+      normalizedTypePath, internalSoaCollectionTypeName(), internalSoaCollectionTypePath(false));
 }
 
 bool isInternalOrExperimentalSoaStorageTypePath(std::string_view normalizedTypePath) {
@@ -237,7 +225,8 @@ bool getBuiltinComparisonName(const Expr &expr, std::string &out) {
     return false;
   }
   if (name == "greater_than" || name == "less_than" || name == "equal" || name == "not_equal" ||
-      name == "greater_equal" || name == "less_equal" || name == "and" || name == "or" || name == "not") {
+      name == "greater_equal" || name == "less_equal" || name == "and" || name == "or" ||
+      name == "not") {
     out = name;
     return true;
   }
@@ -293,23 +282,23 @@ static bool isRootBuiltinNameUncached(const std::string &name) {
   if (normalized == "increment" || normalized == "decrement") {
     return true;
   }
-  return normalized == "assign" || normalized == "move" || normalized == "if" || normalized == "then" ||
-         normalized == "else" ||
-         normalized == "loop" || normalized == "while" || normalized == "for" || normalized == "repeat" ||
+  return normalized == "assign" || normalized == "move" || normalized == "if" ||
+         normalized == "then" || normalized == "else" || normalized == "loop" ||
+         normalized == "while" || normalized == "for" || normalized == "repeat" ||
          normalized == "return" || normalized == "array" || normalized == "vector" ||
          normalized == "map" || normalized == "Task" || normalized == "File" ||
          normalized == "try" || normalized == "count" || normalized == "capacity" ||
          normalized == "to_soa" || collection_helpers::isToAosHelperName(normalized) ||
-         normalized == "push" || normalized == "pop" ||
-         normalized == "reserve" || normalized == "clear" || normalized == "remove_at" || normalized == "remove_swap" ||
+         normalized == "push" || normalized == "pop" || normalized == "reserve" ||
+         normalized == "clear" || normalized == "remove_at" || normalized == "remove_swap" ||
          normalized == "at" || normalized == "at_unsafe" || normalized == "convert" ||
-         normalized == "location" || normalized == "dereference" ||
-         normalized == "block" || normalized == "print" || normalized == "print_line" ||
-         normalized == "print_error" || normalized == "print_line_error" || normalized == "notify" ||
-         normalized == "insert" || normalized == "take" ||
-         (isStdGpuQualified &&
-          (normalized == "dispatch" || normalized == "buffer" || normalized == "upload" || normalized == "readback" ||
-           normalized == "buffer_load" || normalized == "buffer_store"));
+         normalized == "location" || normalized == "dereference" || normalized == "block" ||
+         normalized == "print" || normalized == "print_line" || normalized == "print_error" ||
+         normalized == "print_line_error" || normalized == "notify" || normalized == "insert" ||
+         normalized == "take" ||
+         (isStdGpuQualified && (normalized == "dispatch" || normalized == "buffer" ||
+                                normalized == "upload" || normalized == "readback" ||
+                                normalized == "buffer_load" || normalized == "buffer_store"));
 }
 
 bool isRootBuiltinName(const std::string &name) {
@@ -347,40 +336,39 @@ bool isBuiltinMathConstant(const std::string &name, bool allowBare) {
   return classifyMathName(name, candidate, {allowBare}, MathFamily::Constant);
 }
 
-bool isExplicitRemovedCollectionMethodAlias(const std::string &receiverPath, std::string rawMethodName) {
+bool isExplicitRemovedCollectionMethodAlias(const std::string &receiverPath,
+                                            std::string rawMethodName) {
   if (!rawMethodName.empty() && rawMethodName.front() == '/') {
     rawMethodName.erase(rawMethodName.begin());
   }
 
   std::string_view helperName;
-  const bool isSoaVectorReceiver =
-      receiverPath == "/" + soa_paths::legacySoaFolder() ||
-      receiverPath == compatibilitySoaHelperTargetPath("") ||
-      receiverPath == "/" + soa_paths::publicSoaFolder() ||
-      receiverPath == publicSoaHelperTargetPath("");
+  const bool isSoaVectorReceiver = receiverPath == "/" + soa_paths::legacySoaFolder() ||
+                                   receiverPath == compatibilitySoaHelperTargetPath("") ||
+                                   receiverPath == "/" + soa_paths::publicSoaFolder() ||
+                                   receiverPath == publicSoaHelperTargetPath("");
   if (isSoaVectorReceiver) {
     const std::string aliasPrefix = soa_paths::legacySoaFolder() + "/";
-    const std::string stdPrefix =
-        collectionPathPrefixLocal(soa_paths::legacySoaFolder());
+    const std::string stdPrefix = collectionPathPrefixLocal(soa_paths::legacySoaFolder());
     const std::string publicAliasPrefix = soa_paths::publicSoaFolder() + "/";
-    const std::string publicStdPrefix =
-        collectionPathPrefixLocal(soa_paths::publicSoaFolder());
+    const std::string publicStdPrefix = collectionPathPrefixLocal(soa_paths::publicSoaFolder());
     if (rawMethodName.rfind(aliasPrefix, 0) == 0) {
       helperName = std::string_view(rawMethodName).substr(aliasPrefix.size());
     } else if (rawMethodName.rfind(stdPrefix, 0) == 0) {
-      helperName =
-          std::string_view(rawMethodName).substr(stdPrefix.size());
+      helperName = std::string_view(rawMethodName).substr(stdPrefix.size());
     } else if (rawMethodName.rfind(publicAliasPrefix, 0) == 0) {
-      helperName =
-          std::string_view(rawMethodName).substr(publicAliasPrefix.size());
+      helperName = std::string_view(rawMethodName).substr(publicAliasPrefix.size());
     } else if (rawMethodName.rfind(publicStdPrefix, 0) == 0) {
-      helperName =
-          std::string_view(rawMethodName).substr(publicStdPrefix.size());
+      helperName = std::string_view(rawMethodName).substr(publicStdPrefix.size());
     }
     return !helperName.empty() && isRemovedBorrowedSoaCompatibilityHelper(helperName);
   }
 
-  const bool isVectorFamilyReceiver = collection_helpers::isCollectionFamilyRoot(receiverPath, collection_helpers::CollectionFamily::Array) || collection_helpers::isCollectionFamilyRoot(receiverPath, collection_helpers::CollectionFamily::Vector);
+  const bool isVectorFamilyReceiver =
+      collection_helpers::isCollectionFamilyRoot(receiverPath,
+                                                 collection_helpers::CollectionFamily::Array) ||
+      collection_helpers::isCollectionFamilyRoot(receiverPath,
+                                                 collection_helpers::CollectionFamily::Vector);
   if (isVectorFamilyReceiver) {
     if (rawMethodName.rfind("array/", 0) == 0) {
       helperName = std::string_view(rawMethodName).substr(std::string_view("array/").size());
@@ -393,12 +381,12 @@ bool isExplicitRemovedCollectionMethodAlias(const std::string &receiverPath, std
     return !helperName.empty() && classifierRemovedVectorCompatibilityHelper(helperName);
   }
 
-  if (!collection_helpers::isCollectionFamilyRoot(receiverPath, collection_helpers::CollectionFamily::Map)) {
+  if (!collection_helpers::isCollectionFamilyRoot(receiverPath,
+                                                  collection_helpers::CollectionFamily::Map)) {
     return false;
   }
   std::string resolvedKeyValueHelperName;
-  if (resolveKeyValueHelperMemberNameLocal(rawMethodName,
-                                           resolvedKeyValueHelperName)) {
+  if (resolveKeyValueHelperMemberNameLocal(rawMethodName, resolvedKeyValueHelperName)) {
     helperName = resolvedKeyValueHelperName;
   }
   return !helperName.empty() && isRemovedKeyValueCompatibilityHelper(helperName);

@@ -55,7 +55,8 @@ bool inferBindingTypeForMonomorph(const Expr &initializer,
     if (inferBindingTypeForMonomorph(
             initializer.args().front(), params, locals, allowMathBare, ctx, pointee)) {
       const std::string pointeeText = bindingTypeToString(pointee);
-      if (!pointeeText.empty() && pointee.typeName != "Pointer" && pointee.typeName != "Reference") {
+      if (!pointeeText.empty() && pointee.typeName != "Pointer" &&
+          pointee.typeName != "Reference") {
         infoOut = semantics::BindingInfo{};
         infoOut.typeName = "Pointer";
         infoOut.typeTemplateArg = pointeeText;
@@ -97,21 +98,20 @@ bool inferBindingTypeForMonomorph(const Expr &initializer,
     return true;
   }
   bool handledCallInference = false;
-  if (inferCallBindingTypeForMonomorph(initializer, params, locals, allowMathBare, ctx, infoOut,
-                                       handledCallInference)) {
+  if (inferCallBindingTypeForMonomorph(
+          initializer, params, locals, allowMathBare, ctx, infoOut, handledCallInference)) {
     return true;
   }
   if (handledCallInference) {
     return false;
   }
-  return inferBlockBodyBindingTypeForMonomorph(initializer, params, locals, allowMathBare, ctx, infoOut);
+  return inferBlockBodyBindingTypeForMonomorph(
+      initializer, params, locals, allowMathBare, ctx, infoOut);
 }
 
 bool isStdlibMapHelperDefinitionPath(std::string_view path) {
-  const StdlibSurfaceMetadata *metadata =
-      keyValueHelperSurfaceMetadataLocal();
-  const StdlibSurfaceMetadata *resolvedMetadata =
-      findStdlibSurfaceMetadataByResolvedPath(path);
+  const StdlibSurfaceMetadata *metadata = keyValueHelperSurfaceMetadataLocal();
+  const StdlibSurfaceMetadata *resolvedMetadata = findStdlibSurfaceMetadataByResolvedPath(path);
   return metadata != nullptr && resolvedMetadata != nullptr &&
          resolvedMetadata->id == metadata->id &&
          !resolveStdlibSurfaceMemberName(*metadata, path).empty();
@@ -131,27 +131,25 @@ bool inferImplicitTemplateArgs(const Definition &def,
   if (def.templateArgs.empty()) {
     return false;
   }
-  const bool isStdlibCollectionHelper =
-      [&]() {
-        if (semantics::isCanonicalVectorCompatibilityPath(def.fullPath) ||
-            def.fullPath.rfind(templateMonomorphCompatibilitySoaHelperPrefix(),
-                               0) == 0 ||
-            isStdlibMapHelperDefinitionPath(def.fullPath)) {
-          return true;
-        }
-        if (def.fullPath.rfind("/std/collections/", 0) != 0 || def.parameters.empty()) {
-          return false;
-        }
-        semantics::BindingInfo receiverBinding;
-        if (!extractExplicitBindingType(def.parameters.front(), receiverBinding)) {
-          return false;
-        }
-        const std::string normalizedReceiverType =
-            normalizeCollectionReceiverTypeName(receiverBinding.typeName);
-        return normalizedReceiverType == "vector" ||
-               isTemplateMonomorphSoaReceiverType(normalizedReceiverType) ||
-               normalizedReceiverType == "map";
-      }();
+  const bool isStdlibCollectionHelper = [&]() {
+    if (semantics::isCanonicalVectorCompatibilityPath(def.fullPath) ||
+        def.fullPath.rfind(templateMonomorphCompatibilitySoaHelperPrefix(), 0) == 0 ||
+        isStdlibMapHelperDefinitionPath(def.fullPath)) {
+      return true;
+    }
+    if (def.fullPath.rfind("/std/collections/", 0) != 0 || def.parameters.empty()) {
+      return false;
+    }
+    semantics::BindingInfo receiverBinding;
+    if (!extractExplicitBindingType(def.parameters.front(), receiverBinding)) {
+      return false;
+    }
+    const std::string normalizedReceiverType =
+        normalizeCollectionReceiverTypeName(receiverBinding.typeName);
+    return normalizedReceiverType == "vector" ||
+           isTemplateMonomorphSoaReceiverType(normalizedReceiverType) ||
+           normalizedReceiverType == "map";
+  }();
   std::unordered_set<std::string> implicitSet;
   auto implicitIt = ctx.implicitTemplateParams.find(def.fullPath);
   if (implicitIt != ctx.implicitTemplateParams.end()) {
@@ -195,25 +193,24 @@ bool inferImplicitTemplateArgs(const Definition &def,
     return inferExprTypeTextForTemplatedVectorFallback(
         candidate, locals, namespacePrefix, ctx, allowMathBare);
   };
-  auto inferBindingTypeTextForExpr = [&](const Expr &candidate,
-                                         std::string &typeTextOut) {
+  auto inferBindingTypeTextForExpr = [&](const Expr &candidate, std::string &typeTextOut) {
     semantics::BindingInfo inferredInfo;
-    if (inferBindingTypeForMonomorph(candidate, params, locals, allowMathBare,
-                                     ctx, inferredInfo)) {
+    if (inferBindingTypeForMonomorph(candidate, params, locals, allowMathBare, ctx, inferredInfo)) {
       typeTextOut = bindingTypeToString(inferredInfo);
       return !typeTextOut.empty();
     }
     typeTextOut = inferTemplatedFallbackTypeText(candidate);
     return !typeTextOut.empty();
   };
-  auto extractSpecializedSumTemplateArgsFromTypeText = [&](std::string typeText,
+  auto extractSpecializedSumTemplateArgsFromTypeText =
+      [&](std::string typeText,
           std::string paramBaseType,
           const std::vector<std::string> &paramNames,
           std::vector<std::string> &templateArgsOut) -> bool {
-    return ::primec::extractSpecializedSumTemplateArgsFromTypeText(typeText, paramBaseType, paramNames, templateArgsOut, ctx);
+    return ::primec::extractSpecializedSumTemplateArgsFromTypeText(
+        typeText, paramBaseType, paramNames, templateArgsOut, ctx);
   };
-  auto inferMethodReceiverTemplateArgs =
-      [&](std::vector<std::string> &templateArgsOut) {
+  auto inferMethodReceiverTemplateArgs = [&](std::vector<std::string> &templateArgsOut) {
     templateArgsOut.clear();
     if (!callExpr.isMethodCall || callExpr.args().empty() || def.parameters.empty() ||
         def.templateArgs.empty()) {
@@ -239,26 +236,24 @@ bool inferImplicitTemplateArgs(const Definition &def,
       paramBase.erase(paramBase.begin());
     }
     const bool baseMatches =
-        receiverBase == paramBase ||
-        (!receiverBase.empty() && !paramBase.empty() &&
-         leafName(receiverBase).rfind(leafName(paramBase), 0) == 0);
+        receiverBase == paramBase || (!receiverBase.empty() && !paramBase.empty() &&
+                                      leafName(receiverBase).rfind(leafName(paramBase), 0) == 0);
     if (!baseMatches) {
       return false;
     }
     if (!receiverInfo.typeTemplateArg.empty()) {
       std::vector<std::string> receiverTemplateArgs;
       if (semantics::splitTopLevelTemplateArgs(receiverInfo.typeTemplateArg,
-                                    receiverTemplateArgs) &&
+                                               receiverTemplateArgs) &&
           receiverTemplateArgs.size() == def.templateArgs.size()) {
         templateArgsOut = std::move(receiverTemplateArgs);
         return true;
       }
     }
-    return extractSpecializedSumTemplateArgsFromTypeText(
-        bindingTypeToString(receiverInfo),
-        receiverParamInfo.typeName,
-        def.templateArgs,
-        templateArgsOut);
+    return extractSpecializedSumTemplateArgsFromTypeText(bindingTypeToString(receiverInfo),
+                                                         receiverParamInfo.typeName,
+                                                         def.templateArgs,
+                                                         templateArgsOut);
   };
   if (callExpr.templateArgs().empty()) {
     std::vector<std::string> receiverTemplateArgs;
@@ -267,8 +262,7 @@ bool inferImplicitTemplateArgs(const Definition &def,
       return true;
     }
   }
-  auto inferSingleSumOwnerTemplateArgs =
-      [&](std::vector<std::string> &templateArgsOut) {
+  auto inferSingleSumOwnerTemplateArgs = [&](std::vector<std::string> &templateArgsOut) {
     templateArgsOut.clear();
     if (def.templateArgs.size() != 1) {
       return false;
@@ -280,17 +274,14 @@ bool inferImplicitTemplateArgs(const Definition &def,
     std::string ownerPath = def.fullPath.substr(0, methodSlash);
     std::string baseOwnerPath = ownerPath;
     const size_t ownerLeafStart = baseOwnerPath.find_last_of('/');
-    const size_t ownerSearchStart =
-        ownerLeafStart == std::string::npos ? 0 : ownerLeafStart + 1;
+    const size_t ownerSearchStart = ownerLeafStart == std::string::npos ? 0 : ownerLeafStart + 1;
     if (const size_t generatedSuffix = baseOwnerPath.find("__", ownerSearchStart);
         generatedSuffix != std::string::npos) {
       baseOwnerPath.erase(generatedSuffix);
     }
     if (ownerPath != baseOwnerPath) {
-      return extractSpecializedSumTemplateArgsFromTypeText(ownerPath,
-                                                          baseOwnerPath,
-                                                          def.templateArgs,
-                                                          templateArgsOut);
+      return extractSpecializedSumTemplateArgsFromTypeText(
+          ownerPath, baseOwnerPath, def.templateArgs, templateArgsOut);
     }
     bool found = false;
     for (const auto &[path, definition] : ctx.sourceDefs) {
@@ -299,10 +290,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
         continue;
       }
       std::vector<std::string> candidateArgs;
-      if (!extractSpecializedSumTemplateArgsFromTypeText(path,
-                                                         baseOwnerPath,
-                                                         def.templateArgs,
-                                                         candidateArgs)) {
+      if (!extractSpecializedSumTemplateArgsFromTypeText(
+              path, baseOwnerPath, def.templateArgs, candidateArgs)) {
         continue;
       }
       if (found && templateArgsOut != candidateArgs) {
@@ -321,8 +310,7 @@ bool inferImplicitTemplateArgs(const Definition &def,
       return true;
     }
   }
-  auto inferIndexedArgsPackElementTypeText = [&](const Expr &candidate,
-                                                 std::string &elemTypeOut) {
+  auto inferIndexedArgsPackElementTypeText = [&](const Expr &candidate, std::string &elemTypeOut) {
     elemTypeOut.clear();
     std::string accessName;
     if (candidate.kind() != Expr::Kind::Call ||
@@ -347,7 +335,7 @@ bool inferImplicitTemplateArgs(const Definition &def,
     return binding != nullptr && getArgsPackElementType(*binding, elemTypeOut);
   };
   auto inferBuiltinVectorTemplateArgFromExpr = [&](const Expr &receiverExpr,
-                                                  std::string &elemTypeOut) {
+                                                   std::string &elemTypeOut) {
     std::string receiverTypeText;
     if (inferBindingTypeTextForExpr(receiverExpr, receiverTypeText) &&
         extractBuiltinVectorElementTypeText(receiverTypeText, elemTypeOut)) {
@@ -410,8 +398,7 @@ bool inferImplicitTemplateArgs(const Definition &def,
     }
     callParams.push_back(std::move(param));
   }
-  auto isTypePackBindingParameter = [&](const Expr &param,
-                                        std::string &packNameOut) {
+  auto isTypePackBindingParameter = [&](const Expr &param, std::string &packNameOut) {
     packNameOut.clear();
     if (!param.isBinding || param.transforms().size() != 1) {
       return false;
@@ -422,8 +409,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
       return false;
     }
     for (size_t i = 0; i < def.templateArgs.size(); ++i) {
-      if (def.templateArgs[i] == transform.name &&
-          i < def.templateArgIsPack.size() && def.templateArgIsPack[i]) {
+      if (def.templateArgs[i] == transform.name && i < def.templateArgIsPack.size() &&
+          def.templateArgIsPack[i]) {
         packNameOut = transform.name;
         return true;
       }
@@ -445,11 +432,13 @@ bool inferImplicitTemplateArgs(const Definition &def,
   size_t packedParamIndex = callParams.size();
   size_t callArgStart = 0;
   size_t paramIndexOffset = 0;
-  auto assignBindingFromTypeText = [&](const std::string &typeText, semantics::BindingInfo &bindingOut) -> bool {
+  auto assignBindingFromTypeText = [&](const std::string &typeText,
+                                       semantics::BindingInfo &bindingOut) -> bool {
     return ::primec::assignBindingFromTypeText(typeText, bindingOut);
   };
   auto unsupportedBuiltinSoaPendingDiagnostic = [&](const Expr &candidate) -> std::string {
-    return ::primec::unsupportedBuiltinSoaPendingDiagnostic(candidate, locals, params, namespacePrefix, ctx, allowMathBare);
+    return ::primec::unsupportedBuiltinSoaPendingDiagnostic(
+        candidate, locals, params, namespacePrefix, ctx, allowMathBare);
   };
   const bool hasLeadingReceiverParam = [&]() {
     if (callParams.empty()) {
@@ -512,22 +501,27 @@ bool inferImplicitTemplateArgs(const Definition &def,
     orderedCallArgNames = &reorderedArgNames;
   }
   auto buildTypePackOrderedArguments = [&]() -> bool {
-    return ::primec::buildTypePackOrderedArguments(def, callParams, orderedCallArgs, orderedCallArgNames,
-                                                   typePackParamIndex, orderedArgs, packedArgs,
-                                                   packedParamIndex, error);
+    return ::primec::buildTypePackOrderedArguments(def,
+                                                   callParams,
+                                                   orderedCallArgs,
+                                                   orderedCallArgNames,
+                                                   typePackParamIndex,
+                                                   orderedArgs,
+                                                   packedArgs,
+                                                   packedParamIndex,
+                                                   error);
   };
   const bool hasTypePackValueParameter =
-      typePackParamIndex < callParams.size() &&
-      typePackParamIndex + 1 == callParams.size();
+      typePackParamIndex < callParams.size() && typePackParamIndex + 1 == callParams.size();
   const bool orderedOk = hasTypePackValueParameter
                              ? buildTypePackOrderedArguments()
                              : semantics::buildOrderedArguments(callParams,
-                                                     *orderedCallArgs,
-                                                     *orderedCallArgNames,
-                                                     orderedArgs,
-                                                     packedArgs,
-                                                     packedParamIndex,
-                                                     error);
+                                                                *orderedCallArgs,
+                                                                *orderedCallArgNames,
+                                                                orderedArgs,
+                                                                packedArgs,
+                                                                packedParamIndex,
+                                                                error);
   if (!orderedOk) {
     if (error.find("argument count mismatch") != std::string::npos &&
         error.find(def.fullPath) == std::string::npos) {
@@ -549,11 +543,9 @@ bool inferImplicitTemplateArgs(const Definition &def,
       if (argIndex > 0) {
         key << ";";
       }
-      const bool hasArgName =
-          orderedCallArgNames != nullptr &&
-          !orderedCallArgNames->empty() &&
-          argIndex < orderedCallArgNames->size() &&
-          (*orderedCallArgNames)[argIndex].has_value();
+      const bool hasArgName = orderedCallArgNames != nullptr && !orderedCallArgNames->empty() &&
+                              argIndex < orderedCallArgNames->size() &&
+                              (*orderedCallArgNames)[argIndex].has_value();
       if (hasArgName) {
         key << *(*orderedCallArgNames)[argIndex] << "=";
       }
@@ -564,15 +556,15 @@ bool inferImplicitTemplateArgs(const Definition &def,
       }
       semantics::BindingInfo argInfo;
       if (!inferBindingTypeForMonomorph(*argExpr, params, locals, allowMathBare, ctx, argInfo)) {
-        if (!assignBindingFromTypeText(
-                inferExprTypeTextForTemplatedVectorFallback(
-                    *argExpr, locals, namespacePrefix, ctx, allowMathBare),
-                argInfo)) {
+        if (!assignBindingFromTypeText(inferExprTypeTextForTemplatedVectorFallback(
+                                           *argExpr, locals, namespacePrefix, ctx, allowMathBare),
+                                       argInfo)) {
           canConsumeImplicitInferenceFact = false;
           break;
         }
       }
-      const std::string normalizedArgType = semantics::normalizeBindingTypeName(bindingTypeToString(argInfo));
+      const std::string normalizedArgType =
+          semantics::normalizeBindingTypeName(bindingTypeToString(argInfo));
       if (normalizedArgType.empty()) {
         canConsumeImplicitInferenceFact = false;
         break;
@@ -592,15 +584,15 @@ bool inferImplicitTemplateArgs(const Definition &def,
         }
         semantics::BindingInfo argInfo;
         if (!inferBindingTypeForMonomorph(*argExpr, params, locals, allowMathBare, ctx, argInfo)) {
-          if (!assignBindingFromTypeText(
-                  inferExprTypeTextForTemplatedVectorFallback(
-                      *argExpr, locals, namespacePrefix, ctx, allowMathBare),
-                  argInfo)) {
+          if (!assignBindingFromTypeText(inferExprTypeTextForTemplatedVectorFallback(
+                                             *argExpr, locals, namespacePrefix, ctx, allowMathBare),
+                                         argInfo)) {
             canConsumeImplicitInferenceFact = false;
             break;
           }
         }
-        const std::string normalizedArgType = semantics::normalizeBindingTypeName(bindingTypeToString(argInfo));
+        const std::string normalizedArgType =
+            semantics::normalizeBindingTypeName(bindingTypeToString(argInfo));
         if (normalizedArgType.empty()) {
           canConsumeImplicitInferenceFact = false;
           break;
@@ -671,8 +663,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
           std::string entryValueParamName = trimAscii(entryTemplateArgNames[1]);
           if (!entryKeyParamName.empty() && !entryValueParamName.empty() &&
               implicitSet.count(entryKeyParamName) > 0 &&
-              implicitSet.count(entryValueParamName) > 0 &&
-              !packedArgs.empty() && packedArgs.size() % 2 == 0) {
+              implicitSet.count(entryValueParamName) > 0 && !packedArgs.empty() &&
+              packedArgs.size() % 2 == 0) {
             bool anyPackedArgIsEntryShaped = false;
             for (const Expr *packedArgExpr : packedArgs) {
               if (packedArgExpr != nullptr && packedArgExpr->kind() == Expr::Kind::Call &&
@@ -696,8 +688,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
                   break;
                 }
                 semantics::BindingInfo packedArgInfo;
-                if (!inferBindingTypeForMonomorph(*packedArgExpr, params, locals, allowMathBare, ctx,
-                                                   packedArgInfo)) {
+                if (!inferBindingTypeForMonomorph(
+                        *packedArgExpr, params, locals, allowMathBare, ctx, packedArgInfo)) {
                   derivedEntryPairTypes = false;
                   break;
                 }
@@ -738,7 +730,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
         }
       }
     }
-    const bool inferFromPackedArgs = callParamIndex == packedParamIndex && isArgsPackBinding(paramInfo) &&
+    const bool inferFromPackedArgs = callParamIndex == packedParamIndex &&
+                                     isArgsPackBinding(paramInfo) &&
                                      implicitSet.count(paramInfo.typeTemplateArg) > 0;
     const bool inferFromTypePackArgs =
         hasTypePackValueParameter && callParamIndex == packedParamIndex &&
@@ -779,7 +772,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
     if (inferFromPackedArgs || inferFromTypePackArgs) {
       argsToInfer = packedArgs;
     } else {
-      const Expr *argExpr = callParamIndex < orderedArgs.size() ? orderedArgs[callParamIndex] : nullptr;
+      const Expr *argExpr =
+          callParamIndex < orderedArgs.size() ? orderedArgs[callParamIndex] : nullptr;
       if (!argExpr && param.args().size() == 1) {
         argExpr = &param.args().front();
       }
@@ -817,10 +811,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
             continue;
           }
           std::vector<std::string> candidateArgs;
-          if (!extractSpecializedSumTemplateArgsFromTypeText(path,
-                                                             paramInfo.typeName,
-                                                             inferredParamNames,
-                                                             candidateArgs)) {
+          if (!extractSpecializedSumTemplateArgsFromTypeText(
+                  path, paramInfo.typeName, inferredParamNames, candidateArgs)) {
             continue;
           }
           if (foundSpecializedSum && inferredSpecializedArgs != candidateArgs) {
@@ -832,9 +824,9 @@ bool inferImplicitTemplateArgs(const Definition &def,
         }
         if (foundSpecializedSum && !ambiguousSpecializedSum &&
             inferredSpecializedArgs.size() == inferredParamNames.size()) {
-          for (size_t templateIndex = 0; templateIndex < inferredParamNames.size(); ++templateIndex) {
-            inferred[inferredParamNames[templateIndex]] =
-                inferredSpecializedArgs[templateIndex];
+          for (size_t templateIndex = 0; templateIndex < inferredParamNames.size();
+               ++templateIndex) {
+            inferred[inferredParamNames[templateIndex]] = inferredSpecializedArgs[templateIndex];
           }
           continue;
         }
@@ -876,7 +868,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
           argInfo.typeName = semantics::normalizeBindingTypeName(spreadBase);
           argInfo.typeTemplateArg = spreadArgs;
         }
-      } else if (!inferBindingTypeForMonomorph(*argExpr, params, locals, allowMathBare, ctx, argInfo)) {
+      } else if (!inferBindingTypeForMonomorph(
+                     *argExpr, params, locals, allowMathBare, ctx, argInfo)) {
         Expr rewrittenArg = *argExpr;
         std::string rewriteError;
         const bool inferredFromRewrittenArg =
@@ -905,7 +898,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
         if (!inferredFromRewrittenArg && !assignBindingFromTypeText(fallbackTypeText, argInfo)) {
           if (inferredFromFallbackQueryState && !fallbackTypeText.empty()) {
             error = "template fallback adapter mismatch on " + def.fullPath +
-                    ": unable to materialize binding type from query type `" + fallbackTypeText + "`";
+                    ": unable to materialize binding type from query type `" + fallbackTypeText +
+                    "`";
             return false;
           }
           if (const std::string diagnostic = unsupportedBuiltinSoaPendingDiagnostic(*argExpr);
@@ -931,7 +925,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
             !argTemplateArgText.empty()) {
           std::string innerBase;
           std::string innerArgs;
-          if (semantics::splitTemplateTypeName(argTemplateArgText, innerBase, innerArgs) && !innerBase.empty()) {
+          if (semantics::splitTemplateTypeName(argTemplateArgText, innerBase, innerArgs) &&
+              !innerBase.empty()) {
             argBaseType = innerBase;
             argTemplateArgText = innerArgs;
           } else {
@@ -953,17 +948,17 @@ bool inferImplicitTemplateArgs(const Definition &def,
           }
         }
         // Inference-local equivalence only: the public soa<T> spelling
-        // names the same receiver family as the SoaVector<T> backing type,
+        // names the same receiver family as the SoA backing type,
         // so a soa<T>-typed argument must unify against a helper's
-        // [SoaVector<T>] parameter (otherwise bare get(soaValues, i) dies
-        // with "template arguments required for .../soaVectorGet"). Kept
+        // SoA-backing parameter (otherwise bare get(soaValues, i) dies
+        // with "template arguments required for ..."). Kept
         // out of normalizeCollectionReceiverTypeName itself - widening the
         // shared family classifier flips unrelated monomorph rewrite
         // decisions and breaks user same-path /soa/<helper> shadows.
         auto inferenceReceiverFamilyName = [](std::string value) {
           value = normalizeCollectionReceiverTypeName(std::move(value));
           if (value == "soa" ||
-              semantics::trimLeadingSlash(value) == "std/collections/soa") {
+              semantics::trimLeadingSlash(value) == collection_helpers::kCanonicalSoaBare) {
             return templateMonomorphSoaReceiverTypeName();
           }
           return value;
@@ -971,10 +966,10 @@ bool inferImplicitTemplateArgs(const Definition &def,
         // An argument that is a specialization of the generic struct the parameter names (`Holder<S>` against a
         // `Holder<i32>` value, whose type is the specialized path).
         const bool argIsSpecializedParamStruct =
-            argTemplateArgText.empty() && isSpecializedStructOfParamType(argBaseType, paramBaseType, ctx);
-        if (!argIsSpecializedParamStruct &&
-            inferenceReceiverFamilyName(argBaseType) !=
-            inferenceReceiverFamilyName(paramBaseType)) {
+            argTemplateArgText.empty() &&
+            isSpecializedStructOfParamType(argBaseType, paramBaseType, ctx);
+        if (!argIsSpecializedParamStruct && inferenceReceiverFamilyName(argBaseType) !=
+                                                inferenceReceiverFamilyName(paramBaseType)) {
           if (isStdlibCollectionHelper) {
             return false;
           }
@@ -983,19 +978,16 @@ bool inferImplicitTemplateArgs(const Definition &def,
         }
         std::vector<std::string> argTemplateArgs;
         if (argTemplateArgText.empty()) {
-          if (!extractCollectionVectorValueReceiverTemplateArgsFromTypeText(argBaseType, ctx, argTemplateArgs) &&
+          if (!extractCollectionVectorValueReceiverTemplateArgsFromTypeText(
+                  argBaseType, ctx, argTemplateArgs) &&
               !extractExperimentalSoaVectorValueReceiverTemplateArgsFromTypeText(
                   argBaseType, ctx, argTemplateArgs) &&
-              !extractExperimentalKeyValueReceiverTemplateArgsFromTypeText(argBaseType, ctx, argTemplateArgs) &&
-              !extractSpecializedSumTemplateArgsFromTypeText(argBaseType,
-                                                             paramBaseType,
-                                                             inferredParamNames,
-                                                             argTemplateArgs) &&
-              !extractSpecializedStructTemplateArgsFromTypeText(argBaseType,
-                                                                paramBaseType,
-                                                                inferredParamNames.size(),
-                                                                argTemplateArgs,
-                                                                ctx)) {
+              !extractExperimentalKeyValueReceiverTemplateArgsFromTypeText(
+                  argBaseType, ctx, argTemplateArgs) &&
+              !extractSpecializedSumTemplateArgsFromTypeText(
+                  argBaseType, paramBaseType, inferredParamNames, argTemplateArgs) &&
+              !extractSpecializedStructTemplateArgsFromTypeText(
+                  argBaseType, paramBaseType, inferredParamNames.size(), argTemplateArgs, ctx)) {
             if (isStdlibCollectionHelper) {
               return false;
             }
@@ -1017,8 +1009,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
           return false;
         }
         for (size_t templateIndex = 0; templateIndex < inferredParamNames.size(); ++templateIndex) {
-          ResolvedType resolvedArg =
-              resolveTypeString(argTemplateArgs[templateIndex], mapping, allowedParams, namespacePrefix, ctx, error);
+          ResolvedType resolvedArg = resolveTypeString(
+              argTemplateArgs[templateIndex], mapping, allowedParams, namespacePrefix, ctx, error);
           if (!error.empty()) {
             return false;
           }
@@ -1055,7 +1047,8 @@ bool inferImplicitTemplateArgs(const Definition &def,
         error = "unable to infer implicit template arguments for " + def.fullPath;
         return false;
       }
-      ResolvedType resolvedArg = resolveTypeString(argType, mapping, allowedParams, namespacePrefix, ctx, error);
+      ResolvedType resolvedArg =
+          resolveTypeString(argType, mapping, allowedParams, namespacePrefix, ctx, error);
       if (!error.empty()) {
         return false;
       }
@@ -1090,8 +1083,7 @@ bool inferImplicitTemplateArgs(const Definition &def,
   outArgs.reserve(def.templateArgs.size());
   for (size_t paramIndex = 0; paramIndex < def.templateArgs.size(); ++paramIndex) {
     const auto &paramName = def.templateArgs[paramIndex];
-    if (paramIndex < def.templateArgIsPack.size() &&
-        def.templateArgIsPack[paramIndex]) {
+    if (paramIndex < def.templateArgIsPack.size() && def.templateArgIsPack[paramIndex]) {
       auto packIt = inferredTypePacks.find(paramName);
       if (packIt == inferredTypePacks.end()) {
         return false;
@@ -1109,8 +1101,11 @@ bool inferImplicitTemplateArgs(const Definition &def,
     // struct field, so it names an imported struct by its full path (`[StringView] v` captured by a lambda) and the
     // field and the value agree on one type.
     const std::string defLeaf = def.fullPath.substr(def.fullPath.find_last_of('/') + 1);
-    const bool storesArgument = defLeaf.find("__lambda") != std::string::npos || defLeaf.rfind("__fn_box", 0) == 0;
-    outArgs.push_back(storesArgument ? qualifiedImportedStructTypeText(it->second, namespacePrefix, ctx) : it->second);
+    const bool storesArgument =
+        defLeaf.find("__lambda") != std::string::npos || defLeaf.rfind("__fn_box", 0) == 0;
+    outArgs.push_back(storesArgument
+                          ? qualifiedImportedStructTypeText(it->second, namespacePrefix, ctx)
+                          : it->second);
   }
   if (canConsumeImplicitInferenceFact) {
     ctx.implicitTemplateArgInferenceFacts[implicitInferenceFactKey] =

@@ -209,7 +209,7 @@ bool resolvesSoaReceiverForRewrite(ExprRewriteContext &rc, const Expr &receiverE
   // [&](auto &&...args) { return inferCollectionReceiverFamilyForRewrite(rc, std::forward<decltype(args)>(args)...); } normalizes a builtin `soa<T>`
   // receiver's family to the plain "soa" spelling (the public/current
   // type name - see normalizeCollectionReceiverTypeName), not the
-  // "soa_vector" legacy internal name isTemplateMonomorphSoaReceiverType
+  // retired legacy internal SoA name isTemplateMonomorphSoaReceiverType
   // checks against. Accept both here rather than widening
   // normalizeCollectionReceiverTypeName itself, which many other,
   // unrelated same-path-shadow/precedence call sites also depend on.

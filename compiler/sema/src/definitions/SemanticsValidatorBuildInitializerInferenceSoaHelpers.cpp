@@ -32,8 +32,7 @@ std::optional<std::string> NameResolver::builtinSoaDirectPendingHelperPath(
       resolvedPath = resolveCalleePath(candidate);
     }
     std::string resolvedPathBase = resolvedPath;
-    if (const size_t suffix = resolvedPathBase.find("__");
-        suffix != std::string::npos) {
+    if (const size_t suffix = resolvedPathBase.find("__"); suffix != std::string::npos) {
       resolvedPathBase.erase(suffix);
     }
     if (!isExperimentalSoaFieldViewHelperPath(resolvedPath)) {
@@ -51,8 +50,8 @@ std::optional<std::string> NameResolver::builtinSoaDirectPendingHelperPath(
         return diagnostics_.runWithPreservedDiagnostic(fn);
       };
       const Expr &receiverExpr = candidate.args().front();
-      auto extractReceiverStructType = [&](const BindingInfo &binding)
-          -> std::optional<std::string> {
+      auto extractReceiverStructType =
+          [&](const BindingInfo &binding) -> std::optional<std::string> {
         if (normalizeBindingTypeName(binding.typeName) == "soa" &&
             !binding.typeTemplateArg.empty()) {
           return binding.typeTemplateArg;
@@ -88,8 +87,7 @@ std::optional<std::string> NameResolver::builtinSoaDirectPendingHelperPath(
         BindingInfo inferredBinding;
         std::string base;
         std::string argText;
-        const std::string normalizedType =
-            normalizeBindingTypeName(inferredTypeText);
+        const std::string normalizedType = normalizeBindingTypeName(inferredTypeText);
         if (splitTemplateTypeName(normalizedType, base, argText)) {
           inferredBinding.typeName = normalizeBindingTypeName(base);
           inferredBinding.typeTemplateArg = argText;
@@ -154,9 +152,9 @@ std::optional<std::string> NameResolver::builtinSoaDirectPendingHelperPath(
     if (normalizedName.empty() || normalizedName.find('/') != std::string::npos ||
         collection_helpers::isCountHelperName(normalizedName) ||
         collection_helpers::isGetHelperName(normalizedName) ||
-        collection_helpers::isRefHelperName(normalizedName) ||
-        normalizedName == "to_soa" || collection_helpers::isToAosHelperName(normalizedName) ||
-        normalizedName == "location" || normalizedName == "dereference") {
+        collection_helpers::isRefHelperName(normalizedName) || normalizedName == "to_soa" ||
+        collection_helpers::isToAosHelperName(normalizedName) || normalizedName == "location" ||
+        normalizedName == "dereference") {
       return std::nullopt;
     }
     if (hasVisibleSoaHelperTargetForCurrentImports(normalizedName)) {
@@ -184,8 +182,7 @@ std::optional<std::string> NameResolver::builtinSoaDirectPendingHelperPath(
         binding = &localIt->second;
       }
     }
-    if (binding == nullptr ||
-        normalizeBindingTypeName(binding->typeName) != "soa" ||
+    if (binding == nullptr || normalizeBindingTypeName(binding->typeName) != "soa" ||
         binding->typeTemplateArg.empty()) {
       return std::nullopt;
     }
@@ -203,17 +200,15 @@ std::optional<std::string> NameResolver::builtinSoaDirectPendingHelperPath(
       }
       typeText = inferredBinding.typeTemplateArg.empty()
                      ? inferredBinding.typeName
-                     : inferredBinding.typeName + "<" +
-                           inferredBinding.typeTemplateArg + ">";
+                     : inferredBinding.typeName + "<" + inferredBinding.typeTemplateArg + ">";
     }
     std::string normalizedTypeText = normalizeBindingTypeName(typeText);
     std::string base;
     std::string argText;
     if (splitTemplateTypeName(normalizedTypeText, base, argText)) {
       const std::string normalizedBase = normalizeBindingTypeName(base);
-      if ((normalizedBase == "Reference" || normalizedBase == "Pointer") &&
-          !argText.empty()) {
-        // A borrowed receiver (Reference<SoaVector<T>>/Pointer<SoaVector<T>>)
+      if ((normalizedBase == "Reference" || normalizedBase == "Pointer") && !argText.empty()) {
+        // A borrowed SoA receiver (Reference or Pointer)
         // is just as SoA-like as an owned one for this check's purposes -
         // unwrap one level so borrowed receivers aren't misclassified as
         // "not experimental SoA-like" (TODO-5050 shape (a)).
@@ -224,18 +219,12 @@ std::optional<std::string> NameResolver::builtinSoaDirectPendingHelperPath(
     }
     std::string soaSurfaceTypeHelper;
     const bool isPublicSoaTypeText =
-        normalizedTypeText == "soa" ||
-        normalizedTypeText.rfind("soa<", 0) == 0 ||
-        (splitSoaSurfaceHelperPath(normalizedTypeText,
-                                   &soaSurfaceTypeHelper,
-                                   nullptr) &&
-         (soaSurfaceTypeHelper == "soa" ||
-          soaSurfaceTypeHelper.rfind("soa<", 0) == 0));
-    return isExperimentalSoaVectorTypePath(normalizedTypeText) ||
-           isPublicSoaTypeText;
+        normalizedTypeText == "soa" || normalizedTypeText.rfind("soa<", 0) == 0 ||
+        (splitSoaSurfaceHelperPath(normalizedTypeText, &soaSurfaceTypeHelper, nullptr) &&
+         (soaSurfaceTypeHelper == "soa" || soaSurfaceTypeHelper.rfind("soa<", 0) == 0));
+    return isExperimentalSoaVectorTypePath(normalizedTypeText) || isPublicSoaTypeText;
   };
-  const auto soaAccessHelper =
-      builtinSoaAccessHelperName(candidate, params, locals);
+  const auto soaAccessHelper = builtinSoaAccessHelperName(candidate, params, locals);
   if (soaAccessHelper.has_value() &&
       (*soaAccessHelper == "ref" || *soaAccessHelper == collection_helpers::kRefRef) &&
       !candidate.args().empty() && !isExperimentalSoaLikeExpr(candidate.args().front()) &&
@@ -253,20 +242,18 @@ std::optional<std::string> NameResolver::builtinSoaDirectPendingHelperPath(
 
 bool NameResolver::hasVisibleDefinitionPathForCurrentImports(std::string_view path) const {
   const std::string ownedPath(path);
-  return hasDeclaredDefinitionPath(ownedPath) ||
-         hasImportedDefinitionPath(ownedPath);
+  return hasDeclaredDefinitionPath(ownedPath) || hasImportedDefinitionPath(ownedPath);
 }
 
 std::string
 NameResolver::preferredSoaHelperTargetForCurrentImports(std::string_view helperName) const {
   const std::string helper(helperName);
   const std::string samePath = samePathSoaHelperTargetPath(helper);
-  if (hasVisibleDefinitionPathForCurrentImports(samePath) ||
-      hasDefinitionFamilyPath(samePath)) {
+  if (hasVisibleDefinitionPathForCurrentImports(samePath) || hasDefinitionFamilyPath(samePath)) {
     return samePath;
   }
   const std::string publicPath = publicSoaHelperTargetPath(helper);
-  // The public surface also ships reserve/push/to_aos/to_aos_ref wrappers,
+  // The public surface also ships reserve/push/AoS-conversion wrappers,
   // so the whole supported helper family may canonicalize to it - but only
   // when the wrapper is actually visible; otherwise keep the historical
   // compatibility spelling for diagnostics.
@@ -288,8 +275,7 @@ bool NameResolver::hasVisibleSoaHelperTargetForCurrentImports(std::string_view h
   const std::string samePath = samePathSoaHelperTargetPath(helper);
   const std::string canonicalPath = compatibilitySoaHelperTargetPath(helper);
   const std::string publicPath = publicSoaHelperTargetPath(helper);
-  return hasVisibleDefinitionPathForCurrentImports(samePath) ||
-         hasDefinitionFamilyPath(samePath) ||
+  return hasVisibleDefinitionPathForCurrentImports(samePath) || hasDefinitionFamilyPath(samePath) ||
          hasVisibleDefinitionPathForCurrentImports(canonicalPath) ||
          (isSupportedCompatibilitySoaHelperName(helper) &&
           hasVisibleDefinitionPathForCurrentImports(publicPath));
@@ -299,19 +285,16 @@ std::string
 NameResolver::preferredSoaHelperTargetForCollectionType(std::string_view helperName,
                                                         std::string_view collectionTypePath) const {
   const std::string helper(helperName);
-  const bool wantsInternalSoaCollection =
-      isInternalSoaCollectionTypePath(collectionTypePath);
+  const bool wantsInternalSoaCollection = isInternalSoaCollectionTypePath(collectionTypePath);
   const std::string samePath = samePathSoaHelperTargetPath(helper);
   const std::string canonicalPath = compatibilitySoaHelperTargetPath(helper);
   const std::string publicPath = publicSoaHelperTargetPath(helper);
-  const std::string preferredTarget =
-      preferredSoaHelperTargetForCurrentImports(helperName);
+  const std::string preferredTarget = preferredSoaHelperTargetForCurrentImports(helperName);
   if (preferredTarget != samePath) {
     return preferredTarget;
   }
   const bool hasVisibleSamePathHelper =
-      hasVisibleDefinitionPathForCurrentImports(samePath) ||
-      hasDefinitionFamilyPath(samePath);
+      hasVisibleDefinitionPathForCurrentImports(samePath) || hasDefinitionFamilyPath(samePath);
   if (wantsInternalSoaCollection && hasVisibleSamePathHelper) {
     return samePath;
   }
@@ -320,14 +303,12 @@ NameResolver::preferredSoaHelperTargetForCollectionType(std::string_view helperN
     const std::string templatedPrefix = samePath + "<";
     const std::string specializedPrefix = samePath + "__t";
     const std::string overloadPrefix = samePath + "__ov";
-    paramsIt = std::find_if(state_.paramsByDef.begin(),
-                            state_.paramsByDef.end(),
-                            [&](const auto &entry) {
-                              return entry.first == samePath ||
-                                     entry.first.rfind(templatedPrefix, 0) == 0 ||
-                                     entry.first.rfind(specializedPrefix, 0) == 0 ||
-                                     entry.first.rfind(overloadPrefix, 0) == 0;
-                            });
+    paramsIt =
+        std::find_if(state_.paramsByDef.begin(), state_.paramsByDef.end(), [&](const auto &entry) {
+          return entry.first == samePath || entry.first.rfind(templatedPrefix, 0) == 0 ||
+                 entry.first.rfind(specializedPrefix, 0) == 0 ||
+                 entry.first.rfind(overloadPrefix, 0) == 0;
+        });
   }
   if (paramsIt == state_.paramsByDef.end() || paramsIt->second.empty()) {
     return canonicalPath;
@@ -337,8 +318,7 @@ NameResolver::preferredSoaHelperTargetForCollectionType(std::string_view helperN
       receiverBinding.typeTemplateArg.empty()
           ? receiverBinding.typeName
           : receiverBinding.typeName + "<" + receiverBinding.typeTemplateArg + ">";
-  std::string resolvedCollectionType =
-      inferMethodCollectionTypePathFromTypeText(receiverTypeText);
+  std::string resolvedCollectionType = inferMethodCollectionTypePathFromTypeText(receiverTypeText);
   if (resolvedCollectionType.empty() && wantsInternalSoaCollection) {
     std::string elemType;
     if (extractExperimentalSoaVectorElementType(receiverBinding, elemType)) {
@@ -346,8 +326,7 @@ NameResolver::preferredSoaHelperTargetForCollectionType(std::string_view helperN
     }
   }
   if (resolvedCollectionType == collectionTypePath ||
-      (wantsInternalSoaCollection &&
-       isInternalSoaCollectionTypePath(resolvedCollectionType))) {
+      (wantsInternalSoaCollection && isInternalSoaCollectionTypePath(resolvedCollectionType))) {
     if (!wantsInternalSoaCollection) {
       const std::string normalizedRcvr = normalizeBindingTypeName(receiverTypeText);
       if (normalizedRcvr == "soa" || normalizedRcvr.rfind("soa<", 0) == 0) {
@@ -367,9 +346,7 @@ bool NameResolver::usesSamePathSoaHelperTargetForCollectionType(
     std::string_view helperName, std::string_view collectionTypePath) const {
   const std::string helper(helperName);
   const std::string samePath = samePathSoaHelperTargetPath(helper);
-  return preferredSoaHelperTargetForCollectionType(helperName,
-                                                   collectionTypePath) ==
-         samePath;
+  return preferredSoaHelperTargetForCollectionType(helperName, collectionTypePath) == samePath;
 }
 
 bool NameResolver::hasDirectExperimentalVectorImport() const {
@@ -383,4 +360,4 @@ bool NameResolver::hasDirectExperimentalVectorImport() const {
   return false;
 }
 
-}  // namespace primec::semantics
+} // namespace primec::semantics

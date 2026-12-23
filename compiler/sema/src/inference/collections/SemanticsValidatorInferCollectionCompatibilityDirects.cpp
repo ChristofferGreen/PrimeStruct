@@ -46,8 +46,7 @@ std::string NameResolver::directKeyValueHelperCompatibilityPath(
   const std::string explicitPath = explicitCallPathForCandidate(candidate);
   std::string helperName;
   const bool resolvedCompatibilityHelper =
-      resolveCanonicalCompatibilityKeyValueHelperNameFromResolvedPath(
-          resolvedPath, helperName);
+      resolveCanonicalCompatibilityKeyValueHelperNameFromResolvedPath(resolvedPath, helperName);
   bool resolvedBareKeyValueHelper = false;
   std::string explicitSurfaceHelperName;
   const bool spellsCurrentKeyValueWrapperSurface =
@@ -94,7 +93,8 @@ std::string NameResolver::directKeyValueHelperCompatibilityPath(
   }
   auto canonicalAccessHelperReturnsStruct = [&]() {
     if (helperName != "at" && helperName != "at_unsafe" &&
-        helperName != collection_helpers::kAtRef && helperName != collection_helpers::kAtUnsafeRef) {
+        helperName != collection_helpers::kAtRef &&
+        helperName != collection_helpers::kAtUnsafeRef) {
       return false;
     }
     const std::string canonicalPath = canonicalKeyValueHelperPathLocal(helperName);
@@ -110,9 +110,8 @@ std::string NameResolver::directKeyValueHelperCompatibilityPath(
       if (!returnType.empty() && returnType.front() == '/') {
         returnType.erase(returnType.begin());
       }
-      return !returnType.empty() && !isRootBuiltinName(returnType) &&
-             returnType != "string" && returnType != "map" &&
-             returnType != "vector" && returnType != "array";
+      return !returnType.empty() && !isRootBuiltinName(returnType) && returnType != "string" &&
+             returnType != "map" && returnType != "vector" && returnType != "array";
     }
     return false;
   };
@@ -137,8 +136,7 @@ std::string NameResolver::directKeyValueHelperCompatibilityPath(
            resolveAnyKeyValueTarget(candidate.args()[receiverIndex]);
   };
   if (resolvedBareKeyValueHelper) {
-    if (hasKeyValueReceiver() &&
-        !hasDeclaredDefinitionPath(canonicalPath) &&
+    if (hasKeyValueReceiver() && !hasDeclaredDefinitionPath(canonicalPath) &&
         !hasImportedDefinitionPath(canonicalPath)) {
       return canonicalPath;
     }
@@ -182,7 +180,8 @@ NameResolver::explicitRemovedCollectionMethodPath(std::string_view rawMethodName
   RemovedCollectionHelperFamily family = RemovedCollectionHelperFamily::VectorLike;
   std::string helperName;
   bool preserveArrayPath = false;
-  if (!resolveRemovedCollectionHelperReference(rawMethodName, namespacePrefix, family, helperName, preserveArrayPath)) {
+  if (!resolveRemovedCollectionHelperReference(
+          rawMethodName, namespacePrefix, family, helperName, preserveArrayPath)) {
     return "";
   }
   return removedCollectionMethodPath(family, helperName, preserveArrayPath);
@@ -209,7 +208,8 @@ std::string NameResolver::methodRemovedCollectionCompatibilityPath(
   const BuiltinCollectionDispatchResolvers dispatchResolvers =
       makeBuiltinCollectionDispatchResolvers(params, locals, adapters);
   if (family == RemovedCollectionHelperFamily::Map) {
-    const std::string removedPath = removedCollectionMethodPath(family, helperName, preserveArrayPath);
+    const std::string removedPath =
+        removedCollectionMethodPath(family, helperName, preserveArrayPath);
     if (removedPath.empty() || declaredDefinitionPathFamilyExists(removedPath)) {
       return "";
     }
@@ -250,7 +250,7 @@ bool NameResolver::getVectorMutatorHelperName(const Expr &candidate,
     const std::string oldExplicitSoaHelperName =
         oldExplicitSoaPath.substr(oldExplicitSoaPath.find_last_of('/') + 1);
     // explicitOldSoaHelperPath()/isSoaSamePathHelperName() cover the whole
-    // same-path-shadow family (count/get/ref/to_aos/push/reserve), not just
+    // same-path-shadow family (count/get/ref/AoS-conversion/push/reserve), not just
     // the genuine statement-only mutators - only push/reserve actually
     // require statement position, matching the canonical-path branch below.
     if (oldExplicitSoaHelperName != "push" && oldExplicitSoaHelperName != "reserve") {
@@ -271,16 +271,15 @@ bool NameResolver::getVectorMutatorHelperName(const Expr &candidate,
         specializationSuffix != std::string::npos) {
       normalizedCanonicalPrefix.erase(specializationSuffix);
     }
-    constexpr std::string_view kCanonicalSoaPrefix = "std/collections/soa/";
-    if (normalizedCanonicalPrefix == "std/collections/soa" &&
+    constexpr std::string_view kCanonicalSoaPrefix = collection_helpers::kCanonicalSoaPrefixBare;
+    if (normalizedCanonicalPrefix == collection_helpers::kCanonicalSoaBare &&
         (normalizedCanonicalName == "push" || normalizedCanonicalName == "reserve")) {
       return normalizedCanonicalName;
     }
     if (normalizedCanonicalName.rfind(kCanonicalSoaPrefix, 0) != 0) {
       return {};
     }
-    std::string helperName =
-        normalizedCanonicalName.substr(kCanonicalSoaPrefix.size());
+    std::string helperName = normalizedCanonicalName.substr(kCanonicalSoaPrefix.size());
     if (helperName == "push" || helperName == "reserve") {
       return helperName;
     }
@@ -296,8 +295,7 @@ bool NameResolver::getVectorMutatorHelperName(const Expr &candidate,
   if (removedPath.empty()) {
     removedPath = explicitRemovedCollectionMethodPath(resolveCalleePath(candidate), "");
   }
-  if (!isCanonicalVectorCompatibilityPath(removedPath) &&
-      !isRootedVectorHelperPath(removedPath) &&
+  if (!isCanonicalVectorCompatibilityPath(removedPath) && !isRootedVectorHelperPath(removedPath) &&
       !collection_helpers::isRootedArrayPath(removedPath)) {
     return false;
   }
@@ -334,9 +332,8 @@ std::string NameResolver::getRemovedRootedVectorDirectCallPath(const Expr &candi
   if (!isRootedVectorHelperPath(removedPath)) {
     return "";
   }
-  return (hasDefinitionPath(removedPath) || hasImportedDefinitionPath(removedPath))
-             ? ""
-             : removedPath;
+  return (hasDefinitionPath(removedPath) || hasImportedDefinitionPath(removedPath)) ? ""
+                                                                                    : removedPath;
 }
 
 std::string NameResolver::getRemovedRootedVectorDirectCallDiagnostic(const Expr &candidate) const {
@@ -490,10 +487,8 @@ bool NameResolver::resolveRemovedMapBodyArgumentTarget(
     wrappedResolvedPath.erase(0, std::string("Pointer/").size());
   }
   std::string helperName;
-  if (!resolveExplicitPublishedKeyValueHelperExprMemberName(
-          wrappedResolvedPath, "", helperName)) {
-    if (!resolvePublishedKeyValueHelperMemberTokenLocal(wrappedResolvedPath,
-                                                   helperName)) {
+  if (!resolveExplicitPublishedKeyValueHelperExprMemberName(wrappedResolvedPath, "", helperName)) {
+    if (!resolvePublishedKeyValueHelperMemberTokenLocal(wrappedResolvedPath, helperName)) {
       return false;
     }
   }

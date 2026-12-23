@@ -29,8 +29,7 @@ bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
 
-  const std::string canonicalVectorCountPath =
-      canonicalVectorCompatibilityHelperPath("count");
+  const std::string canonicalVectorCountPath = canonicalVectorCompatibilityHelperPath("count");
   const std::string canonicalVectorCapacityPath =
       canonicalVectorCompatibilityHelperPath("capacity");
   const std::string legacyExperimentalVectorCountPath =
@@ -54,8 +53,7 @@ bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
     return isCanonicalStdlibSoaHelperPath(candidate, "count") ||
            isCanonicalStdlibSoaHelperPath(candidate, collection_helpers::kCountRef);
   };
-  const std::string resolvedSoaCountCanonical =
-      canonicalizeSoaCountHelperPath(resolved);
+  const std::string resolvedSoaCountCanonical = canonicalizeSoaCountHelperPath(resolved);
   const bool isDirectStdNamespacedSoaCountBuiltinCall =
       !expr.isMethodCall && !resolvedMethod && expr.args().size() == 1 &&
       isCanonicalSoaCountHelperPath(resolvedSoaCountCanonical);
@@ -84,84 +82,76 @@ bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
     }
     return context.resolveVectorTarget(target, elemTypeOut);
   };
-  auto validateSoaHelperReturnTemplateArgs = [&](const Expr &receiverExpr,
-                                                 const std::string &elemType,
-                                                 const char *helperName) {
-    if (expr.templateArgs().empty()) {
-      return true;
-    }
-    if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isBinding ||
-        expr.templateArgs().size() != 1 ||
-        normalizeBindingTypeName(expr.templateArgs().front()) !=
-            normalizeBindingTypeName(elemType)) {
-      return failCountCapacityBuiltin(std::string(helperName) +
-                                         " does not accept template arguments");
-    }
-    return true;
-  };
-  auto validateDirectVectorCountCapacityCall =
-      [&](const char *helperName, const std::string &resolvedPath) {
-        handledOut = true;
-        if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
-          return failCountCapacityBuiltin(std::string(helperName) +
-                                             " does not accept block arguments");
+  auto validateSoaHelperReturnTemplateArgs =
+      [&](const Expr &receiverExpr, const std::string &elemType, const char *helperName) {
+        if (expr.templateArgs().empty()) {
+          return true;
         }
-        if (expr.args().size() != 1) {
-          return failCountCapacityBuiltin("argument count mismatch for builtin " +
-                                             std::string(helperName));
-        }
-        std::string elemType;
-        if (!inferDirectVectorElementType(expr.args().front(), elemType)) {
-          if (!validateExpr(params, locals, expr.args().front())) {
-            return false;
-          }
-          return failCountCapacityBuiltin(std::string(helperName) +
-                                             " requires vector target");
-        }
-        std::string expectedElemType;
-        if (!expr.templateArgs().empty()) {
-          if (expr.templateArgs().size() != 1) {
-            return failCountCapacityBuiltin("argument type mismatch for " +
-                                               std::string(resolvedPath) +
-                                               " parameter values");
-          }
-          expectedElemType = expr.templateArgs().front();
-        } else if (it != state_.defMap.end() && it->second != nullptr &&
-                   !it->second->parameters.empty()) {
-          BindingInfo paramBinding;
-          std::optional<std::string> restrictType;
-          std::string parseError;
-          if (parseBindingInfo(it->second->parameters.front(),
-                               it->second->namespacePrefix,
-                               state_.structNames,
-                               nameResolver_.importAliases(),
-                               paramBinding,
-                               restrictType,
-                               parseError)) {
-            if (normalizeBindingTypeName(paramBinding.typeName) == "vector" &&
-                !paramBinding.typeTemplateArg.empty()) {
-              expectedElemType = paramBinding.typeTemplateArg;
-            } else {
-              nameResolver_.extractCollectionVectorElementType(paramBinding, expectedElemType);
-            }
-          }
-        }
-        if (!expectedElemType.empty() &&
-            normalizeBindingTypeName(expectedElemType) !=
+        if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isBinding ||
+            expr.templateArgs().size() != 1 ||
+            normalizeBindingTypeName(expr.templateArgs().front()) !=
                 normalizeBindingTypeName(elemType)) {
-          return failCountCapacityBuiltin("argument type mismatch for " +
-                                             std::string(resolvedPath) +
-                                             " parameter values");
+          return failCountCapacityBuiltin(std::string(helperName) +
+                                          " does not accept template arguments");
         }
-        return validateExpr(params, locals, expr.args().front());
+        return true;
       };
+  auto validateDirectVectorCountCapacityCall = [&](const char *helperName,
+                                                   const std::string &resolvedPath) {
+    handledOut = true;
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
+      return failCountCapacityBuiltin(std::string(helperName) + " does not accept block arguments");
+    }
+    if (expr.args().size() != 1) {
+      return failCountCapacityBuiltin("argument count mismatch for builtin " +
+                                      std::string(helperName));
+    }
+    std::string elemType;
+    if (!inferDirectVectorElementType(expr.args().front(), elemType)) {
+      if (!validateExpr(params, locals, expr.args().front())) {
+        return false;
+      }
+      return failCountCapacityBuiltin(std::string(helperName) + " requires vector target");
+    }
+    std::string expectedElemType;
+    if (!expr.templateArgs().empty()) {
+      if (expr.templateArgs().size() != 1) {
+        return failCountCapacityBuiltin("argument type mismatch for " + std::string(resolvedPath) +
+                                        " parameter values");
+      }
+      expectedElemType = expr.templateArgs().front();
+    } else if (it != state_.defMap.end() && it->second != nullptr &&
+               !it->second->parameters.empty()) {
+      BindingInfo paramBinding;
+      std::optional<std::string> restrictType;
+      std::string parseError;
+      if (parseBindingInfo(it->second->parameters.front(),
+                           it->second->namespacePrefix,
+                           state_.structNames,
+                           nameResolver_.importAliases(),
+                           paramBinding,
+                           restrictType,
+                           parseError)) {
+        if (normalizeBindingTypeName(paramBinding.typeName) == "vector" &&
+            !paramBinding.typeTemplateArg.empty()) {
+          expectedElemType = paramBinding.typeTemplateArg;
+        } else {
+          nameResolver_.extractCollectionVectorElementType(paramBinding, expectedElemType);
+        }
+      }
+    }
+    if (!expectedElemType.empty() &&
+        normalizeBindingTypeName(expectedElemType) != normalizeBindingTypeName(elemType)) {
+      return failCountCapacityBuiltin("argument type mismatch for " + std::string(resolvedPath) +
+                                      " parameter values");
+    }
+    return validateExpr(params, locals, expr.args().front());
+  };
   if (isDirectExperimentalVectorCountCall) {
-    return validateDirectVectorCountCapacityCall(
-        "count", legacyExperimentalVectorCountPath);
+    return validateDirectVectorCountCapacityCall("count", legacyExperimentalVectorCountPath);
   }
   if (isDirectExperimentalVectorCapacityCall) {
-    return validateDirectVectorCountCapacityCall(
-        "capacity", legacyExperimentalVectorCapacityPath);
+    return validateDirectVectorCountCapacityCall("capacity", legacyExperimentalVectorCapacityPath);
   }
   if (isImportedResolvedStdNamespacedVectorCompatibilityDirectCall(
           expr.isMethodCall,
@@ -171,8 +161,7 @@ bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
           resolvedMethod,
           expr.args().size(),
           resolved)) {
-    return validateDirectVectorCountCapacityCall("count",
-                                                canonicalVectorCountPath);
+    return validateDirectVectorCountCapacityCall("count", canonicalVectorCountPath);
   }
   if (isImportedResolvedStdNamespacedVectorCompatibilityDirectCall(
           expr.isMethodCall,
@@ -182,8 +171,7 @@ bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
           resolvedMethod,
           expr.args().size(),
           resolved)) {
-    return validateDirectVectorCountCapacityCall("capacity",
-                                                canonicalVectorCapacityPath);
+    return validateDirectVectorCountCapacityCall("capacity", canonicalVectorCapacityPath);
   }
   if (isDirectStdNamespacedSoaCountBuiltinCall) {
     handledOut = true;
@@ -192,20 +180,17 @@ bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
             ? collection_helpers::kCountRef
             : "count";
     if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
-      return failCountCapacityBuiltin(soaCountHelperName +
-                                         " does not accept block arguments");
+      return failCountCapacityBuiltin(soaCountHelperName + " does not accept block arguments");
     }
     if (expr.args().size() != 1) {
-      return failCountCapacityBuiltin("argument count mismatch for builtin " +
-                                         soaCountHelperName);
+      return failCountCapacityBuiltin("argument count mismatch for builtin " + soaCountHelperName);
     }
     std::string elemType;
     if (!(*dispatchResolvers).resolveSoaVectorTarget(expr.args().front(), elemType)) {
       if (!validateExpr(params, locals, expr.args().front())) {
         return false;
       }
-      return failCountCapacityBuiltin(soaCountHelperName +
-                                         " requires soa target");
+      return failCountCapacityBuiltin(soaCountHelperName + " requires soa target");
     }
     if (!validateSoaHelperReturnTemplateArgs(
             expr.args().front(), elemType, soaCountHelperName.c_str())) {
@@ -243,12 +228,10 @@ bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
   const auto validateVectorCountBuiltinCall = [&]() -> bool {
     handledOut = true;
     if (expr.args().size() != 1) {
-      return failCountCapacityBuiltin(
-          "argument count mismatch for builtin count");
+      return failCountCapacityBuiltin("argument count mismatch for builtin count");
     }
     if (!expr.templateArgs().empty()) {
-      return failCountCapacityBuiltin(
-          "count does not accept template arguments");
+      return failCountCapacityBuiltin("count does not accept template arguments");
     }
     if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
       return failCountCapacityBuiltin("count does not accept block arguments");
@@ -276,7 +259,7 @@ bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
       it == state_.defMap.end();
   // A same-path user definition with a different signature only shadows the
   // builtin's single-argument arity check when the call spells out the
-  // explicit canonical path (values./std/collections/vector/count(...));
+  // explicit canonical path (values.<stdlib-vector-count>(...));
   // short-form method-call sugar (values.count(...)) must NOT get automatic
   // precedence-forwarding to a same-path override and stays strict-builtin,
   // per "rejects stdlib canonical vector helper method-precedence
@@ -293,19 +276,15 @@ bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
     return std::nullopt;
   };
 
-  if (std::optional<bool> validatedVectorCountBuiltinPath =
-          tryValidateVectorCountBuiltinPath()) {
+  if (std::optional<bool> validatedVectorCountBuiltinPath = tryValidateVectorCountBuiltinPath()) {
     return *validatedVectorCountBuiltinPath;
   }
 
-  if ((resolvedMethod && (logicalResolvedMethod == collection_helpers::kRootedArrayCount ||
-                          isLegacyOrCanonicalSoaHelperPath(
-                              logicalSoaCountCanonical,
-                              "count") ||
-                          isLegacyOrCanonicalSoaHelperPath(
-                              logicalSoaCountCanonical,
-                              collection_helpers::kCountRef) ||
-                          logicalResolvedMethod == collection_helpers::kRootedStringCount))) {
+  if ((resolvedMethod &&
+       (logicalResolvedMethod == collection_helpers::kRootedArrayCount ||
+        isLegacyOrCanonicalSoaHelperPath(logicalSoaCountCanonical, "count") ||
+        isLegacyOrCanonicalSoaHelperPath(logicalSoaCountCanonical, collection_helpers::kCountRef) ||
+        logicalResolvedMethod == collection_helpers::kRootedStringCount))) {
     handledOut = true;
     const std::string countHelperName = "count";
     if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
@@ -314,27 +293,21 @@ bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
     if (expr.args().size() != 1) {
       return failCountCapacityBuiltin("argument count mismatch for builtin " + countHelperName);
     }
-    if (isLegacyOrCanonicalSoaHelperPath(
-                   logicalSoaCountCanonical,
-                   "count") ||
-               isLegacyOrCanonicalSoaHelperPath(
-                   logicalSoaCountCanonical,
-                   collection_helpers::kCountRef)) {
+    if (isLegacyOrCanonicalSoaHelperPath(logicalSoaCountCanonical, "count") ||
+        isLegacyOrCanonicalSoaHelperPath(logicalSoaCountCanonical, collection_helpers::kCountRef)) {
       const std::string soaCountHelperName =
           isLegacyOrCanonicalSoaHelperPath(logicalSoaCountCanonical, collection_helpers::kCountRef)
               ? collection_helpers::kCountRef
               : "count";
-      const bool explicitOldSurfaceSoaCountCall =
-          isExplicitOldSurfaceSoaCountCall();
+      const bool explicitOldSurfaceSoaCountCall = isExplicitOldSurfaceSoaCountCall();
       const bool hasVisibleSamePathSoaCountHelper =
           nameResolver_.hasVisibleDefinitionPathForCurrentImports(
               collection_helpers::kRootedSoaPrefix + soaCountHelperName);
       if (explicitOldSurfaceSoaCountCall &&
           !nameResolver_.hasVisibleDefinitionPathForCurrentImports(
               collection_helpers::kRootedSoaPrefix + soaCountHelperName)) {
-        return failCountCapacityBuiltin(
-            soaUnavailableMethodDiagnostic(collection_helpers::kRootedSoaPrefix +
-                                           soaCountHelperName));
+        return failCountCapacityBuiltin(soaUnavailableMethodDiagnostic(
+            collection_helpers::kRootedSoaPrefix + soaCountHelperName));
       }
       std::string argsPackElemType;
       if ((*dispatchResolvers).resolveArgsPackAccessTarget != nullptr &&
@@ -357,16 +330,14 @@ bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
         if (!validateExpr(params, locals, expr.args().front())) {
           return false;
         }
-        return failCountCapacityBuiltin(soaCountHelperName +
-                                           " requires soa target");
+        return failCountCapacityBuiltin(soaCountHelperName + " requires soa target");
       }
       if (!validateSoaHelperReturnTemplateArgs(
               expr.args().front(), elemType, soaCountHelperName.c_str())) {
         return false;
       }
     } else if (!expr.templateArgs().empty()) {
-      return failCountCapacityBuiltin(
-          "count does not accept template arguments");
+      return failCountCapacityBuiltin("count does not accept template arguments");
     }
     return validateExpr(params, locals, expr.args().front());
   }
@@ -374,16 +345,13 @@ bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
   const auto validateVectorCapacityBuiltinCall = [&]() -> bool {
     handledOut = true;
     if (expr.args().size() != 1) {
-      return failCountCapacityBuiltin(
-          "argument count mismatch for builtin capacity");
+      return failCountCapacityBuiltin("argument count mismatch for builtin capacity");
     }
     if (!expr.templateArgs().empty()) {
-      return failCountCapacityBuiltin(
-          "capacity does not accept template arguments");
+      return failCountCapacityBuiltin("capacity does not accept template arguments");
     }
     if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
-      return failCountCapacityBuiltin(
-          "capacity does not accept block arguments");
+      return failCountCapacityBuiltin("capacity does not accept block arguments");
     }
     std::string elemType;
     if (!context.resolveVectorTarget(expr.args().front(), elemType)) {

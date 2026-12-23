@@ -29,22 +29,20 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
     return !nameResolver_.hasDeclaredDefinitionPath(methodTargetPath) &&
            !nameResolver_.hasImportedDefinitionPath(methodTargetPath);
   };
-  const auto lacksVisibleResolvedMethodTarget =
-      [&](const std::string &methodTargetPath, bool isBuiltinMethod) {
-        return !isBuiltinMethod &&
-               lacksVisibleMethodTargetPath(methodTargetPath);
-      };
+  const auto lacksVisibleResolvedMethodTarget = [&](const std::string &methodTargetPath,
+                                                    bool isBuiltinMethod) {
+    return !isBuiltinMethod && lacksVisibleMethodTargetPath(methodTargetPath);
+  };
   const auto failUnknownMethodTarget = [&](const std::string &methodTargetPath) {
     return diagnostics_.failExprDiagnostic(expr, "unknown method: " + methodTargetPath);
   };
-  const auto failInvisibleResolvedMethodTarget =
-      [&](const std::string &methodTargetPath, bool isBuiltinMethod) {
-        if (lacksVisibleResolvedMethodTarget(methodTargetPath,
-                                             isBuiltinMethod)) {
-          return failUnknownMethodTarget(methodTargetPath);
-        }
-        return true;
-      };
+  const auto failInvisibleResolvedMethodTarget = [&](const std::string &methodTargetPath,
+                                                     bool isBuiltinMethod) {
+    if (lacksVisibleResolvedMethodTarget(methodTargetPath, isBuiltinMethod)) {
+      return failUnknownMethodTarget(methodTargetPath);
+    }
+    return true;
+  };
   const auto failUnknownCallTarget = [&](const std::string &callTargetPath) {
     return diagnostics_.failExprDiagnostic(expr, "unknown call target: " + callTargetPath);
   };
@@ -57,9 +55,7 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
     return true;
   };
   const auto promoteUnknownCapacityMethodToBuiltinValidation =
-      [&](const Expr &receiverExpr,
-          std::string &methodTargetPath,
-          bool isBuiltinMethod) {
+      [&](const Expr &receiverExpr, std::string &methodTargetPath, bool isBuiltinMethod) {
         const bool lacksVisibleCapacityMethodTargetBeforePromotion =
             lacksVisibleResolvedMethodTarget(methodTargetPath, isBuiltinMethod);
         const bool allowsCapacityBuiltinValidationPromotion =
@@ -77,14 +73,13 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
     return !isBuiltinMethod && state_.defMap.find(methodTargetPath) == state_.defMap.end() &&
            resolved.rfind(methodTargetPath + "__t", 0) == 0;
   };
-  const auto markMethodTargetUsage =
-      [&]() {
-        usedMethodTarget = true;
-        hasMethodReceiverIndex = true;
-        methodReceiverIndex = 0;
-      };
-  const auto resolveCurrentDefinitionArgsPackBinding =
-      [&](const std::string &name, std::string &elemTypeOut) -> bool {
+  const auto markMethodTargetUsage = [&]() {
+    usedMethodTarget = true;
+    hasMethodReceiverIndex = true;
+    methodReceiverIndex = 0;
+  };
+  const auto resolveCurrentDefinitionArgsPackBinding = [&](const std::string &name,
+                                                           std::string &elemTypeOut) -> bool {
     elemTypeOut.clear();
     auto resolveBinding = [&](const BindingInfo &binding) {
       return getArgsPackElementType(binding, elemTypeOut);
@@ -94,8 +89,8 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
         return true;
       }
     }
-    if (auto localIt = locals.find(name); localIt != locals.end() &&
-        resolveBinding(localIt->second)) {
+    if (auto localIt = locals.find(name);
+        localIt != locals.end() && resolveBinding(localIt->second)) {
       return true;
     }
     if (state_.currentValidationState.context.definitionPath.empty()) {
@@ -143,18 +138,14 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
         if (resolvedVectorHelperMethodTarget) {
           methodTargetPath = nameResolver_.preferVectorStdlibHelperPath(methodTargetPath);
         }
-        return resolvedVectorHelperMethodTarget &&
-               !lacksVisibleMethodTargetPath(methodTargetPath);
+        return resolvedVectorHelperMethodTarget && !lacksVisibleMethodTargetPath(methodTargetPath);
       };
-  const auto isCountOrCapacityHelperName =
-      [](const std::string &helperName) {
-        return collection_helpers::isCountHelperName(helperName) ||
-               helperName == "capacity";
-      };
-  const auto isCountLikeHelperName =
-      [](const std::string &helperName) {
-        return collection_helpers::isCountHelperName(helperName);
-      };
+  const auto isCountOrCapacityHelperName = [](const std::string &helperName) {
+    return collection_helpers::isCountHelperName(helperName) || helperName == "capacity";
+  };
+  const auto isCountLikeHelperName = [](const std::string &helperName) {
+    return collection_helpers::isCountHelperName(helperName);
+  };
   auto isRetiredPublicMapPairCall = [&](const Expr &candidate) {
     if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall) {
       return false;
@@ -168,7 +159,8 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
   };
   for (const Expr &arg : expr.args()) {
     if (isRetiredPublicMapPairCall(arg)) {
-      return diagnostics_.failExprDiagnostic(arg, "unknown call target: /std/collections/mapPair");
+      return diagnostics_.failExprDiagnostic(
+          arg, std::string("unknown call target: ") + collection_helpers::kCanonicalMapPair);
     }
   }
   // Deleted: a `removedRootMapMethodDiagnostic(expr)` check
@@ -180,47 +172,39 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
   // could never see a non-empty result. Confirmed unreachable both
   // structurally (see above) and empirically (0 hits across the full
   // release test suite with temporary hit-counting instrumentation).
-  const auto canonicalVectorHelperPath =
-      [](std::string_view helperName) {
-        std::string path = canonicalVectorCompatibilityHelperPath(helperName);
-        if (path.empty()) {
-          path = "/std/collections/" + std::string("vector") + "/" +
-                 std::string(helperName);
-        }
-        return path;
-      };
-  const auto hasDeclaredCanonicalVectorHelperPath =
-      [&](std::string_view helperName) {
-        const std::string path = canonicalVectorHelperPath(helperName);
-        return !path.empty() && nameResolver_.hasDeclaredDefinitionPath(path);
-      };
-  const auto hasImportedCanonicalVectorHelperPath =
-      [&](std::string_view helperName) {
-        const std::string path = canonicalVectorHelperPath(helperName);
-        return !path.empty() && nameResolver_.hasImportedDefinitionPath(path);
-      };
-  const auto lacksVisibleCanonicalVectorHelperPath =
-      [&](std::string_view helperName) {
-        const std::string path = canonicalVectorHelperPath(helperName);
-        return path.empty() || lacksVisibleMethodTargetPath(path);
-      };
-  const auto isResolvedCountOrCapacityHelperInstantiation =
-      [&]() {
-        if (expr.isMethodCall || state_.defMap.find(resolved) == state_.defMap.end()) {
-          return false;
-        }
-        const size_t lastSlash = resolved.find_last_of('/');
-        const size_t generatedSuffix =
-            resolved.find("__",
-                          lastSlash == std::string::npos ? 0 : lastSlash + 1);
-        if (generatedSuffix == std::string::npos) {
-          return false;
-        }
-        const std::string helperName =
-            resolved.substr(lastSlash == std::string::npos ? 0 : lastSlash + 1,
-                            generatedSuffix - lastSlash - 1);
-        return isCountOrCapacityHelperName(helperName);
-      };
+  const auto canonicalVectorHelperPath = [](std::string_view helperName) {
+    std::string path = canonicalVectorCompatibilityHelperPath(helperName);
+    if (path.empty()) {
+      path = "/std/collections/" + std::string("vector") + "/" + std::string(helperName);
+    }
+    return path;
+  };
+  const auto hasDeclaredCanonicalVectorHelperPath = [&](std::string_view helperName) {
+    const std::string path = canonicalVectorHelperPath(helperName);
+    return !path.empty() && nameResolver_.hasDeclaredDefinitionPath(path);
+  };
+  const auto hasImportedCanonicalVectorHelperPath = [&](std::string_view helperName) {
+    const std::string path = canonicalVectorHelperPath(helperName);
+    return !path.empty() && nameResolver_.hasImportedDefinitionPath(path);
+  };
+  const auto lacksVisibleCanonicalVectorHelperPath = [&](std::string_view helperName) {
+    const std::string path = canonicalVectorHelperPath(helperName);
+    return path.empty() || lacksVisibleMethodTargetPath(path);
+  };
+  const auto isResolvedCountOrCapacityHelperInstantiation = [&]() {
+    if (expr.isMethodCall || state_.defMap.find(resolved) == state_.defMap.end()) {
+      return false;
+    }
+    const size_t lastSlash = resolved.find_last_of('/');
+    const size_t generatedSuffix =
+        resolved.find("__", lastSlash == std::string::npos ? 0 : lastSlash + 1);
+    if (generatedSuffix == std::string::npos) {
+      return false;
+    }
+    const std::string helperName = resolved.substr(
+        lastSlash == std::string::npos ? 0 : lastSlash + 1, generatedSuffix - lastSlash - 1);
+    return isCountOrCapacityHelperName(helperName);
+  };
   const auto canonicalizeDirectExperimentalSoaWrapperCountHelperCall = [&]() -> std::string {
     if (expr.isMethodCall || expr.args().size() != 1) {
       return {};
@@ -267,8 +251,7 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
     handledOut = true;
     return true;
   }
-  if (const std::string canonicalDirectSoaCountPath =
-          canonicalizeDirectSoaCountHelperResolved();
+  if (const std::string canonicalDirectSoaCountPath = canonicalizeDirectSoaCountHelperResolved();
       isCanonicalStdlibSoaHelperPath(canonicalDirectSoaCountPath, collection_helpers::kCountRef)) {
     handledOut = true;
     resolved = canonicalDirectSoaCountPath;
@@ -277,16 +260,14 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
   }
   if (const std::string canonicalDirectExperimentalSoaCountPath =
           canonicalizeDirectExperimentalSoaWrapperCountHelperCall();
-      canonicalDirectExperimentalSoaCountPath ==
-      collection_helpers::kCanonicalSoaCountRef) {
+      canonicalDirectExperimentalSoaCountPath == collection_helpers::kCanonicalSoaCountRef) {
     handledOut = true;
     resolved = canonicalDirectExperimentalSoaCountPath;
     resolvedMethod = false;
     return true;
   }
   const bool routesThroughNamespacedCountOrCapacityHelperSurface =
-      context.isNamespacedVectorHelperCall &&
-      isCountOrCapacityHelperName(context.namespacedHelper);
+      context.isNamespacedVectorHelperCall && isCountOrCapacityHelperName(context.namespacedHelper);
   const bool matchesNamedArgumentCountOrCapacityHelperFastPath =
       hasNamedArguments(expr.argNames()) && expr.args().size() == 1 &&
       state_.defMap.find(resolved) == state_.defMap.end() &&
@@ -312,102 +293,92 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
   // reached with the identical (already-false) result. Confirmed
   // unreachable both structurally and empirically (0 hits across the full
   // release test suite with temporary hit-counting instrumentation).
-  const auto applyNamedArgumentCountOrCapacityHelperFastPath =
-      [&]() {
-        if (!matchesNamedArgumentCountOrCapacityHelperFastPath) {
-          return false;
-        }
-        handledOut = true;
-        bool isBuiltinMethod = false;
-        std::string methodResolved;
-        if (resolvesNamedArgumentCountOrCapacityHelperTarget(methodResolved,
-                                                             isBuiltinMethod)) {
-          markMethodTargetUsage();
-          resolved = methodResolved;
-          resolvedMethod = false;
-        }
-        return true;
-      };
+  const auto applyNamedArgumentCountOrCapacityHelperFastPath = [&]() {
+    if (!matchesNamedArgumentCountOrCapacityHelperFastPath) {
+      return false;
+    }
+    handledOut = true;
+    bool isBuiltinMethod = false;
+    std::string methodResolved;
+    if (resolvesNamedArgumentCountOrCapacityHelperTarget(methodResolved, isBuiltinMethod)) {
+      markMethodTargetUsage();
+      resolved = methodResolved;
+      resolvedMethod = false;
+    }
+    return true;
+  };
   if (applyNamedArgumentCountOrCapacityHelperFastPath()) {
     return true;
   }
-  const auto tryResolveBareSimpleCountForwardingMethod =
-      [&]() {
-        if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.args().size() != 1 ||
-            !expr.namespacePrefix().empty() || !isSimpleCallName(expr, "count") ||
-            hasNamedArguments(expr.argNames()) ||
-            nameResolver_.hasDeclaredDefinitionPath("/count") ||
-            nameResolver_.hasImportedDefinitionPath("/count")) {
-          return false;
-        }
-        const Expr &receiver = expr.args().front();
-        std::string visibleCountHelperTarget;
-        const std::string rootedVectorCountTargetPath =
-            nameResolver_.rootedVectorHelperPath("count");
-        const bool resolvesVisibleCollectionCountHelper =
-            resolveVisiblePreferredVectorHelperMethodTarget(
-                receiver, "count", visibleCountHelperTarget) &&
-            (visibleCountHelperTarget == rootedVectorCountTargetPath ||
-             visibleCountHelperTarget == canonicalVectorHelperPath("count") ||
-             visibleCountHelperTarget == collection_helpers::kRootedSoaCount ||
-             visibleCountHelperTarget == collection_helpers::kCanonicalSoaCount ||
-             visibleCountHelperTarget == collection_helpers::kCanonicalSoaCount ||
-             visibleCountHelperTarget == collection_helpers::kRootedSoaCountRef ||
-             visibleCountHelperTarget ==
-                 collection_helpers::kCanonicalSoaCountRef ||
-             visibleCountHelperTarget == collection_helpers::kCanonicalSoaCountRef);
-        const bool receiverLooksLikeBuiltinCountTarget =
-            resolvesVisibleCollectionCountHelper ||
-            (context.resolveMapTarget != nullptr && context.resolveMapTarget(receiver)) ||
-            inference_.inferExprReturnKind(receiver, params, locals) == ReturnKind::Array ||
-            inference_.inferExprReturnKind(receiver, params, locals) == ReturnKind::String;
-        if (receiverLooksLikeBuiltinCountTarget) {
-          return false;
-        }
-        bool isBuiltinMethod = false;
-        std::string methodResolved;
-        if (!nameResolver_.resolveMethodTarget(params,
-                                               locals,
-                                               expr.namespacePrefix(),
-                                               receiver,
-                                               "count",
-                                               methodResolved,
-                                               isBuiltinMethod) ||
-            isBuiltinMethod || lacksVisibleMethodTargetPath(methodResolved)) {
-          return false;
-        }
-        handledOut = true;
-        markMethodTargetUsage();
-        resolved = methodResolved;
-        resolvedMethod = false;
-        return true;
-      };
+  const auto tryResolveBareSimpleCountForwardingMethod = [&]() {
+    if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.args().size() != 1 ||
+        !expr.namespacePrefix().empty() || !isSimpleCallName(expr, "count") ||
+        hasNamedArguments(expr.argNames()) || nameResolver_.hasDeclaredDefinitionPath("/count") ||
+        nameResolver_.hasImportedDefinitionPath("/count")) {
+      return false;
+    }
+    const Expr &receiver = expr.args().front();
+    std::string visibleCountHelperTarget;
+    const std::string rootedVectorCountTargetPath = nameResolver_.rootedVectorHelperPath("count");
+    const bool resolvesVisibleCollectionCountHelper =
+        resolveVisiblePreferredVectorHelperMethodTarget(
+            receiver, "count", visibleCountHelperTarget) &&
+        (visibleCountHelperTarget == rootedVectorCountTargetPath ||
+         visibleCountHelperTarget == canonicalVectorHelperPath("count") ||
+         visibleCountHelperTarget == collection_helpers::kRootedSoaCount ||
+         visibleCountHelperTarget == collection_helpers::kCanonicalSoaCount ||
+         visibleCountHelperTarget == collection_helpers::kCanonicalSoaCount ||
+         visibleCountHelperTarget == collection_helpers::kRootedSoaCountRef ||
+         visibleCountHelperTarget == collection_helpers::kCanonicalSoaCountRef ||
+         visibleCountHelperTarget == collection_helpers::kCanonicalSoaCountRef);
+    const bool receiverLooksLikeBuiltinCountTarget =
+        resolvesVisibleCollectionCountHelper ||
+        (context.resolveMapTarget != nullptr && context.resolveMapTarget(receiver)) ||
+        inference_.inferExprReturnKind(receiver, params, locals) == ReturnKind::Array ||
+        inference_.inferExprReturnKind(receiver, params, locals) == ReturnKind::String;
+    if (receiverLooksLikeBuiltinCountTarget) {
+      return false;
+    }
+    bool isBuiltinMethod = false;
+    std::string methodResolved;
+    if (!nameResolver_.resolveMethodTarget(params,
+                                           locals,
+                                           expr.namespacePrefix(),
+                                           receiver,
+                                           "count",
+                                           methodResolved,
+                                           isBuiltinMethod) ||
+        isBuiltinMethod || lacksVisibleMethodTargetPath(methodResolved)) {
+      return false;
+    }
+    handledOut = true;
+    markMethodTargetUsage();
+    resolved = methodResolved;
+    resolvedMethod = false;
+    return true;
+  };
   if (tryResolveBareSimpleCountForwardingMethod()) {
     return true;
   }
 
   Expr rewrittenVectorHelperCall;
-  const auto tryRewriteBareNamedVectorHelperCall =
-      [&](const char *helperName) {
-        return context.tryRewriteBareVectorHelperCall != nullptr &&
-               context.tryRewriteBareVectorHelperCall(
-                   helperName, rewrittenVectorHelperCall);
-      };
-  const auto tryRewriteBareVectorCountOrCapacityHelperCall =
-      [&]() {
-        return tryRewriteBareNamedVectorHelperCall("count") ||
-               tryRewriteBareNamedVectorHelperCall(collection_helpers::kCountRef) ||
-               tryRewriteBareNamedVectorHelperCall("capacity");
-      };
-  const auto applyBareVectorCountOrCapacityHelperRewrite =
-      [&]() {
-        if (!tryRewriteBareVectorCountOrCapacityHelperCall()) {
-          return false;
-        }
-        handledOut = true;
-        rewrittenExprOut = std::move(rewrittenVectorHelperCall);
-        return true;
-      };
+  const auto tryRewriteBareNamedVectorHelperCall = [&](const char *helperName) {
+    return context.tryRewriteBareVectorHelperCall != nullptr &&
+           context.tryRewriteBareVectorHelperCall(helperName, rewrittenVectorHelperCall);
+  };
+  const auto tryRewriteBareVectorCountOrCapacityHelperCall = [&]() {
+    return tryRewriteBareNamedVectorHelperCall("count") ||
+           tryRewriteBareNamedVectorHelperCall(collection_helpers::kCountRef) ||
+           tryRewriteBareNamedVectorHelperCall("capacity");
+  };
+  const auto applyBareVectorCountOrCapacityHelperRewrite = [&]() {
+    if (!tryRewriteBareVectorCountOrCapacityHelperCall()) {
+      return false;
+    }
+    handledOut = true;
+    rewrittenExprOut = std::move(rewrittenVectorHelperCall);
+    return true;
+  };
   if (applyBareVectorCountOrCapacityHelperRewrite()) {
     return true;
   }
@@ -479,8 +450,7 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
     }
   }
   const bool routesThroughNamespacedVectorCountHelperSurface =
-      context.isNamespacedVectorHelperCall &&
-      isCountLikeHelperName(context.namespacedHelper);
+      context.isNamespacedVectorHelperCall && isCountLikeHelperName(context.namespacedHelper);
   const bool isArrayNamespacedVectorCountCompatibilityActive =
       context.isArrayNamespacedVectorCountCompatibilityCall != nullptr &&
       context.isArrayNamespacedVectorCountCompatibilityCall(expr);
@@ -493,24 +463,17 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
           expr.isMethodCall, nameResolver_.resolveCalleePath(expr), countHelperName) &&
       matchesNamespacedVectorCountFallbackRouteShape;
   const bool hasResolvedCountDefinitionTarget = state_.defMap.find(resolved) != state_.defMap.end();
-  const bool allowsUnresolvedSingleArgCountRoute =
-      !hasResolvedCountDefinitionTarget;
+  const bool allowsUnresolvedSingleArgCountRoute = !hasResolvedCountDefinitionTarget;
   const bool matchesSingleArgCountRouteInputs =
-      allowsUnresolvedSingleArgCountRoute ||
-      routesThroughNamespacedVectorCountFallback;
+      allowsUnresolvedSingleArgCountRoute || routesThroughNamespacedVectorCountFallback;
   const bool matchesSingleArgCountRouteShape =
-      isSingleArgCountCall &&
-      matchesSingleArgCountRouteInputs;
-  const bool matchesMultiArgCountRouteInputs =
-      hasResolvedCountDefinitionTarget;
+      isSingleArgCountCall && matchesSingleArgCountRouteInputs;
+  const bool matchesMultiArgCountRouteInputs = hasResolvedCountDefinitionTarget;
   const bool matchesMultiArgCountRouteShape =
-      isMultiArgCountCall &&
-      matchesMultiArgCountRouteInputs;
+      isMultiArgCountCall && matchesMultiArgCountRouteInputs;
   const bool matchesCountRouteArgShape =
-      matchesSingleArgCountRouteShape ||
-      matchesMultiArgCountRouteShape;
-  const bool routesThroughCountMethodSurface =
-      routesThroughVectorBuiltinCountSurface;
+      matchesSingleArgCountRouteShape || matchesMultiArgCountRouteShape;
+  const bool routesThroughCountMethodSurface = routesThroughVectorBuiltinCountSurface;
   const bool countMethodSurfaceHasNamedArguments = hasNamedArguments(expr.argNames());
   const bool routesThroughUnimportedStdNamespacedVectorCountCompatibilityDirectCall =
       isUnimportedStdNamespacedVectorCompatibilityDirectCall(
@@ -527,16 +490,14 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
       countMethodSurfaceHasNamedArguments ||
       routesThroughUnimportedStdNamespacedVectorCountCompatibilityDirectCall ||
       countMethodSurfaceHasNoArguments;
-  const bool allowsCountMethodSurfacePreconditions =
-      !violatesCountMethodSurfacePreconditions;
+  const bool allowsCountMethodSurfacePreconditions = !violatesCountMethodSurfacePreconditions;
   const bool allowsCountMethodSurfaceCompatibility =
       !isArrayNamespacedVectorCountCompatibilityActive;
   const bool allowsCountMethodSurfaceRouteShape =
       routesThroughCountMethodSurface && matchesCountRouteArgShape;
-  const bool matchesCountMethodSurfaceRoute =
-      allowsCountMethodSurfacePreconditions &&
-      allowsCountMethodSurfaceCompatibility &&
-      allowsCountMethodSurfaceRouteShape;
+  const bool matchesCountMethodSurfaceRoute = allowsCountMethodSurfacePreconditions &&
+                                              allowsCountMethodSurfaceCompatibility &&
+                                              allowsCountMethodSurfaceRouteShape;
   if (matchesCountMethodSurfaceRoute) {
     handledOut = true;
     markMethodTargetUsage();
@@ -548,21 +509,17 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
                                                      countHelperName);
     const std::string rootedVectorCountTargetPath =
         nameResolver_.rootedVectorHelperPath(countHelperName);
-    const std::string stdlibVectorCountTargetPath =
-        canonicalVectorHelperPath(countHelperName);
-    const std::string explicitVectorCountTargetPath =
-        requestsStdNamespacedVectorCountHelper
-            ? stdlibVectorCountTargetPath
-            : rootedVectorCountTargetPath;
+    const std::string stdlibVectorCountTargetPath = canonicalVectorHelperPath(countHelperName);
+    const std::string explicitVectorCountTargetPath = requestsStdNamespacedVectorCountHelper
+                                                          ? stdlibVectorCountTargetPath
+                                                          : rootedVectorCountTargetPath;
     const bool countResolveMissLacksBodyArguments =
         !(expr.hasBodyArguments || !expr.bodyArguments().empty()) || expr.args().empty();
     bool isBuiltinMethod = false;
     std::string methodResolved;
-    const bool hasVisibleCountHelperMethodTarget =
-        resolveVisiblePreferredVectorHelperMethodTarget(
-            receiver, countHelperName.c_str(), methodResolved);
-    const bool needsDirectCountMethodTargetResolution =
-        !hasVisibleCountHelperMethodTarget;
+    const bool hasVisibleCountHelperMethodTarget = resolveVisiblePreferredVectorHelperMethodTarget(
+        receiver, countHelperName.c_str(), methodResolved);
+    const bool needsDirectCountMethodTargetResolution = !hasVisibleCountHelperMethodTarget;
     const bool resolvedCountMethodTargetDirectly =
         needsDirectCountMethodTargetResolution &&
         nameResolver_.resolveMethodTarget(params,
@@ -581,8 +538,7 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
       isBuiltinMethod = false;
     }
     const bool failsCountMethodTargetResolution =
-        needsDirectCountMethodTargetResolution &&
-        !resolvedCountMethodTargetDirectly;
+        needsDirectCountMethodTargetResolution && !resolvedCountMethodTargetDirectly;
     if (failsCountMethodTargetResolution) {
       if (countResolveMissLacksBodyArguments) {
         (void)validateExpr(params, locals, receiver);
@@ -616,9 +572,7 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
           const char *countResolveMissPointerTypeName =
               resolvesCountReceiverTypeFromPointerExpr
                   ? "Pointer"
-                  : (resolvesCountReceiverTypeFromPointerLikeExpr
-                         ? "Reference"
-                         : nullptr);
+                  : (resolvesCountReceiverTypeFromPointerLikeExpr ? "Reference" : nullptr);
           if (countResolveMissPointerTypeName != nullptr) {
             typeName = countResolveMissPointerTypeName;
           }
@@ -635,8 +589,7 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
       diagnostics_.error().clear();
       isBuiltinMethod = false;
     }
-    if (reusesResolvedMethodMonomorphizedTarget(methodResolved,
-                                                isBuiltinMethod)) {
+    if (reusesResolvedMethodMonomorphizedTarget(methodResolved, isBuiltinMethod)) {
       methodResolved = resolved;
     }
     const bool resolvesCanonicalDirectSoaCountHelper =
@@ -685,8 +638,7 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
       capacityMethodSurfaceHasNamedArguments ||
       routesThroughUnimportedStdNamespacedVectorCapacityCompatibilityDirectCall ||
       capacityMethodSurfaceUsesNonVectorBuiltinName;
-  const bool allowsCapacityMethodSurfacePreconditions =
-      !violatesCapacityMethodSurfacePreconditions;
+  const bool allowsCapacityMethodSurfacePreconditions = !violatesCapacityMethodSurfacePreconditions;
   const bool routesThroughNamespacedVectorCapacityHelperSurface =
       context.isNamespacedVectorHelperCall;
   const bool routesThroughNamespacedVectorCapacityCallSurface =
@@ -696,8 +648,7 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
   const bool capacityMethodSurfaceLacksResolvedDefinitionTarget =
       state_.defMap.find(resolved) == state_.defMap.end();
   const bool matchesHelperCapacityMethodSurfaceArgumentShape =
-      !(capacityMethodSurfaceHasNoArguments ||
-        capacityMethodSurfaceUsesSingleArgument);
+      !(capacityMethodSurfaceHasNoArguments || capacityMethodSurfaceUsesSingleArgument);
   const bool matchesHelperCapacityMethodSurfaceRouteInputs =
       matchesHelperCapacityMethodSurfaceArgumentShape &&
       !capacityMethodSurfaceLacksResolvedDefinitionTarget;
@@ -708,14 +659,11 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
       capacityMethodSurfaceLacksResolvedDefinitionTarget ||
       routesThroughNamespacedVectorCapacityCallSurface;
   const bool matchesSingleArgCapacityMethodSurfaceRouteShape =
-      capacityMethodSurfaceUsesSingleArgument &&
-      matchesSingleArgCapacityMethodSurfaceRouteInputs;
-  const bool routesThroughCapacityMethodSurface =
-      matchesHelperCapacityMethodSurfaceRouteShape ||
-      matchesSingleArgCapacityMethodSurfaceRouteShape;
+      capacityMethodSurfaceUsesSingleArgument && matchesSingleArgCapacityMethodSurfaceRouteInputs;
+  const bool routesThroughCapacityMethodSurface = matchesHelperCapacityMethodSurfaceRouteShape ||
+                                                  matchesSingleArgCapacityMethodSurfaceRouteShape;
   const bool matchesCapacityMethodSurfaceRoute =
-      allowsCapacityMethodSurfacePreconditions &&
-      routesThroughCapacityMethodSurface;
+      allowsCapacityMethodSurfacePreconditions && routesThroughCapacityMethodSurface;
   if (matchesCapacityMethodSurfaceRoute) {
     handledOut = true;
     markMethodTargetUsage();
@@ -723,69 +671,60 @@ bool TypeCheckerExprs::resolveExprCollectionCountCapacityTarget(
     bool isBuiltinMethod = false;
     std::string methodResolved;
     {
-                const std::string stdlibVectorCapacityTargetPath =
-                    canonicalVectorHelperPath("capacity");
-                const std::string rootedVectorCapacityTargetPath =
-                    nameResolver_.rootedVectorHelperPath("capacity");
-                const auto assignStdlibVectorCapacityCompatibilityTarget =
-                    [&]() {
-                      methodResolved = stdlibVectorCapacityTargetPath;
-                      isBuiltinMethod = true;
-                    };
-                const bool usesStdNamespacedCapacityCompatibilityHelper =
-                    isStdNamespacedVectorCompatibilityHelperPath(
-                        nameResolver_.resolveCalleePath(expr), "capacity");
-                const bool hasVisibleCapacityHelperMethodTarget =
-                    resolveVisiblePreferredVectorHelperMethodTarget(
-                        receiver, "capacity", methodResolved);
-                const bool hasDeclaredStdlibVectorCapacityHelperTarget =
-                    nameResolver_.hasDeclaredDefinitionPath(stdlibVectorCapacityTargetPath) ||
-                    state_.defMap.find(stdlibVectorCapacityTargetPath) != state_.defMap.end();
-                const bool needsDirectCapacityMethodTargetResolution =
-                    !usesStdNamespacedCapacityCompatibilityHelper &&
-                    !hasVisibleCapacityHelperMethodTarget;
-                const bool resolvedCapacityMethodTargetDirectly =
-                    needsDirectCapacityMethodTargetResolution &&
-                    nameResolver_.resolveMethodTarget(params,
-                                                      locals,
-                                                      expr.namespacePrefix(),
-                                                      receiver,
-                                                      "capacity",
-                                                      methodResolved,
-                                                      isBuiltinMethod);
-                const bool failsCapacityMethodTargetResolution =
-                    needsDirectCapacityMethodTargetResolution &&
-                    !resolvedCapacityMethodTargetDirectly;
-                if (usesStdNamespacedCapacityCompatibilityHelper &&
-                    hasDeclaredStdlibVectorCapacityHelperTarget) {
-                  methodResolved = stdlibVectorCapacityTargetPath;
-                  isBuiltinMethod = false;
-                } else if (usesStdNamespacedCapacityCompatibilityHelper) {
-                  assignStdlibVectorCapacityCompatibilityTarget();
-                } else if (failsCapacityMethodTargetResolution) {
-                  (void)validateExpr(params, locals, receiver);
-                  return false;
-                }
-                if (reusesResolvedMethodMonomorphizedTarget(methodResolved,
-                                                            isBuiltinMethod)) {
-                  methodResolved = resolved;
-                }
-                if (!failRemovedRootedVectorDirectCall()) {
-                  return false;
-                }
-                if (!expr.isMethodCall && expr.args().size() == 1 &&
-                    receiver.kind() == Expr::Kind::Name &&
-                    methodResolved == rootedVectorCapacityTargetPath &&
-                    lacksVisibleMethodTargetPath(rootedVectorCapacityTargetPath) &&
-                    lacksVisibleMethodTargetPath(stdlibVectorCapacityTargetPath)) {
-                  return failUnknownCallTarget(methodResolved);
-                }
-                promoteUnknownCapacityMethodToBuiltinValidation(
-                    receiver, methodResolved, isBuiltinMethod);
-                if (!failInvisibleResolvedMethodTarget(methodResolved,
-                                                      isBuiltinMethod)) {
-                  return false;
-                }
+      const std::string stdlibVectorCapacityTargetPath = canonicalVectorHelperPath("capacity");
+      const std::string rootedVectorCapacityTargetPath =
+          nameResolver_.rootedVectorHelperPath("capacity");
+      const auto assignStdlibVectorCapacityCompatibilityTarget = [&]() {
+        methodResolved = stdlibVectorCapacityTargetPath;
+        isBuiltinMethod = true;
+      };
+      const bool usesStdNamespacedCapacityCompatibilityHelper =
+          isStdNamespacedVectorCompatibilityHelperPath(nameResolver_.resolveCalleePath(expr),
+                                                       "capacity");
+      const bool hasVisibleCapacityHelperMethodTarget =
+          resolveVisiblePreferredVectorHelperMethodTarget(receiver, "capacity", methodResolved);
+      const bool hasDeclaredStdlibVectorCapacityHelperTarget =
+          nameResolver_.hasDeclaredDefinitionPath(stdlibVectorCapacityTargetPath) ||
+          state_.defMap.find(stdlibVectorCapacityTargetPath) != state_.defMap.end();
+      const bool needsDirectCapacityMethodTargetResolution =
+          !usesStdNamespacedCapacityCompatibilityHelper && !hasVisibleCapacityHelperMethodTarget;
+      const bool resolvedCapacityMethodTargetDirectly =
+          needsDirectCapacityMethodTargetResolution &&
+          nameResolver_.resolveMethodTarget(params,
+                                            locals,
+                                            expr.namespacePrefix(),
+                                            receiver,
+                                            "capacity",
+                                            methodResolved,
+                                            isBuiltinMethod);
+      const bool failsCapacityMethodTargetResolution =
+          needsDirectCapacityMethodTargetResolution && !resolvedCapacityMethodTargetDirectly;
+      if (usesStdNamespacedCapacityCompatibilityHelper &&
+          hasDeclaredStdlibVectorCapacityHelperTarget) {
+        methodResolved = stdlibVectorCapacityTargetPath;
+        isBuiltinMethod = false;
+      } else if (usesStdNamespacedCapacityCompatibilityHelper) {
+        assignStdlibVectorCapacityCompatibilityTarget();
+      } else if (failsCapacityMethodTargetResolution) {
+        (void)validateExpr(params, locals, receiver);
+        return false;
+      }
+      if (reusesResolvedMethodMonomorphizedTarget(methodResolved, isBuiltinMethod)) {
+        methodResolved = resolved;
+      }
+      if (!failRemovedRootedVectorDirectCall()) {
+        return false;
+      }
+      if (!expr.isMethodCall && expr.args().size() == 1 && receiver.kind() == Expr::Kind::Name &&
+          methodResolved == rootedVectorCapacityTargetPath &&
+          lacksVisibleMethodTargetPath(rootedVectorCapacityTargetPath) &&
+          lacksVisibleMethodTargetPath(stdlibVectorCapacityTargetPath)) {
+        return failUnknownCallTarget(methodResolved);
+      }
+      promoteUnknownCapacityMethodToBuiltinValidation(receiver, methodResolved, isBuiltinMethod);
+      if (!failInvisibleResolvedMethodTarget(methodResolved, isBuiltinMethod)) {
+        return false;
+      }
     }
     resolved = methodResolved;
     resolvedMethod = isBuiltinMethod;

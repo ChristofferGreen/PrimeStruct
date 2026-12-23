@@ -24,11 +24,17 @@ std::string normalizeDeclaredCollectionTypeBase(const std::string &base) {
   if (isExperimentalCollectionTypeName(base, "vector", "Vector")) {
     return "vector";
   }
-  if (base == "SoaVector" ||
-      base == collection_paths::memberPathBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-      base == collection_paths::memberPath(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-      base.rfind(collection_paths::specializedTypePrefixBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0 ||
-      base.rfind(collection_paths::specializedTypePrefix(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0) {
+  if (base == collection_paths::kSoaVectorTypeName ||
+      base == collection_paths::memberPathBare(collection_paths::kSoaFolder,
+                                               collection_paths::kSoaVectorTypeName) ||
+      base == collection_paths::memberPath(collection_paths::kSoaFolder,
+                                           collection_paths::kSoaVectorTypeName) ||
+      base.rfind(collection_paths::specializedTypePrefixBare(collection_paths::kSoaFolder,
+                                                             collection_paths::kSoaVectorTypeName),
+                 0) == 0 ||
+      base.rfind(collection_paths::specializedTypePrefix(collection_paths::kSoaFolder,
+                                                         collection_paths::kSoaVectorTypeName),
+                 0) == 0) {
     return "soa";
   }
   if (isBuiltinCollectionTypeName(base, "map") ||
@@ -66,7 +72,8 @@ bool inferDeclaredReturnCollection(const HirDefinitionView &definition,
       return true;
     }
     if ((base == "Reference" || base == "Pointer") && args.size() == 1) {
-      return inferCollectionFromTypeRef(trimTemplateTypeText(args.front()), inferCollectionFromTypeRef);
+      return inferCollectionFromTypeRef(trimTemplateTypeText(args.front()),
+                                        inferCollectionFromTypeRef);
     }
     return false;
   };
@@ -176,9 +183,7 @@ bool inferDeclaredReturnCollection(const HirDefinitionView &definition,
       if (metadata == nullptr) {
         return false;
       }
-      return isPublishedStdlibSurfaceConstructorExpr(
-          candidate,
-          metadata->id);
+      return isPublishedStdlibSurfaceConstructorExpr(candidate, metadata->id);
     };
     auto isDirectVectorConstructor = [&]() {
       const StdlibSurfaceMetadata *metadata =
@@ -192,9 +197,7 @@ bool inferDeclaredReturnCollection(const HirDefinitionView &definition,
       }
       return normalizedName == constructorPath ||
              normalizedName.rfind(constructorPath + "__", 0) == 0 ||
-             isPublishedStdlibSurfaceConstructorExpr(
-                 candidate,
-                 metadata->id);
+             isPublishedStdlibSurfaceConstructorExpr(candidate, metadata->id);
     };
     if (isDirectKeyValueConstructor() && candidate.templateArgs().size() == 2) {
       nameOut = "map";
@@ -264,8 +267,7 @@ bool inferDeclaredReturnCollection(const HirDefinitionView &definition,
       if (declaredType.empty()) {
         return false;
       }
-      return inferCollectionFromType(trimTemplateTypeText(declaredType),
-                                     inferCollectionFromType);
+      return inferCollectionFromType(trimTemplateTypeText(declaredType), inferCollectionFromType);
     }
     for (const auto &stmt : definition.statements) {
       if (!stmt.isBinding || stmt.name() != name) {
@@ -273,8 +275,7 @@ bool inferDeclaredReturnCollection(const HirDefinitionView &definition,
       }
       const std::string declaredType = extractDeclaredExprTypeName(stmt);
       if (!declaredType.empty()) {
-        return inferCollectionFromType(trimTemplateTypeText(declaredType),
-                                       inferCollectionFromType);
+        return inferCollectionFromType(trimTemplateTypeText(declaredType), inferCollectionFromType);
       }
       if (stmt.args().size() == 1) {
         return inferCollectionFromExpr(stmt.args().front());

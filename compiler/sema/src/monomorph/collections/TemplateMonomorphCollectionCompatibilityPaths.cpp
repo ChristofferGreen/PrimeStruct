@@ -71,23 +71,20 @@ bool isExplicitRemovedCollectionMethodAlias(const std::string &receiverTypeName,
   std::string_view helperName;
   std::string helperNameString;
   if (isTemplateMonomorphSoaReceiverType(receiverTypeName)) {
-    if (stripTemplateMonomorphSoaHelperPrefix(
-            rawMethodName, helperNameString, false)) {
+    if (stripTemplateMonomorphSoaHelperPrefix(rawMethodName, helperNameString, false)) {
       helperName = helperNameString;
     }
     return !helperName.empty() && isRemovedBorrowedSoaCompatibilityHelper(helperName);
   }
 
-  bool isVectorFamilyReceiver =
-      receiverTypeName == "array" || receiverTypeName == "vector" ||
-      isTemplateMonomorphSoaReceiverType(receiverTypeName);
+  bool isVectorFamilyReceiver = receiverTypeName == "array" || receiverTypeName == "vector" ||
+                                isTemplateMonomorphSoaReceiverType(receiverTypeName);
   if (isVectorFamilyReceiver) {
     if (rawMethodName.rfind("array/", 0) == 0) {
       helperName = std::string_view(rawMethodName).substr(std::string_view("array/").size());
     } else if (isUnrootedCanonicalVectorCompatibilityPath(rawMethodName)) {
       helperName = stripUnrootedCanonicalVectorCompatibilityPrefix(rawMethodName);
-    } else if (stripTemplateMonomorphSoaHelperPrefix(
-                   rawMethodName, helperNameString, false)) {
+    } else if (stripTemplateMonomorphSoaHelperPrefix(rawMethodName, helperNameString, false)) {
       helperName = helperNameString;
     }
     return !helperName.empty() &&
@@ -107,16 +104,16 @@ bool isExplicitRemovedCollectionMethodAlias(const std::string &receiverTypeName,
 
 std::string preferVectorStdlibHelperPath(const std::string &path,
                                          const std::unordered_map<std::string, Definition> &defs) {
-  // The soa_vector aliasing branches that used to live here were dead
+  // The legacy SoA aliasing branches that used to live here were dead
   // code: the /std/collections/soa_vector family has no definitions, so
   // neither direction of the rewrite could ever fire (see
   // docs/architecture/CompatPathResolutionConsolidation.md, Step 0 findings).
   std::string preferred = path;
   if (collection_helpers::isRootedArrayPath(preferred) && defs.count(preferred) == 0) {
-    const std::string suffix = preferred.substr(std::string(collection_helpers::kRootedArrayPrefix).size());
+    const std::string suffix =
+        preferred.substr(std::string(collection_helpers::kRootedArrayPrefix).size());
     if (!classifierRemovedVectorCompatibilityHelper(suffix)) {
-      const std::string stdlibAlias =
-          canonicalVectorCompatibilityHelperPathOrFallback(suffix);
+      const std::string stdlibAlias = canonicalVectorCompatibilityHelperPathOrFallback(suffix);
       if (defs.count(stdlibAlias) > 0) {
         return stdlibAlias;
       }
@@ -126,13 +123,13 @@ std::string preferVectorStdlibHelperPath(const std::string &path,
 }
 
 std::string preferVectorStdlibTemplatePath(const std::string &path, const Context &ctx) {
-  // The soa_vector aliasing branches that used to live here were dead
+  // The legacy SoA aliasing branches that used to live here were dead
   // code for the same reason as in preferVectorStdlibHelperPath above.
   if (collection_helpers::isRootedArrayPath(path)) {
-    const std::string suffix = path.substr(std::string(collection_helpers::kRootedArrayPrefix).size());
+    const std::string suffix =
+        path.substr(std::string(collection_helpers::kRootedArrayPrefix).size());
     if (!classifierRemovedVectorCompatibilityHelper(suffix)) {
-      const std::string stdlibPath =
-          canonicalVectorCompatibilityHelperPathOrFallback(suffix);
+      const std::string stdlibPath = canonicalVectorCompatibilityHelperPathOrFallback(suffix);
       if (ctx.sourceDefs.count(stdlibPath) > 0 && ctx.templateDefs.count(stdlibPath) > 0) {
         return stdlibPath;
       }
@@ -200,8 +197,10 @@ bool isExplicitCollectionCompatibilityAliasPath(std::string path) {
   if (path.front() != '/' && path.rfind("array/", 0) == 0) {
     path.insert(path.begin(), '/');
   }
-  return path == collection_helpers::kRootedArrayCount || path == collection_helpers::kRootedArrayCapacity ||
-         path == collection_helpers::kRootedArrayAt || path == collection_helpers::kRootedArrayAtUnsafe;
+  return path == collection_helpers::kRootedArrayCount ||
+         path == collection_helpers::kRootedArrayCapacity ||
+         path == collection_helpers::kRootedArrayAt ||
+         path == collection_helpers::kRootedArrayAtUnsafe;
 }
 
 bool shouldPreserveCompatibilityTemplatePath(const std::string &path, const Context &ctx) {
@@ -219,8 +218,7 @@ std::string normalizeCollectionReceiverTypeName(std::string value) {
   if (!value.empty() && value.front() == '/') {
     value.erase(value.begin());
   }
-  if (trimLeadingSlash(value) ==
-      trimLeadingSlash(canonicalVectorCompatibilityPrefixOrFallback())) {
+  if (trimLeadingSlash(value) == trimLeadingSlash(canonicalVectorCompatibilityPrefixOrFallback())) {
     return "vector";
   }
   if (value == "Vector" || value.rfind("Vector__", 0) == 0) {
@@ -242,12 +240,12 @@ std::string normalizeCollectionReceiverTypeName(std::string value) {
 }
 
 bool isCollectionReceiverTypeName(const std::string &value) {
-  return value == "array" || value == "vector" ||
-         isTemplateMonomorphSoaReceiverType(value) || value == "map" ||
-         value == "string";
+  return value == "array" || value == "vector" || isTemplateMonomorphSoaReceiverType(value) ||
+         value == "map" || value == "string";
 }
 
-std::string unwrapCollectionReceiverEnvelope(std::string typeName, const std::string &typeTemplateArg) {
+std::string unwrapCollectionReceiverEnvelope(std::string typeName,
+                                             const std::string &typeTemplateArg) {
   std::string normalizedType = normalizeBindingTypeName(typeName);
   if ((normalizedType == "Reference" || normalizedType == "Pointer") && !typeTemplateArg.empty()) {
     const std::string innerType = normalizeBindingTypeName(typeTemplateArg);
@@ -306,4 +304,4 @@ std::string unwrapCollectionReceiverEnvelope(std::string typeName, const std::st
   }
 }
 
-}  // namespace primec
+} // namespace primec

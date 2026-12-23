@@ -24,23 +24,34 @@ bool isSpecializedExperimentalCollectionTypeName(const std::string &typeName) {
           typeName.find("__") != std::string::npos) ||
          (isExperimentalCollectionTypeName(typeName, "vector", "Vector") &&
           typeName.find("__") != std::string::npos) ||
-         typeName.rfind(collection_paths::specializedTypePrefixBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0 ||
-         typeName.rfind(collection_paths::specializedTypePrefix(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0;
+         typeName.rfind(collection_paths::specializedTypePrefixBare(
+                            collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName),
+                        0) == 0 ||
+         typeName.rfind(collection_paths::specializedTypePrefix(
+                            collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName),
+                        0) == 0;
 }
 
 bool isExperimentalSoaVectorTypeName(const std::string &typeName) {
-  return typeName == "SoaVector" ||
-         typeName == collection_paths::memberPathBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-         typeName == collection_paths::memberPath(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-         typeName.rfind(collection_paths::specializedTypePrefixBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0 ||
-         typeName.rfind(collection_paths::specializedTypePrefix(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0;
+  return typeName == collection_paths::kSoaVectorTypeName ||
+         typeName == collection_paths::memberPathBare(collection_paths::kSoaFolder,
+                                                      collection_paths::kSoaVectorTypeName) ||
+         typeName == collection_paths::memberPath(collection_paths::kSoaFolder,
+                                                  collection_paths::kSoaVectorTypeName) ||
+         typeName.rfind(collection_paths::specializedTypePrefixBare(
+                            collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName),
+                        0) == 0 ||
+         typeName.rfind(collection_paths::specializedTypePrefix(
+                            collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName),
+                        0) == 0;
 }
 
-LayoutFieldBinding layoutFieldBindingFromSemanticProduct(
-    const SemanticProgramStructFieldMetadata &fieldMetadata) {
+LayoutFieldBinding
+layoutFieldBindingFromSemanticProduct(const SemanticProgramStructFieldMetadata &fieldMetadata) {
   LayoutFieldBinding binding;
   binding.name = fieldMetadata.fieldName;
-  if (!splitTemplateTypeName(fieldMetadata.bindingTypeText, binding.typeName, binding.typeTemplateArg)) {
+  if (!splitTemplateTypeName(
+          fieldMetadata.bindingTypeText, binding.typeName, binding.typeTemplateArg)) {
     binding.typeName = fieldMetadata.bindingTypeText;
     binding.typeTemplateArg.clear();
   }
@@ -86,7 +97,8 @@ bool extractExplicitLayoutFieldBinding(const HirExprView &expr, LayoutFieldBindi
     if (!transform.arguments.empty()) {
       continue;
     }
-    if ((transform.templateArgs.empty() && isSpecializedExperimentalCollectionTypeName(transform.name)) ||
+    if ((transform.templateArgs.empty() &&
+         isSpecializedExperimentalCollectionTypeName(transform.name)) ||
         isExperimentalSoaVectorTypeName(transform.name)) {
       bindingOut.typeName = transform.name;
     } else {
@@ -162,10 +174,10 @@ bool inferPrimitiveFieldBinding(
       const std::string &target = expr.templateArgs().front();
       out.typeName = (target == "int") ? "i32" : target;
       out.typeTemplateArg.clear();
-      return out.typeName == "i32" || out.typeName == "i64" || out.typeName == "u64" || out.typeName == "u8" ||
-             out.typeName == "f32" || out.typeName == "f64" || out.typeName == "bool" ||
-             out.typeName == "string" || out.typeName == "integer" || out.typeName == "decimal" ||
-             out.typeName == "complex";
+      return out.typeName == "i32" || out.typeName == "i64" || out.typeName == "u64" ||
+             out.typeName == "u8" || out.typeName == "f32" || out.typeName == "f64" ||
+             out.typeName == "bool" || out.typeName == "string" || out.typeName == "integer" ||
+             out.typeName == "decimal" || out.typeName == "complex";
     }
     return false;
   };

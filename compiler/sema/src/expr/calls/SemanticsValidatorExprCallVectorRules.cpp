@@ -346,8 +346,8 @@ PhaseStatus TypeCheckerExprs::resolveVectorHelperCalls(ExprCallContext &cc) {
       }
     }
     if (!firstArgIsMap && laterArgIsMap) {
-      return cc.done(
-          failExprRootDiagnostic("argument type mismatch for /std/collections/map/at_unsafe"));
+      return cc.done(failExprRootDiagnostic(std::string("argument type mismatch for ") +
+                                            collection_helpers::kCanonicalMapAtUnsafe));
     }
   }
   cc.shouldBuiltinValidateBareKeyValueContainsCall =

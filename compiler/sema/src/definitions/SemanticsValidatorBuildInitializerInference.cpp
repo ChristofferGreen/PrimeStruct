@@ -15,7 +15,7 @@ std::string NameResolver::preferredCollectionHelperResolvedPath(const Expr &init
   // Steps 2b/2c (docs/architecture/CompatPathResolutionConsolidation.md): the shared
   // spelling classifier is the single answer; the legacy composed
   // resolver is retired. The one intended behavior change from the
-  // legacy era is decision D5: explicit /std/collections/soa_vector/*
+  // legacy era is decision D5: explicit retired SoA helper paths
   // spellings no longer canonicalize to the dead family (the classifier
   // passes them through, and callers' resolveCalleePath fallback
   // preserves the spelled path for emergent unknown-target handling).
@@ -49,9 +49,8 @@ std::string NameResolver::preferredCollectionHelperResolvedPath(const Expr &init
         // definition family (path<...>, path__t..., path__ov...) exists.
         return state_.defMap.count(std::string(path)) > 0 || hasDefinitionFamilyPath(path);
       });
-  return decision.disposition == CompatSpellingDisposition::Canonicalize
-             ? decision.canonicalPath
-             : std::string{};
+  return decision.disposition == CompatSpellingDisposition::Canonicalize ? decision.canonicalPath
+                                                                         : std::string{};
 }
 
 std::optional<std::string> NameResolver::builtinSoaAccessHelperName(
@@ -75,12 +74,10 @@ std::optional<std::string> NameResolver::builtinSoaAccessHelperName(
         return isDirectSoaBinding(*paramBinding);
       }
       auto localIt = locals.find(target.name());
-      return localIt != locals.end() &&
-             isDirectSoaBinding(localIt->second);
+      return localIt != locals.end() && isDirectSoaBinding(localIt->second);
     }
     std::string builtinCollection;
-    return getBuiltinCollectionName(target, builtinCollection) &&
-           builtinCollection == "soa";
+    return getBuiltinCollectionName(target, builtinCollection) && builtinCollection == "soa";
   };
 
   std::string normalizedName = candidate.name();
@@ -108,8 +105,7 @@ std::optional<std::string> NameResolver::builtinSoaAccessHelperName(
       resolved = concreteResolved;
     }
   }
-  const std::string resolvedCanonical =
-      canonicalizeLegacySoaGetHelperPath(resolved);
+  const std::string resolvedCanonical = canonicalizeLegacySoaGetHelperPath(resolved);
   auto explicitSoaHelperCall = [&](std::string_view expectedHelperName) {
     std::string helperName;
     if (splitSoaSurfaceHelperPath(normalizedName, &helperName, nullptr)) {
@@ -120,60 +116,45 @@ std::optional<std::string> NameResolver::builtinSoaAccessHelperName(
            normalizedName == expectedHelperName;
   };
 
-  const bool isExplicitSoaRefCall =
-      explicitSoaHelperCall("ref");
+  const bool isExplicitSoaRefCall = explicitSoaHelperCall("ref");
   const bool isBuiltinSoaRefMethod = candidate.isMethodCall && normalizedName == "ref" &&
                                      !candidate.args().empty() &&
                                      isDirectSoaVectorTarget(candidate.args().front());
-  const bool resolvedCanonicalIsRefLike =
-      isCanonicalSoaRefLikeHelperPath(resolvedCanonical);
+  const bool resolvedCanonicalIsRefLike = isCanonicalSoaRefLikeHelperPath(resolvedCanonical);
   const bool resolvedCanonicalIsRef =
-      resolvedCanonicalIsRefLike &&
-      isLegacyOrCanonicalSoaHelperPath(resolvedCanonical, "ref");
+      resolvedCanonicalIsRefLike && isLegacyOrCanonicalSoaHelperPath(resolvedCanonical, "ref");
   const bool resolvedCanonicalIsRefRef =
       resolvedCanonicalIsRefLike &&
       isLegacyOrCanonicalSoaHelperPath(resolvedCanonical, collection_helpers::kRefRef);
-  if (resolvedCanonicalIsRef ||
-      isExplicitSoaRefCall ||
-      isBuiltinSoaRefMethod ||
+  if (resolvedCanonicalIsRef || isExplicitSoaRefCall || isBuiltinSoaRefMethod ||
       (!candidate.isMethodCall && isSimpleCallName(candidate, "ref"))) {
     return std::string("ref");
   }
-  const bool isExplicitSoaRefRefCall =
-      explicitSoaHelperCall(collection_helpers::kRefRef);
+  const bool isExplicitSoaRefRefCall = explicitSoaHelperCall(collection_helpers::kRefRef);
   const bool isBuiltinSoaRefRefMethod =
       candidate.isMethodCall && normalizedName == collection_helpers::kRefRef &&
       !candidate.args().empty() && isDirectSoaVectorTarget(candidate.args().front());
-  if (resolvedCanonicalIsRefRef ||
-      isExplicitSoaRefRefCall ||
-      isBuiltinSoaRefRefMethod ||
+  if (resolvedCanonicalIsRefRef || isExplicitSoaRefRefCall || isBuiltinSoaRefRefMethod ||
       (!candidate.isMethodCall && isSimpleCallName(candidate, collection_helpers::kRefRef))) {
     return std::string(collection_helpers::kRefRef);
   }
 
-  const bool isExplicitSoaGetCall =
-      explicitSoaHelperCall("get");
+  const bool isExplicitSoaGetCall = explicitSoaHelperCall("get");
   const bool isBuiltinSoaGetMethod = candidate.isMethodCall && normalizedName == "get" &&
                                      !candidate.args().empty() &&
                                      isDirectSoaVectorTarget(candidate.args().front());
-  const bool resolvedCanonicalIsGet =
-      isLegacyOrCanonicalSoaHelperPath(resolvedCanonical, "get");
-  if (resolvedCanonicalIsGet ||
-      isExplicitSoaGetCall ||
-      isBuiltinSoaGetMethod ||
+  const bool resolvedCanonicalIsGet = isLegacyOrCanonicalSoaHelperPath(resolvedCanonical, "get");
+  if (resolvedCanonicalIsGet || isExplicitSoaGetCall || isBuiltinSoaGetMethod ||
       (!candidate.isMethodCall && isSimpleCallName(candidate, "get"))) {
     return std::string("get");
   }
-  const bool isExplicitSoaGetRefCall =
-      explicitSoaHelperCall(collection_helpers::kGetRef);
+  const bool isExplicitSoaGetRefCall = explicitSoaHelperCall(collection_helpers::kGetRef);
   const bool isBuiltinSoaGetRefMethod =
       candidate.isMethodCall && normalizedName == collection_helpers::kGetRef &&
       !candidate.args().empty() && isDirectSoaVectorTarget(candidate.args().front());
   const bool resolvedCanonicalIsGetRef =
       isLegacyOrCanonicalSoaHelperPath(resolvedCanonical, collection_helpers::kGetRef);
-  if (resolvedCanonicalIsGetRef ||
-      isExplicitSoaGetRefCall ||
-      isBuiltinSoaGetRefMethod ||
+  if (resolvedCanonicalIsGetRef || isExplicitSoaGetRefCall || isBuiltinSoaGetRefMethod ||
       (!candidate.isMethodCall && isSimpleCallName(candidate, collection_helpers::kGetRef))) {
     return std::string(collection_helpers::kGetRef);
   }
@@ -190,7 +171,8 @@ bool NameResolver::isBuiltinSoaFieldViewExpr(
     return false;
   }
 
-  auto assignBindingTypeFromText = [](const std::string &typeText, BindingInfo &bindingOut) -> bool {
+  auto assignBindingTypeFromText = [](const std::string &typeText,
+                                      BindingInfo &bindingOut) -> bool {
     const std::string normalizedType = normalizeBindingTypeName(typeText);
     if (normalizedType.empty()) {
       return false;
@@ -233,8 +215,7 @@ bool NameResolver::isBuiltinSoaFieldViewExpr(
            }) &&
            assignBindingTypeFromText(inferredTypeText, bindingOut);
   };
-  auto resolveDirectSoaReceiver = [&](const Expr &receiver,
-                                      std::string &elemTypeOut) -> bool {
+  auto resolveDirectSoaReceiver = [&](const Expr &receiver, std::string &elemTypeOut) -> bool {
     BindingInfo receiverBinding;
     if (!inferSoaReceiverBinding(receiver, receiverBinding)) {
       return false;
@@ -244,8 +225,7 @@ bool NameResolver::isBuiltinSoaFieldViewExpr(
       elemTypeOut = receiverBinding.typeTemplateArg;
       return true;
     }
-    return extractExperimentalSoaVectorElementType(receiverBinding,
-                                                   elemTypeOut) &&
+    return extractExperimentalSoaVectorElementType(receiverBinding, elemTypeOut) &&
            !elemTypeOut.empty();
   };
 
@@ -263,7 +243,7 @@ bool NameResolver::isBuiltinSoaFieldViewExpr(
       semantics::isSoaCountOrAccessSurfaceSpelling(normalizedPrefix, normalizedName);
   if (normalizedName.empty() || isSoaCountOrAccessSurfaceSpelling ||
       isSoaConversionSurfaceSpelling) {
-      return false;
+    return false;
   }
   if (candidate.isMethodCall) {
     if (candidate.args().size() != 1) {
@@ -337,4 +317,4 @@ bool NameResolver::isBuiltinSoaFieldViewExpr(
   return false;
 }
 
-}  // namespace primec::semantics
+} // namespace primec::semantics

@@ -90,19 +90,24 @@ bool NameResolver::resolveExplicitOrCanonicalCollectionMethodTarget(
         return false;
       }
       if (isCanonicalStdVectorPath) {
-        return resolveVectorTarget(receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn);
+        return resolveVectorTarget(
+            receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn);
       }
       return resolveArgsPackCountTarget(receiver, ignoredElemType, params, locals) ||
-             resolveVectorTarget(receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn) ||
-             resolveSoaVectorTarget(receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn) ||
-             resolveArrayTarget(receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn) ||
+             resolveVectorTarget(
+                 receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn) ||
+             resolveSoaVectorTarget(
+                 receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn) ||
+             resolveArrayTarget(
+                 receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn) ||
              resolveStringTarget(receiver, params, locals, resolveArgsPackAccessTargetFn);
     }
     if (normalizedMethodName == collection_helpers::kCountRef) {
       if (isExplicitArrayCompatibilityPath || isCanonicalStdVectorPath) {
         return false;
       }
-      return resolveSoaVectorTarget(receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn) ||
+      return resolveSoaVectorTarget(
+                 receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn) ||
              resolveKeyValueTarget(receiver, params, locals, resolveArgsPackAccessTargetFn);
     }
     if (normalizedMethodName == "capacity") {
@@ -110,15 +115,19 @@ bool NameResolver::resolveExplicitOrCanonicalCollectionMethodTarget(
         return false;
       }
       if (isCanonicalStdVectorPath) {
-        return resolveVectorTarget(receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn) ||
-               resolveSoaVectorTarget(receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn);
+        return resolveVectorTarget(
+                   receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn) ||
+               resolveSoaVectorTarget(
+                   receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn);
       }
-      return resolveVectorTarget(receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn) ||
-             resolveSoaVectorTarget(receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn);
+      return resolveVectorTarget(
+                 receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn) ||
+             resolveSoaVectorTarget(
+                 receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn);
     }
     if (isValueSurfaceAccessMethodName(normalizedMethodName)) {
-      const bool isVectorReceiver =
-          resolveVectorTarget(receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn);
+      const bool isVectorReceiver = resolveVectorTarget(
+          receiver, ignoredElemType, params, locals, resolveArgsPackAccessTargetFn);
       if (isVectorReceiver) {
         return false;
       }
@@ -129,22 +138,19 @@ bool NameResolver::resolveExplicitOrCanonicalCollectionMethodTarget(
     }
     return false;
   };
-  if (!explicitRemovedMethodPath.empty() &&
-      isRootedVectorHelperPath(explicitRemovedMethodPath) &&
+  if (!explicitRemovedMethodPath.empty() && isRootedVectorHelperPath(explicitRemovedMethodPath) &&
       hasDeclaredDefinitionPath(explicitRemovedMethodPath)) {
     resolvedOut = explicitRemovedMethodPath;
     isBuiltinOut = false;
     return true;
   }
-  if (!explicitRemovedMethodPath.empty() &&
-      collection_helpers::isRootedStringPath(path) &&
+  if (!explicitRemovedMethodPath.empty() && collection_helpers::isRootedStringPath(path) &&
       isValueSurfaceAccessMethodName(normalizedMethodName)) {
     resolvedOut = explicitRemovedMethodPath;
     isBuiltinOut = false;
     return true;
   }
-  if (!explicitRemovedMethodPath.empty() &&
-      collection_helpers::isRootedArrayPath(path)) {
+  if (!explicitRemovedMethodPath.empty() && collection_helpers::isRootedArrayPath(path)) {
     std::string ignoredElemType;
     const bool isArgsPackArrayBuiltin =
         (normalizedMethodName == "count" &&
@@ -173,8 +179,7 @@ bool NameResolver::resolveExplicitOrCanonicalCollectionMethodTarget(
     isBuiltinOut = true;
     return true;
   }
-  const std::string resolvedSoaRefCanonical =
-      canonicalizeLegacySoaRefHelperPath(resolvedOut);
+  const std::string resolvedSoaRefCanonical = canonicalizeLegacySoaRefHelperPath(resolvedOut);
   auto canonicalizeSoaHelperPath = [](std::string canonicalPath) {
     const size_t specializationSuffix = canonicalPath.find("__");
     if (specializationSuffix != std::string::npos) {
@@ -182,26 +187,21 @@ bool NameResolver::resolveExplicitOrCanonicalCollectionMethodTarget(
     }
     return canonicalPath;
   };
-  auto isCanonicalSoaHelperPath = [](const std::string &candidate,
-                                     std::string_view helperName) {
+  auto isCanonicalSoaHelperPath = [](const std::string &candidate, std::string_view helperName) {
     return isCanonicalStdlibSoaHelperPath(candidate, helperName);
   };
-  const std::string resolvedSoaCountCanonical =
-      canonicalizeSoaHelperPath(resolvedOut);
-  const std::string resolvedSoaGetCanonical =
-      canonicalizeLegacySoaGetHelperPath(resolvedOut);
+  const std::string resolvedSoaCountCanonical = canonicalizeSoaHelperPath(resolvedOut);
+  const std::string resolvedSoaGetCanonical = canonicalizeLegacySoaGetHelperPath(resolvedOut);
   const bool matchesSoaToAosHelperPath =
-      isCanonicalStdlibSoaHelperPath(resolvedOut, "to_aos");
+      isCanonicalStdlibSoaHelperPath(resolvedOut, collection_helpers::kToAos);
   const bool matchesBorrowedSoaToAosHelperPath =
       isCanonicalStdlibSoaHelperPath(resolvedOut, collection_helpers::kToAosRef);
   const bool matchesBuiltinSoaCollectionHelper =
       isCanonicalSoaHelperPath(resolvedSoaCountCanonical, "count") ||
       isCanonicalSoaHelperPath(resolvedSoaCountCanonical, collection_helpers::kCountRef) ||
       isLegacyOrCanonicalSoaHelperPath(resolvedSoaGetCanonical, "get") ||
-      isLegacyOrCanonicalSoaHelperPath(resolvedSoaGetCanonical,
-                                       collection_helpers::kGetRef) ||
-      matchesSoaToAosHelperPath ||
-      matchesBorrowedSoaToAosHelperPath ||
+      isLegacyOrCanonicalSoaHelperPath(resolvedSoaGetCanonical, collection_helpers::kGetRef) ||
+      matchesSoaToAosHelperPath || matchesBorrowedSoaToAosHelperPath ||
       isCanonicalSoaRefLikeHelperPath(resolvedSoaRefCanonical);
   const bool hasImportedBuiltinSoaCollectionHelper =
       hasImportedDefinitionPath(resolvedOut) ||
@@ -218,8 +218,7 @@ bool NameResolver::resolveExplicitOrCanonicalCollectionMethodTarget(
       (resolvedSoaGetCanonical != resolvedOut &&
        state_.defMap.count(resolvedSoaGetCanonical) != 0) ||
       (resolvedSoaRefCanonical != resolvedOut && state_.defMap.count(resolvedSoaRefCanonical) != 0);
-  if (matchesBuiltinSoaCollectionHelper &&
-      hasImportedBuiltinSoaCollectionHelper &&
+  if (matchesBuiltinSoaCollectionHelper && hasImportedBuiltinSoaCollectionHelper &&
       !hasLocalBuiltinSoaCollectionHelperDefinition) {
     isBuiltinOut = true;
     return true;
@@ -242,8 +241,8 @@ std::optional<std::string> NameResolver::noImportSoaHelperCallDiagnostic(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) {
   // TODO-5318: the public soa<T> helpers only exist as
-  // /std/collections/soa/* wrappers. Without that module in scope the
-  // builtin fallback routes some helpers to the retired soa_vector family
+  // stdlib SoA wrappers. Without that module in scope the
+  // builtin fallback routes some helpers to the retired legacy SoA family
   // (which then fails in IR lowering) and rejects others as unknown call
   // targets. Reject every public helper uniformly here instead.
   if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess ||
@@ -257,7 +256,7 @@ std::optional<std::string> NameResolver::noImportSoaHelperCallDiagnostic(
   std::string helperName = expr.name();
   constexpr std::string_view RootedSoaPrefix = collection_helpers::kRootedSoaPrefix;
   // Earlier rewrites may already have canonicalized method sugar on an
-  // explicit SoaVector<T> receiver to /std/collections/soa/<name> even
+  // explicit SoA backing receiver to canonical stdlib SoA `<name>` even
   // though that wrapper was never imported.
   constexpr std::string_view CanonicalSoaPrefix = collection_helpers::kCanonicalSoaPrefix;
   if (helperName.rfind(RootedSoaPrefix, 0) == 0) {
@@ -277,12 +276,11 @@ std::optional<std::string> NameResolver::noImportSoaHelperCallDiagnostic(
                                                   collection_helpers::CollectionFamily::Soa)) {
     return std::nullopt;
   }
-  const bool isPublicSoaHelper =
-      collection_helpers::isCountHelperName(helperName) ||
-      collection_helpers::isGetHelperName(helperName) ||
-      collection_helpers::isRefHelperName(helperName) ||
-      collection_helpers::isToAosHelperName(helperName) ||
-      helperName == "push" || helperName == "reserve";
+  const bool isPublicSoaHelper = collection_helpers::isCountHelperName(helperName) ||
+                                 collection_helpers::isGetHelperName(helperName) ||
+                                 collection_helpers::isRefHelperName(helperName) ||
+                                 collection_helpers::isToAosHelperName(helperName) ||
+                                 helperName == "push" || helperName == "reserve";
   if (!isPublicSoaHelper) {
     return std::nullopt;
   }
@@ -293,10 +291,8 @@ std::optional<std::string> NameResolver::noImportSoaHelperCallDiagnostic(
   // User same-path shadows (`/soa/<name>`, root `/<name>`) keep winning.
   const std::string samePath = collection_helpers::kRootedSoaPrefix + helperName;
   const std::string rootPath = "/" + helperName;
-  if (hasVisibleDefinitionPathForCurrentImports(samePath) ||
-      hasDefinitionFamilyPath(samePath) ||
-      hasVisibleDefinitionPathForCurrentImports(rootPath) ||
-      hasDefinitionFamilyPath(rootPath)) {
+  if (hasVisibleDefinitionPathForCurrentImports(samePath) || hasDefinitionFamilyPath(samePath) ||
+      hasVisibleDefinitionPathForCurrentImports(rootPath) || hasDefinitionFamilyPath(rootPath)) {
     return std::nullopt;
   }
   const std::function<bool(const Expr &, std::string &)> resolveArgsPackAccessTargetFn =
@@ -313,7 +309,8 @@ std::optional<std::string> NameResolver::noImportSoaHelperCallDiagnostic(
   if (!receiverIsSoa) {
     return std::nullopt;
   }
-  return "soa helper requires import /std/collections/soa/*: " + helperName;
+  return std::string("soa helper requires import ") + collection_helpers::kCanonicalSoaPrefix +
+         "*: " + helperName;
 }
 
 bool NameResolver::withPreservedError(const std::function<bool()> &fn) {
@@ -375,7 +372,8 @@ void NameResolver::inferMethodTargetReceiverType(
       if (!normalizedStruct.empty() && normalizedStruct.front() != '/') {
         normalizedStruct.insert(normalizedStruct.begin(), '/');
       }
-      if (collection_helpers::isCollectionFamilyRoot(normalizedStruct, collection_helpers::CollectionFamily::Map) ||
+      if (collection_helpers::isCollectionFamilyRoot(normalizedStruct,
+                                                     collection_helpers::CollectionFamily::Map) ||
           isSpecializedExperimentalKeyValueBackingTypeForMethodTargets(normalizedStruct)) {
         typeNameOut = collection_helpers::kRootedMap;
       } else {
@@ -422,7 +420,8 @@ bool NameResolver::resolveExplicitDirectCallReturnMethodTarget(
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
     }
-    const std::string normalizedReturnType = normalizeBindingTypeName(transform.templateArgs.front());
+    const std::string normalizedReturnType =
+        normalizeBindingTypeName(transform.templateArgs.front());
     std::string normalizedReturnBaseType = normalizedReturnType;
     std::string normalizedReturnArgText;
     if (!normalizedReturnBaseType.empty() && normalizedReturnBaseType.front() == '/') {
@@ -441,7 +440,12 @@ bool NameResolver::resolveExplicitDirectCallReturnMethodTarget(
         return resolveExplicitOrCanonicalCollectionMethodTarget(
             preferredSoaHelperTargetForCollectionType(canonicalCollectionHelperName,
                                                       internalSoaCollectionTypePath(true)),
-            explicitRemovedMethodPath, normalizedMethodName, receiver, params, locals, resolvedOut,
+            explicitRemovedMethodPath,
+            normalizedMethodName,
+            receiver,
+            params,
+            locals,
+            resolvedOut,
             isBuiltinOut);
       }
       return false;
@@ -449,8 +453,7 @@ bool NameResolver::resolveExplicitDirectCallReturnMethodTarget(
     if (normalizedReturnType.empty() || normalizedReturnBaseType == "auto") {
       return false;
     }
-    if (normalizedReturnBaseType == "Reference" ||
-        normalizedReturnBaseType == "Pointer") {
+    if (normalizedReturnBaseType == "Reference" || normalizedReturnBaseType == "Pointer") {
       const std::string normalizedReturnCollectionType =
           normalizeCollectionTypePath(normalizedReturnArgText);
       const bool isBorrowedSoaWrapperMethod =
@@ -461,25 +464,28 @@ bool NameResolver::resolveExplicitDirectCallReturnMethodTarget(
       if (isInternalSoaCollectionTypePath(normalizedReturnCollectionType) &&
           isBorrowedSoaWrapperMethod) {
         return resolveExplicitOrCanonicalCollectionMethodTarget(
-            preferredBorrowedSoaAccessHelperTarget(normalizedMethodName), explicitRemovedMethodPath,
-            normalizedMethodName, receiver, params, locals, resolvedOut, isBuiltinOut);
+            preferredBorrowedSoaAccessHelperTarget(normalizedMethodName),
+            explicitRemovedMethodPath,
+            normalizedMethodName,
+            receiver,
+            params,
+            locals,
+            resolvedOut,
+            isBuiltinOut);
       }
-      const std::string normalizedPointeeType =
-          normalizeBindingTypeName(normalizedReturnArgText);
+      const std::string normalizedPointeeType = normalizeBindingTypeName(normalizedReturnArgText);
       if (!normalizedPointeeType.empty() &&
           normalizeCollectionTypePath(normalizedPointeeType).empty()) {
         std::string normalizedPointeeBaseType = normalizedPointeeType;
-        if (!normalizedPointeeBaseType.empty() &&
-            normalizedPointeeBaseType.front() == '/') {
+        if (!normalizedPointeeBaseType.empty() && normalizedPointeeBaseType.front() == '/') {
           normalizedPointeeBaseType.erase(normalizedPointeeBaseType.begin());
         }
         if (isPrimitiveBindingTypeName(normalizedPointeeBaseType)) {
           resolvedOut = "/" + normalizedPointeeBaseType + "/" + normalizedMethodName;
           return true;
         }
-        std::string resolvedPointeeType =
-            resolveMethodTargetStructTypePath(normalizedPointeeType,
-                                              defIt->second->namespacePrefix);
+        std::string resolvedPointeeType = resolveMethodTargetStructTypePath(
+            normalizedPointeeType, defIt->second->namespacePrefix);
         if (resolvedPointeeType.empty()) {
           resolvedPointeeType =
               resolveTypePath(normalizedPointeeType, defIt->second->namespacePrefix);
@@ -502,10 +508,15 @@ bool NameResolver::resolveExplicitDirectCallReturnMethodTarget(
       resolvedReturnType = resolveTypePath(normalizedReturnType, defIt->second->namespacePrefix);
     }
     if (!resolvedReturnType.empty()) {
-      if (tryRedirectConcreteExperimentalSoaMethodTarget(
-              resolvedReturnType, canonicalCollectionHelperName, receiver,
-              explicitRemovedMethodPath, normalizedMethodName, params, locals, resolvedOut,
-              isBuiltinOut)) {
+      if (tryRedirectConcreteExperimentalSoaMethodTarget(resolvedReturnType,
+                                                         canonicalCollectionHelperName,
+                                                         receiver,
+                                                         explicitRemovedMethodPath,
+                                                         normalizedMethodName,
+                                                         params,
+                                                         locals,
+                                                         resolvedOut,
+                                                         isBuiltinOut)) {
         return true;
       }
       resolvedOut = resolvedReturnType + "/" + normalizedMethodName;
@@ -521,8 +532,7 @@ bool NameResolver::isValueSurfaceAccessMethodName(std::string_view helperName) c
 }
 
 bool NameResolver::isCanonicalKeyValueAccessMethodName(std::string_view helperName) const {
-  return isValueSurfaceAccessMethodName(helperName) ||
-         helperName == "size" ||
+  return isValueSurfaceAccessMethodName(helperName) || helperName == "size" ||
          helperName == collection_helpers::kAtRef || helperName == collection_helpers::kAtUnsafeRef;
 }
 
@@ -532,20 +542,18 @@ std::string NameResolver::preferredBufferMethodTarget(const std::string &helperN
   if (metadata == nullptr) {
     return std::string{};
   }
-  const std::string canonical = stdlibSurfaceCanonicalHelperPath(
-      StdlibSurfaceId::GfxBufferHelpers,
-      helperName);
+  const std::string canonical =
+      stdlibSurfaceCanonicalHelperPath(StdlibSurfaceId::GfxBufferHelpers, helperName);
   const std::string canonicalFallback =
-      canonical.empty() ? std::string(metadata->canonicalPath) + "/" + helperName
-                        : canonical;
+      canonical.empty() ? std::string(metadata->canonicalPath) + "/" + helperName : canonical;
   if (hasDeclaredDefinitionPath(canonical) || hasImportedDefinitionPath(canonical)) {
     return canonical;
   }
   if (!canonical.empty()) {
     for (const std::string_view spelling : metadata->compatibilitySpellings) {
       const std::string compatibility = std::string(spelling) + "/" + helperName;
-      if (stdlibSurfaceCanonicalHelperPath(StdlibSurfaceId::GfxBufferHelpers,
-                                           compatibility) != canonical) {
+      if (stdlibSurfaceCanonicalHelperPath(StdlibSurfaceId::GfxBufferHelpers, compatibility) !=
+          canonical) {
         continue;
       }
       if (hasDeclaredDefinitionPath(compatibility) || hasImportedDefinitionPath(compatibility)) {
@@ -568,47 +576,72 @@ bool NameResolver::resolveCollectionMethodFromTypePath(
     std::string &resolvedOut,
     bool &isBuiltinOut) {
   auto setCollectionMethodTargetLocal = [&](const std::string &path) -> bool {
-    return resolveExplicitOrCanonicalCollectionMethodTarget(
-        path, explicitRemovedMethodPath, normalizedMethodName, receiver, params, locals,
-        resolvedOut, isBuiltinOut);
+    return resolveExplicitOrCanonicalCollectionMethodTarget(path,
+                                                            explicitRemovedMethodPath,
+                                                            normalizedMethodName,
+                                                            receiver,
+                                                            params,
+                                                            locals,
+                                                            resolvedOut,
+                                                            isBuiltinOut);
   };
   auto setPreferredKeyValueMethodTargetLocal = [&](const Expr &receiverExpr,
-                                                    const std::string &helperName) -> bool {
-    return setPreferredKeyValueMethodTarget(receiverExpr, helperName, explicitKeyValueHelperPath,
-                                            receiver, explicitRemovedMethodPath,
-                                            normalizedMethodName, params, locals,
-                                            resolvedOut, isBuiltinOut);
+                                                   const std::string &helperName) -> bool {
+    return setPreferredKeyValueMethodTarget(receiverExpr,
+                                            helperName,
+                                            explicitKeyValueHelperPath,
+                                            receiver,
+                                            explicitRemovedMethodPath,
+                                            normalizedMethodName,
+                                            params,
+                                            locals,
+                                            resolvedOut,
+                                            isBuiltinOut);
   };
   if (collection_helpers::isCountHelperName(normalizedMethodName)) {
-    if (normalizedMethodName == "count" && collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Array)) {
+    if (normalizedMethodName == "count" &&
+        collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::Array)) {
       return setCollectionMethodTargetLocal(collection_helpers::kRootedArrayCount);
     }
-    if (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector) &&
-        usesSamePathSoaHelperTargetForCollectionType(normalizedMethodName, collection_helpers::kRootedVector)) {
-      return setCollectionMethodTargetLocal(
-          preferredSoaHelperTargetForCollectionType(normalizedMethodName, collection_helpers::kRootedVector));
+    if (collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::Vector) &&
+        usesSamePathSoaHelperTargetForCollectionType(normalizedMethodName,
+                                                     collection_helpers::kRootedVector)) {
+      return setCollectionMethodTargetLocal(preferredSoaHelperTargetForCollectionType(
+          normalizedMethodName, collection_helpers::kRootedVector));
     }
-    if (normalizedMethodName == "count" && collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector)) {
+    if (normalizedMethodName == "count" &&
+        collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::Vector)) {
       return setCollectionMethodTargetLocal(
           canonicalVectorCompatibilityHelperPathOrFallback("count"));
     }
     if (isInternalSoaCollectionTypePath(collectionTypePath)) {
-      return setCollectionMethodTargetLocal(
-          preferredSoaHelperTargetForCollectionType(normalizedMethodName,
-                                                    internalSoaCollectionTypePath(true)));
+      return setCollectionMethodTargetLocal(preferredSoaHelperTargetForCollectionType(
+          normalizedMethodName, internalSoaCollectionTypePath(true)));
     }
-    if (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Soa)) {
-      return setCollectionMethodTargetLocal(
-          preferredSoaHelperTargetForCollectionType(normalizedMethodName, collection_helpers::kRootedSoa));
+    if (collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::Soa)) {
+      return setCollectionMethodTargetLocal(preferredSoaHelperTargetForCollectionType(
+          normalizedMethodName, collection_helpers::kRootedSoa));
     }
-    if (normalizedMethodName == "count" && collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::String)) {
+    if (normalizedMethodName == "count" &&
+        collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::String)) {
       return setCollectionMethodTargetLocal(collection_helpers::kRootedStringCount);
     }
-    if (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Map)) {
+    if (collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::Map)) {
       if (normalizedMethodName == "count") {
-        if (auto explicitTarget = tryResolveExplicitCanonicalVectorCountMethodTarget(
-                receiver, explicitVectorHelperPath, normalizedMethodName, params, locals,
-                resolvedOut, isBuiltinOut);
+        if (auto explicitTarget =
+                tryResolveExplicitCanonicalVectorCountMethodTarget(receiver,
+                                                                   explicitVectorHelperPath,
+                                                                   normalizedMethodName,
+                                                                   params,
+                                                                   locals,
+                                                                   resolvedOut,
+                                                                   isBuiltinOut);
             explicitTarget.has_value()) {
           return *explicitTarget;
         }
@@ -619,12 +652,16 @@ bool NameResolver::resolveCollectionMethodFromTypePath(
       return setCollectionMethodTargetLocal(preferredBufferMethodTarget("count"));
     }
   }
-  if (normalizedMethodName == "capacity" && collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Array) &&
+  if (normalizedMethodName == "capacity" &&
+      collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                 collection_helpers::CollectionFamily::Array) &&
       (hasDeclaredDefinitionPath(collection_helpers::kRootedArrayCapacity) ||
        hasImportedDefinitionPath(collection_helpers::kRootedArrayCapacity))) {
     return setCollectionMethodTargetLocal(collection_helpers::kRootedArrayCapacity);
   }
-  if (normalizedMethodName == "capacity" && collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector)) {
+  if (normalizedMethodName == "capacity" &&
+      collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                 collection_helpers::CollectionFamily::Vector)) {
     return setCollectionMethodTargetLocal(
         canonicalVectorCompatibilityHelperPathOrFallback("capacity"));
   }
@@ -634,80 +671,94 @@ bool NameResolver::resolveCollectionMethodFromTypePath(
       collectionTypePath == "/Buffer") {
     return setCollectionMethodTargetLocal(preferredBufferMethodTarget(normalizedMethodName));
   }
-  if (normalizedMethodName == "contains" && collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Map)) {
+  if (normalizedMethodName == "contains" &&
+      collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                 collection_helpers::CollectionFamily::Map)) {
     return setPreferredKeyValueMethodTargetLocal(receiver, "contains");
   }
-  if (normalizedMethodName == "tryAt" && collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Map)) {
+  if (normalizedMethodName == "tryAt" &&
+      collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                 collection_helpers::CollectionFamily::Map)) {
     return setPreferredKeyValueMethodTargetLocal(receiver, "tryAt");
   }
-  if (normalizedMethodName == "insert" && collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Map)) {
+  if (normalizedMethodName == "insert" &&
+      collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                 collection_helpers::CollectionFamily::Map)) {
     return setPreferredKeyValueMethodTargetLocal(receiver, "insert");
   }
-  if (normalizedMethodName == "size" && collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Map)) {
+  if (normalizedMethodName == "size" &&
+      collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                 collection_helpers::CollectionFamily::Map)) {
     return setPreferredKeyValueMethodTargetLocal(receiver, "size");
   }
   if (isValueSurfaceAccessMethodName(normalizedMethodName)) {
-    if (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Array)) {
-      return setCollectionMethodTargetLocal(collection_helpers::kRootedArrayPrefix + normalizedMethodName);
+    if (collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::Array)) {
+      return setCollectionMethodTargetLocal(collection_helpers::kRootedArrayPrefix +
+                                            normalizedMethodName);
     }
-    if (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector)) {
+    if (collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::Vector)) {
       return setCollectionMethodTargetLocal(
           canonicalVectorCompatibilityHelperPathOrFallback(normalizedMethodName));
     }
-    if (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::String)) {
-      return setCollectionMethodTargetLocal(collection_helpers::kRootedStringPrefix + normalizedMethodName);
+    if (collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::String)) {
+      return setCollectionMethodTargetLocal(collection_helpers::kRootedStringPrefix +
+                                            normalizedMethodName);
     }
   }
   if (isCanonicalKeyValueAccessMethodName(normalizedMethodName) &&
-      collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Map)) {
+      collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                 collection_helpers::CollectionFamily::Map)) {
     return setPreferredKeyValueMethodTargetLocal(receiver, normalizedMethodName);
   }
   if ((collection_helpers::isGetHelperName(normalizedMethodName)) &&
       (isInternalSoaCollectionTypePath(collectionTypePath) ||
-       (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector) &&
-        usesSamePathSoaHelperTargetForCollectionType(normalizedMethodName, collection_helpers::kRootedVector)))) {
-    return setCollectionMethodTargetLocal(
-        preferredSoaHelperTargetForCollectionType(
-            normalizedMethodName,
-            isInternalSoaCollectionTypePath(collectionTypePath)
-                ? internalSoaCollectionTypePath(true)
-                : collection_helpers::kRootedVector));
+       (collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::Vector) &&
+        usesSamePathSoaHelperTargetForCollectionType(normalizedMethodName,
+                                                     collection_helpers::kRootedVector)))) {
+    return setCollectionMethodTargetLocal(preferredSoaHelperTargetForCollectionType(
+        normalizedMethodName,
+        isInternalSoaCollectionTypePath(collectionTypePath) ? internalSoaCollectionTypePath(true)
+                                                            : collection_helpers::kRootedVector));
   }
   if ((collection_helpers::isRefHelperName(normalizedMethodName)) &&
       (isInternalSoaCollectionTypePath(collectionTypePath) ||
-       (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector) &&
-        usesSamePathSoaHelperTargetForCollectionType(normalizedMethodName, collection_helpers::kRootedVector)))) {
-    return setCollectionMethodTargetLocal(
-        preferredSoaHelperTargetForCollectionType(
-            normalizedMethodName,
-            isInternalSoaCollectionTypePath(collectionTypePath)
-                ? internalSoaCollectionTypePath(true)
-                : collection_helpers::kRootedVector));
+       (collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::Vector) &&
+        usesSamePathSoaHelperTargetForCollectionType(normalizedMethodName,
+                                                     collection_helpers::kRootedVector)))) {
+    return setCollectionMethodTargetLocal(preferredSoaHelperTargetForCollectionType(
+        normalizedMethodName,
+        isInternalSoaCollectionTypePath(collectionTypePath) ? internalSoaCollectionTypePath(true)
+                                                            : collection_helpers::kRootedVector));
   }
   if ((normalizedMethodName == "push" || normalizedMethodName == "reserve") &&
       (isInternalSoaCollectionTypePath(collectionTypePath) ||
-       (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector) &&
+       (collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::Vector) &&
         usesSamePathSoaHelperTargetForCollectionType(normalizedMethodName,
                                                      collection_helpers::kRootedVector)))) {
-    return setCollectionMethodTargetLocal(
-        preferredSoaHelperTargetForCollectionType(
-            normalizedMethodName,
-            isInternalSoaCollectionTypePath(collectionTypePath)
-                ? internalSoaCollectionTypePath(true)
-                : collection_helpers::kRootedVector));
+    return setCollectionMethodTargetLocal(preferredSoaHelperTargetForCollectionType(
+        normalizedMethodName,
+        isInternalSoaCollectionTypePath(collectionTypePath) ? internalSoaCollectionTypePath(true)
+                                                            : collection_helpers::kRootedVector));
   }
-  if (normalizedMethodName == "to_soa" && collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector)) {
+  if (normalizedMethodName == "to_soa" &&
+      collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                 collection_helpers::CollectionFamily::Vector)) {
     return setCollectionMethodTargetLocal("/to_soa");
   }
   if ((collection_helpers::isToAosHelperName(normalizedMethodName)) &&
       (isInternalSoaCollectionTypePath(collectionTypePath) ||
-       collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector))) {
-    return setCollectionMethodTargetLocal(
-        preferredSoaHelperTargetForCollectionType(
-            normalizedMethodName,
-            isInternalSoaCollectionTypePath(collectionTypePath)
-                ? internalSoaCollectionTypePath(true)
-                : collection_helpers::kRootedVector));
+       collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                  collection_helpers::CollectionFamily::Vector))) {
+    return setCollectionMethodTargetLocal(preferredSoaHelperTargetForCollectionType(
+        normalizedMethodName,
+        isInternalSoaCollectionTypePath(collectionTypePath) ? internalSoaCollectionTypePath(true)
+                                                            : collection_helpers::kRootedVector));
   }
   return false;
 }

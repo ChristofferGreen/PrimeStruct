@@ -21,19 +21,13 @@ struct VectorRecordFieldSlots {
   int32_t ownsData = -1;
 };
 
-inline bool resolveVectorRecordFieldSlotsFromLayout(
-    const StructSlotLayoutInfo &layout,
-    VectorRecordFieldSlots &out) {
-  auto findField = [&](std::initializer_list<const char *> names,
-                       bool required,
-                       int32_t &slotOut) {
+inline bool resolveVectorRecordFieldSlotsFromLayout(const StructSlotLayoutInfo &layout,
+                                                    VectorRecordFieldSlots &out) {
+  auto findField = [&](std::initializer_list<const char *> names, bool required, int32_t &slotOut) {
     for (const char *name : names) {
       auto fieldIt = std::find_if(
-          layout.fields.begin(),
-          layout.fields.end(),
-          [&](const StructSlotFieldInfo &field) {
-            return field.name == name && field.slotCount == 1 &&
-                   field.slotOffset >= 0;
+          layout.fields.begin(), layout.fields.end(), [&](const StructSlotFieldInfo &field) {
+            return field.name == name && field.slotCount == 1 && field.slotOffset >= 0;
           });
       if (fieldIt != layout.fields.end()) {
         slotOut = fieldIt->slotOffset;
@@ -46,15 +40,13 @@ inline bool resolveVectorRecordFieldSlotsFromLayout(
   VectorRecordFieldSlots slots;
   if (!findField({"fieldCount", "count"}, true, slots.count) ||
       !findField({"fieldCapacity", "capacity"}, true, slots.capacity) ||
-      !findField({"data"}, true, slots.data) ||
-      !findField({"ownsData"}, false, slots.ownsData)) {
+      !findField({"data"}, true, slots.data) || !findField({"ownsData"}, false, slots.ownsData)) {
     return false;
   }
   slots.totalSlots = layout.totalSlots;
   for (const auto &field : layout.fields) {
     if (field.slotOffset >= 0 && field.slotCount > 0) {
-      slots.totalSlots =
-          std::max(slots.totalSlots, field.slotOffset + field.slotCount);
+      slots.totalSlots = std::max(slots.totalSlots, field.slotOffset + field.slotCount);
     }
   }
   if (slots.totalSlots <= 0) {
@@ -69,10 +61,16 @@ bool resolveVectorRecordFieldSlotsFromFields(const std::string &structPath,
                                              const ResolveFieldFn &resolveField,
                                              VectorRecordFieldSlots &out) {
   auto isExperimentalSoaVectorPath = [](const std::string &path) {
-    return path == collection_paths::memberPath(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-           path == collection_paths::memberPathBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-           path.rfind(collection_paths::specializedTypePrefix(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0 ||
-           path.rfind(collection_paths::specializedTypePrefixBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0;
+    return path == collection_paths::memberPath(collection_paths::kSoaFolder,
+                                                collection_paths::kSoaVectorTypeName) ||
+           path == collection_paths::memberPathBare(collection_paths::kSoaFolder,
+                                                    collection_paths::kSoaVectorTypeName) ||
+           path.rfind(collection_paths::specializedTypePrefix(collection_paths::kSoaFolder,
+                                                              collection_paths::kSoaVectorTypeName),
+                      0) == 0 ||
+           path.rfind(collection_paths::specializedTypePrefixBare(
+                          collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName),
+                      0) == 0;
   };
   if (isExperimentalSoaVectorPath(structPath)) {
     int32_t storageOffset = -1;
@@ -88,8 +86,8 @@ bool resolveVectorRecordFieldSlotsFromFields(const std::string &structPath,
       out = slots;
       return true;
     }
-    // Fallback when the SoaVector struct is not in scope (e.g. IR-only tests without
-    // stdlib imports). SoaVector layout: [type_tag, SoaColumn[type_tag, count, cap,
+    // Fallback when the SoA struct is not in scope (e.g. IR-only tests without
+    // stdlib imports). SoA backing layout: [type_tag, SoaColumn[type_tag, count, cap,
     // data, ownsData]] — so storage starts at slot 1 and SoaColumn.count is at +1.
     out.count = 2;
     out.capacity = 3;
@@ -107,8 +105,8 @@ bool resolveVectorRecordFieldSlotsFromFields(const std::string &structPath,
     for (const char *name : names) {
       int32_t slotOffset = -1;
       int32_t slotCount = 0;
-      if (resolveField(lookupPath, name, slotOffset, slotCount) &&
-          slotOffset >= 0 && slotCount == 1) {
+      if (resolveField(lookupPath, name, slotOffset, slotCount) && slotOffset >= 0 &&
+          slotCount == 1) {
         slotOut = slotOffset;
         totalSlots = std::max(totalSlots, slotOffset + slotCount);
         return true;
@@ -127,17 +125,16 @@ bool resolveVectorRecordFieldSlotsFromFields(const std::string &structPath,
     if (specializationMarker == std::string::npos) {
       return false;
     }
-    const std::string unspecializedPath =
-        structPath.substr(0, specializationMarker);
+    const std::string unspecializedPath = structPath.substr(0, specializationMarker);
     slots = {};
     totalSlots = 0;
     if (!findField(unspecializedPath, {"fieldCount", "count"}, true, slots.count, totalSlots) ||
-        !findField(unspecializedPath, {"fieldCapacity", "capacity"}, true, slots.capacity, totalSlots) ||
+        !findField(
+            unspecializedPath, {"fieldCapacity", "capacity"}, true, slots.capacity, totalSlots) ||
         !findField(unspecializedPath, {"data"}, true, slots.data, totalSlots) ||
         !findField(unspecializedPath, {"ownsData"}, false, slots.ownsData, totalSlots)) {
       const bool isSpecializedStdlibVector =
-          structPath.find("/Vector__t") != std::string::npos ||
-          structPath.find("Vector__t") == 0;
+          structPath.find("/Vector__t") != std::string::npos || structPath.find("Vector__t") == 0;
       if (!isSpecializedStdlibVector) {
         return false;
       }
@@ -166,25 +163,21 @@ inline void emitVectorRecordHeader(std::vector<IrInstruction> &instructions,
                                    bool ownsData,
                                    bool packedBytes = false) {
   instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(count)});
-  instructions.push_back(
-      {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.count)});
+  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.count)});
   instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(capacity)});
-  instructions.push_back({IrOpcode::StoreLocal,
-                          static_cast<uint64_t>(baseLocal + slots.capacity)});
+  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.capacity)});
   if (nullDataPointer) {
     instructions.push_back({IrOpcode::PushI64, 0});
   } else {
-    instructions.push_back(
-        {IrOpcode::PushI32, static_cast<uint64_t>(heapAllocSlots)});
+    instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(heapAllocSlots)});
     // Packed u8 storage counts bytes, not slots.
     instructions.push_back({packedBytes ? IrOpcode::HeapAllocBytes : IrOpcode::HeapAlloc, 0});
   }
-  instructions.push_back(
-      {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.data)});
+  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.data)});
   if (slots.ownsData >= 0) {
     instructions.push_back({IrOpcode::PushI32, ownsData ? 1ull : 0ull});
-    instructions.push_back({IrOpcode::StoreLocal,
-                            static_cast<uint64_t>(baseLocal + slots.ownsData)});
+    instructions.push_back(
+        {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.ownsData)});
   }
 }
 

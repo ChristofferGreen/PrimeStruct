@@ -12,8 +12,7 @@ namespace primec::semantics {
 
 namespace {
 
-std::string canonicalKeyValueHelperPathForArgumentValidation(
-    std::string_view helperName) {
+std::string canonicalKeyValueHelperPathForArgumentValidation(std::string_view helperName) {
   const StdlibSurfaceMetadata *metadata = keyValueHelperSurfaceMetadataLocal();
   if (metadata == nullptr) {
     return "";
@@ -30,8 +29,7 @@ bool isCanonicalKeyValueAccessResolvedPath(const std::string &path) {
          collection_helpers::isAtUnsafeHelperName(helperName);
 }
 
-bool getCanonicalKeyValueAccessBuiltinName(const Expr &candidate,
-                                           std::string &helperOut) {
+bool getCanonicalKeyValueAccessBuiltinName(const Expr &candidate, std::string &helperOut) {
   helperOut.clear();
   if (candidate.kind() != Expr::Kind::Call || candidate.name().empty() ||
       candidate.args().size() != 2) {
@@ -45,8 +43,7 @@ bool getCanonicalKeyValueAccessBuiltinName(const Expr &candidate,
     normalizedName.erase(normalizedName.begin());
   }
   std::string resolvedKeyValueHelperName;
-  if (resolveCanonicalKeyValueHelperNameFromSpelling(
-          normalizedName, resolvedKeyValueHelperName) &&
+  if (resolveCanonicalKeyValueHelperNameFromSpelling(normalizedName, resolvedKeyValueHelperName) &&
       (resolvedKeyValueHelperName == collection_helpers::kAtRef ||
        resolvedKeyValueHelperName == collection_helpers::kAtUnsafeRef)) {
     helperOut = resolvedKeyValueHelperName;
@@ -58,8 +55,9 @@ bool getCanonicalKeyValueAccessBuiltinName(const Expr &candidate,
 bool isBuiltinSoaVectorTypeBaseForArgumentValidation(const std::string &base) {
   const std::string normalizedBase = normalizeBindingTypeName(base);
   return normalizedBase == "soa" ||
-         collection_helpers::isCollectionFamilyRoot(normalizedBase, collection_helpers::CollectionFamily::Soa) ||
-         normalizedBase == "std/collections/soa" ||
+         collection_helpers::isCollectionFamilyRoot(normalizedBase,
+                                                    collection_helpers::CollectionFamily::Soa) ||
+         normalizedBase == collection_helpers::kCanonicalSoaBare ||
          normalizedBase == collection_helpers::kCanonicalSoa ||
          isExperimentalSoaVectorTypePath(normalizedBase);
 }
@@ -115,8 +113,7 @@ bool isSpecializedExperimentalMapBackingStructPath(std::string structPath) {
   const size_t leafStart = structPath.find_last_of('/');
   const std::string leaf =
       leafStart == std::string::npos ? structPath : structPath.substr(leafStart + 1);
-  return leaf != "Map" &&
-         isExperimentalCollectionBackingTypeName("map", "Map", structPath);
+  return leaf != "Map" && isExperimentalCollectionBackingTypeName("map", "Map", structPath);
 }
 
 } // namespace
@@ -180,8 +177,7 @@ bool NameResolver::isStringExprForArgumentValidation(
       if (!receiverIsKeyValue) {
         return false;
       }
-      const std::string helperPath =
-          canonicalKeyValueHelperPathForArgumentValidation(helperName);
+      const std::string helperPath = canonicalKeyValueHelperPathForArgumentValidation(helperName);
       auto defIt = state_.defMap.find(helperPath);
       if (defIt == state_.defMap.end()) {
         for (auto candidateIt = state_.defMap.begin(); candidateIt != state_.defMap.end();
@@ -288,13 +284,11 @@ bool NameResolver::extractExperimentalKeyValueFieldTypesFromStructPath(
   // the retired rooted struct; only argument validation opts into it, so
   // storage init checks keep rejecting it.
   const bool isCanonicalMapValuePath =
-      includeCanonicalMapValue &&
-      structPath.rfind(primec::collection_paths::specializedTypePrefix(
-                           primec::collection_paths::kMapFolder,
-                           primec::collection_paths::kMapValueTypeName),
-                       0) == 0;
-  if (!isCanonicalMapValuePath &&
-      !isSpecializedExperimentalMapBackingStructPath(structPath)) {
+      includeCanonicalMapValue && structPath.rfind(primec::collection_paths::specializedTypePrefix(
+                                                       primec::collection_paths::kMapFolder,
+                                                       primec::collection_paths::kMapValueTypeName),
+                                                   0) == 0;
+  if (!isCanonicalMapValuePath && !isSpecializedExperimentalMapBackingStructPath(structPath)) {
     return false;
   }
   auto defIt = state_.defMap.find(structPath);
@@ -366,15 +360,13 @@ bool NameResolver::extractCollectionVectorElementTypeFromStructPath(
     }
     std::string pointeeBase;
     std::string pointeeArgText;
-    if (!splitTemplateTypeName(normalizeBindingTypeName(fieldBinding.typeTemplateArg),
-                               pointeeBase,
-                               pointeeArgText) ||
+    if (!splitTemplateTypeName(
+            normalizeBindingTypeName(fieldBinding.typeTemplateArg), pointeeBase, pointeeArgText) ||
         normalizeBindingTypeName(pointeeBase) != "uninitialized") {
       continue;
     }
     std::vector<std::string> pointeeArgs;
-    if (!splitTopLevelTemplateArgs(pointeeArgText, pointeeArgs) ||
-        pointeeArgs.size() != 1) {
+    if (!splitTopLevelTemplateArgs(pointeeArgText, pointeeArgs) || pointeeArgs.size() != 1) {
       continue;
     }
     elemTypeOut = pointeeArgs.front();
@@ -404,8 +396,7 @@ bool NameResolver::extractCollectionVectorElementType(const BindingInfo &binding
           normalizedBase.erase(normalizedBase.begin());
         }
         if ((normalizedBase == "Vector" ||
-             isLegacyExperimentalVectorCompatibilityPath(
-                 "/" + normalizedBase)) &&
+             isLegacyExperimentalVectorCompatibilityPath("/" + normalizedBase)) &&
             !argText.empty()) {
           std::vector<std::string> args;
           if (!splitTopLevelTemplateArgs(argText, args) || args.size() != 1) {
@@ -424,8 +415,8 @@ bool NameResolver::extractCollectionVectorElementType(const BindingInfo &binding
       if (!normalizedResolvedPath.empty() && normalizedResolvedPath.front() == '/') {
         normalizedResolvedPath.erase(normalizedResolvedPath.begin());
       }
-      if (!isLegacyExperimentalVectorCompatibilitySpecializedTypePath(
-              "/" + normalizedResolvedPath)) {
+      if (!isLegacyExperimentalVectorCompatibilitySpecializedTypePath("/" +
+                                                                      normalizedResolvedPath)) {
         return false;
       }
       return extractCollectionVectorElementTypeFromStructPath(resolvedPath, elemTypeOut);
@@ -472,7 +463,9 @@ bool NameResolver::extractExperimentalSoaVectorElementTypeFromStructPath(
     }
     if (!fieldBinding.typeTemplateArg.empty() &&
         (normalizedFieldType == "SoaColumn" ||
-         normalizedFieldType == collection_paths::memberPathBare(collection_paths::kInternalSoaStorageFolder, collection_paths::kSoaColumnTypeName))) {
+         normalizedFieldType ==
+             collection_paths::memberPathBare(collection_paths::kInternalSoaStorageFolder,
+                                              collection_paths::kSoaColumnTypeName))) {
       std::vector<std::string> args;
       if (!splitTopLevelTemplateArgs(fieldBinding.typeTemplateArg, args) || args.size() != 1) {
         continue;
@@ -484,7 +477,10 @@ bool NameResolver::extractExperimentalSoaVectorElementTypeFromStructPath(
     if (!resolvedFieldPath.empty() && resolvedFieldPath.front() != '/') {
       resolvedFieldPath.insert(resolvedFieldPath.begin(), '/');
     }
-    if (normalizedFieldType.rfind(collection_paths::specializedTypePrefixBare(collection_paths::kInternalSoaStorageFolder, collection_paths::kSoaColumnTypeName), 0) != 0 ||
+    if (normalizedFieldType.rfind(
+            collection_paths::specializedTypePrefixBare(collection_paths::kInternalSoaStorageFolder,
+                                                        collection_paths::kSoaColumnTypeName),
+            0) != 0 ||
         !extractExperimentalSoaColumnElementTypeFromStructPath(resolvedFieldPath, elemTypeOut)) {
       continue;
     }
@@ -496,7 +492,10 @@ bool NameResolver::extractExperimentalSoaVectorElementTypeFromStructPath(
 bool NameResolver::extractExperimentalSoaColumnElementTypeFromStructPath(
     const std::string &structPath, std::string &elemTypeOut) const {
   elemTypeOut.clear();
-  if (structPath.rfind(collection_paths::specializedTypePrefix(collection_paths::kInternalSoaStorageFolder, collection_paths::kSoaColumnTypeName), 0) != 0) {
+  if (structPath.rfind(
+          collection_paths::specializedTypePrefix(collection_paths::kInternalSoaStorageFolder,
+                                                  collection_paths::kSoaColumnTypeName),
+          0) != 0) {
     return false;
   }
   auto defIt = state_.defMap.find(structPath);
@@ -526,15 +525,13 @@ bool NameResolver::extractExperimentalSoaColumnElementTypeFromStructPath(
     }
     std::string pointeeBase;
     std::string pointeeArgText;
-    if (!splitTemplateTypeName(normalizeBindingTypeName(fieldBinding.typeTemplateArg),
-                               pointeeBase,
-                               pointeeArgText) ||
+    if (!splitTemplateTypeName(
+            normalizeBindingTypeName(fieldBinding.typeTemplateArg), pointeeBase, pointeeArgText) ||
         normalizeBindingTypeName(pointeeBase) != "uninitialized") {
       continue;
     }
     std::vector<std::string> pointeeArgs;
-    if (!splitTopLevelTemplateArgs(pointeeArgText, pointeeArgs) ||
-        pointeeArgs.size() != 1) {
+    if (!splitTopLevelTemplateArgs(pointeeArgText, pointeeArgs) || pointeeArgs.size() != 1) {
       continue;
     }
     elemTypeOut = pointeeArgs.front();
@@ -566,8 +563,7 @@ bool NameResolver::extractExperimentalSoaVectorElementType(const BindingInfo &bi
         // Keep the experimental SOA guard paired with a concrete template payload:
         // isExperimentalSoaVectorTypePath(normalizedBase) && !argText.empty()
         if (normalizedBase == "soa" ||
-            (isExperimentalSoaVectorTypePath(normalizedBase) &&
-             !argText.empty())) {
+            (isExperimentalSoaVectorTypePath(normalizedBase) && !argText.empty())) {
           std::vector<std::string> args;
           if (!splitTopLevelTemplateArgs(argText, args) || args.size() != 1) {
             return false;
@@ -613,14 +609,11 @@ bool NameResolver::resolveExperimentalBorrowedSoaTypeText(const std::string &typ
     inferredBinding.typeName = normalizedType;
     inferredBinding.typeTemplateArg.clear();
   }
-  const std::string normalizedBindingType =
-      normalizeBindingTypeName(inferredBinding.typeName);
-  if (normalizedBindingType != "Reference" &&
-      normalizedBindingType != "Pointer") {
+  const std::string normalizedBindingType = normalizeBindingTypeName(inferredBinding.typeName);
+  if (normalizedBindingType != "Reference" && normalizedBindingType != "Pointer") {
     return false;
   }
-  if (extractBuiltinSoaVectorElementTypeFromTypeText(normalizedType,
-                                                     elemTypeOut)) {
+  if (extractBuiltinSoaVectorElementTypeFromTypeText(normalizedType, elemTypeOut)) {
     return true;
   }
   return extractExperimentalSoaVectorElementType(inferredBinding, elemTypeOut);
@@ -640,16 +633,13 @@ bool NameResolver::resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
   }
 
   auto extractBorrowedBinding = [&](const BindingInfo &binding) -> bool {
-    const std::string normalizedType =
-        normalizeBindingTypeName(binding.typeName);
-    if (normalizedType != "Reference" &&
-        normalizedType != "Pointer") {
+    const std::string normalizedType = normalizeBindingTypeName(binding.typeName);
+    if (normalizedType != "Reference" && normalizedType != "Pointer") {
       return false;
     }
     if (extractBuiltinSoaVectorElementTypeFromTypeText(
-            binding.typeTemplateArg.empty()
-                ? normalizedType
-                : normalizedType + "<" + binding.typeTemplateArg + ">",
+            binding.typeTemplateArg.empty() ? normalizedType
+                                            : normalizedType + "<" + binding.typeTemplateArg + ">",
             elemTypeOut)) {
       return true;
     }

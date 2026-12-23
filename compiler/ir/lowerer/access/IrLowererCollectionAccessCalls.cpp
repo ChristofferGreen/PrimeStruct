@@ -227,7 +227,7 @@ private:
         // SemanticsValidatorExprDirectCollectionFallbacks.cpp's generic
         // resolveMethodTarget fallback into this same isMethodCall
         // "at"/"at_unsafe" shape, but - unlike the array/vector case
-        // above - no monomorphized `/std/collections/map/at` Definition
+        // above - no monomorphized canonical map `at` Definition
         // ever gets materialized into defMap for it (nothing else
         // triggers that specialization), so the defMap-based method
         // lookup this whole isMethodCall branch otherwise relies on can
@@ -290,7 +290,7 @@ private:
             (vectorAccessName = "at_unsafe", true))) &&
           (vectorAccessName == "at" || vectorAccessName == "at_unsafe")) {
         // A same-path user definition overriding the canonical
-        // /std/collections/vector/at(_unsafe) helper must win over the
+        // canonical dynamic-array at(_unsafe) helper must win over the
         // native indexed-access fast path below - otherwise a
         // struct-returning override's call sites get the builtin
         // scalar-element access pattern instead of the user's own
@@ -350,7 +350,7 @@ private:
     }
     const bool isCanonicalBareKeyValueAccess =
         (bareKeyValueAccessPath.rfind(primec::collection_helpers::kCanonicalMapAt, 0) == 0 ||
-         bareKeyValueAccessPath.rfind("std/collections/map/at", 0) == 0);
+         bareKeyValueAccessPath.rfind(primec::collection_helpers::kCanonicalMapAtBare, 0) == 0);
     if (!expr.isMethodCall && expr.args().size() == 2 &&
         ((getBuiltinArrayAccessName(expr, bareKeyValueAccessName) &&
           (bareKeyValueAccessName == "at" || bareKeyValueAccessName == "at_unsafe")) ||

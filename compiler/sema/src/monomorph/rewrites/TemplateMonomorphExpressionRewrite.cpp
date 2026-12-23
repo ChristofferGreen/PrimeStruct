@@ -84,10 +84,10 @@ bool rewriteCompileTimePredicateExpr(Expr &expr,
 namespace {
 
 // TODO-4751: the public key/value wrapper struct lives at this path. Calls to
-// the canonical key/value helper family (`/std/collections/map/<helper>` and
+// the canonical key/value helper family (stdlib map `<helper>` and
 // its `<helper>_ref` borrowed form) whose receiver is that wrapper (or a
 // Reference/Pointer to it) are routed to the wrapper's own methods instead of
-// the MapValue-typed free helpers. This deliberately avoids adding wrapper
+// the map-value-typed free helpers. This deliberately avoids adding wrapper
 // overloads to the canonical helper family.
 constexpr std::string_view KeyValueWrapperStructPath = collection_helpers::kCanonicalMapMapType;
 constexpr std::string_view KeyValueHelperRoot = collection_helpers::kCanonicalMapPrefix;
@@ -368,7 +368,7 @@ bool foldLiteralTextCall(Expr &expr, std::string &error) {
 
 // The receiver is a binding or a field of one (`holder.items.slice(0i32, 2i32)`).
 // `values.view()`, `values.slice(start, end)` and `values.sliceMut(start, end)` on a `vector<T>` are the calls
-// `/std/collections/vector/view<T>(values)` and friends (the vector surface resolves its methods by name, so the three
+// stdlib vector `view<T>(values)` and friends (the vector surface resolves its methods by name, so the three
 // slice makers are spelled out here).
 bool rewriteVectorViewMethod(Expr &expr,
                              Context &ctx,

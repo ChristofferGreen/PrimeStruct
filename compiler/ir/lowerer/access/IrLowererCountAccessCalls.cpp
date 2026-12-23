@@ -183,7 +183,7 @@ private:
           ir_lowerer::resolveCollectionPairTypeInfo(expr.args().front(), localsIn, {})
               .isKeyValueTarget;
       // A same-path user definition overriding the canonical
-      // /std/collections/vector/at(_unsafe) (or bare at/at_unsafe alias)
+      // canonical dynamic-array at(_unsafe) (or bare at/at_unsafe alias)
       // helper must win over the builtin raw array/vector access below -
       // otherwise a struct-returning override's call sites get the
       // builtin scalar-element access pattern instead of the user's own

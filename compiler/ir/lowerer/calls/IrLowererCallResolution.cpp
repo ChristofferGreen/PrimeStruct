@@ -2,6 +2,7 @@
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "calls/IrLowererCallHelpers.h"
+#include "primec/support/CollectionHelperNames.h"
 
 #include <memory>
 #include <optional>
@@ -26,8 +27,7 @@ std::string experimentalCollectionMemberPath(std::string_view collectionName,
 
 std::string experimentalCollectionSpecializedTypePrefix(std::string_view collectionName,
                                                         std::string_view typeName) {
-  return stdCollectionsRoot() + "/" +
-         collection_paths::typeIdentityFolder(collectionName) + "/" +
+  return stdCollectionsRoot() + "/" + collection_paths::typeIdentityFolder(collectionName) + "/" +
          std::string(typeName) + "__";
 }
 
@@ -95,10 +95,9 @@ std::string resolveCallPathFromPublishedLookups(const HirExprView &expr) {
 namespace {
 
 bool isResidualSoaBridgeHelperName(std::string_view helperName) {
-  const std::string toAosHelper = "to_aos";
+  const std::string toAosHelper = collection_helpers::kToAos;
   return helperName == "count" || helperName == "get" || helperName == "ref" ||
-         helperName == toAosHelper || helperName == "push" ||
-         helperName == "reserve";
+         helperName == toAosHelper || helperName == "push" || helperName == "reserve";
 }
 
 } // namespace
@@ -107,10 +106,8 @@ bool isPublishedCollectionBridgeStdlibSurfaceId(std::optional<StdlibSurfaceId> s
   if (!surfaceId.has_value()) {
     return false;
   }
-  const auto *vectorMetadata =
-      vectorHelperSurfaceMetadata();
-  const auto *mapMetadata =
-      keyValueHelperSurfaceMetadata();
+  const auto *vectorMetadata = vectorHelperSurfaceMetadata();
+  const auto *mapMetadata = keyValueHelperSurfaceMetadata();
   return (vectorMetadata != nullptr && *surfaceId == vectorMetadata->id) ||
          (mapMetadata != nullptr && *surfaceId == mapMetadata->id) ||
          *surfaceId == StdlibSurfaceId::CollectionsColumnarHelpers;
@@ -123,10 +120,8 @@ bool isPublishedCollectionBridgeCall(const HirExprView &expr) {
          isPublishedCollectionBridgeStdlibSurfaceId(findHirBridgePathChoiceStdlibSurfaceId(expr));
 }
 
-std::optional<std::string>
-residualBridgeChoiceFromResolvedPath(const std::string &resolvedPath) {
-  auto parsePrefixedHelper = [&](std::string_view prefix)
-      -> std::optional<std::string> {
+std::optional<std::string> residualBridgeChoiceFromResolvedPath(const std::string &resolvedPath) {
+  auto parsePrefixedHelper = [&](std::string_view prefix) -> std::optional<std::string> {
     if (resolvedPath.rfind(prefix, 0) != 0) {
       return std::nullopt;
     }
@@ -184,8 +179,7 @@ HirDefinitionPtr preferExplicitExperimentalVectorHelperDefinition(
     if (def == nullptr) {
       continue;
     }
-    if (path.rfind(specializedPrefix, 0) == 0 ||
-        path.rfind(overloadPrefix, 0) == 0) {
+    if (path.rfind(specializedPrefix, 0) == 0 || path.rfind(overloadPrefix, 0) == 0) {
       return def;
     }
   }
@@ -232,23 +226,17 @@ resolveDefinitionCall(const HirExprView &callExpr,
     }
     return resolvedDef;
   }
-  const bool hasSemanticRootedRewrite =
-      callExpr.semanticNodeId != 0 &&
-      !rawPath.empty() &&
-      !resolved.empty() &&
-      rawPath.front() == '/' &&
-      resolved.front() == '/' &&
-      rawPath != resolved;
+  const bool hasSemanticRootedRewrite = callExpr.semanticNodeId != 0 && !rawPath.empty() &&
+                                        !resolved.empty() && rawPath.front() == '/' &&
+                                        resolved.front() == '/' && rawPath != resolved;
   const size_t rawLeafStart = rawPath.find_last_of('/');
   const bool hasGeneratedRootedRawPath =
-      !rawPath.empty() &&
-      rawPath.front() == '/' &&
+      !rawPath.empty() && rawPath.front() == '/' &&
       (rawPath.find("__t", rawLeafStart == std::string::npos ? 0 : rawLeafStart + 1) !=
            std::string::npos ||
        rawPath.find("__ov", rawLeafStart == std::string::npos ? 0 : rawLeafStart + 1) !=
            std::string::npos);
-  if (rawPath != resolved &&
-      (!hasSemanticRootedRewrite || hasGeneratedRootedRawPath)) {
+  if (rawPath != resolved && (!hasSemanticRootedRewrite || hasGeneratedRootedRawPath)) {
     if (HirDefinitionPtr rawDef = resolveDefinitionByPath(defMap, rawPath); rawDef != nullptr) {
       if (isStructDefinition(*rawDef) &&
           (!isStructConstructorCallShape(callExpr) ||

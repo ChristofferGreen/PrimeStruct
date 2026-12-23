@@ -5,6 +5,7 @@
 
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
+#include "primec/support/CollectionHelperNames.h"
 #include "primec/support/SoaPathHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
 
@@ -29,7 +30,7 @@ std::string unrootedSoaCollectionPath(std::string_view folderName) {
 }
 
 std::string soaConversionHelperName() {
-  return "to_aos";
+  return collection_helpers::kToAos;
 }
 
 bool getArrayVectorAccessClassifierName(const HirExprView &expr, std::string &accessNameOut) {
@@ -104,10 +105,8 @@ bool isVectorTargetImpl(const HirExprView &target, const LocalMap &localsIn) {
            (it->second.kind == LocalInfo::Kind::Vector ||
             (it->second.kind == LocalInfo::Kind::Value &&
              isCollectionVectorRecordPath(it->second.structTypeName)) ||
-            (it->second.kind == LocalInfo::Kind::Reference &&
-             it->second.referenceToVector) ||
-            (it->second.kind == LocalInfo::Kind::Pointer &&
-             it->second.pointerToVector));
+            (it->second.kind == LocalInfo::Kind::Reference && it->second.referenceToVector) ||
+            (it->second.kind == LocalInfo::Kind::Pointer && it->second.pointerToVector));
   }
   if (target.kind() == HirExprKind::Call) {
     std::string collection;
@@ -148,22 +147,19 @@ bool isDereferencedCollectionCountTarget(const HirExprView &,
 
   auto isSupportedDereferenceTarget = [&](const LocalInfo &info, bool fromArgsPack) {
     const LocalInfo::Kind kind = fromArgsPack ? info.argsPackElementKind : info.kind;
-    const bool isArrayTarget =
-        (kind == LocalInfo::Kind::Reference && info.referenceToArray) ||
-        (kind == LocalInfo::Kind::Pointer && info.pointerToArray);
+    const bool isArrayTarget = (kind == LocalInfo::Kind::Reference && info.referenceToArray) ||
+                               (kind == LocalInfo::Kind::Pointer && info.pointerToArray);
     const bool isVectorTarget =
-        !info.isSoaVector &&
-        ((kind == LocalInfo::Kind::Reference && info.referenceToVector) ||
-         (kind == LocalInfo::Kind::Pointer && info.pointerToVector));
+        !info.isSoaVector && ((kind == LocalInfo::Kind::Reference && info.referenceToVector) ||
+                              (kind == LocalInfo::Kind::Pointer && info.pointerToVector));
     const bool isSoaVectorTarget =
-        info.isSoaVector &&
-        ((kind == LocalInfo::Kind::Reference && info.referenceToVector) ||
-         (kind == LocalInfo::Kind::Pointer && info.pointerToVector));
-    const bool isBufferTarget =
-        (kind == LocalInfo::Kind::Reference && info.referenceToBuffer) ||
-        (kind == LocalInfo::Kind::Pointer && info.pointerToBuffer);
+        info.isSoaVector && ((kind == LocalInfo::Kind::Reference && info.referenceToVector) ||
+                             (kind == LocalInfo::Kind::Pointer && info.pointerToVector));
+    const bool isBufferTarget = (kind == LocalInfo::Kind::Reference && info.referenceToBuffer) ||
+                                (kind == LocalInfo::Kind::Pointer && info.pointerToBuffer);
     const bool isKeyValueTarget = hasInferredTypedWrappedKeyValue(info, kind);
-    if (!isArrayTarget && !isVectorTarget && !isSoaVectorTarget && !isBufferTarget && !isKeyValueTarget) {
+    if (!isArrayTarget && !isVectorTarget && !isSoaVectorTarget && !isBufferTarget &&
+        !isKeyValueTarget) {
       return false;
     }
     return true;
@@ -180,7 +176,8 @@ bool isDereferencedCollectionCountTarget(const HirExprView &,
       getArrayVectorAccessClassifierName(derefTarget, accessName) &&
       derefTarget.args().size() == 2 && derefTarget.args().front().kind() == HirExprKind::Name) {
     auto it = localsIn.find(derefTarget.args().front().name());
-    return it != localsIn.end() && it->second.isArgsPack && isSupportedDereferenceTarget(it->second, true);
+    return it != localsIn.end() && it->second.isArgsPack &&
+           isSupportedDereferenceTarget(it->second, true);
   }
 
   return false;

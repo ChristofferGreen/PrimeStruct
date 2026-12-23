@@ -34,7 +34,7 @@ std::optional<bool> tryEmitSoaCountRule(const HirExprView &inlineDispatchExpr,
   [[maybe_unused]] const auto &resolveStructTypeName = ctx.resolveStructTypeName;
   [[maybe_unused]] const auto &resolveStructSlotLayout = ctx.resolveStructSlotLayout;
   // The AST's own call name is already resolved by semantics to whichever definition actually applies, including a
-  // same-path user override such as "/soa/count" that shadows the canonical "/std/collections/soa/count" helper. The
+  // same-path user override such as "/soa/count" that shadows the canonical SoA count helper. The
   // semantic-product lookups instead report a "surface match" fact that can name the canonical stdlib path even
   // when the AST already resolved to a distinct user definition, so a canonical fast path yields when a real
   // definition exists at the AST's own (non-canonical) call name or path.
@@ -100,7 +100,7 @@ std::optional<bool> tryEmitSoaElementRule(const HirExprView &inlineDispatchExpr,
   [[maybe_unused]] const auto &resolveStructTypeName = ctx.resolveStructTypeName;
   [[maybe_unused]] const auto &resolveStructSlotLayout = ctx.resolveStructSlotLayout;
   // The AST's own call name is already resolved by semantics to whichever definition actually applies, including a
-  // same-path user override such as "/soa/count" that shadows the canonical "/std/collections/soa/count" helper. The
+  // same-path user override such as "/soa/count" that shadows the canonical SoA count helper. The
   // semantic-product lookups instead report a "surface match" fact that can name the canonical stdlib path even
   // when the AST already resolved to a distinct user definition, so a canonical fast path yields when a real
   // definition exists at the AST's own (non-canonical) call name or path.
@@ -141,11 +141,11 @@ std::optional<bool> tryEmitSoaElementRule(const HirExprView &inlineDispatchExpr,
       return false;
     }
     function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
-    // targetInfo.elemSlotCount reflects the SoaVector<T> local's own
+    // targetInfo.elemSlotCount reflects the SoA storage local's own
     // slot metadata, not the element type T's slot count, so it is
     // almost always 0/1 here even when T is a multi-slot struct.
     // Resolve T's real slot count via the "storage" field's template
-    // argument (SoaVector<T>.storage : SoaColumn<T>) so indexing into
+    // argument (SoA storage field : SoaColumn<T>) so indexing into
     // the backing buffer uses T's actual per-element stride.
     int32_t elementSlotCount = targetInfo.elemSlotCount > 0 ? targetInfo.elemSlotCount : 1;
     std::string soaContainerStructTypeName = targetInfo.structTypeName;
@@ -156,7 +156,7 @@ std::optional<bool> tryEmitSoaElementRule(const HirExprView &inlineDispatchExpr,
         soaContainerStructTypeName = receiverLocalIt->second.structTypeName;
       }
     }
-    // Walk SoaVector<T>.storage (: SoaColumn<T>) -> SoaColumn<T>.data
+    // Walk SoA storage field (: SoaColumn<T>) -> SoaColumn<T>.data
     // (: Pointer<uninitialized<T>>) to recover T's own struct path, since
     // after monomorphization these field bindings carry already-specialized
     // type names rather than template-argument text.
@@ -391,7 +391,7 @@ std::optional<bool> tryEmitVectorIndexedAccessRule(const HirExprView &inlineDisp
     }
   } else {
     // A same-path user definition overriding the canonical
-    // /std/collections/vector/at(_unsafe) direct-call helper must
+    // Canonical dynamic-array at(_unsafe) direct-call helper must
     // win over the builtin indexed-access fast path below, exactly
     // like the method-call form just above - otherwise a
     // struct-returning override's call sites get the builtin

@@ -189,30 +189,29 @@ bool resolveNativeTailArrayVectorTarget(const HirExprView &targetCallExpr,
             typeId,
             targetInfo);
       };
-  auto tryPopulateNativeTailArrayVectorTargetFromSemanticCollection =
-      [&]() {
-        const auto *collectionFact = ir_lowerer::findHirCollectionSpecialization(targetCallExpr);
-        if (collectionFact == nullptr) {
-          return false;
-        }
-        const std::string collectionFamily = tailDispatchHelpers.resolveSemanticReceiverTypeText(
-            collectionFact->collectionFamily, collectionFact->collectionFamilyId);
-        const std::string collectionName =
-            collectionFamily == primec::collection_helpers::kRootedArray
-                ? "array"
-                : ir_lowerer::normalizeCollectionBindingTypeName(collectionFamily);
-        if (collectionName != "array" && collectionName != "vector" && collectionName != "soa") {
-          return false;
-        }
-        std::string elementTypeText = tailDispatchHelpers.resolveSemanticReceiverTypeText(
-            collectionFact->elementTypeText, collectionFact->elementTypeTextId);
-        if (elementTypeText.empty()) {
-          elementTypeText = tailDispatchHelpers.resolveSemanticReceiverTypeText(
-              collectionFact->valueTypeText, collectionFact->valueTypeTextId);
-        }
-        return populateNativeTailArrayVectorTargetFromElementType(
-            collectionName, elementTypeText, targetInfoOut);
-      };
+  auto tryPopulateNativeTailArrayVectorTargetFromSemanticCollection = [&]() {
+    const auto *collectionFact = ir_lowerer::findHirCollectionSpecialization(targetCallExpr);
+    if (collectionFact == nullptr) {
+      return false;
+    }
+    const std::string collectionFamily = tailDispatchHelpers.resolveSemanticReceiverTypeText(
+        collectionFact->collectionFamily, collectionFact->collectionFamilyId);
+    const std::string collectionName =
+        collectionFamily == primec::collection_helpers::kRootedArray
+            ? "array"
+            : ir_lowerer::normalizeCollectionBindingTypeName(collectionFamily);
+    if (collectionName != "array" && collectionName != "vector" && collectionName != "soa") {
+      return false;
+    }
+    std::string elementTypeText = tailDispatchHelpers.resolveSemanticReceiverTypeText(
+        collectionFact->elementTypeText, collectionFact->elementTypeTextId);
+    if (elementTypeText.empty()) {
+      elementTypeText = tailDispatchHelpers.resolveSemanticReceiverTypeText(
+          collectionFact->valueTypeText, collectionFact->valueTypeTextId);
+    }
+    return populateNativeTailArrayVectorTargetFromElementType(
+        collectionName, elementTypeText, targetInfoOut);
+  };
   auto tryPopulateArrayVectorFromSemanticReceiverFacts = [&]() {
     if (!hasHirPublishedFacts()) {
       return false;
@@ -283,7 +282,7 @@ bool resolveNativeTailArrayVectorTarget(const HirExprView &targetCallExpr,
         targetInfoOut.isVectorTarget = true;
         targetInfoOut.elemKind = fieldInfo.valueKind;
         targetInfoOut.structTypeName = fieldInfo.structPath;
-        // A field spelled `Vector<Item>` holds the stdlib record and has no collection fact to
+        // A field spelled with the stdlib Vector record holds that record and has no collection fact to
         // size a struct element with (a scalar element was classified above): the builtin
         // access would load one slot as the element, so `at` goes to the real helper, as for a
         // local of that type. A `vector<Item>` field keeps the builtin access.
@@ -298,7 +297,7 @@ bool resolveNativeTailArrayVectorTarget(const HirExprView &targetCallExpr,
     ir_lowerer::LocalInfo::ValueKind elemKind;
     const bool scalarElement =
         resolveSpecializedVectorElementKind(inferredReceiverStruct, elemKind);
-    // The record behind `dereference(r)` of a `Reference<Vector<T>>` with a struct element is
+    // The record behind `dereference(r)` of a `Reference` to a stdlib Vector with a struct element is
     // read by the real `at`, as a local of that type is.
     const bool dereferencedRecord =
         !scalarElement && isSimpleCallName(targetCallExpr, "dereference") &&

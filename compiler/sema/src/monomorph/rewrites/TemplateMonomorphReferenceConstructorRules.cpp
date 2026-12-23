@@ -85,7 +85,7 @@ PhaseStatus prerewriteReceiverConstructors(ExprReferenceContext &rc) {
           "remove_at",
           "remove_swap",
           "get",
-          "to_aos",
+          collection_helpers::kToAos,
           collection_helpers::kRefRef,
           "map",
           "vector",

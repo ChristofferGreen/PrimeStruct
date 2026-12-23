@@ -28,29 +28,35 @@ std::string NameResolver::normalizeCollectionTypePath(const std::string &typePat
   if (splitTemplateTypeName(normalizedType, base, argText)) {
     base = normalizeBindingTypeName(base);
     std::vector<std::string> args;
-    if ((base == "Reference" || base == "Pointer") &&
-        splitTopLevelTemplateArgs(argText, args) && args.size() == 1) {
+    if ((base == "Reference" || base == "Pointer") && splitTopLevelTemplateArgs(argText, args) &&
+        args.size() == 1) {
       return normalizeCollectionTypePath(args.front());
     }
     if ((base == "array" || base == "vector" || base == "soa" || base == "Buffer") &&
         splitTopLevelTemplateArgs(argText, args) && args.size() == 1) {
       return "/" + base;
     }
-    if (isExperimentalSoaVectorTypePath(base) &&
-        splitTopLevelTemplateArgs(argText, args) && args.size() == 1) {
+    if (isExperimentalSoaVectorTypePath(base) && splitTopLevelTemplateArgs(argText, args) &&
+        args.size() == 1) {
       return collection_helpers::kRootedSoa;
     }
-    if ((isKeyValueSurfaceTypeName(base) || collection_helpers::isCollectionFamilyRoot(base, collection_helpers::CollectionFamily::Map) ||
+    if ((isKeyValueSurfaceTypeName(base) ||
+         collection_helpers::isCollectionFamilyRoot(base,
+                                                    collection_helpers::CollectionFamily::Map) ||
          isCanonicalMapCollectionTypeRootLocal(base)) &&
         splitTopLevelTemplateArgs(argText, args) && args.size() == 2) {
       return collection_helpers::kRootedMap;
     }
     normalizedType = base;
   }
-  if (collection_helpers::isCollectionFamilyRoot(normalizedType, collection_helpers::CollectionFamily::Array) || normalizedType == "array") {
+  if (collection_helpers::isCollectionFamilyRoot(normalizedType,
+                                                 collection_helpers::CollectionFamily::Array) ||
+      normalizedType == "array") {
     return collection_helpers::kRootedArray;
   }
-  if (collection_helpers::isCollectionFamilyRoot(normalizedType, collection_helpers::CollectionFamily::Vector) || normalizedType == "vector" ||
+  if (collection_helpers::isCollectionFamilyRoot(normalizedType,
+                                                 collection_helpers::CollectionFamily::Vector) ||
+      normalizedType == "vector" ||
       trimLeadingSlash(normalizedType) ==
           trimLeadingSlash(canonicalVectorCompatibilityPrefixOrFallback())) {
     return collection_helpers::kRootedVector;
@@ -60,32 +66,44 @@ std::string NameResolver::normalizeCollectionTypePath(const std::string &typePat
       isLegacyExperimentalVectorCompatibilityTypePath("/" + normalizedType)) {
     return collection_helpers::kRootedVector;
   }
-  if (normalizedType == "Buffer" || normalizedType == "std/gfx/Buffer" || normalizedType == "/std/gfx/Buffer" ||
-      normalizedType == "std/gfx/experimental/Buffer" || normalizedType == "/std/gfx/experimental/Buffer" ||
-      normalizedType.rfind("/std/gfx/Buffer__", 0) == 0 || normalizedType.rfind("std/gfx/Buffer__", 0) == 0 ||
+  if (normalizedType == "Buffer" || normalizedType == "std/gfx/Buffer" ||
+      normalizedType == "/std/gfx/Buffer" || normalizedType == "std/gfx/experimental/Buffer" ||
+      normalizedType == "/std/gfx/experimental/Buffer" ||
+      normalizedType.rfind("/std/gfx/Buffer__", 0) == 0 ||
+      normalizedType.rfind("std/gfx/Buffer__", 0) == 0 ||
       normalizedType.rfind("/std/gfx/experimental/Buffer__", 0) == 0 ||
       normalizedType.rfind("std/gfx/experimental/Buffer__", 0) == 0) {
     return "/Buffer";
   }
-  if (collection_helpers::isCollectionFamilyRoot(normalizedType, collection_helpers::CollectionFamily::Soa) || normalizedType == "soa" ||
-      normalizedType == "SoaVector" ||
-      normalizedType == collection_paths::memberPath(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-      normalizedType == collection_paths::memberPathBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName)) {
+  if (collection_helpers::isCollectionFamilyRoot(normalizedType,
+                                                 collection_helpers::CollectionFamily::Soa) ||
+      normalizedType == "soa" || normalizedType == collection_paths::kSoaVectorTypeName ||
+      normalizedType == collection_paths::memberPath(collection_paths::kSoaFolder,
+                                                     collection_paths::kSoaVectorTypeName) ||
+      normalizedType == collection_paths::memberPathBare(collection_paths::kSoaFolder,
+                                                         collection_paths::kSoaVectorTypeName)) {
     return collection_helpers::kRootedSoa;
   }
-  if (normalizedType.rfind(collection_paths::specializedTypePrefix(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0 ||
-      normalizedType.rfind(collection_paths::specializedTypePrefixBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0) {
+  if (normalizedType.rfind(collection_paths::specializedTypePrefix(
+                               collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName),
+                           0) == 0 ||
+      normalizedType.rfind(collection_paths::specializedTypePrefixBare(
+                               collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName),
+                           0) == 0) {
     return collection_helpers::kRootedSoa;
   }
   if (isKeyValueSurfaceTypeName(normalizedType) ||
-      collection_helpers::isCollectionFamilyRoot(normalizedType, collection_helpers::CollectionFamily::Map) ||
+      collection_helpers::isCollectionFamilyRoot(normalizedType,
+                                                 collection_helpers::CollectionFamily::Map) ||
       isCanonicalMapCollectionTypeRootLocal(normalizedType)) {
     return collection_helpers::kRootedMap;
   }
   if (isSpecializedExperimentalKeyValueBackingPath(normalizedType)) {
     return collection_helpers::kRootedMap;
   }
-  if (collection_helpers::isCollectionFamilyRoot(normalizedType, collection_helpers::CollectionFamily::String) || normalizedType == "string") {
+  if (collection_helpers::isCollectionFamilyRoot(normalizedType,
+                                                 collection_helpers::CollectionFamily::String) ||
+      normalizedType == "string") {
     return collection_helpers::kRootedString;
   }
   return "";
@@ -266,8 +284,8 @@ NameResolver::preferredExperimentalKeyValueHelperTarget(std::string_view helperN
   if (metadata == nullptr) {
     return std::string(helperName);
   }
-  std::string experimentalPath = preferredPublishedCollectionLoweringPath(
-      helperName, metadata->id, prefix);
+  std::string experimentalPath =
+      preferredPublishedCollectionLoweringPath(helperName, metadata->id, prefix);
   if (experimentalPath.empty()) {
     return std::string(helperName);
   }
@@ -282,9 +300,7 @@ std::string NameResolver::preferredCanonicalExperimentalKeyValueHelperTarget(
     return experimentalCollectionConstructorPathLocal("map", helperName);
   }
   const std::string experimentalPath = preferredPublishedCollectionLoweringPath(
-      helperName,
-      metadata->id,
-      experimentalCollectionConstructorRootLocal("map"));
+      helperName, metadata->id, experimentalCollectionConstructorRootLocal("map"));
   if (experimentalPath.empty()) {
     return experimentalCollectionConstructorPathLocal("map", helperName);
   }
@@ -295,16 +311,12 @@ std::string
 NameResolver::preferredCanonicalExperimentalVectorHelperTarget(std::string_view helperName) const {
   const StdlibSurfaceMetadata *metadata = vectorHelperSurfaceMetadata();
   if (metadata == nullptr) {
-    return legacyExperimentalVectorCompatibilityPrefix() +
-           std::string(helperName);
+    return legacyExperimentalVectorCompatibilityPrefix() + std::string(helperName);
   }
   const std::string experimentalPath = preferredPublishedCollectionLoweringPath(
-      helperName,
-      metadata->id,
-      legacyExperimentalVectorCompatibilityPrefix());
+      helperName, metadata->id, legacyExperimentalVectorCompatibilityPrefix());
   if (experimentalPath.empty()) {
-    return legacyExperimentalVectorCompatibilityPrefix() +
-           std::string(helperName);
+    return legacyExperimentalVectorCompatibilityPrefix() + std::string(helperName);
   }
   return experimentalPath;
 }
@@ -448,8 +460,7 @@ bool NameResolver::canonicalExperimentalVectorHelperPath(const std::string &reso
     if (!normalizedPath.empty() && normalizedPath.front() != '/') {
       normalizedPath.insert(normalizedPath.begin(), '/');
     }
-    resolveCanonicalVectorHelperNameFromResolvedPath(normalizedPath,
-                                                     helperNameOut);
+    resolveCanonicalVectorHelperNameFromResolvedPath(normalizedPath, helperNameOut);
   }
   if (helperNameOut.empty() || helperNameOut == "vector") {
     canonicalPathOut.clear();
@@ -468,8 +479,8 @@ bool NameResolver::canonicalExperimentalVectorHelperPath(const std::string &reso
 bool NameResolver::canonicalExperimentalKeyValueHelperPath(const std::string &resolvedPath,
                                                            std::string &canonicalPathOut,
                                                            std::string &helperNameOut) const {
-  if (!resolveCanonicalCompatibilityKeyValueHelperNameFromResolvedPath(
-          resolvedPath, helperNameOut)) {
+  if (!resolveCanonicalCompatibilityKeyValueHelperNameFromResolvedPath(resolvedPath,
+                                                                       helperNameOut)) {
     canonicalPathOut.clear();
     helperNameOut.clear();
     return false;
@@ -520,29 +531,25 @@ bool NameResolver::shouldBuiltinValidateCurrentMapWrapperHelper(std::string_view
   // Wrapper validation depends on the current implementation body being visited,
   // so this stays as an explicit definition-path rule rather than a surface table.
   if (helperName == "count") {
-    return definitionPathContains("/Reference/count") ||
-           definitionPathContains("/count_ref");
+    return definitionPathContains("/Reference/count") || definitionPathContains("/count_ref");
   }
   if (helperName == collection_helpers::kCountRef) {
     return definitionPathContains("/count_ref");
   }
   if (helperName == "contains") {
-    return definitionPathContains("/Reference/contains") ||
-           definitionPathContains("/contains_ref");
+    return definitionPathContains("/Reference/contains") || definitionPathContains("/contains_ref");
   }
   if (helperName == collection_helpers::kContainsRef) {
     return definitionPathContains("/contains_ref");
   }
   if (helperName == "tryAt") {
-    return definitionPathContains("/Reference/tryAt") ||
-           definitionPathContains("/tryAt_ref");
+    return definitionPathContains("/Reference/tryAt") || definitionPathContains("/tryAt_ref");
   }
   if (helperName == collection_helpers::kTryAtRef) {
     return definitionPathContains("/tryAt_ref");
   }
   if (helperName == "at") {
-    return definitionPathContains("/Reference/at") ||
-           definitionPathContains("/at_ref");
+    return definitionPathContains("/Reference/at") || definitionPathContains("/at_ref");
   }
   if (helperName == collection_helpers::kAtRef) {
     return definitionPathContains("/at_ref");
@@ -555,8 +562,7 @@ bool NameResolver::shouldBuiltinValidateCurrentMapWrapperHelper(std::string_view
     return definitionPathContains("/at_unsafe_ref");
   }
   if (helperName == "insert") {
-    return definitionPathContains("/Reference/insert") ||
-           definitionPathContains("/insert_ref");
+    return definitionPathContains("/Reference/insert") || definitionPathContains("/insert_ref");
   }
   if (helperName == collection_helpers::kInsertRef) {
     return definitionPathContains("/insert_ref");

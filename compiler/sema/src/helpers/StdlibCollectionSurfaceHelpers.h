@@ -25,46 +25,39 @@ inline std::string stripKeyValueConstructorSuffixes(std::string resolvedPath) {
   return stripCollectionConstructorSuffixes(std::move(resolvedPath));
 }
 
-inline std::string experimentalCollectionConstructorRootLocal(
-    std::string_view collectionName) {
+inline std::string experimentalCollectionConstructorRootLocal(std::string_view collectionName) {
   return primec::collection_paths::modulePrefix(
       primec::collection_paths::experimentalFolder(collectionName));
 }
 
-inline std::string experimentalCollectionConstructorPathLocal(
-    std::string_view collectionName,
-    std::string_view memberName) {
-  return experimentalCollectionConstructorRootLocal(collectionName) +
-         std::string(memberName);
+inline std::string experimentalCollectionConstructorPathLocal(std::string_view collectionName,
+                                                              std::string_view memberName) {
+  return experimentalCollectionConstructorRootLocal(collectionName) + std::string(memberName);
 }
 
-inline bool isExperimentalCollectionConstructorPathLocal(
-    const std::string &path,
-    std::string_view collectionName,
-    std::string_view memberName) {
+inline bool isExperimentalCollectionConstructorPathLocal(const std::string &path,
+                                                         std::string_view collectionName,
+                                                         std::string_view memberName) {
   const std::string expected =
       experimentalCollectionConstructorPathLocal(collectionName, memberName);
   return path == expected || path.rfind(expected + "__", 0) == 0;
 }
 
-inline std::string experimentalKeyValueConstructorMemberPathLocal(
-    std::string_view memberName) {
+inline std::string experimentalKeyValueConstructorMemberPathLocal(std::string_view memberName) {
   return experimentalCollectionConstructorPathLocal("map", memberName);
 }
 
-inline bool isExperimentalKeyValueConstructorMemberPathLocal(
-    const std::string &path,
-    std::string_view memberName) {
+inline bool isExperimentalKeyValueConstructorMemberPathLocal(const std::string &path,
+                                                             std::string_view memberName) {
   const std::string expected = experimentalKeyValueConstructorMemberPathLocal(memberName);
   return path == expected || path.rfind(expected + "__", 0) == 0;
 }
 
-inline bool isExperimentalCollectionBackingTypeName(
-    std::string_view collectionName,
-    std::string_view backingTypeName,
-    std::string_view typeName) {
+inline bool isExperimentalCollectionBackingTypeName(std::string_view collectionName,
+                                                    std::string_view backingTypeName,
+                                                    std::string_view typeName) {
   // A bare `Map` or `Entry` spelling is an ordinary struct name (the public
-  // `/std/collections/map/Map` wrapper or a user struct, which a template
+  // canonical stdlib map wrapper or a user struct, which a template
   // instance names with its bare name), never the builtin key/value backing
   // identity; only the backing path names it.
   std::string expected = experimentalCollectionConstructorRootLocal(collectionName);
@@ -110,27 +103,26 @@ inline bool isQualifiedExperimentalKeyValueBackingTypeName(std::string_view type
          isExperimentalCollectionBackingTypeName("map", "Map", normalized);
 }
 
-inline const primec::StdlibSurfaceMetadata *collectionSurfaceMetadataByCanonicalPathLocal(
-    std::string_view canonicalPath,
-    primec::StdlibSurfaceShape expectedShape) {
+inline const primec::StdlibSurfaceMetadata *
+collectionSurfaceMetadataByCanonicalPathLocal(std::string_view canonicalPath,
+                                              primec::StdlibSurfaceShape expectedShape) {
   const primec::StdlibSurfaceMetadata *metadata =
       primec::findStdlibSurfaceMetadataByCanonicalPath(canonicalPath);
-  if (metadata == nullptr ||
-      metadata->domain != primec::StdlibSurfaceDomain::Collections ||
+  if (metadata == nullptr || metadata->domain != primec::StdlibSurfaceDomain::Collections ||
       metadata->shape != expectedShape) {
     return nullptr;
   }
   return metadata;
 }
 
-inline const primec::StdlibSurfaceMetadata *collectionHelperSurfaceMetadataLocal(
-    std::string_view canonicalPath) {
-  return collectionSurfaceMetadataByCanonicalPathLocal(
-      canonicalPath, primec::StdlibSurfaceShape::HelperFamily);
+inline const primec::StdlibSurfaceMetadata *
+collectionHelperSurfaceMetadataLocal(std::string_view canonicalPath) {
+  return collectionSurfaceMetadataByCanonicalPathLocal(canonicalPath,
+                                                       primec::StdlibSurfaceShape::HelperFamily);
 }
 
-inline const primec::StdlibSurfaceMetadata *collectionConstructorSurfaceMetadataLocal(
-    std::string_view canonicalPath) {
+inline const primec::StdlibSurfaceMetadata *
+collectionConstructorSurfaceMetadataLocal(std::string_view canonicalPath) {
   return collectionSurfaceMetadataByCanonicalPathLocal(
       canonicalPath, primec::StdlibSurfaceShape::ConstructorFamily);
 }
@@ -150,18 +142,16 @@ inline const primec::StdlibSurfaceMetadata *keyValueHelperSurfaceMetadataLocal()
 
 inline std::string keyValueBackingTypePathLocal() {
   const primec::StdlibSurfaceMetadata *metadata = keyValueHelperSurfaceMetadataLocal();
-  return metadata == nullptr ? std::string{}
-                             : primec::stdlibSurfaceBackingTypePath(*metadata);
+  return metadata == nullptr ? std::string{} : primec::stdlibSurfaceBackingTypePath(*metadata);
 }
 
 inline const primec::StdlibSurfaceMetadata *keyValueConstructorSurfaceMetadataLocal() {
-  return collectionConstructorSurfaceMetadataLocal(
-      primec::collection_helpers::kCanonicalMapMap);
+  return collectionConstructorSurfaceMetadataLocal(primec::collection_helpers::kCanonicalMapMap);
 }
 
 inline bool stripStdlibSurfaceRootedMemberName(std::string_view rawPath,
-                                                std::string_view rawRoot,
-                                                std::string &memberNameOut) {
+                                               std::string_view rawRoot,
+                                               std::string &memberNameOut) {
   if (rawPath.empty() || rawRoot.empty()) {
     return false;
   }
@@ -173,8 +163,7 @@ inline bool stripStdlibSurfaceRootedMemberName(std::string_view rawPath,
   if (!root.empty() && root.front() == '/') {
     root.erase(root.begin());
   }
-  if (path.size() <= root.size() || path.rfind(root, 0) != 0 ||
-      path[root.size()] != '/') {
+  if (path.size() <= root.size() || path.rfind(root, 0) != 0 || path[root.size()] != '/') {
     return false;
   }
   std::string memberName = path.substr(root.size() + 1);
@@ -209,21 +198,18 @@ inline std::string metadataBackedKeyValueHelperMethodName(std::string_view metho
     }
   }
   std::string strippedMemberName;
-  if (stripStdlibSurfaceRootedMemberName(methodName, metadata->canonicalPath,
-                                         strippedMemberName)) {
+  if (stripStdlibSurfaceRootedMemberName(methodName, metadata->canonicalPath, strippedMemberName)) {
     return strippedMemberName;
   }
   for (const std::string_view alias : metadata->importAliasSpellings) {
-    if (stripStdlibSurfaceRootedMemberName(methodName, alias,
-                                           strippedMemberName)) {
+    if (stripStdlibSurfaceRootedMemberName(methodName, alias, strippedMemberName)) {
       return strippedMemberName;
     }
   }
   return std::string(methodName);
 }
 
-inline std::string metadataBackedKeyValueHelperRootAliasMethodName(
-    std::string_view methodName) {
+inline std::string metadataBackedKeyValueHelperRootAliasMethodName(std::string_view methodName) {
   const primec::StdlibSurfaceMetadata *metadata = keyValueHelperSurfaceMetadataLocal();
   if (metadata == nullptr) {
     return {};
@@ -233,8 +219,7 @@ inline std::string metadataBackedKeyValueHelperRootAliasMethodName(
     if (alias.find('/') != std::string_view::npos) {
       continue;
     }
-    if (stripStdlibSurfaceRootedMemberName(methodName, alias,
-                                           strippedMemberName)) {
+    if (stripStdlibSurfaceRootedMemberName(methodName, alias, strippedMemberName)) {
       return strippedMemberName;
     }
   }
@@ -250,8 +235,7 @@ inline std::string metadataBackedCanonicalKeyValueHelperPath(std::string_view he
   if (memberName.empty()) {
     return {};
   }
-  std::string canonicalPath =
-      primec::stdlibSurfaceCanonicalHelperPath(metadata->id, memberName);
+  std::string canonicalPath = primec::stdlibSurfaceCanonicalHelperPath(metadata->id, memberName);
   if (!canonicalPath.empty()) {
     return canonicalPath;
   }
@@ -262,8 +246,7 @@ inline bool resolveCollectionConstructorMemberPath(const primec::StdlibSurfaceMe
                                                    std::string_view rawPath,
                                                    std::string &memberNameOut) {
   memberNameOut.clear();
-  const std::string normalizedPath =
-      stripCollectionConstructorSuffixes(std::string(rawPath));
+  const std::string normalizedPath = stripCollectionConstructorSuffixes(std::string(rawPath));
   auto matchesRootedMemberPath = [&](std::string_view rootPath) {
     return normalizedPath.size() > rootPath.size() &&
            normalizedPath.rfind(std::string(rootPath) + "/", 0) == 0;
@@ -296,8 +279,7 @@ inline bool resolveCollectionConstructorMemberPath(primec::StdlibSurfaceId surfa
                                                    std::string_view rawPath,
                                                    std::string &memberNameOut) {
   memberNameOut.clear();
-  const primec::StdlibSurfaceMetadata *metadata =
-      primec::findStdlibSurfaceMetadata(surfaceId);
+  const primec::StdlibSurfaceMetadata *metadata = primec::findStdlibSurfaceMetadata(surfaceId);
   if (metadata == nullptr) {
     return false;
   }
@@ -305,10 +287,9 @@ inline bool resolveCollectionConstructorMemberPath(primec::StdlibSurfaceId surfa
 }
 
 inline bool resolveKeyValueConstructorMemberPath(std::string_view rawPath,
-                                            std::string &memberNameOut) {
+                                                 std::string &memberNameOut) {
   memberNameOut.clear();
-  const primec::StdlibSurfaceMetadata *metadata =
-      keyValueConstructorSurfaceMetadataLocal();
+  const primec::StdlibSurfaceMetadata *metadata = keyValueConstructorSurfaceMetadataLocal();
   if (metadata == nullptr) {
     return false;
   }
@@ -342,11 +323,10 @@ inline bool isResolvedPublishedKeyValueConstructorPath(const std::string &rawPat
 // helpers); they allocate like the key/value constructors.
 inline bool isResolvedKeyValueWrapperConstructorPath(const std::string &rawPath) {
   const std::string normalizedPath = stripCollectionConstructorSuffixes(rawPath);
-  for (std::string_view memberName :
-       {primec::collection_paths::kMapTypeName, std::string_view("mapSingle"),
-        std::string_view("mapPair")}) {
-    if (normalizedPath ==
-        primec::collection_paths::memberPath("map", memberName)) {
+  for (std::string_view memberName : {primec::collection_paths::kMapTypeName,
+                                      std::string_view(primec::collection_helpers::kMapSingleName),
+                                      std::string_view(primec::collection_helpers::kMapPairName)}) {
+    if (normalizedPath == primec::collection_paths::memberPath("map", memberName)) {
       return true;
     }
   }
@@ -368,14 +348,12 @@ inline bool isResolvedVectorConstructorHelperPath(const std::string &rawPath) {
   if (normalizedPath.rfind("/std/collections/", 0) != 0) {
     return false;
   }
-  const primec::StdlibSurfaceMetadata *metadata =
-      vectorConstructorSurfaceMetadataLocal();
+  const primec::StdlibSurfaceMetadata *metadata = vectorConstructorSurfaceMetadataLocal();
   if (metadata == nullptr) {
     return false;
   }
   std::string memberName;
-  return resolveCollectionConstructorMemberPath(*metadata, normalizedPath,
-                                                memberName) &&
+  return resolveCollectionConstructorMemberPath(*metadata, normalizedPath, memberName) &&
          memberName != "vector";
 }
 
@@ -384,30 +362,26 @@ inline bool isResolvedExperimentalVectorConstructorPath(const std::string &rawPa
   if (normalizedPath.rfind(experimentalCollectionConstructorRootLocal("vector"), 0) != 0) {
     return false;
   }
-  const primec::StdlibSurfaceMetadata *metadata =
-      vectorConstructorSurfaceMetadataLocal();
+  const primec::StdlibSurfaceMetadata *metadata = vectorConstructorSurfaceMetadataLocal();
   if (metadata == nullptr) {
     return false;
   }
   std::string memberName;
-  return resolveCollectionConstructorMemberPath(*metadata, normalizedPath,
-                                                memberName);
+  return resolveCollectionConstructorMemberPath(*metadata, normalizedPath, memberName);
 }
 
-inline std::string preferredCollectionConstructorSpelling(
-    primec::StdlibSurfaceId surfaceId,
-    std::string_view memberName,
-    std::span<const std::string_view> spellings,
-    std::string_view preferredPrefix) {
-  const primec::StdlibSurfaceMetadata *metadata =
-      primec::findStdlibSurfaceMetadata(surfaceId);
+inline std::string
+preferredCollectionConstructorSpelling(primec::StdlibSurfaceId surfaceId,
+                                       std::string_view memberName,
+                                       std::span<const std::string_view> spellings,
+                                       std::string_view preferredPrefix) {
+  const primec::StdlibSurfaceMetadata *metadata = primec::findStdlibSurfaceMetadata(surfaceId);
   if (metadata == nullptr) {
     return {};
   }
   std::string fallback;
   for (const std::string_view spelling : spellings) {
-    if (primec::resolveStdlibSurfaceMemberName(*metadata, spelling) !=
-        memberName) {
+    if (primec::resolveStdlibSurfaceMemberName(*metadata, spelling) != memberName) {
       continue;
     }
     if (spelling.rfind(preferredPrefix, 0) == 0) {
@@ -420,41 +394,38 @@ inline std::string preferredCollectionConstructorSpelling(
   return fallback;
 }
 
-inline std::string metadataBackedKeyValueConstructorAliasRewritePath(
-    std::string_view resolvedPath) {
-  const primec::StdlibSurfaceMetadata *metadata =
-      keyValueConstructorSurfaceMetadataLocal();
+inline std::string
+metadataBackedKeyValueConstructorAliasRewritePath(std::string_view resolvedPath) {
+  const primec::StdlibSurfaceMetadata *metadata = keyValueConstructorSurfaceMetadataLocal();
   if (metadata == nullptr) {
     return {};
   }
-  const std::string normalizedPath =
-      stripCollectionConstructorSuffixes(std::string(resolvedPath));
+  const std::string normalizedPath = stripCollectionConstructorSuffixes(std::string(resolvedPath));
   if (!primec::stdlibSurfaceMatchesSpelling(*metadata, normalizedPath)) {
     return {};
   }
   return std::string(metadata->canonicalPath);
 }
 
-inline std::string metadataBackedExperimentalVectorConstructorCompatibilityPath(
-    const std::string &resolvedPath) {
-  const std::string normalizedPath =
-      stripCollectionConstructorSuffixes(resolvedPath);
+inline std::string
+metadataBackedExperimentalVectorConstructorCompatibilityPath(const std::string &resolvedPath) {
+  const std::string normalizedPath = stripCollectionConstructorSuffixes(resolvedPath);
   if (normalizedPath.rfind(experimentalCollectionConstructorRootLocal("vector"), 0) == 0) {
     return {};
   }
-  const primec::StdlibSurfaceMetadata *metadata =
-      vectorConstructorSurfaceMetadataLocal();
+  const primec::StdlibSurfaceMetadata *metadata = vectorConstructorSurfaceMetadataLocal();
   if (metadata == nullptr) {
     return {};
   }
   std::string memberName;
-  if (!resolveCollectionConstructorMemberPath(*metadata, normalizedPath,
-                                              memberName) ||
+  if (!resolveCollectionConstructorMemberPath(*metadata, normalizedPath, memberName) ||
       memberName == "vector") {
     return {};
   }
   return preferredCollectionConstructorSpelling(
-      metadata->id, memberName, metadata->compatibilitySpellings,
+      metadata->id,
+      memberName,
+      metadata->compatibilitySpellings,
       experimentalCollectionConstructorRootLocal("vector"));
 }
 

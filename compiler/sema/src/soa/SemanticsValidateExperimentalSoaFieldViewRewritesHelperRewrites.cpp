@@ -53,8 +53,8 @@ void rewriteExperimentalSoaFieldViewHelperExpr(
     if (fieldName.empty() || fieldName.find('/') != std::string::npos ||
         collection_helpers::isCountHelperName(fieldName) ||
         collection_helpers::isGetHelperName(fieldName) ||
-        collection_helpers::isRefHelperName(fieldName) ||
-        fieldName == "to_soa" || collection_helpers::isToAosHelperName(fieldName)) {
+        collection_helpers::isRefHelperName(fieldName) || fieldName == "to_soa" ||
+        collection_helpers::isToAosHelperName(fieldName)) {
       return;
     }
   }
@@ -89,7 +89,7 @@ void rewriteExperimentalSoaFieldViewHelperExpr(
       receiverInfo->usesCanonicalSoaVector
           ? collection_helpers::kCanonicalSoaFieldView
           : collection_paths::memberPath(collection_paths::kExperimentalSoaVectorFolder,
-                                         "soaVectorFieldView"));
+                                         collection_helpers::kSoaVectorFieldView));
   fieldViewCall.mutableTemplateArgs() = {receiverElemType, fieldIt->second.typeText};
   auto appendReceiverValueExpr = [&](Expr &callExpr) {
     if (!receiverInfo->needsDereference) {
@@ -128,7 +128,8 @@ bool rewriteExperimentalSoaFieldViewHelpers(Program &program, std::string &error
   error.clear();
   const ExperimentalSoaProgramData data = collectExperimentalSoaProgramData(program);
   const std::unordered_set<std::string> &structPaths = data.structPaths;
-  std::unordered_map<std::string, std::unordered_map<std::string, SoaFieldViewFieldInfo>> structFieldInfo;
+  std::unordered_map<std::string, std::unordered_map<std::string, SoaFieldViewFieldInfo>>
+      structFieldInfo;
 
   static const std::unordered_map<std::string, std::string> emptyImportAliases;
   for (const Definition &def : program.definitions) {

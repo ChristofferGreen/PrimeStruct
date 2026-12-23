@@ -14,11 +14,9 @@ const StdlibSurfaceMetadata *lateFallbackKeyValueHelperSurfaceMetadata() {
   return keyValueHelperSurfaceMetadataLocal();
 }
 
-bool resolveLateFallbackKeyValueHelperName(std::string path,
-                                           std::string &helperNameOut) {
+bool resolveLateFallbackKeyValueHelperName(std::string path, std::string &helperNameOut) {
   helperNameOut.clear();
-  const StdlibSurfaceMetadata *metadata =
-      lateFallbackKeyValueHelperSurfaceMetadata();
+  const StdlibSurfaceMetadata *metadata = lateFallbackKeyValueHelperSurfaceMetadata();
   if (metadata == nullptr || path.empty()) {
     return false;
   }
@@ -26,14 +24,12 @@ bool resolveLateFallbackKeyValueHelperName(std::string path,
     path.insert(path.begin(), '/');
   }
   if (path.find('/') != std::string::npos) {
-    const StdlibSurfaceMetadata *pathMetadata =
-        findStdlibSurfaceMetadataByResolvedPath(path);
+    const StdlibSurfaceMetadata *pathMetadata = findStdlibSurfaceMetadataByResolvedPath(path);
     if (pathMetadata == nullptr || pathMetadata->id != metadata->id) {
       return false;
     }
   }
-  const std::string_view helperName =
-      resolveStdlibSurfaceMemberName(*metadata, path);
+  const std::string_view helperName = resolveStdlibSurfaceMemberName(*metadata, path);
   if (helperName.empty()) {
     return false;
   }
@@ -41,35 +37,28 @@ bool resolveLateFallbackKeyValueHelperName(std::string path,
   return true;
 }
 
-std::string lateFallbackCanonicalKeyValueHelperPath(
-    std::string_view helperName) {
+std::string lateFallbackCanonicalKeyValueHelperPath(std::string_view helperName) {
   std::string resolvedHelperName;
-  if (!resolveLateFallbackKeyValueHelperName(std::string(helperName),
-                                             resolvedHelperName)) {
+  if (!resolveLateFallbackKeyValueHelperName(std::string(helperName), resolvedHelperName)) {
     return {};
   }
-  const StdlibSurfaceMetadata *metadata =
-      lateFallbackKeyValueHelperSurfaceMetadata();
+  const StdlibSurfaceMetadata *metadata = lateFallbackKeyValueHelperSurfaceMetadata();
   if (metadata == nullptr) {
     return {};
   }
   return std::string(metadata->canonicalPath) + "/" + resolvedHelperName;
 }
 
-bool resolveLateFallbackCanonicalKeyValueHelperName(
-    std::string path,
-    std::string &helperNameOut) {
+bool resolveLateFallbackCanonicalKeyValueHelperName(std::string path, std::string &helperNameOut) {
   helperNameOut.clear();
-  const StdlibSurfaceMetadata *metadata =
-      lateFallbackKeyValueHelperSurfaceMetadata();
+  const StdlibSurfaceMetadata *metadata = lateFallbackKeyValueHelperSurfaceMetadata();
   if (metadata == nullptr || path.empty()) {
     return false;
   }
   if (path.front() != '/') {
     path.insert(path.begin(), '/');
   }
-  const std::string canonicalPrefix =
-      std::string(metadata->canonicalPath) + "/";
+  const std::string canonicalPrefix = std::string(metadata->canonicalPath) + "/";
   if (path.rfind(canonicalPrefix, 0) != 0) {
     return false;
   }
@@ -101,8 +90,7 @@ bool isLateFallbackKeyValueAccessHelperName(std::string_view helperName) {
 }
 
 bool isCollectionPairImportAliasAccessHelperPath(std::string path) {
-  const StdlibSurfaceMetadata *metadata =
-      lateFallbackKeyValueHelperSurfaceMetadata();
+  const StdlibSurfaceMetadata *metadata = lateFallbackKeyValueHelperSurfaceMetadata();
   if (metadata == nullptr || path.empty()) {
     return false;
   }
@@ -146,12 +134,10 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
       builtinCollectionDispatchResolvers.resolveArgsPackAccessTarget;
   const auto &resolveArrayTarget = builtinCollectionDispatchResolvers.resolveArrayTarget;
   const auto &resolveVectorTarget = builtinCollectionDispatchResolvers.resolveVectorTarget;
-  const auto &resolveSoaVectorTarget =
-      builtinCollectionDispatchResolvers.resolveSoaVectorTarget;
+  const auto &resolveSoaVectorTarget = builtinCollectionDispatchResolvers.resolveSoaVectorTarget;
   const auto &resolveBufferTarget = builtinCollectionDispatchResolvers.resolveBufferTarget;
   const auto &resolveStringTarget = builtinCollectionDispatchResolvers.resolveStringTarget;
-  const auto &resolveKeyValueTarget =
-      builtinCollectionDispatchResolvers.resolveMapTarget;
+  const auto &resolveKeyValueTarget = builtinCollectionDispatchResolvers.resolveMapTarget;
   const auto &resolveExperimentalKeyValueTarget =
       builtinCollectionDispatchResolvers.resolveKeyValueTarget;
   auto finish = [&](ReturnKind kind) -> ReturnKind {
@@ -162,15 +148,14 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     (void)diagnostics_.failExprDiagnostic(expr, std::move(message));
     return finish(ReturnKind::Unknown);
   };
-  auto isCanonicalKeyValueAccessHelperName =
-      [&](const std::string &helperName) {
+  auto isCanonicalKeyValueAccessHelperName = [&](const std::string &helperName) {
     return collection_helpers::isAtHelperName(helperName) ||
            collection_helpers::isAtUnsafeHelperName(helperName);
   };
 
   const auto resolvedIt = state_.defMap.find(context.resolved);
   if (!expr.isMethodCall &&
-      (isSimpleCallName(expr, "to_soa") || isSimpleCallName(expr, "to_aos") ||
+      (isSimpleCallName(expr, "to_soa") || isSimpleCallName(expr, collection_helpers::kToAos) ||
        isSimpleCallName(expr, collection_helpers::kToAosRef)) &&
       expr.args().size() == 1 && resolvedIt == state_.defMap.end()) {
     std::string elemType;
@@ -185,8 +170,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
   }
 
   const auto &countCapacityContext =
-      inferCollectionDispatchSetup
-          .builtinCollectionCountCapacityDispatchContext;
+      inferCollectionDispatchSetup.builtinCollectionCountCapacityDispatchContext;
   if (resolvedIt == state_.defMap.end() &&
       (countCapacityContext.isCountLike || countCapacityContext.isCapacityLike)) {
     ReturnKind builtinCollectionKind = ReturnKind::Unknown;
@@ -213,12 +197,9 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
       std::string elemType;
       std::string keyType;
       std::string valueType;
-      return (resolveVectorTarget != nullptr &&
-              resolveVectorTarget(candidate, elemType)) ||
-             (resolveArrayTarget != nullptr &&
-              resolveArrayTarget(candidate, elemType)) ||
-             (resolveSoaVectorTarget != nullptr &&
-              resolveSoaVectorTarget(candidate, elemType)) ||
+      return (resolveVectorTarget != nullptr && resolveVectorTarget(candidate, elemType)) ||
+             (resolveArrayTarget != nullptr && resolveArrayTarget(candidate, elemType)) ||
+             (resolveSoaVectorTarget != nullptr && resolveSoaVectorTarget(candidate, elemType)) ||
              (resolveStringTarget != nullptr && resolveStringTarget(candidate)) ||
              (resolveKeyValueTarget != nullptr &&
               resolveKeyValueTarget(candidate, keyType, valueType)) ||
@@ -235,12 +216,9 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
       std::string elemType;
       std::string keyType;
       std::string valueType;
-      if (resolveVectorTarget != nullptr &&
-          resolveVectorTarget(receiverCandidate, elemType)) {
-        methodResolved =
-            canonicalVectorCompatibilityHelperPathOrFallback(helperName);
-      } else if (resolveArrayTarget != nullptr &&
-                 resolveArrayTarget(receiverCandidate, elemType)) {
+      if (resolveVectorTarget != nullptr && resolveVectorTarget(receiverCandidate, elemType)) {
+        methodResolved = canonicalVectorCompatibilityHelperPathOrFallback(helperName);
+      } else if (resolveArrayTarget != nullptr && resolveArrayTarget(receiverCandidate, elemType)) {
         methodResolved = collection_helpers::kRootedArrayPrefix + helperName;
       } else if ((collection_helpers::isGetHelperName(helperName) ||
                   collection_helpers::isRefHelperName(helperName)) &&
@@ -248,8 +226,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
                  resolveSoaVectorTarget(receiverCandidate, elemType)) {
         methodResolved = nameResolver_.preferredSoaHelperTargetForCollectionType(
             helperName, collection_helpers::kRootedSoa);
-      } else if (resolveStringTarget != nullptr &&
-                 resolveStringTarget(receiverCandidate)) {
+      } else if (resolveStringTarget != nullptr && resolveStringTarget(receiverCandidate)) {
         methodResolved = collection_helpers::kRootedStringPrefix + helperName;
       } else if (resolveKeyValueTarget != nullptr &&
                  resolveKeyValueTarget(receiverCandidate, keyType, valueType)) {
@@ -353,8 +330,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
       ReturnKind builtinCollectionKind = ReturnKind::Unknown;
       if (resolveBuiltinCollectionCountCapacityReturnKind(
               expr,
-              inferCollectionDispatchSetup
-                  .builtinCollectionCountCapacityDispatchContext,
+              inferCollectionDispatchSetup.builtinCollectionCountCapacityDispatchContext,
               builtinCollectionKind)) {
         return finish(builtinCollectionKind);
       }
@@ -368,8 +344,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     ReturnKind builtinCollectionKind = ReturnKind::Unknown;
     if (resolveBuiltinCollectionCountCapacityReturnKind(
             expr,
-            inferCollectionDispatchSetup
-                .builtinCollectionCountCapacityDispatchContext,
+            inferCollectionDispatchSetup.builtinCollectionCountCapacityDispatchContext,
             builtinCollectionKind)) {
       return finish(builtinCollectionKind);
     }
@@ -406,16 +381,13 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     std::string valueType;
     if (resolveKeyValueTarget != nullptr &&
         resolveKeyValueTarget(receiverExpr, keyType, valueType)) {
-      const ReturnKind kind =
-          returnKindForTypeName(normalizeBindingTypeName(valueType));
+      const ReturnKind kind = returnKindForTypeName(normalizeBindingTypeName(valueType));
       return finish(kind == ReturnKind::Unknown ? ReturnKind::Unknown : kind);
     }
     if ((resolveArgsPackAccessTarget != nullptr &&
          resolveArgsPackAccessTarget(receiverExpr, elemType)) ||
-        (resolveArrayTarget != nullptr &&
-         resolveArrayTarget(receiverExpr, elemType))) {
-      const ReturnKind kind =
-          returnKindForTypeName(normalizeBindingTypeName(elemType));
+        (resolveArrayTarget != nullptr && resolveArrayTarget(receiverExpr, elemType))) {
+      const ReturnKind kind = returnKindForTypeName(normalizeBindingTypeName(elemType));
       if (kind != ReturnKind::Unknown) {
         return finish(kind);
       }
@@ -459,8 +431,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
                   : (isSimpleCallName(expr, "tryAt") ? "tryAt" : builtinAccessName),
               builtinCollectionDispatchResolvers,
               rewrittenKeyValueHelperCall)) {
-        return finish(
-            inferExprReturnKind(rewrittenKeyValueHelperCall, params, locals));
+        return finish(inferExprReturnKind(rewrittenKeyValueHelperCall, params, locals));
       }
     }
     std::string keyType;
@@ -480,8 +451,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
             !inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(receiverExpr) &&
             !nameResolver_.hasImportedDefinitionPath(methodResolved) &&
             !nameResolver_.hasDeclaredDefinitionPath(methodResolved)) {
-          return failInferLateFallbackDiagnostic(
-              "unknown call target: " + methodResolved);
+          return failInferLateFallbackDiagnostic("unknown call target: " + methodResolved);
         }
         if (isCanonicalKeyValueTryAtHelperPath(methodResolved) &&
             !inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueTryAtCall &&
@@ -490,23 +460,19 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
             !nameResolver_.hasDeclaredDefinitionPath(methodResolved) &&
             !nameResolver_.hasImportedDefinitionPath("/tryAt") &&
             !nameResolver_.hasDeclaredDefinitionPath("/tryAt")) {
-          return failInferLateFallbackDiagnostic(
-              "unknown call target: " + methodResolved);
+          return failInferLateFallbackDiagnostic("unknown call target: " + methodResolved);
         }
-        const bool isCanonicalAccessPath =
-            isCanonicalKeyValueAccessHelperPath(methodResolved);
+        const bool isCanonicalAccessPath = isCanonicalKeyValueAccessHelperPath(methodResolved);
         const std::string canonicalAccessPath =
-            isCanonicalAccessPath
-                ? methodResolved
-                : lateFallbackCanonicalKeyValueHelperPath(builtinAccessName);
+            isCanonicalAccessPath ? methodResolved
+                                  : lateFallbackCanonicalKeyValueHelperPath(builtinAccessName);
         if ((isCollectionPairImportAliasAccessHelperPath(methodResolved) ||
              isCanonicalAccessPath) &&
             !inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueAccessCall &&
             !inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(receiverExpr) &&
             !nameResolver_.hasImportedDefinitionPath(canonicalAccessPath) &&
             !nameResolver_.hasDeclaredDefinitionPath(canonicalAccessPath)) {
-          return failInferLateFallbackDiagnostic(
-              "unknown call target: " + canonicalAccessPath);
+          return failInferLateFallbackDiagnostic("unknown call target: " + canonicalAccessPath);
         }
         auto methodIt = state_.defMap.find(methodResolved);
         if (methodIt != state_.defMap.end()) {
@@ -519,11 +485,10 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
           }
         }
         ReturnKind builtinMethodKind = ReturnKind::Unknown;
-        if (resolveBuiltinCollectionMethodReturnKind(
-                methodResolved,
-                receiverExpr,
-                builtinCollectionDispatchResolvers,
-                builtinMethodKind)) {
+        if (resolveBuiltinCollectionMethodReturnKind(methodResolved,
+                                                     receiverExpr,
+                                                     builtinCollectionDispatchResolvers,
+                                                     builtinMethodKind)) {
           return finish(builtinMethodKind);
         }
       }
@@ -539,8 +504,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     ResultTypeInfo argResult;
     if (resolveResultTypeForExpr(expr.args().front(), params, locals, argResult) &&
         argResult.isResult && argResult.hasValue) {
-      return finish(
-          returnKindForTypeName(normalizeBindingTypeName(argResult.valueType)));
+      return finish(returnKindForTypeName(normalizeBindingTypeName(argResult.valueType)));
     }
     return finish(ReturnKind::Unknown);
   }
@@ -554,9 +518,8 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     return finish(ReturnKind::Unknown);
   }
 
-  if (!expr.isMethodCall &&
-      (isSimpleCallName(expr, "buffer") || isSimpleCallName(expr, "upload") ||
-       isSimpleCallName(expr, "readback"))) {
+  if (!expr.isMethodCall && (isSimpleCallName(expr, "buffer") || isSimpleCallName(expr, "upload") ||
+                             isSimpleCallName(expr, "readback"))) {
     return finish(ReturnKind::Array);
   }
 
@@ -583,8 +546,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
            expr.args()[nameResolver_.keyValueHelperReceiverIndex(
                expr, builtinCollectionDispatchResolvers)]))) {
     ResultTypeInfo argResult;
-    if (resolveResultTypeForExpr(expr, params, locals, argResult) &&
-        argResult.isResult) {
+    if (resolveResultTypeForExpr(expr, params, locals, argResult) && argResult.isResult) {
       return finish(ReturnKind::Array);
     }
   }
@@ -606,8 +568,7 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     std::string valueType;
     if (resolveKeyValueTarget != nullptr &&
         resolveKeyValueTarget(receiverExpr, keyType, valueType)) {
-      const ReturnKind kind =
-          returnKindForTypeName(normalizeBindingTypeName(valueType));
+      const ReturnKind kind = returnKindForTypeName(normalizeBindingTypeName(valueType));
       return finish(kind == ReturnKind::Unknown ? ReturnKind::Unknown : kind);
     }
   }
@@ -623,25 +584,21 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     const bool hasCollectionReceiver =
         (resolveArgsPackAccessTarget != nullptr &&
          resolveArgsPackAccessTarget(receiver, elemType)) ||
-        (resolveVectorTarget != nullptr &&
-         resolveVectorTarget(receiver, elemType)) ||
-        (resolveArrayTarget != nullptr &&
-         resolveArrayTarget(receiver, elemType)) ||
+        (resolveVectorTarget != nullptr && resolveVectorTarget(receiver, elemType)) ||
+        (resolveArrayTarget != nullptr && resolveArrayTarget(receiver, elemType)) ||
         (resolveStringTarget != nullptr && resolveStringTarget(receiver)) ||
-        (resolveKeyValueTarget != nullptr &&
-         resolveKeyValueTarget(receiver, keyType, valueType)) ||
+        (resolveKeyValueTarget != nullptr && resolveKeyValueTarget(receiver, keyType, valueType)) ||
         (resolveExperimentalKeyValueTarget != nullptr &&
          resolveExperimentalKeyValueTarget(receiver, keyType, valueType));
-      if (!hasCollectionReceiver) {
-        std::string methodResolved;
-        if (context.resolveMethodCallPath != nullptr &&
-            context.resolveMethodCallPath(builtinAccessName, methodResolved) &&
-            !methodResolved.empty()) {
-          return failInferLateFallbackDiagnostic(
-              soaUnavailableMethodDiagnostic(methodResolved));
-        }
-        return finish(ReturnKind::Unknown);
+    if (!hasCollectionReceiver) {
+      std::string methodResolved;
+      if (context.resolveMethodCallPath != nullptr &&
+          context.resolveMethodCallPath(builtinAccessName, methodResolved) &&
+          !methodResolved.empty()) {
+        return failInferLateFallbackDiagnostic(soaUnavailableMethodDiagnostic(methodResolved));
       }
+      return finish(ReturnKind::Unknown);
+    }
   }
 
   return ReturnKind::Unknown;

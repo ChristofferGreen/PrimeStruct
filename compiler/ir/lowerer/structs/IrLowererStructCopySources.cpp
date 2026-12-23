@@ -75,7 +75,7 @@ bool emitDisarmTemporaryStructAfterCopy(
   if (structPath.rfind(collection_paths::memberPath(collection_paths::kSoaFolder,
                                                     collection_paths::kSoaVectorTypeName),
                        0) == 0 ||
-      leaf == "SoaVector") {
+      leaf == collection_paths::kSoaVectorTypeName) {
     emitStoreFalseAtOffset(5ull * IrSlotBytes);
     return true;
   }

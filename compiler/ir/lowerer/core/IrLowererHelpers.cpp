@@ -32,10 +32,8 @@ std::string resolveScopedExprName(const HirExprView &expr) {
 }
 
 bool isScopedBuiltinControlAlias(const std::string &name) {
-  return name == "return" || name == "then" || name == "else" ||
-         name == "if" || name == "block" || name == "loop" ||
-         name == "while" || name == "for" || name == "repeat" ||
-         name == "do";
+  return name == "return" || name == "then" || name == "else" || name == "if" || name == "block" ||
+         name == "loop" || name == "while" || name == "for" || name == "repeat" || name == "do";
 }
 
 bool isNamespacedStdlibBuiltinAlias(const std::string &alias) {
@@ -73,10 +71,8 @@ bool isNamespacedStdlibBuiltinAlias(const std::string &alias) {
 // defined in IrLowererBuiltinNameHelpers.cpp, used unqualified via ADL from
 // the enclosing primec::ir_lowerer namespace.
 
-bool shouldStripBuiltinPrefix(const std::string &prefix,
-                              const std::string &alias) {
-  if (prefix == "std/file/" || prefix == "std/image/" ||
-      prefix == "std/ui/") {
+bool shouldStripBuiltinPrefix(const std::string &prefix, const std::string &alias) {
+  if (prefix == "std/file/" || prefix == "std/image/" || prefix == "std/ui/") {
     return isNamespacedStdlibBuiltinAlias(alias);
   }
   return true;
@@ -130,11 +126,13 @@ std::string normalizeInternalSoaStorageBuiltinAlias(std::string name) {
 } // namespace
 
 std::string vectorLocalCapacityLimitExceededMessage() {
-  return "vector local capacity limit exceeded (" + std::to_string(kVectorLocalDynamicCapacityLimit) + ")";
+  return "vector local capacity limit exceeded (" +
+         std::to_string(kVectorLocalDynamicCapacityLimit) + ")";
 }
 
 std::string vectorReserveExceedsLocalCapacityLimitMessage() {
-  return "vector reserve exceeds local capacity limit (" + std::to_string(kVectorLocalDynamicCapacityLimit) + ")";
+  return "vector reserve exceeds local capacity limit (" +
+         std::to_string(kVectorLocalDynamicCapacityLimit) + ")";
 }
 
 std::string collectionLiteralExceedsLocalCapacityLimitMessage() {
@@ -193,15 +191,13 @@ ScopedVectorElementResolver::~ScopedVectorElementResolver() {
   activeVectorElementResolver = nullptr;
 }
 
-std::string specializedCollectionVectorRecordPathForElementType(
-    const std::string &elementTypeText) {
+std::string
+specializedCollectionVectorRecordPathForElementType(const std::string &elementTypeText) {
   std::string normalized = elementTypeText;
-  while (!normalized.empty() &&
-         std::isspace(static_cast<unsigned char>(normalized.front()))) {
+  while (!normalized.empty() && std::isspace(static_cast<unsigned char>(normalized.front()))) {
     normalized.erase(normalized.begin());
   }
-  while (!normalized.empty() &&
-         std::isspace(static_cast<unsigned char>(normalized.back()))) {
+  while (!normalized.empty() && std::isspace(static_cast<unsigned char>(normalized.back()))) {
     normalized.pop_back();
   }
   normalized = resolvedVectorElementText(normalized);
@@ -210,8 +206,8 @@ std::string specializedCollectionVectorRecordPathForElementType(
   }
   const uint64_t hash = nameHashSkippingWhitespace(normalized);
   std::ostringstream specializedPath;
-  specializedPath << collection_paths::moduleRoot(collection_paths::kVectorFolder)
-                  << "/Vector__t" << std::hex << hash;
+  specializedPath << collection_paths::moduleRoot(collection_paths::kVectorFolder) << "/Vector__t"
+                  << std::hex << hash;
   return specializedPath.str();
 }
 
@@ -299,7 +295,7 @@ specializedExperimentalSoaVectorStructPathForElementType(const std::string &elem
 
 namespace {
 
-// (key text, value text) of each `MapValue<K, V>` specialization of the program being lowered as `K,V` without
+// (key text, value text) of each map-value specialization of the program being lowered as `K,V` without
 // whitespace or leading `/` on either type, with the struct path, sorted by that key.
 thread_local std::vector<std::pair<std::string, std::string>> activeMapValueSpecializations;
 
@@ -404,9 +400,9 @@ decideLowererScopedBuiltin(const std::string &name, std::string &simpleName, boo
   if (name.rfind(vectorCollectionPrefix, 0) == 0) {
     const std::string alias = name.substr(vectorCollectionPrefix.size());
     if (alias.find('/') == std::string::npos &&
-        (alias == "count" || alias == "capacity" || alias == "at" || alias == "at_unsafe" || alias == "push" ||
-         alias == "pop" || alias == "reserve" || alias == "clear" || alias == "remove_at" ||
-         alias == "remove_swap")) {
+        (alias == "count" || alias == "capacity" || alias == "at" || alias == "at_unsafe" ||
+         alias == "push" || alias == "pop" || alias == "reserve" || alias == "clear" ||
+         alias == "remove_at" || alias == "remove_swap")) {
       simpleName = alias;
       hasSimpleName = true;
       return true;
@@ -473,8 +469,8 @@ std::string_view canonicalCollectionHelperLeaf(std::string_view semanticTarget,
     rest.remove_prefix(piece.size());
     return true;
   };
-  if (!consume(collection_paths::kCollectionsRoot) || !consume("/") ||
-      !consume(folder) || !consume("/")) {
+  if (!consume(collection_paths::kCollectionsRoot) || !consume("/") || !consume(folder) ||
+      !consume("/")) {
     return {};
   }
   return rest;
@@ -516,7 +512,8 @@ bool isBuiltinClassifiedMethodCallTarget(const std::string &semanticTarget,
       (isSimpleCallName(callExpr, "at") || isSimpleCallName(callExpr, "at_unsafe"))) {
     return true;
   }
-  if (soaLeaf == "to_aos" && callExpr.args().size() == 1 && isSimpleCallName(callExpr, "to_aos")) {
+  if (soaLeaf == collection_helpers::kToAos && callExpr.args().size() == 1 &&
+      isSimpleCallName(callExpr, collection_helpers::kToAos)) {
     return true;
   }
   return false;
@@ -757,8 +754,7 @@ bool getBuiltinOperatorName(const HirExprView &expr, std::string &out) {
   if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
-  std::string name =
-      normalizeInternalSoaStorageBuiltinAlias(resolveScopedExprName(expr));
+  std::string name = normalizeInternalSoaStorageBuiltinAlias(resolveScopedExprName(expr));
   if (name.find('/') != std::string::npos) {
     const size_t slash = name.find_last_of('/');
     if (slash == std::string::npos || slash + 1 >= name.size()) {
@@ -778,8 +774,7 @@ bool getBuiltinComparisonName(const HirExprView &expr, std::string &out) {
   if (expr.kind() != HirExprKind::Call || expr.name().empty()) {
     return false;
   }
-  std::string name =
-      normalizeInternalSoaStorageBuiltinAlias(resolveScopedExprName(expr));
+  std::string name = normalizeInternalSoaStorageBuiltinAlias(resolveScopedExprName(expr));
   if (name.find('/') != std::string::npos) {
     const size_t slash = name.find_last_of('/');
     if (slash == std::string::npos || slash + 1 >= name.size()) {
@@ -788,7 +783,8 @@ bool getBuiltinComparisonName(const HirExprView &expr, std::string &out) {
     name = name.substr(slash + 1);
   }
   if (name == "greater_than" || name == "less_than" || name == "equal" || name == "not_equal" ||
-      name == "greater_equal" || name == "less_equal" || name == "and" || name == "or" || name == "not") {
+      name == "greater_equal" || name == "less_equal" || name == "and" || name == "or" ||
+      name == "not") {
     out = name;
     return true;
   }

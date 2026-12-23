@@ -52,14 +52,13 @@ bool TypeCheckerInference::inferCollectionBindingFromExpr(
     }
     return path;
   };
-  auto isImportedExperimentalVectorConstructorPath =
-      [&](std::string resolvedPath) {
-        resolvedPath = canonicalizeResolvedPath(std::move(resolvedPath));
-        return isResolvedExperimentalVectorConstructorPath(resolvedPath) ||
-               (collection_helpers::isCollectionFamilyRoot(
-                    resolvedPath, collection_helpers::CollectionFamily::Vector) &&
-                nameResolver_.hasDirectExperimentalVectorImport());
-      };
+  auto isImportedExperimentalVectorConstructorPath = [&](std::string resolvedPath) {
+    resolvedPath = canonicalizeResolvedPath(std::move(resolvedPath));
+    return isResolvedExperimentalVectorConstructorPath(resolvedPath) ||
+           (collection_helpers::isCollectionFamilyRoot(
+                resolvedPath, collection_helpers::CollectionFamily::Vector) &&
+            nameResolver_.hasDirectExperimentalVectorImport());
+  };
   auto copyNamedBinding = [&](const std::string &name) -> bool {
     if (const BindingInfo *paramBinding = findParamBinding(params, name)) {
       bindingOut = *paramBinding;
@@ -129,7 +128,8 @@ bool TypeCheckerInference::inferCollectionBindingFromExpr(
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
     }
-    const std::string normalizedReturnType = normalizeBindingTypeName(transform.templateArgs.front());
+    const std::string normalizedReturnType =
+        normalizeBindingTypeName(transform.templateArgs.front());
     std::string base;
     std::string argText;
     if (!splitTemplateTypeName(normalizedReturnType, base, argText)) {
@@ -171,10 +171,8 @@ bool TypeCheckerInference::inferBuiltinCollectionValueBinding(
     }
     const std::string normalizedTypeName = normalizeBindingTypeName(binding.typeName);
     const bool isBuiltinOrExperimentalVector =
-        normalizedTypeName == "array" ||
-        normalizedTypeName == "vector" ||
-        normalizedTypeName == "soa" ||
-        normalizedTypeName == "Vector" ||
+        normalizedTypeName == "array" || normalizedTypeName == "vector" ||
+        normalizedTypeName == "soa" || normalizedTypeName == "Vector" ||
         isLegacyExperimentalVectorCompatibilityPath(normalizedTypeName) ||
         isLegacyExperimentalVectorCompatibilityPath("/" + normalizedTypeName);
     if (isBuiltinOrExperimentalVector && !binding.typeTemplateArg.empty()) {
@@ -190,10 +188,7 @@ bool TypeCheckerInference::inferBuiltinCollectionValueBinding(
       }
       base = normalizeBindingTypeName(base);
       const bool isWrappedBuiltinOrExperimentalVector =
-          base == "array" ||
-          base == "vector" ||
-          base == "soa" ||
-          base == "Vector" ||
+          base == "array" || base == "vector" || base == "soa" || base == "Vector" ||
           isLegacyExperimentalVectorCompatibilityPath(base) ||
           isLegacyExperimentalVectorCompatibilityPath("/" + base);
       if (isWrappedBuiltinOrExperimentalVector && !argText.empty()) {
@@ -245,12 +240,11 @@ bool TypeCheckerInference::inferBuiltinCollectionValueBinding(
     }
     return path;
   };
-  const std::string canonicalResolvedCallPath =
-      canonicalizeResolvedPath(resolvedCallPath);
+  const std::string canonicalResolvedCallPath = canonicalizeResolvedPath(resolvedCallPath);
   std::string vectorCompatibilityHelperName;
   const bool isVectorCompatibilityResolvedCall =
-      resolveVectorCompatibilityHelperNameFromResolvedPath(
-          canonicalResolvedCallPath, vectorCompatibilityHelperName);
+      resolveVectorCompatibilityHelperNameFromResolvedPath(canonicalResolvedCallPath,
+                                                           vectorCompatibilityHelperName);
   const bool isVectorAccessLike =
       expr.args().size() == 2 &&
       (isSimpleCallName(expr, "at") || isSimpleCallName(expr, "at_unsafe") ||
@@ -478,49 +472,48 @@ bool TypeCheckerInference::inferCallInitializerBinding(
   auto isResolvedKeyValueConstructorPath = [](std::string resolvedPath) {
     return ::isResolvedPublishedKeyValueConstructorPath(std::move(resolvedPath));
   };
-  auto substituteCallTemplateArgsInBinding =
-      [&](const std::string &resolvedPath, BindingInfo &binding) {
-        if (initializer.templateArgs().empty()) {
-          return;
+  auto substituteCallTemplateArgsInBinding = [&](const std::string &resolvedPath,
+                                                 BindingInfo &binding) {
+    if (initializer.templateArgs().empty()) {
+      return;
+    }
+    const auto defIt = state_.defMap.find(resolvedPath);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr ||
+        defIt->second->templateArgs.empty()) {
+      return;
+    }
+    const Definition &definition = *defIt->second;
+    std::function<std::string(const std::string &)> substitute =
+        [&](const std::string &typeText) -> std::string {
+      const std::string normalized = normalizeBindingTypeName(typeText);
+      if (normalized.empty()) {
+        return typeText;
+      }
+      for (size_t i = 0;
+           i < definition.templateArgs.size() && i < initializer.templateArgs().size();
+           ++i) {
+        if (normalizeBindingTypeName(definition.templateArgs[i]) == normalized) {
+          return initializer.templateArgs()[i];
         }
-        const auto defIt = state_.defMap.find(resolvedPath);
-        if (defIt == state_.defMap.end() || defIt->second == nullptr ||
-            defIt->second->templateArgs.empty()) {
-          return;
-        }
-        const Definition &definition = *defIt->second;
-        std::function<std::string(const std::string &)> substitute =
-            [&](const std::string &typeText) -> std::string {
-          const std::string normalized = normalizeBindingTypeName(typeText);
-          if (normalized.empty()) {
-            return typeText;
-          }
-          for (size_t i = 0;
-               i < definition.templateArgs.size() && i < initializer.templateArgs().size();
-               ++i) {
-            if (normalizeBindingTypeName(definition.templateArgs[i]) ==
-                normalized) {
-              return initializer.templateArgs()[i];
-            }
-          }
-          std::string base;
-          std::string argText;
-          if (!splitTemplateTypeName(normalized, base, argText)) {
-            return normalized;
-          }
-          std::vector<std::string> args;
-          if (!splitTopLevelTemplateArgs(argText, args) || args.empty()) {
-            return normalized;
-          }
-          std::string substitutedBase = substitute(base);
-          for (auto &arg : args) {
-            arg = substitute(arg);
-          }
-          return substitutedBase + "<" + joinTemplateArgs(args) + ">";
-        };
-        binding.typeName = substitute(binding.typeName);
-        binding.typeTemplateArg = substitute(binding.typeTemplateArg);
-      };
+      }
+      std::string base;
+      std::string argText;
+      if (!splitTemplateTypeName(normalized, base, argText)) {
+        return normalized;
+      }
+      std::vector<std::string> args;
+      if (!splitTopLevelTemplateArgs(argText, args) || args.empty()) {
+        return normalized;
+      }
+      std::string substitutedBase = substitute(base);
+      for (auto &arg : args) {
+        arg = substitute(arg);
+      }
+      return substitutedBase + "<" + joinTemplateArgs(args) + ">";
+    };
+    binding.typeName = substitute(binding.typeName);
+    binding.typeTemplateArg = substitute(binding.typeTemplateArg);
+  };
   auto inferResolvedCallBinding = [&](const std::string &resolvedPath,
                                       BindingInfo &targetBinding) -> bool {
     if (!inferResolvedDirectCallBindingType(resolvedPath, targetBinding)) {
@@ -542,7 +535,8 @@ bool TypeCheckerInference::inferCallInitializerBinding(
       if (transform.name != "return" || transform.templateArgs.size() != 1) {
         continue;
       }
-      const std::string normalizedReturnType = normalizeBindingTypeName(transform.templateArgs.front());
+      const std::string normalizedReturnType =
+          normalizeBindingTypeName(transform.templateArgs.front());
       if (normalizedReturnType.empty() || normalizedReturnType == "auto") {
         return false;
       }
@@ -589,12 +583,12 @@ bool TypeCheckerInference::inferCallInitializerBinding(
         resolvedPath = concreteResolvedPath;
       }
     }
-    if (resolvedPath == "/to_aos" || resolvedPath == "/to_aos_ref") {
+    if (resolvedPath == collection_helpers::kRootedToAos ||
+        resolvedPath == collection_helpers::kRootedToAosRef) {
       return false;
     }
-    const std::string resolvedCanonical =
-        canonicalizeLegacySoaToAosHelperPath(resolvedPath);
-    if (!isLegacyOrCanonicalSoaHelperPath(resolvedCanonical, "to_aos") &&
+    const std::string resolvedCanonical = canonicalizeLegacySoaToAosHelperPath(resolvedPath);
+    if (!isLegacyOrCanonicalSoaHelperPath(resolvedCanonical, collection_helpers::kToAos) &&
         !isLegacyOrCanonicalSoaHelperPath(resolvedCanonical, collection_helpers::kToAosRef)) {
       return false;
     }
@@ -673,16 +667,14 @@ bool TypeCheckerInference::inferCallInitializerBinding(
           return true;
         }
       }
-      if (inferBindingTypeFromInitializer(receiver, params, locals,
-                                          receiverBinding)) {
+      if (inferBindingTypeFromInitializer(receiver, params, locals, receiverBinding)) {
         return true;
       }
       std::string receiverTypeText;
       return inferQueryExprTypeText(receiver, params, locals, receiverTypeText) &&
              assignBindingTypeFromText(receiverTypeText, receiverBinding);
     };
-    auto resolveDirectReceiver = [&](const Expr &receiver,
-                                     std::string &elemTypeOut) -> bool {
+    auto resolveDirectReceiver = [&](const Expr &receiver, std::string &elemTypeOut) -> bool {
       BindingInfo receiverBinding;
       if (!inferReceiverBinding(receiver, receiverBinding)) {
         return false;
@@ -764,10 +756,10 @@ bool TypeCheckerInference::inferCallInitializerBinding(
   std::string graphPreferredMethodResolvedInitializer;
   ReturnKind graphPreferredMethodCallReturnKind = ReturnKind::Unknown;
   const bool graphMethodCallFactAvailable =
-      bindingExpr != nullptr &&
-      !shouldBypassGraphBindingLookup(*bindingExpr) &&
-      lookupGraphLocalAutoMethodCallFact(
-          *bindingExpr, graphPreferredMethodResolvedInitializer, graphPreferredMethodCallReturnKind);
+      bindingExpr != nullptr && !shouldBypassGraphBindingLookup(*bindingExpr) &&
+      lookupGraphLocalAutoMethodCallFact(*bindingExpr,
+                                         graphPreferredMethodResolvedInitializer,
+                                         graphPreferredMethodCallReturnKind);
   const bool hasGraphPreferredMethodResolvedInitializer =
       graphMethodCallFactAvailable && !graphPreferredMethodResolvedInitializer.empty();
   std::string preferredResolvedInitializer =
@@ -824,8 +816,7 @@ bool TypeCheckerInference::inferCallInitializerBinding(
         return true;
       }
     }
-    if (graphMethodCallFactAvailable &&
-        graphPreferredMethodCallReturnKind != ReturnKind::Unknown &&
+    if (graphMethodCallFactAvailable && graphPreferredMethodCallReturnKind != ReturnKind::Unknown &&
         graphPreferredMethodCallReturnKind != ReturnKind::Void &&
         graphPreferredMethodCallReturnKind != ReturnKind::Array) {
       const std::string inferredType = typeNameForReturnKind(graphPreferredMethodCallReturnKind);
@@ -875,7 +866,8 @@ bool TypeCheckerInference::inferCallInitializerBinding(
         return true;
       }
     }
-    std::string directStructReturn = inferStructReturnPath(*initializerExprForInference, params, locals);
+    std::string directStructReturn =
+        inferStructReturnPath(*initializerExprForInference, params, locals);
     if (!directStructReturn.empty() &&
         nameResolver_.normalizeCollectionTypePath(directStructReturn).empty()) {
       bindingOut.typeName = directStructReturn;
@@ -928,9 +920,9 @@ bool TypeCheckerInference::inferCallInitializerBinding(
     }
     const std::string normalizedBindingType = normalizeBindingTypeName(bindingOut.typeName);
     const bool shouldPreferResolvedDirectCallBinding =
-        ((!bindingOut.typeTemplateArg.empty() && isKeyValueSurfaceTypeName(normalizedBindingType)) ||
-         (bindingOut.typeTemplateArg.empty() &&
-          !normalizedBindingType.empty() &&
+        ((!bindingOut.typeTemplateArg.empty() &&
+          isKeyValueSurfaceTypeName(normalizedBindingType)) ||
+         (bindingOut.typeTemplateArg.empty() && !normalizedBindingType.empty() &&
           normalizedBindingType.front() != '/' &&
           returnKindForTypeName(normalizedBindingType) == ReturnKind::Unknown));
     if (shouldPreferResolvedDirectCallBinding) {
@@ -972,9 +964,8 @@ bool TypeCheckerInference::inferCallInitializerBinding(
         }
       }
       const std::string &preferredResolvedInitializerPath =
-          !preferredResolvedInferencePath.empty()
-              ? preferredResolvedInferencePath
-              : fallbackPreferredResolvedInitializerPath;
+          !preferredResolvedInferencePath.empty() ? preferredResolvedInferencePath
+                                                  : fallbackPreferredResolvedInitializerPath;
       if (!preferredResolvedInitializerPath.empty() &&
           inferResolvedCallBinding(preferredResolvedInitializerPath, bindingOut)) {
         return true;
@@ -1001,7 +992,8 @@ bool TypeCheckerInference::inferCallInitializerBinding(
         if (initializerExprForInference != nullptr &&
             !isUnresolvedActiveInferenceCall(*initializerExprForInference)) {
           std::string recoveredTypeText;
-          if (inferQueryExprTypeText(*initializerExprForInference, params, locals, recoveredTypeText) &&
+          if (inferQueryExprTypeText(
+                  *initializerExprForInference, params, locals, recoveredTypeText) &&
               assignBindingTypeFromText(recoveredTypeText)) {
             return true;
           }
@@ -1062,13 +1054,11 @@ bool TypeCheckerInference::inferCallInitializerBinding(
     bindingOut.typeTemplateArg.clear();
     return true;
   }
-  if (!hasGraphPreferredResolvedInitializer &&
-      !preferredResolvedInferencePath.empty() &&
+  if (!hasGraphPreferredResolvedInitializer && !preferredResolvedInferencePath.empty() &&
       inferResolvedCallBinding(preferredResolvedInferencePath, bindingOut)) {
     return true;
   }
-  if (graphDirectCallFactAvailable &&
-      graphPreferredDirectCallReturnKind != ReturnKind::Unknown &&
+  if (graphDirectCallFactAvailable && graphPreferredDirectCallReturnKind != ReturnKind::Unknown &&
       graphPreferredDirectCallReturnKind != ReturnKind::Void &&
       graphPreferredDirectCallReturnKind != ReturnKind::Array) {
     const std::string inferredType = typeNameForReturnKind(graphPreferredDirectCallReturnKind);
@@ -1078,8 +1068,7 @@ bool TypeCheckerInference::inferCallInitializerBinding(
       return true;
     }
   }
-  if (!hasGraphPreferredResolvedInitializer &&
-      !preferredResolvedInferencePath.empty() &&
+  if (!hasGraphPreferredResolvedInitializer && !preferredResolvedInferencePath.empty() &&
       inferDeclaredDirectCallBinding(preferredResolvedInferencePath)) {
     return true;
   }

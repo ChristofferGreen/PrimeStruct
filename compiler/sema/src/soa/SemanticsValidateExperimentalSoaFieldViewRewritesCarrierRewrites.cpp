@@ -37,8 +37,7 @@ void rewriteExperimentalSoaFieldViewCarrierIndexExpr(
   }
 
   std::string builtinAccessName;
-  if (!semantics::getBuiltinArrayAccessName(expr, builtinAccessName) ||
-      builtinAccessName != "at") {
+  if (!semantics::getBuiltinArrayAccessName(expr, builtinAccessName) || builtinAccessName != "at") {
     return;
   }
 
@@ -233,30 +232,27 @@ void rewriteExperimentalSoaFieldViewAssignTargetsExpr(Expr &expr) {
     return;
   }
 
-  static const std::string getPrefix =
-      collection_paths::memberPath(collection_paths::kExperimentalSoaVectorFolder, "soaVectorGet");
-  static const std::string refPrefix =
-      collection_paths::memberPath(collection_paths::kExperimentalSoaVectorFolder, "soaVectorRef");
+  static const std::string getPrefix = collection_paths::memberPath(
+      collection_paths::kExperimentalSoaVectorFolder, collection_helpers::kSoaVectorGet);
+  static const std::string refPrefix = collection_paths::memberPath(
+      collection_paths::kExperimentalSoaVectorFolder, collection_helpers::kSoaVectorRef);
   static const std::string fieldReadPrefix =
       collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "soaFieldViewRead");
   static const std::string fieldRefPrefix =
       collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "soaFieldViewRef");
   auto rewriteSamePathSoaGetCarrierToRef = [](std::string &path) -> bool {
     const size_t specializationSuffix = path.find("__t");
-    const std::string specializationText =
-        specializationSuffix == std::string::npos
-            ? std::string{}
-            : path.substr(specializationSuffix);
+    const std::string specializationText = specializationSuffix == std::string::npos
+                                               ? std::string{}
+                                               : path.substr(specializationSuffix);
     std::string basePath =
-        specializationSuffix == std::string::npos
-            ? path
-            : path.substr(0, specializationSuffix);
-    const std::string canonicalGetPath =
-        semantics::canonicalizeLegacySoaGetHelperPath(basePath);
+        specializationSuffix == std::string::npos ? path : path.substr(0, specializationSuffix);
+    const std::string canonicalGetPath = semantics::canonicalizeLegacySoaGetHelperPath(basePath);
     if (canonicalGetPath == collection_helpers::kCanonicalSoaGet) {
-      path = (collection_helpers::isRootedSoaPath(basePath) ? collection_helpers::kRootedSoaRef
-                                                     : collection_helpers::kCanonicalSoaRef) +
-             specializationText;
+      path =
+          (collection_helpers::isRootedSoaPath(basePath) ? collection_helpers::kRootedSoaRef
+                                                         : collection_helpers::kCanonicalSoaRef) +
+          specializationText;
       return true;
     }
     if (canonicalGetPath == collection_helpers::kCanonicalSoaGet) {
@@ -264,10 +260,10 @@ void rewriteExperimentalSoaFieldViewAssignTargetsExpr(Expr &expr) {
       return true;
     }
     if (canonicalGetPath == collection_helpers::kCanonicalSoaGetRef) {
-      path =
-          (collection_helpers::isRootedSoaPath(basePath) ? collection_helpers::kRootedSoaRefRef
-                                                  : collection_helpers::kCanonicalSoaRefRef) +
-          specializationText;
+      path = (collection_helpers::isRootedSoaPath(basePath)
+                  ? collection_helpers::kRootedSoaRefRef
+                  : collection_helpers::kCanonicalSoaRefRef) +
+             specializationText;
       return true;
     }
     if (canonicalGetPath == collection_helpers::kCanonicalSoaGetRef) {
@@ -289,8 +285,7 @@ void rewriteExperimentalSoaFieldViewAssignTargetsExpr(Expr &expr) {
   receiver.mutableName().replace(0, getPrefix.size(), refPrefix);
 }
 
-bool rewriteExperimentalSoaFieldViewAssignTargets(Program &program,
-                                                  std::string &error) {
+bool rewriteExperimentalSoaFieldViewAssignTargets(Program &program, std::string &error) {
   error.clear();
   rewriteSoaProgramExpressions(program, rewriteExperimentalSoaFieldViewAssignTargetsExpr);
   return true;

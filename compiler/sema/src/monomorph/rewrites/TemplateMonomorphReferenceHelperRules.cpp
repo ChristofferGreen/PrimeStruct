@@ -65,8 +65,8 @@ std::string preferredConcreteSamePathSoaHelperPath(ExprReferenceContext &rc,
   };
   std::string helperName = extractHelperName(templateMonomorphCompatibilitySoaHelperPrefix());
   if (helperName.empty()) {
-    // TODO-5308: with `import /std/collections/soa/*` a bare helper call
-    // arrives already resolved to the public /std/collections/soa/<helper>
+    // TODO-5308: with `import` of the stdlib SoA module a bare helper call
+    // arrives already resolved to the public stdlib SoA `<helper>`
     // spelling, which must reach the same-path /soa/<helper> shadow too.
     helperName = extractHelperName(templateMonomorphPublicSoaHelperPrefix());
   }

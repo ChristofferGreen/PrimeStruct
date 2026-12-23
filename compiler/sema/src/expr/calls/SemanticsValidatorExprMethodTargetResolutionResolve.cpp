@@ -285,7 +285,7 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
                                                  ignoredElemType);
   };
   auto preferredSoaToAosHelperTargetForReceiver = [&](const Expr &receiverExpr) {
-    if (normalizedMethodName == "to_aos" &&
+    if (normalizedMethodName == collection_helpers::kToAos &&
         resolvesBorrowedExperimentalSoaReceiver(receiverExpr)) {
       return preferredBorrowedSoaAccessHelperTarget(normalizedMethodName);
     }

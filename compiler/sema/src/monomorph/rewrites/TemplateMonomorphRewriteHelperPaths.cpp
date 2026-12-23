@@ -234,9 +234,9 @@ std::string preferCanonicalStdlibCollectionHelperPath(ExprRewriteContext &rc,
   // Shadow precedence: a real definition at the exact spelled path always
   // wins over any compat/alias rewrite this function would otherwise
   // apply below. Without this, an explicit call to a fully-qualified
-  // canonical path (e.g. /std/collections/vector/count) that has no
+  // canonical path (e.g. stdlib dynamic-array count) that has no
   // definition of its own could still get silently redirected to an
-  // unrelated same-named alias (e.g. /vector/count) defined elsewhere,
+  // unrelated same-named alias (e.g. rooted count alias) defined elsewhere,
   // even though the two paths are not declared equivalent.
   // The one exception: importing the map module makes the bare `at` of a stdlib vector receiver resolve to the map
   // helper, and the element must keep the vector helper so an import never changes how it is read.
@@ -338,10 +338,10 @@ std::string preferCanonicalStdlibCollectionHelperPath(ExprRewriteContext &rc,
     // (`values.remove_at(idx)`/`values.remove_swap(idx)`), so this whole
     // function always fell straight through to the unconditional
     // `return path;` below for these two method calls, leaving `path`
-    // (e.g. "/vector/remove_at", the raw, not-yet-canonicalized shape
+    // (e.g. rooted `remove_at` alias, the raw, not-yet-canonicalized shape
     // `resolveMethodCallTemplateTarget` builds for a collection-family
     // receiver) unresolved to its real definition path
-    // ("/std/collections/vector/remove_at"). Narrowly scoped to these two
+    // (canonical stdlib `remove_at`). Narrowly scoped to these two
     // names specifically (not a general "handle any method call" branch):
     // every other recognized helper name here (count/push/pop/reserve/...)
     // already has its own established method-call resolution path
@@ -359,7 +359,8 @@ std::string preferCanonicalStdlibCollectionHelperPath(ExprRewriteContext &rc,
   if (!collection_helpers::isCountHelperName(helperName) && helperName != "capacity" &&
       helperName != "push" && helperName != "pop" && helperName != "reserve" &&
       helperName != "clear" && helperName != "remove_at" && helperName != "remove_swap" &&
-      !isStdlibVectorElementAccess(helperName) && !collection_helpers::isGetHelperName(helperName) &&
+      !isStdlibVectorElementAccess(helperName) &&
+      !collection_helpers::isGetHelperName(helperName) &&
       !collection_helpers::isRefHelperName(helperName) &&
       helperName != templateMonomorphSoaToAosHelperName() &&
       helperName != templateMonomorphSoaToAosHelperName(true)) {
@@ -450,7 +451,7 @@ std::string preferCanonicalStdlibCollectionHelperPath(ExprRewriteContext &rc,
     }
   }
   // A public soa<T> receiver reports family "soa" rather than the
-  // internal soa_vector name; it must still reach a same-path
+  // internal legacy SoA name; it must still reach a same-path
   // /soa/<helper> shadow for the access helpers.
   const bool receiverIsPublicSoa = receiverFamily == "soa";
   if (collection_helpers::isGetHelperName(helperName)) {

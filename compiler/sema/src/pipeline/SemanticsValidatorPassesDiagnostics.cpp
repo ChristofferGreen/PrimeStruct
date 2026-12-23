@@ -14,13 +14,16 @@ namespace {
 
 bool isBuiltinCollectionHelperName(std::string_view helperName) {
   return helperName == "count" || helperName == "capacity" || helperName == "contains" ||
-         helperName == collection_helpers::kCountRef || helperName == collection_helpers::kContainsRef ||
-         collection_helpers::isTryAtHelperName(helperName) || collection_helpers::isAtHelperName(helperName) || collection_helpers::isAtUnsafeHelperName(helperName) || helperName == "insert" ||
+         helperName == collection_helpers::kCountRef ||
+         helperName == collection_helpers::kContainsRef ||
+         collection_helpers::isTryAtHelperName(helperName) ||
+         collection_helpers::isAtHelperName(helperName) ||
+         collection_helpers::isAtUnsafeHelperName(helperName) || helperName == "insert" ||
          collection_helpers::isGetHelperName(helperName) ||
          collection_helpers::isRefHelperName(helperName) ||
-         helperName == collection_helpers::kInsertRef || helperName == "push" || helperName == "pop" ||
-         helperName == "reserve" || helperName == "clear" || helperName == "remove_at" ||
-         helperName == "remove_swap" || helperName == "to_soa" ||
+         helperName == collection_helpers::kInsertRef || helperName == "push" ||
+         helperName == "pop" || helperName == "reserve" || helperName == "clear" ||
+         helperName == "remove_at" || helperName == "remove_swap" || helperName == "to_soa" ||
          collection_helpers::isToAosHelperName(helperName);
 }
 
@@ -54,12 +57,10 @@ bool isLoopBlockEnvelope(const Expr &candidate) {
 
 bool isCanonicalKeyValueAccessHelperPath(std::string_view path) {
   std::string normalizedPath(path);
-  if (const size_t suffix = normalizedPath.find("__");
-      suffix != std::string::npos) {
+  if (const size_t suffix = normalizedPath.find("__"); suffix != std::string::npos) {
     normalizedPath.erase(suffix);
   }
-  const StdlibSurfaceMetadata *metadata =
-      keyValueHelperSurfaceMetadataLocal();
+  const StdlibSurfaceMetadata *metadata = keyValueHelperSurfaceMetadataLocal();
   if (metadata == nullptr) {
     return false;
   }
@@ -67,8 +68,7 @@ bool isCanonicalKeyValueAccessHelperPath(std::string_view path) {
   if (normalizedPath.rfind(canonicalRoot, 0) != 0) {
     return false;
   }
-  const std::string_view helperName =
-      resolveStdlibSurfaceMemberName(*metadata, normalizedPath);
+  const std::string_view helperName = resolveStdlibSurfaceMemberName(*metadata, normalizedPath);
   return collection_helpers::isAtHelperName(helperName) ||
          collection_helpers::isAtUnsafeHelperName(helperName);
 }
@@ -116,9 +116,9 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
     if (isRootBuiltinName(expr.name())) {
       return true;
     }
-    if (isIfCall(expr) || isMatchCall(expr) || isPickCall(expr) || isLoopCall(expr) || isWhileCall(expr) || isForCall(expr) ||
-        isRepeatCall(expr) || isReturnCall(expr) || isBlockCall(expr) ||
-        isLoopBlockEnvelope(expr)) {
+    if (isIfCall(expr) || isMatchCall(expr) || isPickCall(expr) || isLoopCall(expr) ||
+        isWhileCall(expr) || isForCall(expr) || isRepeatCall(expr) || isReturnCall(expr) ||
+        isBlockCall(expr) || isLoopBlockEnvelope(expr)) {
       return true;
     }
     const std::string resolved = nameResolver_.resolveCalleePath(expr);
@@ -148,17 +148,17 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
         (!expr.isMethodCall && isSimpleCallName(expr, collection_helpers::kContainsRef)) ||
         isSimpleCallName(expr, "tryAt") || isSimpleCallName(expr, collection_helpers::kTryAtRef) ||
         isSimpleCallName(expr, "at") || isSimpleCallName(expr, collection_helpers::kAtRef) ||
-        isSimpleCallName(expr, "at_unsafe") || isSimpleCallName(expr, collection_helpers::kAtUnsafeRef) ||
-        isSimpleCallName(expr, "get") || isSimpleCallName(expr, collection_helpers::kGetRef) ||
-        isSimpleCallName(expr, "ref") || isSimpleCallName(expr, collection_helpers::kRefRef) ||
-        isSimpleCallName(expr, "insert") || isSimpleCallName(expr, collection_helpers::kInsertRef) ||
-        isSimpleCallName(expr, "push") || isSimpleCallName(expr, "pop") ||
-        isSimpleCallName(expr, "reserve") || isSimpleCallName(expr, "clear") ||
-        isSimpleCallName(expr, "remove_at") || isSimpleCallName(expr, "remove_swap") ||
-        isSimpleCallName(expr, "to_soa") || isSimpleCallName(expr, "to_aos") ||
+        isSimpleCallName(expr, "at_unsafe") ||
+        isSimpleCallName(expr, collection_helpers::kAtUnsafeRef) || isSimpleCallName(expr, "get") ||
+        isSimpleCallName(expr, collection_helpers::kGetRef) || isSimpleCallName(expr, "ref") ||
+        isSimpleCallName(expr, collection_helpers::kRefRef) || isSimpleCallName(expr, "insert") ||
+        isSimpleCallName(expr, collection_helpers::kInsertRef) || isSimpleCallName(expr, "push") ||
+        isSimpleCallName(expr, "pop") || isSimpleCallName(expr, "reserve") ||
+        isSimpleCallName(expr, "clear") || isSimpleCallName(expr, "remove_at") ||
+        isSimpleCallName(expr, "remove_swap") || isSimpleCallName(expr, "to_soa") ||
+        isSimpleCallName(expr, collection_helpers::kToAos) ||
         isSimpleCallName(expr, collection_helpers::kToAosRef) ||
-        (isNamespacedCollectionHelper &&
-         namespacedCollection != "map" &&
+        (isNamespacedCollectionHelper && namespacedCollection != "map" &&
          isBuiltinCollectionHelperName(namespacedHelper)) ||
         isVisibleCanonicalKeyValueAccessBuiltin;
     const bool isCollectionBuiltin =
@@ -229,7 +229,8 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
       return false;
     }
     if (isReflectionMetadataQueryPath(resolved)) {
-      messageOut = "reflection metadata queries are compile-time only and not yet implemented: " + resolved;
+      messageOut =
+          "reflection metadata queries are compile-time only and not yet implemented: " + resolved;
       return true;
     }
     if (isRuntimeReflectionPath(resolved)) {
@@ -301,10 +302,10 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
       const bool isCollectionVectorBase =
           isLegacyExperimentalVectorCompatibilityPath(normalizedInferredBase) ||
           isLegacyExperimentalVectorCompatibilityPath("/" + normalizedInferredBase);
-      return (normalizedInferredBase == "vector" ||
-              normalizedInferredBase == "Vector" ||
+      return (normalizedInferredBase == "vector" || normalizedInferredBase == "Vector" ||
               isCollectionVectorBase) &&
-             normalizeBindingTypeName(expectedElemType) == normalizeBindingTypeName(inferredArgs.front());
+             normalizeBindingTypeName(expectedElemType) ==
+                 normalizeBindingTypeName(inferredArgs.front());
     };
     // A call that names a sum type is a sum construction (`Maybe{}`, `Maybe{[some] 3i32}`): its arguments are
     // variant tags, not parameters, so the validator's own sum-constructor rule decides it.
@@ -362,56 +363,57 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
       explicitArgs.insert(&arg);
     }
 
-    auto validateArgumentTypeMismatch = [&](const Expr &arg,
-                                           const ParameterInfo &param,
-                                           const std::string &expectedTypeName) {
-      if (expectedTypeName.empty() || expectedTypeName == "auto") {
-        return;
-      }
-      ReturnKind expectedKind = returnKindForTypeName(expectedTypeName);
-      if (expectedKind != ReturnKind::Unknown) {
-        ReturnKind actualKind = inference_.inferExprReturnKind(arg, ownerParams, ownerLocals);
-        if (actualKind == ReturnKind::Unknown || actualKind == ReturnKind::Array || actualKind == expectedKind) {
-          return;
-        }
-        const std::string expectedName = typeNameForReturnKind(expectedKind);
-        const std::string actualName = typeNameForReturnKind(actualKind);
-        if (expectedName.empty() || actualName.empty()) {
-          return;
-        }
-        appendArgumentTypeMismatch(param.name, expectedName, actualName);
-        return;
-      }
-      const std::string expectedStructPath =
-          resolveStructTypePath(expectedTypeName, expr.namespacePrefix(), state_.structNames);
-      if (expectedStructPath.empty()) {
-        return;
-      }
-      const std::string actualStructPath =
-          inference_.inferStructReturnPath(arg, ownerParams, ownerLocals);
-      if (!actualStructPath.empty()) {
-        if (actualStructPath != expectedStructPath) {
-          if (collection_helpers::isCollectionFamilyRoot(actualStructPath, collection_helpers::CollectionFamily::Vector) &&
-              isLegacyExperimentalVectorCompatibilityTypePath(expectedStructPath)) {
+    auto validateArgumentTypeMismatch =
+        [&](const Expr &arg, const ParameterInfo &param, const std::string &expectedTypeName) {
+          if (expectedTypeName.empty() || expectedTypeName == "auto") {
             return;
           }
-          if (isCompatibleExperimentalVectorReceiver(arg, param, expectedStructPath)) {
+          ReturnKind expectedKind = returnKindForTypeName(expectedTypeName);
+          if (expectedKind != ReturnKind::Unknown) {
+            ReturnKind actualKind = inference_.inferExprReturnKind(arg, ownerParams, ownerLocals);
+            if (actualKind == ReturnKind::Unknown || actualKind == ReturnKind::Array ||
+                actualKind == expectedKind) {
+              return;
+            }
+            const std::string expectedName = typeNameForReturnKind(expectedKind);
+            const std::string actualName = typeNameForReturnKind(actualKind);
+            if (expectedName.empty() || actualName.empty()) {
+              return;
+            }
+            appendArgumentTypeMismatch(param.name, expectedName, actualName);
             return;
           }
-          appendArgumentTypeMismatch(param.name, expectedStructPath, actualStructPath);
-        }
-        return;
-      }
-      ReturnKind actualKind = inference_.inferExprReturnKind(arg, ownerParams, ownerLocals);
-      if (actualKind == ReturnKind::Unknown || actualKind == ReturnKind::Array) {
-        return;
-      }
-      const std::string actualName = typeNameForReturnKind(actualKind);
-      if (actualName.empty()) {
-        return;
-      }
-      appendArgumentTypeMismatch(param.name, expectedStructPath, actualName);
-    };
+          const std::string expectedStructPath =
+              resolveStructTypePath(expectedTypeName, expr.namespacePrefix(), state_.structNames);
+          if (expectedStructPath.empty()) {
+            return;
+          }
+          const std::string actualStructPath =
+              inference_.inferStructReturnPath(arg, ownerParams, ownerLocals);
+          if (!actualStructPath.empty()) {
+            if (actualStructPath != expectedStructPath) {
+              if (collection_helpers::isCollectionFamilyRoot(
+                      actualStructPath, collection_helpers::CollectionFamily::Vector) &&
+                  isLegacyExperimentalVectorCompatibilityTypePath(expectedStructPath)) {
+                return;
+              }
+              if (isCompatibleExperimentalVectorReceiver(arg, param, expectedStructPath)) {
+                return;
+              }
+              appendArgumentTypeMismatch(param.name, expectedStructPath, actualStructPath);
+            }
+            return;
+          }
+          ReturnKind actualKind = inference_.inferExprReturnKind(arg, ownerParams, ownerLocals);
+          if (actualKind == ReturnKind::Unknown || actualKind == ReturnKind::Array) {
+            return;
+          }
+          const std::string actualName = typeNameForReturnKind(actualKind);
+          if (actualName.empty()) {
+            return;
+          }
+          appendArgumentTypeMismatch(param.name, expectedStructPath, actualName);
+        };
 
     auto validateSpreadArgumentTypeMismatch = [&](const Expr &arg,
                                                   const ParameterInfo &param,
@@ -438,8 +440,8 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
               actualKind == ReturnKind::Bool || actualKind == ReturnKind::Float32 ||
               actualKind == ReturnKind::Float64 || actualKind == ReturnKind::Integer ||
               actualKind == ReturnKind::Decimal || actualKind == ReturnKind::Complex));
-        if (actualKind == ReturnKind::Unknown || actualKind == ReturnKind::Array || actualKind == expectedKind ||
-            softwareNumericCompatible) {
+        if (actualKind == ReturnKind::Unknown || actualKind == ReturnKind::Array ||
+            actualKind == expectedKind || softwareNumericCompatible) {
           return;
         }
         const std::string expectedName = typeNameForReturnKind(expectedKind);
@@ -453,8 +455,10 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
       const std::string expectedStructPath =
           resolveStructTypePath(expectedTypeName, expr.namespacePrefix(), state_.structNames);
       if (expectedStructPath.empty()) {
-        if (normalizeBindingTypeName(actualElementType) != normalizeBindingTypeName(expectedTypeName)) {
-          appendArgumentTypeMismatch(param.name, expectedTypeName, normalizeBindingTypeName(actualElementType));
+        if (normalizeBindingTypeName(actualElementType) !=
+            normalizeBindingTypeName(expectedTypeName)) {
+          appendArgumentTypeMismatch(
+              param.name, expectedTypeName, normalizeBindingTypeName(actualElementType));
         }
         return;
       }
@@ -466,7 +470,8 @@ void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owne
         }
         return;
       }
-      appendArgumentTypeMismatch(param.name, expectedStructPath, normalizeBindingTypeName(actualElementType));
+      appendArgumentTypeMismatch(
+          param.name, expectedStructPath, normalizeBindingTypeName(actualElementType));
     };
 
     for (size_t paramIndex = 0; paramIndex < calleeParams.size(); ++paramIndex) {

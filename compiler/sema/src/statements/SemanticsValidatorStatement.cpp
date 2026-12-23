@@ -16,20 +16,24 @@ namespace primec::semantics {
 namespace {
 
 bool isMatrixQuaternionTypePathForDiagnostic(const std::string &typePath) {
-  return typePath == "/std/math/Mat2" || typePath == "/std/math/Mat3" || typePath == "/std/math/Mat4" ||
-         typePath == "/std/math/Quat";
+  return typePath == "/std/math/Mat2" || typePath == "/std/math/Mat3" ||
+         typePath == "/std/math/Mat4" || typePath == "/std/math/Quat";
 }
 
 bool isVectorTypePathForDiagnostic(const std::string &typePath) {
-  return typePath == "/std/math/Vec2" || typePath == "/std/math/Vec3" || typePath == "/std/math/Vec4";
+  return typePath == "/std/math/Vec2" || typePath == "/std/math/Vec3" ||
+         typePath == "/std/math/Vec4";
 }
 
 bool isMatrixQuaternionConversionTypePath(const std::string &typePath) {
-  return isMatrixQuaternionTypePathForDiagnostic(typePath) || isVectorTypePathForDiagnostic(typePath);
+  return isMatrixQuaternionTypePathForDiagnostic(typePath) ||
+         isVectorTypePathForDiagnostic(typePath);
 }
 
-bool isImplicitMatrixQuaternionConversion(const std::string &expectedTypePath, const std::string &actualTypePath) {
-  return !expectedTypePath.empty() && !actualTypePath.empty() && expectedTypePath != actualTypePath &&
+bool isImplicitMatrixQuaternionConversion(const std::string &expectedTypePath,
+                                          const std::string &actualTypePath) {
+  return !expectedTypePath.empty() && !actualTypePath.empty() &&
+         expectedTypePath != actualTypePath &&
          isMatrixQuaternionConversionTypePath(expectedTypePath) &&
          isMatrixQuaternionConversionTypePath(actualTypePath) &&
          (isMatrixQuaternionTypePathForDiagnostic(expectedTypePath) ||
@@ -37,12 +41,13 @@ bool isImplicitMatrixQuaternionConversion(const std::string &expectedTypePath, c
 }
 
 std::string implicitMatrixQuaternionConversionDiagnostic(const std::string &expectedTypePath,
-                                                        const std::string &actualTypePath) {
-  return "implicit matrix/quaternion family conversion requires explicit helper: expected " + expectedTypePath +
-         " got " + actualTypePath;
+                                                         const std::string &actualTypePath) {
+  return "implicit matrix/quaternion family conversion requires explicit helper: expected " +
+         expectedTypePath + " got " + actualTypePath;
 }
 
-std::string initValueTypeMismatchDiagnostic(const std::string &expectedTypePath, const std::string &actualTypePath) {
+std::string initValueTypeMismatchDiagnostic(const std::string &expectedTypePath,
+                                            const std::string &actualTypePath) {
   if (isImplicitMatrixQuaternionConversion(expectedTypePath, actualTypePath)) {
     return "init value type mismatch: " +
            implicitMatrixQuaternionConversionDiagnostic(expectedTypePath, actualTypePath);
@@ -136,8 +141,8 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
     }
     const size_t expectedArgs = (name == "init") ? 2 : 1;
     if (stmt.args().size() != expectedArgs) {
-      return failStatementDiagnostic(name + " requires exactly " + std::to_string(expectedArgs) + " argument" +
-                                    (expectedArgs == 1 ? "" : "s"));
+      return failStatementDiagnostic(name + " requires exactly " + std::to_string(expectedArgs) +
+                                     " argument" + (expectedArgs == 1 ? "" : "s"));
     }
     const Expr &storageArg = stmt.args().front();
     if (!exprs_.validateExpr(params, locals, storageArg)) {
@@ -149,7 +154,8 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
             params, locals, storageArg, storageBinding, resolved)) {
       return false;
     }
-    if (!resolved || storageBinding.typeName != "uninitialized" || storageBinding.typeTemplateArg.empty()) {
+    if (!resolved || storageBinding.typeName != "uninitialized" ||
+        storageBinding.typeTemplateArg.empty()) {
       return failStatementDiagnostic(name + " requires uninitialized<T> storage");
     }
     if (name == "init") {
@@ -171,14 +177,12 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
         }
         return text.substr(start, end - start);
       };
-      const std::string keyValueCollectionAlias =
-          mapCollectionAliasTokenForStatementValidation();
+      const std::string keyValueCollectionAlias = mapCollectionAliasTokenForStatementValidation();
       auto isBuiltinTemplateBase = [&](const std::string &base) -> bool {
         return base == "array" || base == "vector" ||
                (!keyValueCollectionAlias.empty() && base == keyValueCollectionAlias) ||
-               base == "Result" ||
-               base == "Pointer" || base == "Reference" ||
-               base == "Buffer" || base == "uninitialized";
+               base == "Result" || base == "Pointer" || base == "Reference" || base == "Buffer" ||
+               base == "uninitialized";
       };
       std::function<bool(const std::string &, const std::string &)> typesMatch;
       typesMatch = [&](const std::string &expected, const std::string &actual) -> bool {
@@ -190,7 +194,8 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
           keyTypeOut.clear();
           valueTypeOut.clear();
           const std::string normalizedType = normalizeBindingTypeName(typeText);
-          if (extractKeyValueCollectionTypesFromTypeText(normalizedType, keyTypeOut, valueTypeOut)) {
+          if (extractKeyValueCollectionTypesFromTypeText(
+                  normalizedType, keyTypeOut, valueTypeOut)) {
             return true;
           }
           std::string structPath =
@@ -209,8 +214,10 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
         std::string expectedKeyValueValueType;
         std::string actualKeyValueKeyType;
         std::string actualKeyValueValueType;
-        if (extractKeyValueArgsFromAnyType(expectedTrim, expectedKeyValueKeyType, expectedKeyValueValueType) &&
-            extractKeyValueArgsFromAnyType(actualTrim, actualKeyValueKeyType, actualKeyValueValueType)) {
+        if (extractKeyValueArgsFromAnyType(
+                expectedTrim, expectedKeyValueKeyType, expectedKeyValueValueType) &&
+            extractKeyValueArgsFromAnyType(
+                actualTrim, actualKeyValueKeyType, actualKeyValueValueType)) {
           return typesMatch(expectedKeyValueKeyType, actualKeyValueKeyType) &&
                  typesMatch(expectedKeyValueValueType, actualKeyValueValueType);
         }
@@ -218,7 +225,8 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
         std::string expectedArg;
         std::string actualBase;
         std::string actualArg;
-        const bool expectedHasTemplate = splitTemplateTypeName(expectedTrim, expectedBase, expectedArg);
+        const bool expectedHasTemplate =
+            splitTemplateTypeName(expectedTrim, expectedBase, expectedArg);
         const bool actualHasTemplate = splitTemplateTypeName(actualTrim, actualBase, actualArg);
         if (expectedHasTemplate != actualHasTemplate) {
           return false;
@@ -310,7 +318,8 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
               resolveStructTypePath(expectedType, namespacePrefix, state_.structNames);
           const std::string actualStruct =
               resolveStructTypePath(actualType, namespacePrefix, state_.structNames);
-          return failStatementDiagnostic(initValueTypeMismatchDiagnostic(expectedStruct, actualStruct));
+          return failStatementDiagnostic(
+              initValueTypeMismatchDiagnostic(expectedStruct, actualStruct));
         }
         return true;
       }
@@ -334,7 +343,8 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
             std::string actualStruct =
                 inference_.inferStructReturnPath(stmt.args()[1], params, locals);
             if (!actualStruct.empty() && actualStruct != expectedStruct) {
-              return failStatementDiagnostic(initValueTypeMismatchDiagnostic(expectedStruct, actualStruct));
+              return failStatementDiagnostic(
+                  initValueTypeMismatchDiagnostic(expectedStruct, actualStruct));
             }
           }
         }
@@ -383,7 +393,8 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
     return exprs_.validateExpr(params, locals, stmt);
   }
   if (isReturnCall(stmt)) {
-    return validateReturnStatement(params, locals, stmt, returnKind, allowReturn, sawReturn, namespacePrefix);
+    return validateReturnStatement(
+        params, locals, stmt, returnKind, allowReturn, sawReturn, namespacePrefix);
   }
   bool handledControlFlowStatement = false;
   if (!validateControlFlowStatement(params,
@@ -471,9 +482,8 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
         continue;
       }
       if (borrowChecker_.hasActiveBorrowForRoot(params, locals, name, "", borrowReadContext())) {
-        return failStatementDiagnostic(
-            "borrowed binding: " + name + " (root: " + name +
-            ", sink: " + name + ")");
+        return failStatementDiagnostic("borrowed binding: " + name + " (root: " + name +
+                                       ", sink: " + name + ")");
       }
     }
     return true;
@@ -500,13 +510,14 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
       }
     }
     if (!isPrintableStatementExpr(stmt.args().front(), params, locals)) {
-      return failStatementDiagnostic(printBuiltin.name +
-                                    " requires an integer/bool or string literal/binding argument");
+      return failStatementDiagnostic(
+          printBuiltin.name + " requires an integer/bool or string literal/binding argument");
     }
     return true;
   }
   bool handledPathSpaceComputeBuiltin = false;
-  if (!validatePathSpaceComputeBuiltinStatement(params, locals, stmt, handledPathSpaceComputeBuiltin)) {
+  if (!validatePathSpaceComputeBuiltinStatement(
+          params, locals, stmt, handledPathSpaceComputeBuiltin)) {
     return false;
   }
   if (handledPathSpaceComputeBuiltin) {
@@ -534,8 +545,8 @@ bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &
       return failStatementDiagnostic("named arguments not supported for builtin calls");
     }
     if (stmt.args().size() != 2) {
-      return failStatementDiagnostic(
-          "argument count mismatch for builtin soaVectorFieldView");
+      return failStatementDiagnostic(std::string("argument count mismatch for builtin ") +
+                                     collection_helpers::kSoaVectorFieldView);
     }
     return exprs_.validateExpr(params, locals, stmt.args().front()) &&
            exprs_.validateExpr(params, locals, stmt.args()[1]);

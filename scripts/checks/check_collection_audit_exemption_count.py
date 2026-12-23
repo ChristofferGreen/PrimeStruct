@@ -75,7 +75,10 @@ SCANNED_SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
 # the size-guard splits of InlineNativeCallDispatch, LowerStatementsExpr, AccessLoadHelpers and StdlibSurfaceRegistry add five more units: 100 -> 105.
 # The deletion of the method-call resolver family (its resolver, file-local header and target helpers) removes three exempt
 # units; the ratchet reads the count of the exempt files left: 98.
-BASELINE_EXEMPT_FILE_COUNT = 98
+# TODO-8028: removed 9 stale exemptions, reworded 19 comment-only exempt files,
+# and migrated raw collection helper literals in 33 IR lowerer/sema files to
+# CollectionHelperNames.h / StdlibCollectionPaths.h constants: 98 -> 36.
+BASELINE_EXEMPT_FILE_COUNT = 36
 
 
 def _is_exempt(root: Path, rel_path: str, text: str) -> bool:

@@ -34,7 +34,7 @@ CompileContext::TypeNameCaches &typeNameCaches() {
 
 std::string normalizeBindingTypeNameUncached(const std::string &name);
 
-}  // namespace
+} // namespace
 
 bool isBindingQualifierName(const std::string &name) {
   return name == "public" || name == "private" || name == "static";
@@ -43,7 +43,8 @@ bool isBindingQualifierName(const std::string &name) {
 bool isBindingAuxTransformName(const std::string &name) {
   return name == "mut" || name == "copy" || name == "move" || name == "restrict" ||
          name == "align_bytes" || name == "align_kbytes" || name == "pod" || name == "handle" ||
-         name == "gpu_lane" || name == "ctor_only" || name == "ghost" || isBindingQualifierName(name);
+         name == "gpu_lane" || name == "ctor_only" || name == "ghost" ||
+         isBindingQualifierName(name);
 }
 
 std::string experimentalCollectionTypePathLocal(std::string_view collectionName,
@@ -59,19 +60,15 @@ bool isExperimentalCollectionTypeBaseLocal(const std::string &base,
                                            std::string_view typeName) {
   const std::string bare = experimentalCollectionTypePathLocal(collectionName, typeName);
   const std::string rooted = experimentalCollectionTypePathLocal(collectionName, typeName, true);
-  return base == typeName || base == bare || base == rooted ||
-         base.rfind(bare + "__", 0) == 0 ||
+  return base == typeName || base == bare || base == rooted || base.rfind(bare + "__", 0) == 0 ||
          base.rfind(rooted + "__", 0) == 0;
 }
 
-bool isUnspecializedExperimentalCollectionTypeBaseLocal(
-    const std::string &base,
-    std::string_view collectionName,
-    std::string_view typeName) {
-  const std::string bare =
-      experimentalCollectionTypePathLocal(collectionName, typeName);
-  const std::string rooted =
-      experimentalCollectionTypePathLocal(collectionName, typeName, true);
+bool isUnspecializedExperimentalCollectionTypeBaseLocal(const std::string &base,
+                                                        std::string_view collectionName,
+                                                        std::string_view typeName) {
+  const std::string bare = experimentalCollectionTypePathLocal(collectionName, typeName);
+  const std::string rooted = experimentalCollectionTypePathLocal(collectionName, typeName, true);
   return base == bare || base == rooted;
 }
 
@@ -212,8 +209,9 @@ std::string normalizeBindingTypeNameUncached(const std::string &name) {
   if (name == "float") {
     return "f32";
   }
-  if (name == "soa" || collection_helpers::isCollectionFamilyRoot(name, collection_helpers::CollectionFamily::Soa) || name == "std/collections/soa" ||
-      name == collection_helpers::kCanonicalSoa) {
+  if (name == "soa" ||
+      collection_helpers::isCollectionFamilyRoot(name, collection_helpers::CollectionFamily::Soa) ||
+      name == collection_helpers::kCanonicalSoaBare || name == collection_helpers::kCanonicalSoa) {
     return "soa";
   }
   if (name.rfind("soa<", 0) == 0) {
@@ -223,7 +221,7 @@ std::string normalizeBindingTypeNameUncached(const std::string &name) {
     return "soa" + name.substr(std::string(collection_helpers::kRootedSoa).size());
   }
   if (name.rfind("std/collections/soa<", 0) == 0) {
-    return "soa" + name.substr(std::string("std/collections/soa").size());
+    return "soa" + name.substr(std::string(collection_helpers::kCanonicalSoaBare).size());
   }
   if (name.rfind("/std/collections/soa<", 0) == 0) {
     return "soa" + name.substr(std::string(collection_helpers::kCanonicalSoa).size());
@@ -259,7 +257,7 @@ std::string normalizeBindingTypeNameUncached(const std::string &name) {
   return name;
 }
 
-}  // namespace
+} // namespace
 
 std::string normalizeBindingTypeName(const std::string &name) {
   auto &normalizeBindingTypeNameCache = typeNameCaches().normalizeBindingTypeName;
@@ -301,8 +299,8 @@ bool isBuiltinComparableKeyTypeName(const std::string &name) {
 }
 
 bool validateBuiltinComparableKeyType(const std::string &typeName,
-                               const std::vector<std::string> *templateArgs,
-                               std::string &error) {
+                                      const std::vector<std::string> *templateArgs,
+                                      std::string &error) {
   const std::string normalized = normalizeBindingTypeName(typeName);
   if (templateArgs != nullptr) {
     for (const auto &templateArg : *templateArgs) {
@@ -314,13 +312,14 @@ bool validateBuiltinComparableKeyType(const std::string &typeName,
   if (isBuiltinComparableKeyTypeName(normalized)) {
     return true;
   }
-  error = "map requires builtin Comparable key type (i32, i64, u64, f32, f64, bool, or string): " + normalized;
+  error = "map requires builtin Comparable key type (i32, i64, u64, f32, f64, bool, or string): " +
+          normalized;
   return false;
 }
 
 bool validateBuiltinComparableKeyType(const BindingInfo &binding,
-                               const std::vector<std::string> *templateArgs,
-                               std::string &error) {
+                                      const std::vector<std::string> *templateArgs,
+                                      std::string &error) {
   std::string keyType;
   std::string valueType;
   if (!extractKeyValueCollectionTypes(binding, keyType, valueType)) {
@@ -333,8 +332,7 @@ bool isKeyValueCollectionTypeName(const std::string &name) {
   const std::string normalized = normalizeBindingTypeName(name);
   return matchesKeyValueCollectionRootMetadataLocal(normalized) ||
          matchesKeyValueBackingRootMetadataLocal(normalized) ||
-         isUnspecializedExperimentalCollectionTypeBaseLocal(
-             normalized, "map", "Map");
+         isUnspecializedExperimentalCollectionTypeBaseLocal(normalized, "map", "Map");
 }
 
 bool isKeyValueSurfaceTypeName(const std::string &name) {
@@ -372,8 +370,8 @@ bool returnsKeyValueCollectionType(const std::string &typeText) {
 }
 
 bool extractKeyValueCollectionTypesFromTypeText(const std::string &typeText,
-                                         std::string &keyTypeOut,
-                                         std::string &valueTypeOut) {
+                                                std::string &keyTypeOut,
+                                                std::string &valueTypeOut) {
   keyTypeOut.clear();
   valueTypeOut.clear();
   std::string normalizedType = normalizeBindingTypeName(typeText);
@@ -405,21 +403,21 @@ bool extractKeyValueCollectionTypesFromTypeText(const std::string &typeText,
   }
 }
 
-bool extractKeyValueCollectionTypes(const BindingInfo &binding, std::string &keyTypeOut, std::string &valueTypeOut) {
+bool extractKeyValueCollectionTypes(const BindingInfo &binding,
+                                    std::string &keyTypeOut,
+                                    std::string &valueTypeOut) {
   if (binding.typeTemplateArg.empty()) {
     return extractKeyValueCollectionTypesFromTypeText(binding.typeName, keyTypeOut, valueTypeOut);
   }
-  return extractKeyValueCollectionTypesFromTypeText(binding.typeName + "<" + binding.typeTemplateArg + ">",
-                                             keyTypeOut,
-                                             valueTypeOut);
+  return extractKeyValueCollectionTypesFromTypeText(
+      binding.typeName + "<" + binding.typeTemplateArg + ">", keyTypeOut, valueTypeOut);
 }
 
 bool extractInferredKeyValueConstructorResultTypes(const BindingInfo &binding,
                                                    std::string &keyTypeOut,
                                                    std::string &valueTypeOut) {
   if (!binding.isInferredKeyValueConstructorResult ||
-      normalizeBindingTypeName(binding.typeName) != "map" ||
-      binding.typeTemplateArg.empty()) {
+      normalizeBindingTypeName(binding.typeName) != "map" || binding.typeTemplateArg.empty()) {
     return false;
   }
   std::vector<std::string> args;
@@ -509,13 +507,11 @@ std::string joinTemplateArgs(const std::vector<std::string> &args) {
   return out;
 }
 
-namespace {
-
-}  // namespace
+namespace {} // namespace
 
 bool isBuiltinTemplateTypeName(const std::string &name) {
-  return name == "Pointer" || name == "Reference" || name == "Buffer" ||
-         name == "Task" || name == "uninitialized";
+  return name == "Pointer" || name == "Reference" || name == "Buffer" || name == "Task" ||
+         name == "uninitialized";
 }
 
 bool restrictMatchesBinding(const std::string &restrictType,
@@ -538,10 +534,12 @@ bool restrictMatchesBinding(const std::string &restrictType,
       resolvedBindingBase = normalizeBindingTypeName(bindingBase);
       resolvedRestrictBase = normalizeBindingTypeName(restrictBase);
     } else {
-      if (!bindingBase.empty() && bindingBase[0] != '/' && !isBuiltinTemplateTypeName(bindingBase)) {
+      if (!bindingBase.empty() && bindingBase[0] != '/' &&
+          !isBuiltinTemplateTypeName(bindingBase)) {
         resolvedBindingBase = resolveTypePath(bindingBase, namespacePrefix);
       }
-      if (!restrictBase.empty() && restrictBase[0] != '/' && !isBuiltinTemplateTypeName(restrictBase)) {
+      if (!restrictBase.empty() && restrictBase[0] != '/' &&
+          !isBuiltinTemplateTypeName(restrictBase)) {
         resolvedRestrictBase = resolveTypePath(restrictBase, namespacePrefix);
       }
     }
@@ -559,7 +557,8 @@ bool restrictMatchesBinding(const std::string &restrictType,
   if (isPrimitiveBindingTypeName(typeName) || isPrimitiveBindingTypeName(restrictType)) {
     return normalizeBindingTypeName(typeName) == normalizeBindingTypeName(restrictType);
   }
-  return resolveTypePath(typeName, namespacePrefix) == resolveTypePath(restrictType, namespacePrefix);
+  return resolveTypePath(typeName, namespacePrefix) ==
+         resolveTypePath(restrictType, namespacePrefix);
 }
 
 ReturnKind returnKindForTypeName(const std::string &name) {
@@ -674,10 +673,11 @@ std::string resolveStructTypePath(const std::string &name,
   return {};
 }
 
-bool isSoaVectorStructElementType(const std::string &typeArg,
-                                  const std::string &namespacePrefix,
-                                  const std::unordered_set<std::string> &structTypes,
-                                  const std::unordered_map<std::string, std::string> &importAliases) {
+bool isSoaVectorStructElementType(
+    const std::string &typeArg,
+    const std::string &namespacePrefix,
+    const std::unordered_set<std::string> &structTypes,
+    const std::unordered_map<std::string, std::string> &importAliases) {
   if (typeArg.empty()) {
     return false;
   }

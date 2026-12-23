@@ -186,8 +186,7 @@ bool NameResolver::resolveArgsPackElementMethodTarget(
   // from the pre-migration inline cascade.
   std::string elemBase;
   std::string elemArgText;
-  const bool isTemplateShaped =
-      splitTemplateTypeName(collectionElemType, elemBase, elemArgText);
+  const bool isTemplateShaped = splitTemplateTypeName(collectionElemType, elemBase, elemArgText);
   if (isTemplateShaped) {
     elemBase = normalizeBindingTypeName(elemBase);
   }
@@ -198,50 +197,47 @@ bool NameResolver::resolveArgsPackElementMethodTarget(
   jointInput.templateShapedBaseName = elemBase;
   jointInput.normalizedMethodName = normalizedMethodName;
   primec::ReceiverElementFamilyPredicates predicates{
-      [](std::string_view name) {
-        return isInternalSoaCollectionTypeName(name);
-      },
-      [](std::string_view name) {
-        return isKeyValueSurfaceTypeName(std::string(name));
-      },
+      [](std::string_view name) { return isInternalSoaCollectionTypeName(name); },
+      [](std::string_view name) { return isKeyValueSurfaceTypeName(std::string(name)); },
   };
   const primec::ReceiverElementFamilyResult classified =
       primec::classifyReceiverElementFamilyJoint(jointInput, predicates);
 
   switch (classified.family) {
-    case primec::ReceiverElementFamily::String:
-      return setCollectionMethodTarget(collection_helpers::kRootedStringPrefix + normalizedMethodName);
-    case primec::ReceiverElementFamily::FileError:
-      resolvedOut = preferredFileErrorHelperTarget(normalizedMethodName);
-      isBuiltinOut = resolvedOut == "/file_error/why";
-      return !resolvedOut.empty();
-    case primec::ReceiverElementFamily::VectorLike:
-    case primec::ReceiverElementFamily::Soa:
-      // R3: vector/array/soa share one dispatch shape; classified.collectionBaseName
-      // is the already-normalized elemBase the pre-migration cascade used here.
-      return setCollectionMethodTarget("/" + classified.collectionBaseName + "/" +
-                                        normalizedMethodName);
-    case primec::ReceiverElementFamily::Buffer:
-      return setCollectionMethodTarget(preferredBufferMethodTarget(normalizedMethodName));
-    case primec::ReceiverElementFamily::KeyValue:
-      return setPreferredKeyValueMethodTarget(receiverExpr, normalizedMethodName);
-    case primec::ReceiverElementFamily::File:
-      resolvedOut = preferredFileHelperTarget(normalizedMethodName,
-                                              state_.currentValidationState.context.definitionPath);
-      isBuiltinOut = (resolvedOut.rfind("/file/", 0) == 0);
-      return true;
-    case primec::ReceiverElementFamily::Primitive:
-      // R7: deliberately built from normalizedElemBaseType (the raw,
-      // non-Reference/Pointer-unwrapped text), matching production's
-      // documented wrapped-vs-unwrapped asymmetry - NOT from
-      // classified.normalizedElementBaseType, which the classifier always
-      // derives from the *unwrapped* text and would silently discard that
-      // asymmetry here.
-      resolvedOut = "/" + normalizedElemBaseType + "/" + normalizedMethodName;
-      return true;
-    case primec::ReceiverElementFamily::StructOrUnknown:
-    default:
-      break;
+  case primec::ReceiverElementFamily::String:
+    return setCollectionMethodTarget(collection_helpers::kRootedStringPrefix +
+                                     normalizedMethodName);
+  case primec::ReceiverElementFamily::FileError:
+    resolvedOut = preferredFileErrorHelperTarget(normalizedMethodName);
+    isBuiltinOut = resolvedOut == "/file_error/why";
+    return !resolvedOut.empty();
+  case primec::ReceiverElementFamily::VectorLike:
+  case primec::ReceiverElementFamily::Soa:
+    // R3: dynamic-array/array/soa share one dispatch shape; classified.collectionBaseName
+    // is the already-normalized elemBase the pre-migration cascade used here.
+    return setCollectionMethodTarget("/" + classified.collectionBaseName + "/" +
+                                     normalizedMethodName);
+  case primec::ReceiverElementFamily::Buffer:
+    return setCollectionMethodTarget(preferredBufferMethodTarget(normalizedMethodName));
+  case primec::ReceiverElementFamily::KeyValue:
+    return setPreferredKeyValueMethodTarget(receiverExpr, normalizedMethodName);
+  case primec::ReceiverElementFamily::File:
+    resolvedOut = preferredFileHelperTarget(normalizedMethodName,
+                                            state_.currentValidationState.context.definitionPath);
+    isBuiltinOut = (resolvedOut.rfind("/file/", 0) == 0);
+    return true;
+  case primec::ReceiverElementFamily::Primitive:
+    // R7: deliberately built from normalizedElemBaseType (the raw,
+    // non-Reference/Pointer-unwrapped text), matching production's
+    // documented wrapped-vs-unwrapped asymmetry - NOT from
+    // classified.normalizedElementBaseType, which the classifier always
+    // derives from the *unwrapped* text and would silently discard that
+    // asymmetry here.
+    resolvedOut = "/" + normalizedElemBaseType + "/" + normalizedMethodName;
+    return true;
+  case primec::ReceiverElementFamily::StructOrUnknown:
+  default:
+    break;
   }
   std::string resolvedElemType =
       resolveMethodTargetStructTypePath(collectionElemType, receiverExpr.namespacePrefix());

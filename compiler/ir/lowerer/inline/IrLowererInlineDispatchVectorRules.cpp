@@ -61,8 +61,8 @@ bool InlineCallDispatcher::isVectorMutatorCallName(const HirExprView &callExpr) 
       isUnqualifiedCollectionBuiltinName(callExpr, "remove_swap")) {
     return true;
   }
-  // Qualified canonical vector mutator calls (e.g. /std/collections/vector/push)
-  // emitted by inlined stdlib functions like to_aos.
+  // Qualified canonical dynamic-array mutator calls (e.g. stdlib push)
+  // emitted by inlined stdlib AoS-conversion functions.
   std::string resolvedName;
   if (resolveVectorHelperAliasName(callExpr, resolvedName)) {
     return resolvedName == "push" || resolvedName == "pop" || resolvedName == "reserve" ||
@@ -238,7 +238,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleVectorElementA
   const std::string rawPath = resolveInlineCallPathWithoutFallbackProbes(expr);
   if (expr.args().size() == 2 && targets.isSemanticOrLegacyVectorTarget(expr.args().front())) {
     // A same-path user definition overriding the canonical
-    // /std/collections/vector/at(_unsafe) direct-call helper must win
+    // Canonical dynamic-array at(_unsafe) direct-call helper must win
     // over the native builtin access path below. The compiler's own
     // generic stdlib at<T> always resolves (once specialized for a
     // concrete element type) to a generated path carrying a "__t"/"__ov"

@@ -18,14 +18,11 @@ namespace primec::stdlib_surface_scan {
 // Derivation of collection surface metadata from [public] stdlib declarations.
 // ---------------------------------------------------------------------------
 
-
-
 // Walks up from a starting directory looking for stdlib/std/collections.
 // Shared so file discovery has exactly one "where is the collections
 // directory" implementation.
 std::optional<std::filesystem::path> findStdlibCollectionsDirectory() {
-  const std::filesystem::path relativeDir =
-      std::filesystem::path("stdlib") / "std" / "collections";
+  const std::filesystem::path relativeDir = std::filesystem::path("stdlib") / "std" / "collections";
   auto findFromRoot = [&](std::filesystem::path root) -> std::optional<std::filesystem::path> {
     std::error_code ec;
     for (std::size_t depth = 0; depth < 8 && !root.empty(); ++depth) {
@@ -73,7 +70,7 @@ std::vector<std::filesystem::path> listStdlibCollectionFiles() {
   return files;
 }
 
-// Returns the leaf name from a rooted path (e.g. "/std/collections/soa/count" → "count").
+// Returns the leaf name from a rooted path (e.g. "<stdlib-soa-count>" → "count").
 // Returns the whole string if there is no slash.
 std::string_view pathLeafOf(std::string_view path) {
   const auto pos = path.rfind('/');
@@ -115,7 +112,7 @@ std::string firstParamType(std::string_view signatureBuffer) {
 }
 
 // Extract the bare function name from a declaration line.
-// Handles both rooted paths ("/std/collections/soa/count<T>(...)") and bare
+// Handles both rooted paths ("<stdlib-soa-count><T>(...)") and bare
 // names ("count<K, V>(...)"). Returns the leaf name in both cases.
 std::string extractFunctionName(std::string_view line) {
   std::string_view trimmed = line;
@@ -136,15 +133,14 @@ std::string extractFunctionName(std::string_view line) {
 
 // Scan a stdlib .prime file for public function declarations.
 // skipLongNamePrefix: skip names starting with this prefix followed by an
-//   uppercase letter (e.g., "vector" skips "vectorCount" but not "vector").
+//   uppercase letter (e.g., "foo" skips "fooCount" but not "foo").
 // collectionTypeName: used to detect constructor and collection-param functions
-//   (e.g., "Vector<", "MapValue<", "SoaVector<").
+//   (e.g., "<TypeName><").
 // detectStatementMembers: if true, check return<void> + mut-param heuristic.
-std::vector<ScannedFunctionRecord> scanStdlibPublicFunctions(
-    const std::filesystem::path &filepath,
-    std::string_view skipLongNamePrefix,
-    std::string_view collectionTypeName,
-    bool detectStatementMembers) {
+std::vector<ScannedFunctionRecord> scanStdlibPublicFunctions(const std::filesystem::path &filepath,
+                                                             std::string_view skipLongNamePrefix,
+                                                             std::string_view collectionTypeName,
+                                                             bool detectStatementMembers) {
   std::ifstream input(filepath);
   if (!input) {
     return {};
@@ -206,10 +202,9 @@ std::vector<ScannedFunctionRecord> scanStdlibPublicFunctions(
                 paramType.find(collectionTypeName) != std::string::npos;
             // Statement member: return<void> annotation AND first param ends with " mut"
             // (the param type content between '[' and ']' ends with space+mut).
-            const bool isStatementMember =
-                detectStatementMembers && savedReturnVoid &&
-                paramType.size() >= 4 &&
-                paramType.rfind(" mut") == paramType.size() - 4;
+            const bool isStatementMember = detectStatementMembers && savedReturnVoid &&
+                                           paramType.size() >= 4 &&
+                                           paramType.rfind(" mut") == paramType.size() - 4;
             results.push_back({
                 .name = name,
                 .isStatementMember = isStatementMember,
@@ -262,17 +257,16 @@ std::vector<ScannedFunctionRecord> scanStdlibPublicFunctions(
 // importCanonicalPath / importShortAlias: used for import_alias_spellings.
 // canonicalPathBase: prefix for lowering_spellings (may differ from canonical_path
 //   for constructor surfaces).
-ManifestSurfaceData buildSurfaceData(
-    std::string bridgeKey,
-    std::string canonicalImportRoot,
-    std::string canonicalPath,
-    std::string backingTypeName,
-    std::vector<std::string> memberNames,
-    std::vector<std::string> statementMemberNames,
-    std::vector<std::string> loweredMemberNames,
-    std::string_view importCanonicalPath,
-    std::string_view importShortAlias,
-    std::string_view loweringPathBase) {
+ManifestSurfaceData buildSurfaceData(std::string bridgeKey,
+                                     std::string canonicalImportRoot,
+                                     std::string canonicalPath,
+                                     std::string backingTypeName,
+                                     std::vector<std::string> memberNames,
+                                     std::vector<std::string> statementMemberNames,
+                                     std::vector<std::string> loweredMemberNames,
+                                     std::string_view importCanonicalPath,
+                                     std::string_view importShortAlias,
+                                     std::string_view loweringPathBase) {
   ManifestSurfaceData d;
   d.bridgeKey = std::move(bridgeKey);
   d.canonicalImportRoot = std::move(canonicalImportRoot);

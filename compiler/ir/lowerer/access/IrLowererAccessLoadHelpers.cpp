@@ -11,7 +11,9 @@ namespace primec::ir_lowerer {
 using namespace ir_lowerer_access_load_helpers_file_local;
 
 IrOpcode keyValueKeyCompareOpcode(LocalInfo::ValueKind keyValueKeyKind) {
-  if (keyValueKeyKind == LocalInfo::ValueKind::Int64 || (keyValueKeyKind == LocalInfo::ValueKind::UInt64 || keyValueKeyKind == LocalInfo::ValueKind::UInt8)) {
+  if (keyValueKeyKind == LocalInfo::ValueKind::Int64 ||
+      (keyValueKeyKind == LocalInfo::ValueKind::UInt64 ||
+       keyValueKeyKind == LocalInfo::ValueKind::UInt8)) {
     return IrOpcode::CmpEqI64;
   }
   if (keyValueKeyKind == LocalInfo::ValueKind::Float64) {
@@ -60,8 +62,13 @@ KeyValueLookupKeyLocalEmitResult tryEmitKeyValueLookupStringKeyLocal(
     int32_t keyLocal,
     std::string &error) {
   int32_t stringIndex = -1;
-  const auto resolveResult = tryResolveKeyValueLookupStringKey(
-      keyValueKeyKind, lookupKeyExpr, localsIn, resolveStringTableTarget, inferExprKind, stringIndex, error);
+  const auto resolveResult = tryResolveKeyValueLookupStringKey(keyValueKeyKind,
+                                                               lookupKeyExpr,
+                                                               localsIn,
+                                                               resolveStringTableTarget,
+                                                               inferExprKind,
+                                                               stringIndex,
+                                                               error);
   if (resolveResult == KeyValueLookupStringKeyResult::NotHandled) {
     return KeyValueLookupKeyLocalEmitResult::NotHandled;
   }
@@ -131,24 +138,30 @@ bool emitKeyValueLookupKeyLocal(
     return true;
   }
 
-  const auto stringLookupKeyEmitResult = tryEmitKeyValueLookupStringKeyLocal(
-      keyValueKeyKind,
-      lookupKeyExpr,
-      localsIn,
-      resolveStringTableTarget,
-      inferExprKind,
-      emitPushI32,
-      emitStoreLocal,
-      keyLocalOut,
-      error);
+  const auto stringLookupKeyEmitResult =
+      tryEmitKeyValueLookupStringKeyLocal(keyValueKeyKind,
+                                          lookupKeyExpr,
+                                          localsIn,
+                                          resolveStringTableTarget,
+                                          inferExprKind,
+                                          emitPushI32,
+                                          emitStoreLocal,
+                                          keyLocalOut,
+                                          error);
   if (stringLookupKeyEmitResult == KeyValueLookupKeyLocalEmitResult::Error) {
     return false;
   }
   if (stringLookupKeyEmitResult == KeyValueLookupKeyLocalEmitResult::Emitted) {
     return true;
   }
-  return emitKeyValueLookupNonStringKeyLocal(
-      keyValueKeyKind, lookupKeyExpr, localsIn, inferExprKind, emitExpr, emitStoreLocal, keyLocalOut, error);
+  return emitKeyValueLookupNonStringKeyLocal(keyValueKeyKind,
+                                             lookupKeyExpr,
+                                             localsIn,
+                                             inferExprKind,
+                                             emitExpr,
+                                             emitStoreLocal,
+                                             keyLocalOut,
+                                             error);
 }
 
 bool emitKeyValueLookupTargetPointerLocal(
@@ -177,17 +190,20 @@ KeyValueLookupLoopLocals emitKeyValueLookupLoopSearchScaffold(
   const auto loopLocals = emitKeyValueLookupLoopLocals(ptrLocal, allocTempLocal, emitInstruction);
   const auto loopCondition = emitKeyValueLookupLoopCondition(
       loopLocals.indexLocal, loopLocals.countLocal, instructionCount, emitInstruction);
-  const auto loopMatch = emitKeyValueLookupLoopMatchCheck(
-      ptrLocal, loopLocals.indexLocal, keyLocal, keyValueKeyKind, instructionCount, emitInstruction);
-  emitKeyValueLookupLoopAdvanceAndPatch(
-      loopMatch.jumpNotMatch,
-      loopCondition.jumpLoopEnd,
-      loopMatch.jumpFound,
-      loopCondition.loopStart,
-      loopLocals.indexLocal,
-      instructionCount,
-      emitInstruction,
-      patchInstructionImm);
+  const auto loopMatch = emitKeyValueLookupLoopMatchCheck(ptrLocal,
+                                                          loopLocals.indexLocal,
+                                                          keyLocal,
+                                                          keyValueKeyKind,
+                                                          instructionCount,
+                                                          emitInstruction);
+  emitKeyValueLookupLoopAdvanceAndPatch(loopMatch.jumpNotMatch,
+                                        loopCondition.jumpLoopEnd,
+                                        loopMatch.jumpFound,
+                                        loopCondition.loopStart,
+                                        loopLocals.indexLocal,
+                                        instructionCount,
+                                        emitInstruction,
+                                        patchInstructionImm);
   return loopLocals;
 }
 
@@ -201,8 +217,12 @@ void emitKeyValueLookupAccessEpilogue(
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<void(size_t, uint64_t)> &patchInstructionImm) {
   if (accessName == "at") {
-    emitKeyValueLookupAtKeyNotFoundGuard(
-        indexLocal, countLocal, emitMapKeyNotFound, instructionCount, emitInstruction, patchInstructionImm);
+    emitKeyValueLookupAtKeyNotFoundGuard(indexLocal,
+                                         countLocal,
+                                         emitMapKeyNotFound,
+                                         instructionCount,
+                                         emitInstruction,
+                                         patchInstructionImm);
   }
   emitKeyValueLookupValueLoad(ptrLocal, indexLocal, emitInstruction);
 }
@@ -234,26 +254,24 @@ bool emitKeyValueLookupAccess(
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,
     std::string &error) {
   if (usesVectorBackedKeyValueStorageLayout(mapStructTypeName)) {
-    const bool canonicalLayout =
-        usesCanonicalMapValueStorageLayout(mapStructTypeName);
-    return emitExperimentalMapLookupAccess(
-        accessName,
-        keyValueKeyKind,
-        targetExpr,
-        lookupKeyExpr,
-        canonicalLayout ? 2 : 0,
-        canonicalLayout ? 4 : 2,
-        canonicalLayout ? 9 : 6,
-        localsIn,
-        allocTempLocal,
-        emitExpr,
-        resolveStringTableTarget,
-        inferExprKind,
-        emitMapKeyNotFound,
-        instructionCount,
-        emitInstruction,
-        patchInstructionImm,
-        error);
+    const bool canonicalLayout = usesCanonicalMapValueStorageLayout(mapStructTypeName);
+    return emitExperimentalMapLookupAccess(accessName,
+                                           keyValueKeyKind,
+                                           targetExpr,
+                                           lookupKeyExpr,
+                                           canonicalLayout ? 2 : 0,
+                                           canonicalLayout ? 4 : 2,
+                                           canonicalLayout ? 9 : 6,
+                                           localsIn,
+                                           allocTempLocal,
+                                           emitExpr,
+                                           resolveStringTableTarget,
+                                           inferExprKind,
+                                           emitMapKeyNotFound,
+                                           instructionCount,
+                                           emitInstruction,
+                                           patchInstructionImm,
+                                           error);
   }
 
   int32_t ptrLocal = -1;
@@ -262,7 +280,9 @@ bool emitKeyValueLookupAccess(
           localsIn,
           allocTempLocal,
           emitExpr,
-          [&](int32_t localIndex) { emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(localIndex)); },
+          [&](int32_t localIndex) {
+            emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(localIndex));
+          },
           ptrLocal)) {
     return false;
   }
@@ -288,17 +308,21 @@ bool emitKeyValueLookupAccess(
     return false;
   }
 
-  const auto loopLocals = emitKeyValueLookupLoopSearchScaffold(
-      ptrLocal, keyLocal, keyValueKeyKind, allocTempLocal, instructionCount, emitInstruction, patchInstructionImm);
-  emitKeyValueLookupAccessEpilogue(
-      accessName,
-      ptrLocal,
-      loopLocals.indexLocal,
-      loopLocals.countLocal,
-      emitMapKeyNotFound,
-      instructionCount,
-      emitInstruction,
-      patchInstructionImm);
+  const auto loopLocals = emitKeyValueLookupLoopSearchScaffold(ptrLocal,
+                                                               keyLocal,
+                                                               keyValueKeyKind,
+                                                               allocTempLocal,
+                                                               instructionCount,
+                                                               emitInstruction,
+                                                               patchInstructionImm);
+  emitKeyValueLookupAccessEpilogue(accessName,
+                                   ptrLocal,
+                                   loopLocals.indexLocal,
+                                   loopLocals.countLocal,
+                                   emitMapKeyNotFound,
+                                   instructionCount,
+                                   emitInstruction,
+                                   patchInstructionImm);
   return true;
 }
 
@@ -318,23 +342,21 @@ bool emitKeyValueLookupContains(
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,
     std::string &error) {
   if (usesVectorBackedKeyValueStorageLayout(mapStructTypeName)) {
-    const bool canonicalLayout =
-        usesCanonicalMapValueStorageLayout(mapStructTypeName);
-    return emitExperimentalMapLookupContains(
-        keyValueKeyKind,
-        targetExpr,
-        lookupKeyExpr,
-        canonicalLayout ? 2 : 0,
-        canonicalLayout ? 4 : 2,
-        localsIn,
-        allocTempLocal,
-        emitExpr,
-        resolveStringTableTarget,
-        inferExprKind,
-        instructionCount,
-        emitInstruction,
-        patchInstructionImm,
-        error);
+    const bool canonicalLayout = usesCanonicalMapValueStorageLayout(mapStructTypeName);
+    return emitExperimentalMapLookupContains(keyValueKeyKind,
+                                             targetExpr,
+                                             lookupKeyExpr,
+                                             canonicalLayout ? 2 : 0,
+                                             canonicalLayout ? 4 : 2,
+                                             localsIn,
+                                             allocTempLocal,
+                                             emitExpr,
+                                             resolveStringTableTarget,
+                                             inferExprKind,
+                                             instructionCount,
+                                             emitInstruction,
+                                             patchInstructionImm,
+                                             error);
   }
 
   int32_t ptrLocal = -1;
@@ -343,7 +365,9 @@ bool emitKeyValueLookupContains(
           localsIn,
           allocTempLocal,
           emitExpr,
-          [&](int32_t localIndex) { emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(localIndex)); },
+          [&](int32_t localIndex) {
+            emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(localIndex));
+          },
           ptrLocal)) {
     return false;
   }
@@ -369,8 +393,13 @@ bool emitKeyValueLookupContains(
     return false;
   }
 
-  const auto loopLocals = emitKeyValueLookupLoopSearchScaffold(
-      ptrLocal, keyLocal, keyValueKeyKind, allocTempLocal, instructionCount, emitInstruction, patchInstructionImm);
+  const auto loopLocals = emitKeyValueLookupLoopSearchScaffold(ptrLocal,
+                                                               keyLocal,
+                                                               keyValueKeyKind,
+                                                               allocTempLocal,
+                                                               instructionCount,
+                                                               emitInstruction,
+                                                               patchInstructionImm);
   emitKeyValueLookupContainsResult(loopLocals.indexLocal, loopLocals.countLocal, emitInstruction);
   return true;
 }
@@ -391,24 +420,22 @@ bool emitKeyValueLookupTryAt(
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,
     std::string &error) {
   if (usesVectorBackedKeyValueStorageLayout(mapStructTypeName)) {
-    const bool canonicalLayout =
-        usesCanonicalMapValueStorageLayout(mapStructTypeName);
-    return emitExperimentalMapLookupTryAt(
-        keyValueKeyKind,
-        targetExpr,
-        lookupKeyExpr,
-        canonicalLayout ? 2 : 0,
-        canonicalLayout ? 4 : 2,
-        canonicalLayout ? 9 : 6,
-        localsIn,
-        allocTempLocal,
-        emitExpr,
-        resolveStringTableTarget,
-        inferExprKind,
-        instructionCount,
-        emitInstruction,
-        patchInstructionImm,
-        error);
+    const bool canonicalLayout = usesCanonicalMapValueStorageLayout(mapStructTypeName);
+    return emitExperimentalMapLookupTryAt(keyValueKeyKind,
+                                          targetExpr,
+                                          lookupKeyExpr,
+                                          canonicalLayout ? 2 : 0,
+                                          canonicalLayout ? 4 : 2,
+                                          canonicalLayout ? 9 : 6,
+                                          localsIn,
+                                          allocTempLocal,
+                                          emitExpr,
+                                          resolveStringTableTarget,
+                                          inferExprKind,
+                                          instructionCount,
+                                          emitInstruction,
+                                          patchInstructionImm,
+                                          error);
   }
 
   int32_t ptrLocal = -1;
@@ -417,7 +444,9 @@ bool emitKeyValueLookupTryAt(
           localsIn,
           allocTempLocal,
           emitExpr,
-          [&](int32_t localIndex) { emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(localIndex)); },
+          [&](int32_t localIndex) {
+            emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(localIndex));
+          },
           ptrLocal)) {
     return false;
   }
@@ -443,8 +472,13 @@ bool emitKeyValueLookupTryAt(
     return false;
   }
 
-  const auto loopLocals = emitKeyValueLookupLoopSearchScaffold(
-      ptrLocal, keyLocal, keyValueKeyKind, allocTempLocal, instructionCount, emitInstruction, patchInstructionImm);
+  const auto loopLocals = emitKeyValueLookupLoopSearchScaffold(ptrLocal,
+                                                               keyLocal,
+                                                               keyValueKeyKind,
+                                                               allocTempLocal,
+                                                               instructionCount,
+                                                               emitInstruction,
+                                                               patchInstructionImm);
 
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.indexLocal));
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
@@ -524,8 +558,13 @@ bool emitBuiltinCanonicalMapInsertOverwriteOrGrow(
 
   patchInstructionImm(jumpIfNotNullPtr, static_cast<uint64_t>(instructionCount()));
 
-  const auto loopLocals = emitKeyValueLookupLoopSearchScaffold(
-      ptrLocal, keyLocal, keyValueKeyKind, allocTempLocal, instructionCount, emitInstruction, patchInstructionImm);
+  const auto loopLocals = emitKeyValueLookupLoopSearchScaffold(ptrLocal,
+                                                               keyLocal,
+                                                               keyValueKeyKind,
+                                                               allocTempLocal,
+                                                               instructionCount,
+                                                               emitInstruction,
+                                                               patchInstructionImm);
 
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.indexLocal));
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
@@ -536,132 +575,132 @@ bool emitBuiltinCanonicalMapInsertOverwriteOrGrow(
   size_t jumpAfterGenericGrow = 0;
   constexpr uint64_t kHeapAddressTag = 1ull << 63;
 
-    const int32_t genericNewCountLocal = allocTempLocal();
-    const int32_t genericNewSlotCountLocal = allocTempLocal();
-    const int32_t genericOldSlotCountLocal = allocTempLocal();
-    const int32_t genericGrownPtrLocal = allocTempLocal();
-    const int32_t genericIsHeapBackedLocal = allocTempLocal();
+  const int32_t genericNewCountLocal = allocTempLocal();
+  const int32_t genericNewSlotCountLocal = allocTempLocal();
+  const int32_t genericOldSlotCountLocal = allocTempLocal();
+  const int32_t genericGrownPtrLocal = allocTempLocal();
+  const int32_t genericIsHeapBackedLocal = allocTempLocal();
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
-    emitInstruction(IrOpcode::PushI32, 1);
-    emitInstruction(IrOpcode::AddI32, 0);
-    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericNewCountLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
+  emitInstruction(IrOpcode::PushI32, 1);
+  emitInstruction(IrOpcode::AddI32, 0);
+  emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericNewCountLocal));
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericNewCountLocal));
-    emitInstruction(IrOpcode::PushI32, 2);
-    emitInstruction(IrOpcode::MulI32, 0);
-    emitInstruction(IrOpcode::PushI32, 1);
-    emitInstruction(IrOpcode::AddI32, 0);
-    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericNewSlotCountLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericNewCountLocal));
+  emitInstruction(IrOpcode::PushI32, 2);
+  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::PushI32, 1);
+  emitInstruction(IrOpcode::AddI32, 0);
+  emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericNewSlotCountLocal));
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
-    emitInstruction(IrOpcode::PushI32, 2);
-    emitInstruction(IrOpcode::MulI32, 0);
-    emitInstruction(IrOpcode::PushI32, 1);
-    emitInstruction(IrOpcode::AddI32, 0);
-    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericOldSlotCountLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
+  emitInstruction(IrOpcode::PushI32, 2);
+  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::PushI32, 1);
+  emitInstruction(IrOpcode::AddI32, 0);
+  emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericOldSlotCountLocal));
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
-    emitInstruction(IrOpcode::PushI64, kHeapAddressTag);
-    emitInstruction(IrOpcode::CmpGeU64, 0);
-    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericIsHeapBackedLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+  emitInstruction(IrOpcode::PushI64, kHeapAddressTag);
+  emitInstruction(IrOpcode::CmpGeU64, 0);
+  emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericIsHeapBackedLocal));
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericIsHeapBackedLocal));
-    const size_t jumpGenericLocalCopy = instructionCount();
-    emitInstruction(IrOpcode::JumpIfZero, 0);
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericIsHeapBackedLocal));
+  const size_t jumpGenericLocalCopy = instructionCount();
+  emitInstruction(IrOpcode::JumpIfZero, 0);
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericNewSlotCountLocal));
-    emitInstruction(IrOpcode::HeapRealloc, 0);
-    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericGrownPtrLocal));
-    const size_t jumpGenericAfterAllocate = instructionCount();
-    emitInstruction(IrOpcode::Jump, 0);
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericNewSlotCountLocal));
+  emitInstruction(IrOpcode::HeapRealloc, 0);
+  emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericGrownPtrLocal));
+  const size_t jumpGenericAfterAllocate = instructionCount();
+  emitInstruction(IrOpcode::Jump, 0);
 
-    const size_t genericLocalCopyIndex = instructionCount();
-    patchInstructionImm(jumpGenericLocalCopy, static_cast<uint64_t>(genericLocalCopyIndex));
+  const size_t genericLocalCopyIndex = instructionCount();
+  patchInstructionImm(jumpGenericLocalCopy, static_cast<uint64_t>(genericLocalCopyIndex));
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericNewSlotCountLocal));
-    emitInstruction(IrOpcode::HeapAlloc, 0);
-    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericGrownPtrLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericNewSlotCountLocal));
+  emitInstruction(IrOpcode::HeapAlloc, 0);
+  emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericGrownPtrLocal));
 
-    const int32_t genericCopyIndexLocal = allocTempLocal();
-    const int32_t genericSrcPtrLocal = allocTempLocal();
-    const int32_t genericDestPtrLocal = allocTempLocal();
-    const int32_t genericCopyValueLocal = allocTempLocal();
+  const int32_t genericCopyIndexLocal = allocTempLocal();
+  const int32_t genericSrcPtrLocal = allocTempLocal();
+  const int32_t genericDestPtrLocal = allocTempLocal();
+  const int32_t genericCopyValueLocal = allocTempLocal();
 
-    emitInstruction(IrOpcode::PushI32, 0);
-    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericCopyIndexLocal));
+  emitInstruction(IrOpcode::PushI32, 0);
+  emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericCopyIndexLocal));
 
-    const size_t genericCopyLoopStart = instructionCount();
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyIndexLocal));
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericOldSlotCountLocal));
-    emitInstruction(IrOpcode::CmpLtI32, 0);
-    const size_t jumpGenericCopyDone = instructionCount();
-    emitInstruction(IrOpcode::JumpIfZero, 0);
+  const size_t genericCopyLoopStart = instructionCount();
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyIndexLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericOldSlotCountLocal));
+  emitInstruction(IrOpcode::CmpLtI32, 0);
+  const size_t jumpGenericCopyDone = instructionCount();
+  emitInstruction(IrOpcode::JumpIfZero, 0);
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyIndexLocal));
-    emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-    emitInstruction(IrOpcode::MulI32, 0);
-    emitInstruction(IrOpcode::AddI64, 0);
-    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericSrcPtrLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyIndexLocal));
+  emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
+  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::AddI64, 0);
+  emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericSrcPtrLocal));
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericGrownPtrLocal));
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyIndexLocal));
-    emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-    emitInstruction(IrOpcode::MulI32, 0);
-    emitInstruction(IrOpcode::AddI64, 0);
-    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericDestPtrLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericGrownPtrLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyIndexLocal));
+  emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
+  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::AddI64, 0);
+  emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericDestPtrLocal));
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericSrcPtrLocal));
-    emitInstruction(IrOpcode::LoadIndirect, 0);
-    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericCopyValueLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericSrcPtrLocal));
+  emitInstruction(IrOpcode::LoadIndirect, 0);
+  emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericCopyValueLocal));
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericDestPtrLocal));
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyValueLocal));
-    emitInstruction(IrOpcode::StoreIndirect, 0);
-    emitInstruction(IrOpcode::Pop, 0);
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericDestPtrLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyValueLocal));
+  emitInstruction(IrOpcode::StoreIndirect, 0);
+  emitInstruction(IrOpcode::Pop, 0);
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyIndexLocal));
-    emitInstruction(IrOpcode::PushI32, 1);
-    emitInstruction(IrOpcode::AddI32, 0);
-    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericCopyIndexLocal));
-    emitInstruction(IrOpcode::Jump, static_cast<uint64_t>(genericCopyLoopStart));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericCopyIndexLocal));
+  emitInstruction(IrOpcode::PushI32, 1);
+  emitInstruction(IrOpcode::AddI32, 0);
+  emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(genericCopyIndexLocal));
+  emitInstruction(IrOpcode::Jump, static_cast<uint64_t>(genericCopyLoopStart));
 
-    const size_t genericCopyDoneIndex = instructionCount();
-    patchInstructionImm(jumpGenericCopyDone, static_cast<uint64_t>(genericCopyDoneIndex));
-    patchInstructionImm(jumpGenericAfterAllocate, static_cast<uint64_t>(instructionCount()));
+  const size_t genericCopyDoneIndex = instructionCount();
+  patchInstructionImm(jumpGenericCopyDone, static_cast<uint64_t>(genericCopyDoneIndex));
+  patchInstructionImm(jumpGenericAfterAllocate, static_cast<uint64_t>(instructionCount()));
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericGrownPtrLocal));
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericNewCountLocal));
-    emitInstruction(IrOpcode::StoreIndirect, 0);
-    emitInstruction(IrOpcode::Pop, 0);
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericGrownPtrLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericNewCountLocal));
+  emitInstruction(IrOpcode::StoreIndirect, 0);
+  emitInstruction(IrOpcode::Pop, 0);
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericGrownPtrLocal));
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
-    emitInstruction(IrOpcode::PushI32, 2);
-    emitInstruction(IrOpcode::MulI32, 0);
-    emitInstruction(IrOpcode::PushI32, 1);
-    emitInstruction(IrOpcode::AddI32, 0);
-    emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-    emitInstruction(IrOpcode::MulI32, 0);
-    emitInstruction(IrOpcode::AddI64, 0);
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(keyLocal));
-    emitInstruction(IrOpcode::StoreIndirect, 0);
-    emitInstruction(IrOpcode::Pop, 0);
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericGrownPtrLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
+  emitInstruction(IrOpcode::PushI32, 2);
+  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::PushI32, 1);
+  emitInstruction(IrOpcode::AddI32, 0);
+  emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
+  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::AddI64, 0);
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(keyLocal));
+  emitInstruction(IrOpcode::StoreIndirect, 0);
+  emitInstruction(IrOpcode::Pop, 0);
 
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericGrownPtrLocal));
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
-    emitInstruction(IrOpcode::PushI32, 2);
-    emitInstruction(IrOpcode::MulI32, 0);
-    emitInstruction(IrOpcode::PushI32, 2);
-    emitInstruction(IrOpcode::AddI32, 0);
-    emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
-    emitInstruction(IrOpcode::MulI32, 0);
-    emitInstruction(IrOpcode::AddI64, 0);
-    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal));
-    emitInstruction(IrOpcode::StoreIndirect, 0);
-    emitInstruction(IrOpcode::Pop, 0);
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericGrownPtrLocal));
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(loopLocals.countLocal));
+  emitInstruction(IrOpcode::PushI32, 2);
+  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::PushI32, 2);
+  emitInstruction(IrOpcode::AddI32, 0);
+  emitInstruction(IrOpcode::PushI32, IrSlotBytesI32);
+  emitInstruction(IrOpcode::MulI32, 0);
+  emitInstruction(IrOpcode::AddI64, 0);
+  emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal));
+  emitInstruction(IrOpcode::StoreIndirect, 0);
+  emitInstruction(IrOpcode::Pop, 0);
 
   if (valuesLocal >= 0) {
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(genericGrownPtrLocal));
@@ -696,16 +735,15 @@ bool emitBuiltinCanonicalMapInsertOverwriteOrGrow(
   return true;
 }
 
-void emitStringAccessLoad(
-    const std::string &accessName,
-    int32_t indexLocal,
-    LocalInfo::ValueKind indexKind,
-    size_t stringLength,
-    int32_t stringIndex,
-    const std::function<void()> &emitStringIndexOutOfBounds,
-    const std::function<size_t()> &instructionCount,
-    const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
-    const std::function<void(size_t, uint64_t)> &patchInstructionImm) {
+void emitStringAccessLoad(const std::string &accessName,
+                          int32_t indexLocal,
+                          LocalInfo::ValueKind indexKind,
+                          size_t stringLength,
+                          int32_t stringIndex,
+                          const std::function<void()> &emitStringIndexOutOfBounds,
+                          const std::function<size_t()> &instructionCount,
+                          const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
+                          const std::function<void(size_t, uint64_t)> &patchInstructionImm) {
   if (accessName == "at") {
     if ((indexKind != LocalInfo::ValueKind::UInt64 && indexKind != LocalInfo::ValueKind::UInt8)) {
       emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
@@ -732,25 +770,24 @@ void emitStringAccessLoad(
   emitInstruction(IrOpcode::LoadStringByte, static_cast<uint64_t>(stringIndex));
 }
 
-void emitArrayVectorAccessLoad(
-    const std::string &accessName,
-    int32_t ptrLocal,
-    int32_t indexLocal,
-    LocalInfo::ValueKind indexKind,
-    bool isVectorTarget,
-    uint64_t arrayHeaderSlots,
-    int32_t elementSlotCount,
-    bool loadElementValue,
-    const std::function<int32_t()> &allocTempLocal,
-    const std::function<void()> &emitArrayIndexOutOfBounds,
-    const std::function<size_t()> &instructionCount,
-    const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
-    const std::function<void(size_t, uint64_t)> &patchInstructionImm,
-    bool packedBytes) {
+void emitArrayVectorAccessLoad(const std::string &accessName,
+                               int32_t ptrLocal,
+                               int32_t indexLocal,
+                               LocalInfo::ValueKind indexKind,
+                               bool isVectorTarget,
+                               uint64_t arrayHeaderSlots,
+                               int32_t elementSlotCount,
+                               bool loadElementValue,
+                               const std::function<int32_t()> &allocTempLocal,
+                               const std::function<void()> &emitArrayIndexOutOfBounds,
+                               const std::function<size_t()> &instructionCount,
+                               const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
+                               const std::function<void(size_t, uint64_t)> &patchInstructionImm,
+                               bool packedBytes) {
   if (accessName == "at" || (accessName == "at_unsafe" && isVectorTarget)) {
     const int32_t countLocal = allocTempLocal();
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
-    // Vector<T> uses 1-indexed layout: slot 0=header, slot 1=count, slot 2=capacity, slot 3=data.
+    // Stdlib dynamic array uses 1-indexed layout: slot 0=header, slot 1=count, slot 2=capacity, slot 3=data.
     // at: check index < count (slot 1), at_unsafe: check index < capacity (slot 2).
     if (accessName == "at_unsafe") {
       emitInstruction(IrOpcode::PushI64, static_cast<uint64_t>(2 * IrSlotBytes));
@@ -785,7 +822,7 @@ void emitArrayVectorAccessLoad(
   if (isVectorTarget) {
     basePtrLocal = allocTempLocal();
     emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
-    emitInstruction(IrOpcode::PushI64, static_cast<uint64_t>(3 * IrSlotBytes));  // data at slot 3
+    emitInstruction(IrOpcode::PushI64, static_cast<uint64_t>(3 * IrSlotBytes)); // data at slot 3
     emitInstruction(IrOpcode::AddI64, 0);
     emitInstruction(IrOpcode::LoadIndirect, 0);
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(basePtrLocal));
@@ -820,10 +857,10 @@ void emitArrayVectorAccessLoad(
   }
 }
 
-KeyValueLookupLoopLocals emitKeyValueLookupLoopLocals(
-    int32_t ptrLocal,
-    const std::function<int32_t()> &allocTempLocal,
-    const std::function<void(IrOpcode, uint64_t)> &emitInstruction) {
+KeyValueLookupLoopLocals
+emitKeyValueLookupLoopLocals(int32_t ptrLocal,
+                             const std::function<int32_t()> &allocTempLocal,
+                             const std::function<void(IrOpcode, uint64_t)> &emitInstruction) {
   KeyValueLookupLoopLocals locals;
   locals.countLocal = allocTempLocal();
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
@@ -836,11 +873,11 @@ KeyValueLookupLoopLocals emitKeyValueLookupLoopLocals(
   return locals;
 }
 
-KeyValueLookupLoopConditionAnchors emitKeyValueLookupLoopCondition(
-    int32_t indexLocal,
-    int32_t countLocal,
-    const std::function<size_t()> &instructionCount,
-    const std::function<void(IrOpcode, uint64_t)> &emitInstruction) {
+KeyValueLookupLoopConditionAnchors
+emitKeyValueLookupLoopCondition(int32_t indexLocal,
+                                int32_t countLocal,
+                                const std::function<size_t()> &instructionCount,
+                                const std::function<void(IrOpcode, uint64_t)> &emitInstruction) {
   KeyValueLookupLoopConditionAnchors anchors;
   anchors.loopStart = instructionCount();
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
@@ -851,13 +888,13 @@ KeyValueLookupLoopConditionAnchors emitKeyValueLookupLoopCondition(
   return anchors;
 }
 
-KeyValueLookupLoopMatchAnchors emitKeyValueLookupLoopMatchCheck(
-    int32_t ptrLocal,
-    int32_t indexLocal,
-    int32_t keyLocal,
-    LocalInfo::ValueKind keyValueKeyKind,
-    const std::function<size_t()> &instructionCount,
-    const std::function<void(IrOpcode, uint64_t)> &emitInstruction) {
+KeyValueLookupLoopMatchAnchors
+emitKeyValueLookupLoopMatchCheck(int32_t ptrLocal,
+                                 int32_t indexLocal,
+                                 int32_t keyLocal,
+                                 LocalInfo::ValueKind keyValueKeyKind,
+                                 const std::function<size_t()> &instructionCount,
+                                 const std::function<void(IrOpcode, uint64_t)> &emitInstruction) {
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
   emitInstruction(IrOpcode::PushI32, 2);
@@ -918,10 +955,9 @@ void emitKeyValueLookupAtKeyNotFoundGuard(
   patchInstructionImm(jumpKeyFound, static_cast<uint64_t>(keyFoundIndex));
 }
 
-void emitKeyValueLookupValueLoad(
-    int32_t ptrLocal,
-    int32_t indexLocal,
-    const std::function<void(IrOpcode, uint64_t)> &emitInstruction) {
+void emitKeyValueLookupValueLoad(int32_t ptrLocal,
+                                 int32_t indexLocal,
+                                 const std::function<void(IrOpcode, uint64_t)> &emitInstruction) {
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
   emitInstruction(IrOpcode::PushI32, 2);
@@ -935,8 +971,8 @@ void emitKeyValueLookupValueLoad(
 }
 
 bool validateKeyValueLookupKeyKind(LocalInfo::ValueKind keyValueKeyKind,
-                              LocalInfo::ValueKind lookupKeyKind,
-                              std::string &error) {
+                                   LocalInfo::ValueKind lookupKeyKind,
+                                   std::string &error) {
   if (lookupKeyKind == LocalInfo::ValueKind::Unknown) {
     error = "native backend requires map lookup key type to match map key type";
     return false;

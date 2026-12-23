@@ -16,14 +16,12 @@ namespace {
 
 bool isCollectionLikeTemplateBase(std::string_view baseName) {
   const std::string normalizedBase = normalizeBindingTypeName(std::string(baseName));
-  return normalizedBase == "array" || normalizedBase == "vector" ||
-         normalizedBase == "soa" || normalizedBase == "map" ||
-         isKeyValueSurfaceTypeName(normalizedBase);
+  return normalizedBase == "array" || normalizedBase == "vector" || normalizedBase == "soa" ||
+         normalizedBase == "map" || isKeyValueSurfaceTypeName(normalizedBase);
 }
 
-bool resolveCanonicalArgumentValidationKeyValueAccessHelper(
-    std::string_view path,
-    std::string &helperNameOut) {
+bool resolveCanonicalArgumentValidationKeyValueAccessHelper(std::string_view path,
+                                                            std::string &helperNameOut) {
   helperNameOut.clear();
   const StdlibSurfaceMetadata *metadata = keyValueHelperSurfaceMetadataLocal();
   if (metadata == nullptr || path.empty()) {
@@ -34,14 +32,11 @@ bool resolveCanonicalArgumentValidationKeyValueAccessHelper(
     normalizedPath.insert(normalizedPath.begin(), '/');
   }
   const size_t leafStart = normalizedPath.find_last_of('/');
-  const size_t suffixSearchStart =
-      leafStart == std::string::npos ? 0 : leafStart + 1;
-  if (const size_t templateSuffix =
-          normalizedPath.find("__t", suffixSearchStart);
+  const size_t suffixSearchStart = leafStart == std::string::npos ? 0 : leafStart + 1;
+  if (const size_t templateSuffix = normalizedPath.find("__t", suffixSearchStart);
       templateSuffix != std::string::npos) {
     normalizedPath.erase(templateSuffix);
-  } else if (const size_t overloadSuffix =
-                 normalizedPath.find("__ov", suffixSearchStart);
+  } else if (const size_t overloadSuffix = normalizedPath.find("__ov", suffixSearchStart);
              overloadSuffix != std::string::npos) {
     normalizedPath.erase(overloadSuffix);
   }
@@ -50,8 +45,7 @@ bool resolveCanonicalArgumentValidationKeyValueAccessHelper(
       normalizedPath.rfind(canonicalRoot + "/", 0) != 0) {
     return false;
   }
-  const std::string_view helperName =
-      resolveStdlibSurfaceMemberName(*metadata, normalizedPath);
+  const std::string_view helperName = resolveStdlibSurfaceMemberName(*metadata, normalizedPath);
   if (!collection_helpers::isTryAtHelperName(helperName) &&
       !collection_helpers::isAtHelperName(helperName) &&
       !collection_helpers::isAtUnsafeHelperName(helperName)) {
@@ -67,8 +61,7 @@ bool isExperimentalMapBackingTemplateBaseForArgumentValidation(std::string base)
     base.erase(base.begin());
   }
   const size_t leafStart = base.find_last_of('/');
-  const std::string leaf =
-      leafStart == std::string::npos ? base : base.substr(leafStart + 1);
+  const std::string leaf = leafStart == std::string::npos ? base : base.substr(leafStart + 1);
   return leaf == "Map" && isExperimentalCollectionBackingTypeName("map", "Map", base);
 }
 
@@ -272,8 +265,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
       return false;
     }
 
-    const std::string normalizedExpectedKeyType =
-        normalizeBindingTypeName(expectedTemplateArgs[0]);
+    const std::string normalizedExpectedKeyType = normalizeBindingTypeName(expectedTemplateArgs[0]);
     if (normalizedExpectedKeyType == "string") {
       if (!nameResolver_.isStringExprForArgumentValidation(callExpr.args()[0], dispatchResolvers)) {
         (void)failArgumentValidation(callExpr.args()[0],
@@ -284,8 +276,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
       return false;
     }
 
-    const ReturnKind expectedKeyKind =
-        returnKindForTypeName(normalizedExpectedKeyType);
+    const ReturnKind expectedKeyKind = returnKindForTypeName(normalizedExpectedKeyType);
     if (expectedKeyKind == ReturnKind::Unknown) {
       return false;
     }
@@ -299,8 +290,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
 
     const ReturnKind actualKeyKind =
         inference_.inferExprReturnKind(callExpr.args()[0], params, locals);
-    if (actualKeyKind != ReturnKind::Unknown &&
-        actualKeyKind != expectedKeyKind) {
+    if (actualKeyKind != ReturnKind::Unknown && actualKeyKind != expectedKeyKind) {
       (void)failArgumentValidation(callExpr.args()[0],
                                    "argument type mismatch for " + diagnosticResolved +
                                        " parameter key");
@@ -329,14 +319,10 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
         if (normalizeBindingTypeName(receiverKeyType) == "string") {
           return failArgumentValidation(arg, "tryAt requires string map key");
         }
-        return failArgumentValidation(arg,
-                                      "tryAt requires map key type " +
-                                          receiverKeyType);
+        return failArgumentValidation(arg, "tryAt requires map key type " + receiverKeyType);
       }
       return failArgumentValidation(
-          arg,
-          "argument type mismatch for " + diagnosticResolved +
-              " parameter key");
+          arg, "argument type mismatch for " + diagnosticResolved + " parameter key");
     };
     if (normalizeBindingTypeName(receiverKeyType) == "string") {
       if (!nameResolver_.isStringExprForArgumentValidation(arg, dispatchResolvers)) {
@@ -353,8 +339,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
       return failKeyArgument();
     }
     const ReturnKind actualKeyKind = inference_.inferExprReturnKind(arg, params, locals);
-    if (actualKeyKind != ReturnKind::Unknown &&
-        actualKeyKind != receiverKeyKind) {
+    if (actualKeyKind != ReturnKind::Unknown && actualKeyKind != receiverKeyKind) {
       return failKeyArgument();
     }
     return true;
@@ -382,18 +367,17 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
   }
   if (normalizeBindingTypeName(expectedTypeName) == "string") {
     if (!nameResolver_.isStringExprForArgumentValidation(arg, dispatchResolvers)) {
-      return failArgumentValidation(
-          arg,
-          "argument type mismatch for " + diagnosticResolved +
-              " parameter " + param.name + ": expected string");
+      return failArgumentValidation(arg,
+                                    "argument type mismatch for " + diagnosticResolved +
+                                        " parameter " + param.name + ": expected string");
     }
     return true;
   }
   if (nameResolver_.isStringExprForArgumentValidation(arg, dispatchResolvers)) {
-    return failArgumentValidation(
-        arg,
-        "argument type mismatch for " + diagnosticResolved +
-            " parameter " + param.name + ": expected " + expectedTypeText);
+    return failArgumentValidation(arg,
+                                  "argument type mismatch for " + diagnosticResolved +
+                                      " parameter " + param.name + ": expected " +
+                                      expectedTypeText);
   }
 
   std::string expectedBase;
@@ -426,10 +410,10 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
         }
         if (dispatchResolvers.resolveSoaVectorTarget != nullptr &&
             dispatchResolvers.resolveSoaVectorTarget(arg, actualElemType)) {
-          return failArgumentValidation(
-              arg,
-              "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-                  ": expected " + expectedTypeText + " got soa<" + actualElemType + ">");
+          return failArgumentValidation(arg,
+                                        "argument type mismatch for " + diagnosticResolved +
+                                            " parameter " + param.name + ": expected " +
+                                            expectedTypeText + " got soa<" + actualElemType + ">");
         }
       } else if (normalizedExpectedBase == "vector" && expectedTemplateArgs.size() == 1) {
         std::string actualElemType;
@@ -446,10 +430,10 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
         }
         if (dispatchResolvers.resolveSoaVectorTarget != nullptr &&
             dispatchResolvers.resolveSoaVectorTarget(arg, actualElemType)) {
-          return failArgumentValidation(
-              arg,
-              "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-                  ": expected " + expectedTypeText + " got soa<" + actualElemType + ">");
+          return failArgumentValidation(arg,
+                                        "argument type mismatch for " + diagnosticResolved +
+                                            " parameter " + param.name + ": expected " +
+                                            expectedTypeText + " got soa<" + actualElemType + ">");
         }
         if (dispatchResolvers.resolveArrayTarget != nullptr &&
             dispatchResolvers.resolveArrayTarget(arg, actualElemType)) {
@@ -465,8 +449,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
           const std::string normalizedInferredBase = normalizeBindingTypeName(inferredBase);
           const std::string normalizedExpectedArg =
               normalizeBindingTypeName(expectedTemplateArgs.front());
-          const std::string normalizedInferredArg =
-              normalizeBindingTypeName(inferredArgs.front());
+          const std::string normalizedInferredArg = normalizeBindingTypeName(inferredArgs.front());
           if (normalizedInferredBase == "vector") {
             if (normalizedExpectedArg == normalizedInferredArg) {
               return true;
@@ -507,14 +490,13 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
           }
         }
       } else if ((normalizedExpectedBase == "Vector" ||
-                  isLegacyExperimentalVectorCompatibilityPath(
-                      "/" + normalizedExpectedBase)) &&
+                  isLegacyExperimentalVectorCompatibilityPath("/" + normalizedExpectedBase)) &&
                  expectedTemplateArgs.size() == 1) {
         std::string actualElemType;
         if (dispatchResolvers.resolveVectorTarget != nullptr &&
             dispatchResolvers.resolveVectorTarget(arg, actualElemType)) {
           if (normalizeBindingTypeName(expectedTemplateArgs.front()) ==
-                  normalizeBindingTypeName(actualElemType)) {
+              normalizeBindingTypeName(actualElemType)) {
             return true;
           }
           return failArgumentValidation(
@@ -524,10 +506,10 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
         }
         if (dispatchResolvers.resolveSoaVectorTarget != nullptr &&
             dispatchResolvers.resolveSoaVectorTarget(arg, actualElemType)) {
-          return failArgumentValidation(
-              arg,
-              "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-                  ": expected " + expectedTypeText + " got soa<" + actualElemType + ">");
+          return failArgumentValidation(arg,
+                                        "argument type mismatch for " + diagnosticResolved +
+                                            " parameter " + param.name + ": expected " +
+                                            expectedTypeText + " got soa<" + actualElemType + ">");
         }
         if (dispatchResolvers.resolveArrayTarget != nullptr &&
             dispatchResolvers.resolveArrayTarget(arg, actualElemType)) {
@@ -536,8 +518,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
               "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
                   ": expected " + expectedTypeText + " got array<" + actualElemType + ">");
         }
-      } else if (normalizedExpectedBase == "soa" &&
-                 expectedTemplateArgs.size() == 1) {
+      } else if (normalizedExpectedBase == "soa" && expectedTemplateArgs.size() == 1) {
         std::string actualElemType;
         if (dispatchResolvers.resolveSoaVectorTarget != nullptr &&
             dispatchResolvers.resolveSoaVectorTarget(arg, actualElemType)) {
@@ -545,10 +526,10 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
               normalizeBindingTypeName(actualElemType)) {
             return true;
           }
-          return failArgumentValidation(
-              arg,
-              "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-                  ": expected " + expectedTypeText + " got soa<" + actualElemType + ">");
+          return failArgumentValidation(arg,
+                                        "argument type mismatch for " + diagnosticResolved +
+                                            " parameter " + param.name + ": expected " +
+                                            expectedTypeText + " got soa<" + actualElemType + ">");
         }
         if (dispatchResolvers.resolveVectorTarget != nullptr &&
             dispatchResolvers.resolveVectorTarget(arg, actualElemType)) {
@@ -574,11 +555,11 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
                  normalizeBindingTypeName(actualKeyType) ||
              normalizeBindingTypeName(expectedTemplateArgs[1]) !=
                  normalizeBindingTypeName(actualValueType))) {
-          return failArgumentValidation(
-              arg,
-              "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-                  ": expected " + expectedTypeText + " got map<" + actualKeyType + ", " +
-                  actualValueType + ">");
+          return failArgumentValidation(arg,
+                                        "argument type mismatch for " + diagnosticResolved +
+                                            " parameter " + param.name + ": expected " +
+                                            expectedTypeText + " got map<" + actualKeyType + ", " +
+                                            actualValueType + ">");
         }
         if (maybePreferExplicitCanonicalKeyValueKeyDiagnostic(expectedTemplateArgs)) {
           return false;
@@ -596,11 +577,11 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
                   normalizeBindingTypeName(actualValueType)) {
             return true;
           }
-          return failArgumentValidation(
-              arg,
-              "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-                  ": expected " + expectedTypeText + " got map<" + actualKeyType + ", " +
-                  actualValueType + ">");
+          return failArgumentValidation(arg,
+                                        "argument type mismatch for " + diagnosticResolved +
+                                            " parameter " + param.name + ": expected " +
+                                            expectedTypeText + " got map<" + actualKeyType + ", " +
+                                            actualValueType + ">");
         }
 
         std::string inferredBase;
@@ -609,19 +590,18 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
             inferredArgs.size() == 2) {
           const std::string normalizedInferredBase = normalizeBindingTypeName(inferredBase);
           if (isKeyValueCollectionTypeName(normalizedInferredBase) ||
-              isExperimentalMapBackingTemplateBaseForArgumentValidation(
-                  normalizedInferredBase)) {
+              isExperimentalMapBackingTemplateBaseForArgumentValidation(normalizedInferredBase)) {
             if (normalizeBindingTypeName(expectedTemplateArgs[0]) ==
                     normalizeBindingTypeName(inferredArgs[0]) &&
                 normalizeBindingTypeName(expectedTemplateArgs[1]) ==
                     normalizeBindingTypeName(inferredArgs[1])) {
               return true;
             }
-            return failArgumentValidation(
-                arg,
-                "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-                    ": expected " + expectedTypeText + " got map<" + inferredArgs[0] + ", " +
-                    inferredArgs[1] + ">");
+            return failArgumentValidation(arg,
+                                          "argument type mismatch for " + diagnosticResolved +
+                                              " parameter " + param.name + ": expected " +
+                                              expectedTypeText + " got map<" + inferredArgs[0] +
+                                              ", " + inferredArgs[1] + ">");
           }
         }
       }
@@ -633,8 +613,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
         std::string actualBase;
         std::string actualArgText;
         if (!splitTemplateTypeName(actualTypeText, actualBase, actualArgText)) {
-          if (normalizedExpectedBase == "vector" &&
-              expectedTemplateArgs.size() == 1) {
+          if (normalizedExpectedBase == "vector" && expectedTemplateArgs.size() == 1) {
             std::string actualStructPath = actualTypeText;
             if (!actualStructPath.empty() && actualStructPath.front() != '/') {
               actualStructPath.insert(actualStructPath.begin(), '/');
@@ -652,21 +631,21 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
                       ": expected " + expectedTypeText + " got vector<" + actualElemType + ">");
             }
           }
-          return failArgumentValidation(
-              arg,
-              "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-                  ": expected " + expectedTypeText + " got " +
-                  normalizeBindingTypeName(actualTypeText));
+          return failArgumentValidation(arg,
+                                        "argument type mismatch for " + diagnosticResolved +
+                                            " parameter " + param.name + ": expected " +
+                                            expectedTypeText + " got " +
+                                            normalizeBindingTypeName(actualTypeText));
         }
         actualBase = normalizeBindingTypeName(actualBase);
         if (isCollectionLikeTemplateBase(actualBase) &&
             normalizeBindingTypeName(actualTypeText) !=
                 normalizeBindingTypeName(expectedTypeText)) {
-          return failArgumentValidation(
-              arg,
-              "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-                  ": expected " + expectedTypeText + " got " +
-                  normalizeBindingTypeName(actualTypeText));
+          return failArgumentValidation(arg,
+                                        "argument type mismatch for " + diagnosticResolved +
+                                            " parameter " + param.name + ": expected " +
+                                            expectedTypeText + " got " +
+                                            normalizeBindingTypeName(actualTypeText));
         }
       } else if (expectedTemplateArgs.size() == 2 &&
                  isExperimentalMapBackingTemplateBaseForArgumentValidation(
@@ -694,11 +673,11 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
         std::string entryPackValueType;
         if (nameResolver_.deriveKeyValueTypesFromEntryPackCall(
                 arg, entryPackKeyType, entryPackValueType)) {
-          return failArgumentValidation(
-              arg,
-              "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-                  ": expected " + expectedTypeText + " got map<" + entryPackKeyType + ", " +
-                  entryPackValueType + ">");
+          return failArgumentValidation(arg,
+                                        "argument type mismatch for " + diagnosticResolved +
+                                            " parameter " + param.name + ": expected " +
+                                            expectedTypeText + " got map<" + entryPackKeyType +
+                                            ", " + entryPackValueType + ">");
         }
       }
     }
@@ -714,43 +693,41 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
               expectedExplicitVectorElemType, actualElemType, arg.namespacePrefix())) {
         return true;
       }
-      return failArgumentValidation(
-          arg,
-          "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-              ": expected " + expectedTypeText + " got vector<" + actualElemType + ">");
+      return failArgumentValidation(arg,
+                                    "argument type mismatch for " + diagnosticResolved +
+                                        " parameter " + param.name + ": expected " +
+                                        expectedTypeText + " got vector<" + actualElemType + ">");
     }
     if (dispatchResolvers.resolveSoaVectorTarget != nullptr &&
         dispatchResolvers.resolveSoaVectorTarget(arg, actualElemType)) {
-      return failArgumentValidation(
-          arg,
-          "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-              ": expected " + expectedTypeText + " got soa<" + actualElemType + ">");
+      return failArgumentValidation(arg,
+                                    "argument type mismatch for " + diagnosticResolved +
+                                        " parameter " + param.name + ": expected " +
+                                        expectedTypeText + " got soa<" + actualElemType + ">");
     }
     if (dispatchResolvers.resolveArrayTarget != nullptr &&
         dispatchResolvers.resolveArrayTarget(arg, actualElemType)) {
-      return failArgumentValidation(
-          arg,
-          "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-              ": expected " + expectedTypeText + " got array<" + actualElemType + ">");
+      return failArgumentValidation(arg,
+                                    "argument type mismatch for " + diagnosticResolved +
+                                        " parameter " + param.name + ": expected " +
+                                        expectedTypeText + " got array<" + actualElemType + ">");
     }
   }
 
-  const ReturnKind expectedKind =
-      returnKindForTypeName(normalizeBindingTypeName(expectedTypeName));
+  const ReturnKind expectedKind = returnKindForTypeName(normalizeBindingTypeName(expectedTypeName));
   if (expectedKind != ReturnKind::Unknown) {
     const ReturnKind actualKind = inference_.inferExprReturnKind(arg, params, locals);
     if (actualKind == ReturnKind::Array && nameResolver_.isBuiltinCollectionLiteralExpr(arg)) {
       return true;
     }
-    const bool keyValueConstructorCall =
-        isResolvedKeyValueConstructorPath(diagnosticResolved) ||
-        isResolvedKeyValueConstructorPath(resolved);
+    const bool keyValueConstructorCall = isResolvedKeyValueConstructorPath(diagnosticResolved) ||
+                                         isResolvedKeyValueConstructorPath(resolved);
     if (keyValueConstructorCall && actualKind == ReturnKind::Bool &&
         expectedKind != ReturnKind::Bool) {
-      return failArgumentValidation(
-          arg,
-          "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-              ": expected " + typeNameForReturnKind(expectedKind) + " got bool");
+      return failArgumentValidation(arg,
+                                    "argument type mismatch for " + diagnosticResolved +
+                                        " parameter " + param.name + ": expected " +
+                                        typeNameForReturnKind(expectedKind) + " got bool");
     }
     // A float of the other width, an integer or a bool converts to a float parameter only explicitly.
     const bool floatParam =
@@ -783,11 +760,11 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
       return true;
     }
     if (actualKind != ReturnKind::Unknown && actualKind != expectedKind) {
-      return failArgumentValidation(
-          arg,
-          "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-              ": expected " + typeNameForReturnKind(expectedKind) + " got " +
-              typeNameForReturnKind(actualKind));
+      return failArgumentValidation(arg,
+                                    "argument type mismatch for " + diagnosticResolved +
+                                        " parameter " + param.name + ": expected " +
+                                        typeNameForReturnKind(expectedKind) + " got " +
+                                        typeNameForReturnKind(actualKind));
     }
     return true;
   }
@@ -872,8 +849,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
     }
     std::string inferredBase;
     std::vector<std::string> inferredArgs;
-    if (inferCollectionBindingType(arg, inferredBase, inferredArgs) &&
-        inferredArgs.size() == 1) {
+    if (inferCollectionBindingType(arg, inferredBase, inferredArgs) && inferredArgs.size() == 1) {
       std::string normalizedInferredBase = normalizeBindingTypeName(inferredBase);
       if (!normalizedInferredBase.empty() && normalizedInferredBase.front() == '/') {
         normalizedInferredBase.erase(normalizedInferredBase.begin());
@@ -905,7 +881,8 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
       return false;
     }
     std::vector<std::string> inferredTypeArgs;
-    if (!splitTopLevelTemplateArgs(inferredArgText, inferredTypeArgs) || inferredTypeArgs.size() != 1) {
+    if (!splitTopLevelTemplateArgs(inferredArgText, inferredTypeArgs) ||
+        inferredTypeArgs.size() != 1) {
       return false;
     }
     std::string normalizedInferredBase = normalizeBindingTypeName(inferredBaseText);
@@ -930,8 +907,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
     }
     std::string inferredBase;
     std::vector<std::string> inferredArgs;
-    if (inferCollectionBindingType(arg, inferredBase, inferredArgs) &&
-        inferredArgs.size() == 1) {
+    if (inferCollectionBindingType(arg, inferredBase, inferredArgs) && inferredArgs.size() == 1) {
       std::string normalizedInferredBase = normalizeBindingTypeName(inferredBase);
       if (!normalizedInferredBase.empty() && normalizedInferredBase.front() == '/') {
         normalizedInferredBase.erase(normalizedInferredBase.begin());
@@ -953,15 +929,17 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
     };
     if (param.name == "entries" &&
         stripGeneratedSuffix(diagnosticResolved) == collection_helpers::kCanonicalMapContains &&
-        (collection_helpers::isCollectionFamilyRoot(actualStructPath, collection_helpers::CollectionFamily::Map) ||
+        (collection_helpers::isCollectionFamilyRoot(actualStructPath,
+                                                    collection_helpers::CollectionFamily::Map) ||
          actualStructPath == collection_helpers::kCanonicalMap ||
          actualStructPath.rfind("/std/collections/map<", 0) == 0)) {
       return failArgumentValidation(
-          arg, "unknown call target: /std/collections/map/contains");
+          arg, std::string("unknown call target: ") + collection_helpers::kCanonicalMapContains);
     }
     if (param.name == "entries" &&
         stripGeneratedSuffix(diagnosticResolved) == collection_helpers::kCanonicalMapTryAt &&
-        (collection_helpers::isCollectionFamilyRoot(actualStructPath, collection_helpers::CollectionFamily::Map) ||
+        (collection_helpers::isCollectionFamilyRoot(actualStructPath,
+                                                    collection_helpers::CollectionFamily::Map) ||
          actualStructPath == collection_helpers::kCanonicalMap ||
          actualStructPath.rfind("/std/collections/map<", 0) == 0)) {
       return true;
@@ -1012,8 +990,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
       return failArgumentValidation(
           arg,
           "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-              ": expected " + expectedStructPath + " got " +
-              typeNameForReturnKind(actualKind));
+              ": expected " + expectedStructPath + " got " + typeNameForReturnKind(actualKind));
     }
   }
   return true;
@@ -1044,11 +1021,11 @@ bool TypeCheckerExprs::validateSpreadArgumentTypeAgainstParam(
         isSoftwareNumericParamCompatible(expectedKind, actualKind)) {
       return true;
     }
-    return failSpreadArgumentValidation(
-        arg,
-        "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-            ": expected " + typeNameForReturnKind(expectedKind) + " got " +
-            typeNameForReturnKind(actualKind));
+    return failSpreadArgumentValidation(arg,
+                                        "argument type mismatch for " + diagnosticResolved +
+                                            " parameter " + param.name + ": expected " +
+                                            typeNameForReturnKind(expectedKind) + " got " +
+                                            typeNameForReturnKind(actualKind));
   }
 
   const std::string expectedStructPath =
@@ -1064,21 +1041,21 @@ bool TypeCheckerExprs::validateSpreadArgumentTypeAgainstParam(
     }
     if (actualStructPath.empty() &&
         normalizeBindingTypeName(actualElementTypeText) != expectedStructPath) {
-      return failSpreadArgumentValidation(
-          arg,
-          "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-              ": expected " + expectedStructPath + " got " +
-              normalizeBindingTypeName(actualElementTypeText));
+      return failSpreadArgumentValidation(arg,
+                                          "argument type mismatch for " + diagnosticResolved +
+                                              " parameter " + param.name + ": expected " +
+                                              expectedStructPath + " got " +
+                                              normalizeBindingTypeName(actualElementTypeText));
     }
     return true;
   }
   if (normalizeBindingTypeName(actualElementTypeText) !=
       normalizeBindingTypeName(expectedTypeText)) {
-    return failSpreadArgumentValidation(
-        arg,
-        "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
-            ": expected " + expectedTypeText + " got " +
-            normalizeBindingTypeName(actualElementTypeText));
+    return failSpreadArgumentValidation(arg,
+                                        "argument type mismatch for " + diagnosticResolved +
+                                            " parameter " + param.name + ": expected " +
+                                            expectedTypeText + " got " +
+                                            normalizeBindingTypeName(actualElementTypeText));
   }
   return true;
 }
