@@ -23,9 +23,13 @@ void flagLine(std::ostream &err, std::string_view flag, std::string_view desc) {
   }
 }
 
-void flagOnly(std::ostream &err, std::string_view flag) { err << "  " << flag << "\n"; }
+void flagOnly(std::ostream &err, std::string_view flag) {
+  err << "  " << flag << "\n";
+}
 
-void blankLine(std::ostream &err) { err << "\n"; }
+void blankLine(std::ostream &err) {
+  err << "\n";
+}
 
 void printTransformsSection(std::ostream &err) {
   err << "Transforms:\n";
@@ -44,7 +48,8 @@ void printTransformsSection(std::ostream &err) {
 void printDiagnosticsSection(std::ostream &err) {
   err << "Diagnostics:\n";
   flagLine(err, "--emit-diagnostics", "Emit machine-readable JSON diagnostics on stderr");
-  flagLine(err, "--collect-diagnostics", "Collect diagnostics instead of stopping at the first error");
+  flagLine(
+      err, "--collect-diagnostics", "Collect diagnostics instead of stopping at the first error");
   flagLine(err,
            "--lint=raise",
            "Warn, with a replacement, about constructs a plainer spelling lowers identically; with "
@@ -70,22 +75,28 @@ void printDiagnosticsSection(std::ostream &err) {
            "With --test, the inputs each parameterized test runs on (default 100)");
   flagLine(err,
            "--prove",
-           "Prove the [prove] functions with an SMT solver (z3, then cvc5, on PATH) and report each obligation");
+           "Prove the [prove] functions with an SMT solver (z3, then cvc5, on PATH) and report "
+           "each obligation");
   flagLine(err,
            "--emit-smt",
            "With --prove, print the SMT-LIB2 verification conditions instead of running a solver");
   flagLine(err,
            "--prove-strict",
-           "With --prove, reject any assume(...) and any [prove(bounded(N))] (the mode of CI and release)");
+           "With --prove, reject any assume(...) and any [prove(bounded(N))] (the mode of CI and "
+           "release)");
   flagLine(err,
            "--prove-no-cache",
            "With --prove, do not read or write .ps/proof-cache/ next to the file");
   flagLine(err,
            "--prove-rlimit <n>",
-           "With --prove, the step budget of each solver check (default 5000000; a count of steps, not a time)");
+           "With --prove, the step budget of each solver check (default 5000000; a count of steps, "
+           "not a time)");
   flagLine(err,
            "--prove-solver <name-or-path>",
            "With --prove, the solver to run instead of the first of z3 and cvc5 found on PATH");
+  flagLine(err,
+           "--prove-jobs <n>",
+           "With --prove, max parallel SMT solver processes (default 0: hardware concurrency)");
   flagLine(err,
            "--coverage <file>",
            "With --emit=outline, merge the coverage document of --test --emit-coverage into the "
@@ -232,7 +243,8 @@ void printPrimevmUsage(std::ostream &err) {
 
   err << "Debugging:\n";
   flagLine(err, "--debug-json", "Emit debugger-facing JSON events on stdout");
-  flagLine(err, "--debug-json-snapshots [none|stop|all]", "Control snapshot verbosity for --debug-json");
+  flagLine(
+      err, "--debug-json-snapshots [none|stop|all]", "Control snapshot verbosity for --debug-json");
   flagLine(
       err, "--debug-json-state", "Add the typed state snapshot to each stop event of --debug-json");
   flagLine(err, "--debug-trace <path>", "Write an execution trace to <path>");
@@ -248,7 +260,10 @@ void printPrimevmUsage(std::ostream &err) {
 
 } // namespace
 
-int reportArgumentError(std::ostream &err, const Options &options, std::string argError, OptionsParserMode mode) {
+int reportArgumentError(std::ostream &err,
+                        const Options &options,
+                        std::string argError,
+                        OptionsParserMode mode) {
   if (options.emitDiagnostics) {
     if (argError.empty()) {
       argError = "invalid arguments";

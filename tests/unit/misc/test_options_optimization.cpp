@@ -329,3 +329,41 @@ TEST_CASE("the vm repeat flag is a primevm flag that repeats a vm-threads run") 
                   error));
   CHECK(error == "--vm-repeat is a primevm flag");
 }
+
+TEST_CASE("--prove-jobs parses non-negative integers and rejects invalid values") {
+  primec::Options defaults;
+  std::string error;
+  REQUIRE(parsePrimec({"primec", "--prove", "/tmp/input.prime"}, defaults, error));
+  CHECK(defaults.proveJobs == 0);
+
+  primec::Options explicitZero;
+  REQUIRE(parsePrimec(
+      {"primec", "--prove", "--prove-jobs", "0", "/tmp/input.prime"}, explicitZero, error));
+  CHECK(explicitZero.proveJobs == 0);
+
+  primec::Options spaceForm;
+  REQUIRE(parsePrimec(
+      {"primec", "--prove", "--prove-jobs", "4", "/tmp/input.prime"}, spaceForm, error));
+  CHECK(spaceForm.proveJobs == 4);
+
+  primec::Options equalsForm;
+  REQUIRE(
+      parsePrimec({"primec", "--prove", "--prove-jobs=8", "/tmp/input.prime"}, equalsForm, error));
+  CHECK(equalsForm.proveJobs == 8);
+
+  for (const std::vector<std::string> &badArgs : std::vector<std::vector<std::string>>{
+           {"primec", "--prove", "--prove-jobs", "-1", "/tmp/input.prime"},
+           {"primec", "--prove", "--prove-jobs=-1", "/tmp/input.prime"},
+           {"primec", "--prove", "--prove-jobs", "abc", "/tmp/input.prime"},
+           {"primec", "--prove", "--prove-jobs=4x", "/tmp/input.prime"},
+           {"primec", "--prove", "--prove-jobs=", "/tmp/input.prime"},
+           {"primec", "--prove", "--prove-jobs", "+2", "/tmp/input.prime"},
+           {"primec", "--prove", "--prove-jobs", "4294967296", "/tmp/input.prime"},
+           {"primec", "--prove", "/tmp/input.prime", "--prove-jobs"},
+       }) {
+    primec::Options badOptions;
+    std::string badError;
+    CHECK_FALSE(parsePrimec(badArgs, badOptions, badError));
+    CHECK_FALSE(badError.empty());
+  }
+}

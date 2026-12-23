@@ -2,9 +2,12 @@
 
 #include "primec/support/Sha256.h"
 
+#include <atomic>
+#include <cstdint>
 #include <fstream>
 #include <sstream>
 #include <system_error>
+#include <thread>
 
 #if defined(__unix__) || defined(__APPLE__)
 #include <unistd.h>
@@ -39,20 +42,24 @@ std::string canonicalScript(const std::string &script) {
   return canonical;
 }
 
-std::string proofCacheKey(const std::string &script, const std::string &solverVersion, uint64_t rlimit) {
+std::string
+proofCacheKey(const std::string &script, const std::string &solverVersion, uint64_t rlimit) {
   std::string material = "script\n" + canonicalScript(script);
   material += "solver\n" + solverVersion + "\n";
   material += "rlimit\n" + std::to_string(rlimit) + "\n";
   return sha256Hex(material);
 }
 
-bool ProofCache::lookup(const std::string &key, size_t expected, std::vector<std::string> &answers) const {
+bool ProofCache::lookup(const std::string &key,
+                        size_t expected,
+                        std::vector<std::string> &answers) const {
   std::ifstream in(directory_ / (key + ".answers"), std::ios::binary);
   if (!in) {
     return false;
   }
   std::string line;
-  if (!std::getline(in, line) || line != EntryHeader || !std::getline(in, line) || line != "key " + key) {
+  if (!std::getline(in, line) || line != EntryHeader || !std::getline(in, line) ||
+      line != "key " + key) {
     return false;
   }
   std::vector<std::string> read;
@@ -72,12 +79,19 @@ void ProofCache::store(const std::string &key, const std::vector<std::string> &a
   std::error_code ec;
   std::filesystem::create_directories(directory_, ec);
   if (ec) {
-    return;
+    std::error_code dirEc;
+    if (!std::filesystem::is_directory(directory_, dirEc)) {
+      return;
+    }
   }
+  static std::atomic<uint64_t> nextTempId{0};
+  const uint64_t tempId = nextTempId.fetch_add(1, std::memory_order_relaxed);
+  const size_t threadHash = std::hash<std::thread::id>{}(std::this_thread::get_id());
   std::string tag = ".tmp";
 #if defined(__unix__) || defined(__APPLE__)
   tag += "." + std::to_string(::getpid());
 #endif
+  tag += "." + std::to_string(threadHash) + "." + std::to_string(tempId);
   const std::filesystem::path finalPath = directory_ / (key + ".answers");
   const std::filesystem::path tempPath = directory_ / (key + ".answers" + tag);
   {
@@ -91,15 +105,19 @@ void ProofCache::store(const std::string &key, const std::vector<std::string> &a
     }
     out << "end\n";
     out.flush();
-    if (!out) {
-      out.close();
-      std::filesystem::remove(tempPath, ec);
+    const bool writeOk = static_cast<bool>(out);
+    out.close();
+    if (!writeOk || out.fail()) {
+      std::error_code removeEc;
+      std::filesystem::remove(tempPath, removeEc);
       return;
     }
   }
-  std::filesystem::rename(tempPath, finalPath, ec);
-  if (ec) {
-    std::filesystem::remove(tempPath, ec);
+  std::error_code renameEc;
+  std::filesystem::rename(tempPath, finalPath, renameEc);
+  if (renameEc) {
+    std::error_code removeEc;
+    std::filesystem::remove(tempPath, removeEc);
   }
 }
 

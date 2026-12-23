@@ -3,6 +3,8 @@
 #include "primec/support/EmitKind.h"
 #include "primec/support/Options.h"
 #include "primec/support/OptionsDumpFlags.h"
+#include "primec/support/OptionsEffectFlags.h"
+#include "primec/support/OptionsProveFlags.h"
 #include "primec/support/OptionsTestFlags.h"
 #include "primec/support/OptionsLoweringFlags.h"
 #include "primec/support/OptionsVmFlags.h"
@@ -26,10 +28,6 @@ std::vector<std::string> defaultTextFilters() {
 
 std::vector<std::string> defaultSemanticTransforms() {
   return {"single_type_to_return"};
-}
-
-std::vector<std::string> defaultEffectsList() {
-  return {"io_out"};
 }
 
 bool parseDebugJsonSnapshotMode(std::string_view value, DebugJsonSnapshotMode &out) {
@@ -230,11 +228,14 @@ bool parseTransformRule(const std::string &text,
   constexpr std::string_view recursiveSuffix = ":recursive";
   bool recursive = false;
   if (pathSpec.size() >= recurseSuffix.size() &&
-      pathSpec.compare(pathSpec.size() - recurseSuffix.size(), recurseSuffix.size(), recurseSuffix) == 0) {
+      pathSpec.compare(
+          pathSpec.size() - recurseSuffix.size(), recurseSuffix.size(), recurseSuffix) == 0) {
     recursive = true;
     pathSpec = trimAscii(pathSpec.substr(0, pathSpec.size() - recurseSuffix.size()));
   } else if (pathSpec.size() >= recursiveSuffix.size() &&
-             pathSpec.compare(pathSpec.size() - recursiveSuffix.size(), recursiveSuffix.size(), recursiveSuffix) == 0) {
+             pathSpec.compare(pathSpec.size() - recursiveSuffix.size(),
+                              recursiveSuffix.size(),
+                              recursiveSuffix) == 0) {
     recursive = true;
     pathSpec = trimAscii(pathSpec.substr(0, pathSpec.size() - recursiveSuffix.size()));
   }
@@ -296,125 +297,6 @@ bool parseTransformRules(const std::string &text,
   return true;
 }
 
-std::vector<std::string> parseDefaultEffects(const std::string &text) {
-  std::vector<std::string> effects;
-  size_t start = 0;
-  auto addUnique = [&](const std::string &name) {
-    for (const auto &existing : effects) {
-      if (existing == name) {
-        return;
-      }
-    }
-    effects.push_back(name);
-  };
-  while (start <= text.size()) {
-    size_t end = text.find(',', start);
-    if (end == std::string::npos) {
-      end = text.size();
-    }
-    std::string token = trimAscii(text.substr(start, end - start));
-    if (!token.empty()) {
-      if (token == "default") {
-        for (const auto &name : defaultEffectsList()) {
-          addUnique(name);
-        }
-      } else if (token == "none") {
-        effects.clear();
-      } else {
-        addUnique(token);
-      }
-    }
-    if (end == text.size()) {
-      break;
-    }
-    start = end + 1;
-  }
-  return effects;
-}
-
-// The effect names the VM and native back ends accept (docs/spec/language-core.md, Effects).
-const std::vector<std::string> &knownEffectNames() {
-  static const std::vector<std::string> names = {"io_out",
-                                                 "io_err",
-                                                 "heap_alloc",
-                                                 "pathspace_notify",
-                                                 "pathspace_insert",
-                                                 "pathspace_take",
-                                                 "pathspace_bind",
-                                                 "pathspace_schedule",
-                                                 "file_write",
-                                                 "file_read",
-                                                 "gpu_dispatch",
-                                                 "task",
-                                                 "net_io",
-                                                 "atomic",
-                                                 "lock",
-                                                 "channel",
-                                                 "build_run",
-                                                 "ffi"};
-  return names;
-}
-
-// Parses the --allow-effects list: comma-separated known effect names; an empty list or `none` allows nothing.
-bool parseAllowEffects(const std::string &text, std::vector<std::string> &out, std::string &error) {
-  out.clear();
-  size_t start = 0;
-  while (start <= text.size()) {
-    const size_t comma = text.find(',', start);
-    const size_t end = comma == std::string::npos ? text.size() : comma;
-    const std::string token = trimAscii(text.substr(start, end - start));
-    if (!token.empty() && token != "none") {
-      const auto &known = knownEffectNames();
-      if (std::find(known.begin(), known.end(), token) == known.end()) {
-        error = "unknown effect in --allow-effects: " + token;
-        return false;
-      }
-      if (std::find(out.begin(), out.end(), token) == out.end()) {
-        out.push_back(token);
-      }
-    }
-    if (end == text.size()) {
-      break;
-    }
-    start = end + 1;
-  }
-  return true;
-}
-
-// Parses the --allow-import list: comma-separated slash paths, each optionally ending in `/*`; an empty list or
-// `none` allows no stdlib import.
-bool parseAllowImport(const std::string &text, std::vector<std::string> &out, std::string &error) {
-  out.clear();
-  size_t start = 0;
-  while (start <= text.size()) {
-    size_t end = text.find(',', start);
-    if (end == std::string::npos) {
-      end = text.size();
-    }
-    std::string token = trimAscii(text.substr(start, end - start));
-    if (!token.empty() && token != "none") {
-      if (token.front() != '/') {
-        error = "--allow-import prefixes must be slash paths: " + token;
-        return false;
-      }
-      if (token.size() >= 2 && token.compare(token.size() - 2, 2, "/*") == 0) {
-        token.erase(token.size() - 2);
-      }
-      while (token.size() > 1 && token.back() == '/') {
-        token.pop_back();
-      }
-      if (std::find(out.begin(), out.end(), token) == out.end()) {
-        out.push_back(token);
-      }
-    }
-    if (end == text.size()) {
-      break;
-    }
-    start = end + 1;
-  }
-  return true;
-}
-
 // Fills in what the selected profile sets and no explicit flag did. A flag always wins over the profile, whether it
 // comes before or after `--profile`, so the order of arguments never changes the result.
 void applyRunProfile(Options &out, bool defaultEffectsExplicit) {
@@ -459,7 +341,9 @@ bool parseRunProfile(const std::string &text, RunProfile &out, std::string &erro
   return false;
 }
 
-bool parseBenchmarkForceSemanticProduct(const std::string &text, std::optional<bool> &out, std::string &error) {
+bool parseBenchmarkForceSemanticProduct(const std::string &text,
+                                        std::optional<bool> &out,
+                                        std::string &error) {
   const std::string normalized = trimAscii(text);
   if (normalized == "on" || normalized == "true" || normalized == "1") {
     out = true;
@@ -558,7 +442,10 @@ bool addOptimizationPass(const std::string &name,
   return true;
 }
 
-bool parsePositiveUint32(const std::string &text, uint32_t &out, std::string &error, const char *optionName) {
+bool parsePositiveUint32(const std::string &text,
+                         uint32_t &out,
+                         std::string &error,
+                         const char *optionName) {
   const std::string normalized = trimAscii(text);
   if (normalized.empty()) {
     error = std::string(optionName) + " requires a positive integer value";
@@ -567,8 +454,7 @@ bool parsePositiveUint32(const std::string &text, uint32_t &out, std::string &er
   try {
     size_t consumed = 0;
     const unsigned long long parsed = std::stoull(normalized, &consumed);
-    if (consumed != normalized.size() ||
-        parsed == 0 ||
+    if (consumed != normalized.size() || parsed == 0 ||
         parsed > static_cast<unsigned long long>(std::numeric_limits<uint32_t>::max())) {
       error = std::string("invalid ") + optionName + " value: " + normalized;
       return false;
@@ -581,7 +467,10 @@ bool parsePositiveUint32(const std::string &text, uint32_t &out, std::string &er
   }
 }
 
-void applyNoTransformFlags(Options &out, bool noTransforms, bool noTextTransforms, bool noSemanticTransforms) {
+void applyNoTransformFlags(Options &out,
+                           bool noTransforms,
+                           bool noTextTransforms,
+                           bool noSemanticTransforms) {
   if (noTransforms) {
     out.textFilters.clear();
     out.textTransformRules.clear();
@@ -643,7 +532,8 @@ bool applyPrimecOutputDefaults(Options &out) {
       out.outputPath = stem;
     }
   }
-  return !out.emitKind.empty() && (!out.outputPath.empty() || out.runTests || out.runProve || out.formatSource);
+  return !out.emitKind.empty() &&
+         (!out.outputPath.empty() || out.runTests || out.runProve || out.formatSource);
 }
 
 // Plain runs and executables are optimized unless the user chose a level:
@@ -788,9 +678,15 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
         error = "unsupported --wasm-profile value: " + value + " (expected wasi|browser)";
         return false;
       }
-    } else if (isPrimecMode && i + 1 < argc &&
-               (arg == "--test-seed" || arg == "--test-trials" || arg == "--prove-rlimit" || arg == "--prove-solver")) {
+    } else if (isPrimecMode && i + 1 < argc && (arg == "--test-seed" || arg == "--test-trials")) {
       if (!parseTestCountFlag(arg, argv[++i], out, error)) {
+        return false;
+      }
+    } else if (const ProveFlagResult proveFlag =
+                   isPrimecMode ? parseProveFlag(arg, argc, argv, i, out, error)
+                                : ProveFlagResult::NotProveFlag;
+               proveFlag != ProveFlagResult::NotProveFlag) {
+      if (proveFlag == ProveFlagResult::Error) {
         return false;
       }
     } else if (arg == "--entry" && i + 1 < argc) {
@@ -823,7 +719,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
     } else if (arg.rfind("-I", 0) == 0 && arg.size() > 2) {
       out.importPaths.push_back(arg.substr(2));
     } else if (arg == "--text-transforms" && i + 1 < argc) {
-      if (!parseTransformListForPhase(argv[++i], defaultTextFilters(), true, out.textFilters, error)) {
+      if (!parseTransformListForPhase(
+              argv[++i], defaultTextFilters(), true, out.textFilters, error)) {
         return false;
       }
     } else if (arg.rfind("--text-transforms=", 0) == 0) {
@@ -835,7 +732,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
         return false;
       }
     } else if (arg == "--text-transform-rules" && i + 1 < argc) {
-      if (!parseTransformRules(argv[++i], defaultTextFilters(), true, out.textTransformRules, error)) {
+      if (!parseTransformRules(
+              argv[++i], defaultTextFilters(), true, out.textTransformRules, error)) {
         return false;
       }
     } else if (arg.rfind("--text-transform-rules=", 0) == 0) {
@@ -847,7 +745,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
         return false;
       }
     } else if (arg == "--semantic-transform-rules" && i + 1 < argc) {
-      if (!parseTransformRules(argv[++i], defaultSemanticTransforms(), false, out.semanticTransformRules, error)) {
+      if (!parseTransformRules(
+              argv[++i], defaultSemanticTransforms(), false, out.semanticTransformRules, error)) {
         return false;
       }
     } else if (arg.rfind("--semantic-transform-rules=", 0) == 0) {
@@ -859,7 +758,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
         return false;
       }
     } else if (arg == "--semantic-transforms" && i + 1 < argc) {
-      if (!parseTransformListForPhase(argv[++i], defaultSemanticTransforms(), false, out.semanticTransforms, error)) {
+      if (!parseTransformListForPhase(
+              argv[++i], defaultSemanticTransforms(), false, out.semanticTransforms, error)) {
         return false;
       }
     } else if (arg.rfind("--semantic-transforms=", 0) == 0) {
@@ -949,21 +849,24 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
     } else if (arg.rfind("--emit-uses=", 0) == 0) {
       out.emitUsesPath = arg.substr(std::string("--emit-uses=").size());
     } else if (arg == "--benchmark-force-semantic-product" && i + 1 < argc) {
-      if (!parseBenchmarkForceSemanticProduct(argv[++i], out.benchmarkForceSemanticProduct, error)) {
+      if (!parseBenchmarkForceSemanticProduct(
+              argv[++i], out.benchmarkForceSemanticProduct, error)) {
         return false;
       }
     } else if (arg == "--benchmark-force-semantic-product") {
       error = "--benchmark-force-semantic-product requires a value";
       return false;
     } else if (arg.rfind("--benchmark-force-semantic-product=", 0) == 0) {
-      if (!parseBenchmarkForceSemanticProduct(arg.substr(std::string("--benchmark-force-semantic-product=").size()),
-                                             out.benchmarkForceSemanticProduct,
-                                             error)) {
+      if (!parseBenchmarkForceSemanticProduct(
+              arg.substr(std::string("--benchmark-force-semantic-product=").size()),
+              out.benchmarkForceSemanticProduct,
+              error)) {
         return false;
       }
     } else if (arg == "--benchmark-semantic-fact-families" && i + 1 < argc) {
-      if (!parseBenchmarkSemanticFactFamilies(
-              argv[++i], out.benchmarkSemanticFactFamiliesSpecified, out.benchmarkSemanticFactFamilies)) {
+      if (!parseBenchmarkSemanticFactFamilies(argv[++i],
+                                              out.benchmarkSemanticFactFamiliesSpecified,
+                                              out.benchmarkSemanticFactFamilies)) {
         error = "invalid --benchmark-semantic-fact-families value";
         return false;
       }
@@ -971,9 +874,10 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       error = "--benchmark-semantic-fact-families requires a value";
       return false;
     } else if (arg.rfind("--benchmark-semantic-fact-families=", 0) == 0) {
-      if (!parseBenchmarkSemanticFactFamilies(arg.substr(std::string("--benchmark-semantic-fact-families=").size()),
-                                              out.benchmarkSemanticFactFamiliesSpecified,
-                                              out.benchmarkSemanticFactFamilies)) {
+      if (!parseBenchmarkSemanticFactFamilies(
+              arg.substr(std::string("--benchmark-semantic-fact-families=").size()),
+              out.benchmarkSemanticFactFamiliesSpecified,
+              out.benchmarkSemanticFactFamilies)) {
         error = "invalid --benchmark-semantic-fact-families value";
         return false;
       }
@@ -1004,7 +908,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.benchmarkSemanticDisableGraphLocalAutoDependencyScratchPmr = true;
     } else if (arg == "--benchmark-semantic-repeat-count" && i + 1 < argc) {
       uint32_t repeatCount = 0;
-      if (!parsePositiveUint32(argv[++i], repeatCount, error, "--benchmark-semantic-repeat-count")) {
+      if (!parsePositiveUint32(
+              argv[++i], repeatCount, error, "--benchmark-semantic-repeat-count")) {
         return false;
       }
       out.benchmarkSemanticRepeatCompileCount = repeatCount;

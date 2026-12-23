@@ -8,6 +8,8 @@
 #include <cerrno>
 #include <csignal>
 #include <cstring>
+#include <fcntl.h>
+#include <mutex>
 #include <spawn.h>
 #include <sys/wait.h>
 #include <thread>
@@ -57,12 +59,52 @@ SolverInfo describeSolver(const std::string &path) {
   return info;
 }
 
+#if defined(__unix__) || defined(__APPLE__)
+std::mutex &sigpipeMutex() {
+  static std::mutex mutex;
+  return mutex;
+}
+std::mutex &spawnMutex() {
+  static std::mutex mutex;
+  return mutex;
+}
+bool setCloseOnExec(int fd) {
+  const int flags = ::fcntl(fd, F_GETFD);
+  return flags >= 0 && ::fcntl(fd, F_SETFD, flags | FD_CLOEXEC) == 0;
+}
+size_t sigpipeUsers = 0;
+void (*previousSigpipeHandler)(int) = nullptr;
+
+class ScopedIgnoreSigpipe {
+public:
+  ScopedIgnoreSigpipe() {
+    std::lock_guard<std::mutex> lock(sigpipeMutex());
+    if (sigpipeUsers == 0) {
+      previousSigpipeHandler = std::signal(SIGPIPE, SIG_IGN);
+    }
+    ++sigpipeUsers;
+  }
+  ~ScopedIgnoreSigpipe() {
+    std::lock_guard<std::mutex> lock(sigpipeMutex());
+    --sigpipeUsers;
+    if (sigpipeUsers == 0) {
+      std::signal(SIGPIPE, previousSigpipeHandler);
+      previousSigpipeHandler = nullptr;
+    }
+  }
+  ScopedIgnoreSigpipe(const ScopedIgnoreSigpipe &) = delete;
+  ScopedIgnoreSigpipe &operator=(const ScopedIgnoreSigpipe &) = delete;
+};
+#endif
+
 } // namespace
 
-std::optional<SolverInfo> findSolver(const std::string &requested, const std::string &pathVariable) {
+std::optional<SolverInfo> findSolver(const std::string &requested,
+                                     const std::string &pathVariable) {
   if (!requested.empty()) {
     if (requested.find('/') != std::string::npos) {
-      return isExecutable(requested) ? std::optional<SolverInfo>(describeSolver(requested)) : std::nullopt;
+      return isExecutable(requested) ? std::optional<SolverInfo>(describeSolver(requested))
+                                     : std::nullopt;
     }
     const std::optional<std::string> found = searchPath(requested, pathVariable);
     return found.has_value() ? std::optional<SolverInfo>(describeSolver(*found)) : std::nullopt;
@@ -75,34 +117,52 @@ std::optional<SolverInfo> findSolver(const std::string &requested, const std::st
   return std::nullopt;
 }
 
-bool runSolver(const SolverInfo &solver, const std::string &script, std::string &output, std::string &error) {
+bool runSolver(const SolverInfo &solver,
+               const std::string &script,
+               std::string &output,
+               std::string &error) {
 #if defined(__unix__) || defined(__APPLE__)
   int toChild[2];
   int fromChild[2];
-  if (::pipe(toChild) != 0) {
-    error = "cannot create a pipe";
-    return false;
-  }
-  if (::pipe(fromChild) != 0) {
-    ::close(toChild[0]);
-    ::close(toChild[1]);
-    error = "cannot create a pipe";
-    return false;
-  }
-  posix_spawn_file_actions_t actions;
-  posix_spawn_file_actions_init(&actions);
-  posix_spawn_file_actions_adddup2(&actions, toChild[0], 0);
-  posix_spawn_file_actions_adddup2(&actions, fromChild[1], 1);
-  posix_spawn_file_actions_addclose(&actions, toChild[1]);
-  posix_spawn_file_actions_addclose(&actions, fromChild[0]);
-  std::vector<char *> argv;
-  for (const std::string &arg : solver.args) {
-    argv.push_back(const_cast<char *>(arg.c_str()));
-  }
-  argv.push_back(nullptr);
   pid_t pid = 0;
-  const int spawned = ::posix_spawn(&pid, solver.path.c_str(), &actions, nullptr, argv.data(), environ);
-  posix_spawn_file_actions_destroy(&actions);
+  int spawned = 0;
+  {
+    // Serialize pipe creation, FD_CLOEXEC marking, and posix_spawn so concurrent solver invocations
+    // never inherit another thread's pipe ends (which would deadlock waiting for EOF).
+    std::lock_guard<std::mutex> lock(spawnMutex());
+    if (::pipe(toChild) != 0) {
+      error = "cannot create a pipe";
+      return false;
+    }
+    if (::pipe(fromChild) != 0) {
+      ::close(toChild[0]);
+      ::close(toChild[1]);
+      error = "cannot create a pipe";
+      return false;
+    }
+    if (!setCloseOnExec(toChild[0]) || !setCloseOnExec(toChild[1]) ||
+        !setCloseOnExec(fromChild[0]) || !setCloseOnExec(fromChild[1])) {
+      ::close(toChild[0]);
+      ::close(toChild[1]);
+      ::close(fromChild[0]);
+      ::close(fromChild[1]);
+      error = "cannot configure pipe descriptors";
+      return false;
+    }
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions, toChild[0], 0);
+    posix_spawn_file_actions_adddup2(&actions, fromChild[1], 1);
+    posix_spawn_file_actions_addclose(&actions, toChild[1]);
+    posix_spawn_file_actions_addclose(&actions, fromChild[0]);
+    std::vector<char *> argv;
+    for (const std::string &arg : solver.args) {
+      argv.push_back(const_cast<char *>(arg.c_str()));
+    }
+    argv.push_back(nullptr);
+    spawned = ::posix_spawn(&pid, solver.path.c_str(), &actions, nullptr, argv.data(), environ);
+    posix_spawn_file_actions_destroy(&actions);
+  }
   ::close(toChild[0]);
   ::close(fromChild[1]);
   if (spawned != 0) {
@@ -112,7 +172,7 @@ bool runSolver(const SolverInfo &solver, const std::string &script, std::string 
     return false;
   }
   // A solver that exits early must not kill this process with SIGPIPE.
-  void (*const previousHandler)(int) = std::signal(SIGPIPE, SIG_IGN);
+  ScopedIgnoreSigpipe ignoreSigpipe;
   // The script goes in from a thread, so a solver that answers while it still reads cannot fill the pipe both ways.
   std::thread writer([&script, fd = toChild[1]]() {
     size_t done = 0;
@@ -141,7 +201,6 @@ bool runSolver(const SolverInfo &solver, const std::string &script, std::string 
   }
   ::close(fromChild[0]);
   writer.join();
-  std::signal(SIGPIPE, previousHandler);
   int status = 0;
   while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {
   }
@@ -167,7 +226,8 @@ std::string solverVersion(const SolverInfo &solver) {
   if (!runSolver(probe, std::string(), output, error)) {
     return std::string();
   }
-  while (!output.empty() && (output.back() == '\n' || output.back() == '\r' || output.back() == ' ')) {
+  while (!output.empty() &&
+         (output.back() == '\n' || output.back() == '\r' || output.back() == ' ')) {
     output.pop_back();
   }
   return output;
@@ -183,7 +243,8 @@ std::vector<std::string> parseSolverAnswers(const std::string &output, std::stri
     }
     if (line == "sat" || line == "unsat" || line == "unknown") {
       answers.push_back(line);
-    } else if (!line.empty() && problem.empty() && (line.rfind("(error", 0) == 0 || line == "unsupported")) {
+    } else if (!line.empty() && problem.empty() &&
+               (line.rfind("(error", 0) == 0 || line == "unsupported")) {
       problem = line;
     }
   }

@@ -51,15 +51,15 @@ struct Options {
   // Sets the flag that `arg` names among `--test`, `--emit-coverage`, `--prove`, `--emit-smt`, `--prove-strict`,
   // `--prove-no-cache`, `--format` and `--write`; false for any other.
   bool setActionFlag(const std::string &arg) {
-    bool *const flag = arg == "--test"            ? &runTests
-                       : arg == "--emit-coverage" ? &emitCoverage
-                       : arg == "--prove"         ? &runProve
-                       : arg == "--emit-smt"      ? &emitSmt
-                       : arg == "--prove-strict"  ? &proveStrict
+    bool *const flag = arg == "--test"             ? &runTests
+                       : arg == "--emit-coverage"  ? &emitCoverage
+                       : arg == "--prove"          ? &runProve
+                       : arg == "--emit-smt"       ? &emitSmt
+                       : arg == "--prove-strict"   ? &proveStrict
                        : arg == "--prove-no-cache" ? &proveNoCache
-                       : arg == "--format"        ? &formatSource
-                       : arg == "--write"         ? &formatWrite
-                                                  : nullptr;
+                       : arg == "--format"         ? &formatSource
+                       : arg == "--write"          ? &formatWrite
+                                                   : nullptr;
     if (flag != nullptr) {
       *flag = true;
     }
@@ -83,6 +83,8 @@ struct Options {
   uint64_t proveRlimit = 5000000;
   // `--prove-solver <name-or-path>` (with `--prove`): the solver to run; empty looks for `z3`, then `cvc5`, on `PATH`.
   std::string proveSolver;
+  // `--prove-jobs <n>` (with `--prove`): max parallel SMT solver processes; 0 picks hardware concurrency at runtime.
+  uint32_t proveJobs = 0;
   // `--emit-coverage` (with `--test`): write the per-definition instruction hit counts of the test run.
   bool emitCoverage = false;
   // `--coverage <file>` (with `--emit=outline`): merge the coverage document `--test --emit-coverage` wrote into the outline.
@@ -124,7 +126,8 @@ struct Options {
   // picks one instance of a template (-1: not given).
   std::string dumpDefinition;
   int dumpInstance = -1;
-  std::vector<std::string> textFilters = {"collections", "operators", "implicit-utf8", "implicit-i32"};
+  std::vector<std::string> textFilters = {
+      "collections", "operators", "implicit-utf8", "implicit-i32"};
   std::vector<TextTransformRule> textTransformRules;
   std::vector<TextTransformRule> semanticTransformRules;
   bool allowEnvelopeTextTransforms = true;

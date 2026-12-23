@@ -19,10 +19,11 @@ bool solverMissing() {
   return probe.exitCode == 2 && has(probe.err, "no SMT solver found");
 }
 
-#define REQUIRE_SOLVER_OR_SKIP()                                                                                     \
-  if (solverMissing()) {                                                                                             \
-    MESSAGE("skipped: no SMT solver (z3 or cvc5) on PATH; install one to run the proofs of primec --prove");         \
-    return;                                                                                                          \
+#define REQUIRE_SOLVER_OR_SKIP()                                                                   \
+  if (solverMissing()) {                                                                           \
+    MESSAGE("skipped: no SMT solver (z3 or cvc5) on PATH; install one to run the proofs of "       \
+            "primec --prove");                                                                     \
+    return;                                                                                        \
   }
 
 } // namespace
@@ -75,7 +76,9 @@ TEST_CASE("the solver rejects a loop without a decreases clause") {
 
 TEST_CASE("the solver finds a contradictory require and a tautological ensure") {
   REQUIRE_SOLVER_OR_SKIP();
-  const RunResult contradictory = proveSource("vacuity_real/contradictory/app.prime", R"([i32 pure prove require(x > 0, x < 0) ensure(result > 0)]
+  const RunResult contradictory =
+      proveSource("vacuity_real/contradictory/app.prime",
+                  R"([i32 pure prove require(x > 0, x < 0) ensure(result > 0)]
 never([i32] x) {
   return(x)
 }
@@ -87,7 +90,8 @@ main() {
 )");
   CHECK(contradictory.exitCode == 1);
   CHECK(has(contradictory.out, "vacuous /never: vacuity-require:"));
-  const RunResult tautology = proveSource("vacuity_real/tautology/app.prime", R"([i32 pure prove ensure(true)]
+  const RunResult tautology =
+      proveSource("vacuity_real/tautology/app.prime", R"([i32 pure prove ensure(true)]
 anything([i32] x) {
   return(x)
 }
@@ -128,6 +132,65 @@ TEST_CASE("the solver's models are replayed and classified under --emit-diagnost
   // z3 5.3.3 cancels inside `(push 1)` for tiny budgets (e.g. rlimit 1), so use 100 to stop inside `(check-sat)`.
   const RunResult timeout = prove("binary_search.prime", "--emit-diagnostics --prove-rlimit 100");
   CHECK(has(timeout.err, "\"class\":\"solver_timeout\""));
+}
+
+TEST_CASE("parallel --prove-jobs 4 matches --prove-jobs 1 with real solver and populates cache") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const std::string source = R"([i32 pure prove require(x >= 0, x < 100) ensure(result >= 0)]
+id_bounded([i32] x) {
+  return(x)
+}
+
+[i32 pure prove require(x >= 0, x < 100) ensure(result == x + 1)]
+inc_bounded([i32] x) {
+  return(x + 1)
+}
+
+[i32 pure prove require(x > 0, x < 100) ensure(result == x - 1)]
+dec_bounded([i32] x) {
+  return(x - 1)
+}
+
+[i32 pure prove require(x >= 0, x < 50) ensure(result >= x)]
+double_bounded([i32] x) {
+  return(x + x)
+}
+
+[i32]
+main() {
+  return(0)
+}
+)";
+  const std::string path = writeSource("prove/parallel_real/app.prime", source);
+  const std::filesystem::path dir = std::filesystem::path(path).parent_path();
+  const std::filesystem::path cacheDir = dir / ".ps" / "proof-cache";
+
+  std::error_code ec;
+  std::filesystem::remove_all(dir / ".ps", ec);
+  const RunResult serial = runCommand("./primec --prove --prove-jobs 1 '" + path + "'");
+  CHECK(serial.exitCode == 0);
+  CHECK(has(serial.out, "0 failed, 0 unknown, 0 unsupported\n"));
+
+  std::filesystem::remove_all(dir / ".ps", ec);
+  const RunResult parallel = runCommand("./primec --prove --prove-jobs 4 '" + path + "'");
+  CHECK(parallel.exitCode == serial.exitCode);
+  CHECK(parallel.out == serial.out);
+  CHECK(parallel.err == serial.err);
+
+  size_t answerFiles = 0;
+  size_t tempFiles = 0;
+  if (std::filesystem::is_directory(cacheDir, ec)) {
+    for (const auto &entry : std::filesystem::directory_iterator(cacheDir)) {
+      const std::string name = entry.path().filename().string();
+      if (name.find(".tmp") != std::string::npos) {
+        ++tempFiles;
+      } else if (entry.path().extension() == ".answers") {
+        ++answerFiles;
+      }
+    }
+  }
+  CHECK(answerFiles == 4);
+  CHECK(tempFiles == 0);
 }
 
 TEST_SUITE_END();
