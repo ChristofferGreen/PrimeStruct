@@ -177,7 +177,6 @@ of sync with them.
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
 | TODO-8066 | Replace hardcoded `SoaColumns2`..`SoaColumns16` overlays with variadic `SoaColumns<Ts...>` via mapped type packs and compile-time pack iteration | ready | stdlib-generics |
-| TODO-8067 | Replace remaining fixed-arity and type-suffixed stdlib overlays (`mapSingle`/`mapPair`, `soaVectorSingle`, `stringFrom*`/`append*`) with variadic and generic APIs | ready | stdlib-generics |
 
 ### Ready Now
 
@@ -1031,17 +1030,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - Existing SoA and ECS tests pass, plus a new test covering >16-column SoA structs
     - `scripts/checks/check_stdlib_manifests.py` and `./scripts/compile.sh --release` pass
   - stop_rule: Mapped type-pack expansion, compile-time pack iteration, `soa_storage` variadic migration, and tests only.
-
-- [~] TODO-8067: Replace remaining fixed-arity and type-suffixed stdlib overlays (`mapSingle`/`mapPair`, `soaVectorSingle`, `stringFrom*`/`append*`) with variadic and generic APIs
-  - owner: ai
-  - status: ready
-  - claimed_by: agent-stdlib-overlays (workspaces/agent-stdlib-overlays/PrimeStruct), 2026-12-24
-  - created_at: 2026-12-24
-  - phase: Generic Stdlib Consolidation (2026-12-24)
-  - parallel_track: stdlib-generics
-  - scope: Audit and retire remaining arity-specific and type-suffixed stdlib function overlays in favor of variadic `[args<T>]` and generic `<T>` (`ct_if` + `type_equals<T, ...>()`) APIs: collapse `mapSingle`/`mapPair` in `stdlib/std/collections/map.prime` onto variadic `map<K, V>([args<Entry<K, V>>])`, replace `soaVectorSingle` in `stdlib/std/collections/soa.prime` with variadic `soa<T>([args<T>])`, and consolidate `stringFromBool`/`stringFromI32`/`stringFromI64`/`stringFromU64`/`stringFromF32`/`stringFromF64` plus `appendBool`/`appendI64`/`appendU64`/`appendF32`/`appendF64`/`appendString` in `stdlib/std/text/string.prime` behind generic `stringFrom<T>` and `append<T>` (updating callers and tests, and keeping `docs/api/` regenerated).
-  - acceptance:
-    - Generic `stringFrom<T>` and `append<T>` accept all supported scalar/string types with clean diagnostics on unsupported types
-    - Legacy `mapSingle`/`mapPair`, `soaVectorSingle`, and redundant type-suffixed `stringFrom*`/`append*` overlays are retired (or clearly marked internal/private where required by substrate)
-    - Stdlib tests, `scripts/checks/check_stdlib_manifests.py`, `scripts/codegen/generate_api_docs.py --check`, and `./scripts/compile.sh --release` pass
-  - stop_rule: Stdlib overlay consolidation in `map.prime`, `soa.prime`, and `string.prime`, caller/test updates, and API doc regeneration only.
