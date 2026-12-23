@@ -170,6 +170,12 @@ of sync with them.
 | TODO-8049 | Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills | ready | ssa-opt-coalesce |
 | TODO-8050 | Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2` | ready | ssa-opt-sext-elim |
 | TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering | ready | ssa-opt-iv-switch |
+| TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | ready | ssa-vm-direct |
+| TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | blocked | ssa-loop-mem2reg |
+| TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering | ready | simd-ir |
+| TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
+| TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
+| TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
 
 ### Ready Now
 
@@ -185,6 +191,8 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-8049 (ssa-opt-coalesce): Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills
 - TODO-8050 (ssa-opt-sext-elim): Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2`
 - TODO-8051 (ssa-opt-iv-switch): Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
+- TODO-8052 (ssa-vm-direct): Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
+- TODO-8054 (simd-ir): Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering
 
 ### Immediate Next 10
 
@@ -926,3 +934,84 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - unit tests cover lockstep IV removal, non-linear/escaping IV preservation, and dense bitmask equivalence
     - differential `-O2` parity reports 0 differing and Wasm `-O2` benchmark sum does not regress
   - stop_rule: `iv-elim`, multi-way constant equality folding, registration, and tests only.
+
+- [ ] TODO-8052: Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: Direct SSA backends (2026-12-23)
+  - parallel_track: ssa-vm-direct
+  - scope: Compile `SsaModule` directly into `VmFastKernel` bytecode/registers so VM execution no longer pays for `SsaToPsir` stack-spill reconstruction and re-decoding. Keep full semantic parity with the existing VM reference execution.
+  - acceptance:
+    - direct SSA-to-VM lowering passes all VM unit, debug/DAP, and `program_matrix` tests
+    - differential parity reports 0 differing against `optcpp`, ARM64 native, and Wasm
+    - `benchmarks/*.prime` run cleanly on the direct-SSA VM path
+  - stop_rule: `VmFastKernel` direct `SsaModule` lowering and tests only.
+
+- [ ] TODO-8053: Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-8033, TODO-8052
+  - created_at: 2026-12-23
+  - phase: Direct SSA backends (2026-12-23)
+  - parallel_track: ssa-loop-mem2reg
+  - scope: Lift the non-loop-carried restriction in `SsaPassMem2Reg.cpp` once direct-SSA lowering and backends no longer suffer `SsaToPsir` parallel-copy edge-shuffle inflation, and ensure `if-convert` continues to match loop-carried accumulators in SSA form.
+  - acceptance:
+    - loop-carried `mem2reg` passes `primestruct.ir.passes`, `ir_optimizer_random`, and `ir_ssa_corpus`
+    - differential `-O2` parity reports 0 differing across VM, `optcpp`, ARM64 native, and Wasm
+    - Wasm `-O2` benchmark sum does not regress (especially `json_parse.prime`)
+  - stop_rule: loop-carried `mem2reg`, phi/edge-copy tuning, and `if-convert` compatibility only.
+
+- [ ] TODO-8054: Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: Portable 128-bit SIMD — Phase 1 (2026-12-23)
+  - parallel_track: simd-ir
+  - scope: Define explicit, deterministic 128-bit SIMD vector types (`f32x4`, `i32x4`, `i16x8`, `u8x16`) and core lane opcodes (splat, extract/replace lane, load/store with explicit alignment/fault rules, wrapping/saturating integer lane ops, scalar-matching float NaN/rounding/FMA ops, bitwise, compare masks, shuffle/select) in `IrOpcode`/`SsaType`, with verifier, printer, `IrPureSemantics` reference definitions, VM scalar emulation, and `optcpp` lowering.
+  - acceptance:
+    - lane-by-lane specification documented and enforced in `SsaVerifier` and `IrPureSemantics`
+    - VM scalar emulation and `optcpp` agree bit-for-bit on NaN, rounding, overflow/saturation, and fault edge cases
+    - `ir_ssa`, `ir_optimizer`, and backend parity tests pass
+  - stop_rule: IR/SSA vector types, opcodes, verifier, semantics, VM scalar reference, `optcpp`, and tests only.
+
+- [ ] TODO-8055: Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-8054
+  - created_at: 2026-12-23
+  - phase: Portable 128-bit SIMD — Phase 2 (2026-12-23)
+  - parallel_track: simd-backends
+  - scope: Lower the 128-bit SIMD IR opcodes directly to ARM64 NEON (native backend) and Wasm SIMD128 (`WasmEmitterStructured`), preserving exact lane semantics, NaN/FMA behavior, and alignment/fault parity with the VM scalar reference. x86_64 SSE/AVX emission is deferred until an x86_64 Linux machine is available for verification.
+  - acceptance:
+    - ARM64 NEON and Wasm SIMD128 pass bit-exact differential checks against VM scalar emulation across all lane ops and edge cases
+    - `program_matrix` and differential checks report 0 differing
+  - stop_rule: ARM64 NEON and Wasm SIMD128 emitters and tests only (no x86_64 encoding).
+
+- [ ] TODO-8056: Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-8055
+  - created_at: 2026-12-23
+  - phase: Portable 128-bit SIMD — Phase 3 (2026-12-23)
+  - parallel_track: simd-stdlib
+  - scope: Expose a small, explicit, safe `std/simd` stdlib API over the 128-bit vector types and optionally back/accelerate `std/math` (`Vec4`/`Mat4`) plus media/DSP kernels (such as image/audio processing and Lur's visualizers).
+  - acceptance:
+    - `std/simd` API tests pass on VM, `optcpp`, ARM64 native, and Wasm
+    - `std/math` parity tests remain green with measurable speedup on vector/matrix kernels
+    - stdlib file-size and manifest checks pass
+  - stop_rule: `std/simd` module, targeted `std/math`/media acceleration, and tests only.
+
+- [ ] TODO-8057: Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-8055
+  - created_at: 2026-12-23
+  - phase: Portable 128-bit SIMD — Phase 4 (2026-12-23)
+  - parallel_track: simd-autovec
+  - scope: Add a narrow, semantics-preserving inner-loop SLP/auto-vectorization SSA pass targeting the 128-bit SIMD IR opcodes, gated to `-O3` / native targets so it does not bloat `-O2` Wasm code size budgets.
+  - acceptance:
+    - unit tests verify vectorization of clean unit-stride loops and safe bailout on aliasing, cross-iteration deps, traps, or float reassociation
+    - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
+    - `-O2` Wasm benchmark sum is unchanged
+  - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
