@@ -477,34 +477,38 @@ inline void expectBuiltinCanonicalMapInsertOverwriteConformance(const std::strin
 }
 
 inline void expectBuiltinCanonicalMapInsertNonLocalGrowthConformance(const std::string &emitMode) {
-  expectMapConformanceCompileReject(
+  expectMapConformanceProgramRunsWithOutput(
       makeBuiltinCanonicalMapInsertNonLocalGrowthConformanceSource(),
       "map_builtin_canonical_insert_non_local_growth_" + emitMode,
       emitMode,
+      31,
       "");
 }
 
 inline void expectBuiltinCanonicalMapInsertNestedNonLocalGrowthConformance(const std::string &emitMode) {
-  expectMapConformanceCompileReject(
+  expectMapConformanceProgramRunsWithOutput(
       makeBuiltinCanonicalMapInsertNestedNonLocalGrowthConformanceSource(),
       "map_builtin_canonical_insert_nested_non_local_growth_" + emitMode,
       emitMode,
+      31,
       "");
 }
 
 inline void expectBuiltinCanonicalMapInsertHelperReturnBorrowedMethodConformance(const std::string &emitMode) {
-  expectMapConformanceCompileReject(
+  expectMapConformanceProgramRunsWithOutput(
       makeBuiltinCanonicalMapInsertHelperReturnBorrowedMethodConformanceSource(),
       "map_builtin_canonical_insert_helper_return_borrowed_method_" + emitMode,
       emitMode,
+      18,
       "");
 }
 
 inline void expectBuiltinCanonicalMapStructFieldInitializerConformance(const std::string &emitMode) {
-  expectMapConformanceCompileReject(
+  expectMapConformanceProgramRunsWithOutput(
       makeBuiltinCanonicalMapStructFieldInitializerConformanceSource(),
       "map_builtin_canonical_struct_field_initializer_" + emitMode,
       emitMode,
+      0,
       "");
 }
 
@@ -527,10 +531,11 @@ inline void expectBuiltinCanonicalMapInsertHelperReturnValueMethodConformance(co
 }
 
 inline void expectBuiltinCanonicalMapInsertBorrowedHolderFieldDirectConformance(const std::string &emitMode) {
-  expectMapConformanceCompileReject(
+  expectMapConformanceProgramRunsWithOutput(
       makeBuiltinCanonicalMapInsertBorrowedHolderFieldDirectConformanceSource(),
       "map_builtin_canonical_insert_borrowed_holder_field_direct_" + emitMode,
       emitMode,
+      0,
       "");
 }
 

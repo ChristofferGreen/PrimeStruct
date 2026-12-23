@@ -222,6 +222,7 @@ set(_primestruct_ir_lowerer_sources
   structs/IrLowererStructFieldBindingHelpers.cpp
   structs/IrLowererStructLayoutHelpers.cpp
   structs/IrLowererStructSlotLayoutHelpers.cpp
+  structs/IrLowererStructSlotLayoutCallHelpers.cpp
   structs/IrLowererStructReturnPathHelpers.cpp
   structs/IrLowererStructTypeHelpers.cpp
   core/IrLowererTemplateTypeParseHelpers.cpp

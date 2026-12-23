@@ -6,6 +6,7 @@
 #include "primec/pipeline/CliDriver.h"
 #include "primec/pipeline/CompilePipeline.h"
 #include "primec/pipeline/ProgramOutline.h"
+#include "primec/support/CollectionHelperNames.h"
 #include "primec/support/Sha256.h"
 
 #include <filesystem>
@@ -100,10 +101,7 @@ bool isTypeDefinition(const Definition &definition) {
 }
 
 bool isCollectionMethodNamespace(const std::string &parent) {
-  return parent == "/std/collections/vector" || parent == "/std/collections/map" ||
-         parent == "/std/collections/soa_vector" ||
-         parent.rfind("/std/collections/experimental_", 0) == 0 ||
-         parent.rfind("/std/collections/internal_", 0) == 0;
+  return parent.rfind(collection_helpers::kCanonicalCollectionsRoot, 0) == 0;
 }
 
 // Names of definitions that live under a type or collection namespace (plus builtin collection helpers).
@@ -121,10 +119,29 @@ std::unordered_set<std::string> collectCandidateMethodNames(const CompilePipelin
   recordTypes(output.parsedDefinitions);
 
   std::unordered_set<std::string> names = {
-      "count",      "capacity",   "at",         "at_unsafe",      "push",     "pop",
-      "reserve",    "clear",      "insert",     "remove",         "contains", "tryAt",
-      "ref",        "ref_ref",    "get",        "get_ref",        "to_aos",   "to_soa",
-      "to_aos_ref", "to_soa_ref", "field_view", "field_view_ref",
+      "count",
+      "capacity",
+      "at",
+      "at_unsafe",
+      "push",
+      "pop",
+      "reserve",
+      "clear",
+      "insert",
+      "remove",
+      "contains",
+      "tryAt",
+      "ref",
+      collection_helpers::kRefRef,
+      "get",
+      collection_helpers::kGetRef,
+      std::string(collection_helpers::kCanonicalSoaToAos)
+          .substr(std::string_view(collection_helpers::kCanonicalSoaPrefix).size()),
+      "to_soa",
+      collection_helpers::kToAosRef,
+      "to_soa_ref",
+      "field_view",
+      "field_view_ref",
   };
   auto recordMethods = [&](const std::vector<Definition> &definitions) {
     for (const Definition &definition : definitions) {

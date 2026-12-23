@@ -31,6 +31,9 @@
 
 namespace primec::ir_lowerer {
 
+bool definitionUsesInlineCppStorage(
+    const HirDefinitionView &def, const std::unordered_map<std::string, HirDefinitionPtr> &byPath);
+
 bool paramHasMutTransform(const HirExprView &paramExpr) {
   for (const auto &transform : paramExpr.transforms()) {
     if (transform.name == "mut") {
@@ -633,51 +636,6 @@ bool isSumParameter(const HirDefinitionView &def,
 bool hasInferredNonScalarResult(const HirDefinitionView &def, const RealCallShapeContext &context) {
   return context.inferredNonScalarResults != nullptr &&
          context.inferredNonScalarResults->count(def.fullPath) != 0;
-}
-
-// A wrapper that constructs a `layout(cpp)` value calls an extern carrying `cpp_inline_size`. It must stay inline in
-// the caller's frame so the aligned stack buffer it passes to placement new outlives the wrapper call.
-bool exprCallsInlineCppStorage(const HirExprView &expr,
-                               const std::unordered_map<std::string, HirDefinitionPtr> &byPath) {
-  if (expr.kind() == HirExprKind::Call) {
-    const auto found = byPath.find(expr.name());
-    if (found != byPath.end() && found->second != nullptr) {
-      for (const auto &transform : found->second->transforms) {
-        if (transform.name != "extern") {
-          continue;
-        }
-        for (const auto &argument : transform.arguments) {
-          if (argument.rfind("assign(cpp_inline_size, ", 0) == 0) {
-            return true;
-          }
-        }
-      }
-    }
-  }
-  for (const HirExprView arg : expr.args()) {
-    if (exprCallsInlineCppStorage(arg, byPath)) {
-      return true;
-    }
-  }
-  for (const HirExprView arg : expr.bodyArguments()) {
-    if (exprCallsInlineCppStorage(arg, byPath)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-bool definitionUsesInlineCppStorage(
-    const HirDefinitionView &def, const std::unordered_map<std::string, HirDefinitionPtr> &byPath) {
-  for (const HirExprView stmt : def.statements) {
-    if (exprCallsInlineCppStorage(stmt, byPath)) {
-      return true;
-    }
-  }
-  if (def.returnExpr.has_value() && exprCallsInlineCppStorage(*def.returnExpr, byPath)) {
-    return true;
-  }
-  return false;
 }
 
 AddressAbiBlocker addressAbiShapeBlocker(const HirDefinitionView &def,
