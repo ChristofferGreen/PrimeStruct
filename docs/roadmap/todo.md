@@ -164,12 +164,9 @@ of sync with them.
 | TODO-8031 | Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam | ready | ssa-lowerer |
 | TODO-8032 | Emit typed signatures and local/slot types from `HirModule` during lowering | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
-| TODO-8034 | Extend SSA `peephole` with algebraic simplifications and strength reduction (`x*0`, `x*2^k`, `u/2^k`, `x-x`, bitwise identities, redundant `ZextU8`) | claimed | ssa-opt-peephole |
-| TODO-8035 | Add Sparse Conditional Constant Propagation (`sccp`) SSA pass | claimed | ssa-opt-sccp |
-| TODO-8036 | Add dominator-tree Global Value Numbering / CSE (`gvn`) SSA pass | ready | ssa-opt-gvn |
-| TODO-8037 | Add SSA local promotion (`mem2reg`) pass promoting non-escaped locals to SSA values and block parameters | ready | ssa-opt-mem2reg |
-| TODO-8038 | Add Loop-Invariant Code Motion (`licm`) SSA pass hoisting pure invariant ops and non-clobbered local loads | ready | ssa-opt-licm |
-| TODO-8039 | Add cold trap-block tail merging (`tail-merge`) and self-tail-call to loop (`tail-self-loop`) SSA passes | claimed | ssa-opt-tail |
+| TODO-8036 | Add dominator-tree Global Value Numbering / CSE (`gvn`) SSA pass | claimed | ssa-opt-gvn |
+| TODO-8037 | Add SSA local promotion (`mem2reg`) pass promoting non-escaped locals to SSA values and block parameters | claimed | ssa-opt-mem2reg |
+| TODO-8038 | Add Loop-Invariant Code Motion (`licm`) SSA pass hoisting pure invariant ops and non-clobbered local loads | claimed | ssa-opt-licm |
 
 ### Ready Now
 
@@ -179,9 +176,6 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
 - TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
 - TODO-8031 (ssa-lowerer): Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam
-- TODO-8036 (ssa-opt-gvn): Add dominator-tree Global Value Numbering / CSE (`gvn`) SSA pass
-- TODO-8037 (ssa-opt-mem2reg): Add SSA local promotion (`mem2reg`) pass promoting non-escaped locals to SSA values and block parameters
-- TODO-8038 (ssa-opt-licm): Add Loop-Invariant Code Motion (`licm`) SSA pass hoisting pure invariant ops and non-clobbered local loads
 
 ### Immediate Next 10
 
@@ -846,37 +840,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
 
-- [~] TODO-8034: Extend SSA `peephole` with algebraic simplifications and strength reduction (`x*0`, `x*2^k`, `u/2^k`, `x-x`, bitwise identities, redundant `ZextU8`)
+- [~] TODO-8036: Add dominator-tree Global Value Numbering / CSE (`gvn`) SSA pass
   - owner: ai
   - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8034), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: SSA optimizer passes (2026-12-23)
-  - parallel_track: ssa-opt-peephole
-  - scope: Extend `compiler/ir/src/optimizer/ssa/SsaPassPeephole.cpp` with bit-exact algebraic simplifications and strength reductions (`MulI32`/`MulI64` by `0` and powers of two via `ShlI32`/`ShlI64`, unsigned `DivU64` by power of two via `ShrU64`, `x-x`, bitwise `And`/`Or`/`Xor` identities, and redundant `ZextU8`). Never rewrite signed division or floating-point `x*0.0`/`x-x`.
-  - acceptance:
-    - unit tests cover every rewrite and edge case (negative values, overflow, signed division, float NaN/`-0.0`)
-    - differential Wasm check (`--wasm --wasm-structured`) reports 0 differing
-    - `ir_optimizer|ir_ssa` tests pass
-  - stop_rule: `SsaPassPeephole.cpp` and unit tests only.
-
-- [~] TODO-8035: Add Sparse Conditional Constant Propagation (`sccp`) SSA pass
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8035), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: SSA optimizer passes (2026-12-23)
-  - parallel_track: ssa-opt-sccp
-  - scope: Add `compiler/ir/src/optimizer/ssa/SsaPassSccp.cpp` implementing Wegman-Zadeck Sparse Conditional Constant Propagation over executable CFG edges, SSA values, block parameters, and non-pinned constant local slots, folding constant `CondBr` edges and replacing constant ops/loads cleanly using `IrPureSemantics.h`.
-  - acceptance:
-    - unit tests verify constant propagation across branches, loop-invariant constant locals, dead-edge non-poisoning, and div-by-zero preservation
-    - differential Wasm check reports 0 differing and `-O2` Wasm benchmark sum <= 60,858 bytes
-    - `ir_optimizer|ir_ssa` tests pass
-  - stop_rule: `sccp` SSA pass registration and tests only.
-
-- [ ] TODO-8036: Add dominator-tree Global Value Numbering / CSE (`gvn`) SSA pass
-  - owner: ai
-  - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8036), 2026-12-23
   - created_at: 2026-12-23
   - phase: SSA optimizer passes (2026-12-23)
   - parallel_track: ssa-opt-gvn
@@ -887,9 +854,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `ir_optimizer|ir_ssa` tests pass
   - stop_rule: `gvn` SSA pass registration and tests only.
 
-- [ ] TODO-8037: Add SSA local promotion (`mem2reg`) pass promoting non-escaped locals to SSA values and block parameters
+- [~] TODO-8037: Add SSA local promotion (`mem2reg`) pass promoting non-escaped locals to SSA values and block parameters
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8037), 2026-12-23
   - created_at: 2026-12-23
   - phase: SSA optimizer passes (2026-12-23)
   - parallel_track: ssa-opt-mem2reg
@@ -900,9 +868,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `ir_optimizer|ir_ssa` tests pass
   - stop_rule: `mem2reg` SSA pass registration and tests only.
 
-- [ ] TODO-8038: Add Loop-Invariant Code Motion (`licm`) SSA pass hoisting pure invariant ops and non-clobbered local loads
+- [~] TODO-8038: Add Loop-Invariant Code Motion (`licm`) SSA pass hoisting pure invariant ops and non-clobbered local loads
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8038), 2026-12-23
   - created_at: 2026-12-23
   - phase: SSA optimizer passes (2026-12-23)
   - parallel_track: ssa-opt-licm
@@ -912,17 +881,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential Wasm check reports 0 differing and `-O2` Wasm benchmark sum <= 60,858 bytes
     - `ir_optimizer|ir_ssa` tests pass
   - stop_rule: `licm` SSA pass registration and tests only.
-
-- [~] TODO-8039: Add cold trap-block tail merging (`tail-merge`) and self-tail-call to loop (`tail-self-loop`) SSA passes
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8039), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: SSA optimizer passes (2026-12-23)
-  - parallel_track: ssa-opt-tail
-  - scope: Add `compiler/ir/src/optimizer/ssa/SsaPassTailMerge.cpp` deduplicating identical terminal/cold fault blocks (e.g., repeated `PrintString; PushI32 3; Ret` blocks) and `SsaPassTailSelfLoop.cpp` rewriting direct self-recursive tail calls (without local-address escape or post-call cleanup) into entry-header loop back-edges.
-  - acceptance:
-    - unit tests verify cold trap-block merging (including `vector_sum.prime`) and deep self-tail-recursion executing in O(1) stack on VM, `arm64` native, and Wasm
-    - differential Wasm check reports 0 differing and `-O2` Wasm benchmark sum <= 60,858 bytes
-    - `ir_optimizer|ir_ssa` tests pass
-  - stop_rule: `tail-merge` and `tail-self-loop` SSA passes and tests only.
