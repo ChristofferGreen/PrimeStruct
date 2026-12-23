@@ -1046,9 +1046,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - Stdlib tests, `scripts/checks/check_stdlib_manifests.py`, `scripts/codegen/generate_api_docs.py --check`, and `./scripts/compile.sh --release` pass
   - stop_rule: Stdlib overlay consolidation in `map.prime`, `soa.prime`, and `string.prime`, caller/test updates, and API doc regeneration only.
 
-- [ ] TODO-8068: Clean up generated API docs by filtering internal substrates/intrinsics, grouping methods under owning types, and fixing C++ default-arg rendering
+- [~] TODO-8068: Clean up generated API docs by filtering internal substrates/intrinsics, grouping methods under owning types, and fixing C++ default-arg rendering
   - owner: ai
   - status: ready
+  - claimed_by: agent-api-docs-cleanup (workspaces/agent-api-docs-cleanup/PrimeStruct), 2026-12-24
   - created_at: 2026-12-24
   - phase: Documentation & Tooling (2026-12-24)
   - parallel_track: api-docs
