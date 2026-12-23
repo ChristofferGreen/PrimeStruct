@@ -3418,6 +3418,7 @@ are left unarchived.
 | TODO-7627 | Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early c... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7628 | Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7629 | Implement `abi="cpp"` core (`layout(cpp_opaque)`, RAII lifecycle, `ps_cpp_try` -> `Result`, `std::` views)... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7632 | Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7633 | Add `[opaque handle destroy(fn)]` non-copyable RAII handle synthesis | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
@@ -3585,6 +3586,7 @@ are left unarchived.
 | TODO-7994 | A structured Wasm `if` whose arms make one value yields it as the block result | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7995 | A structured Wasm function keeps a value on the stack across a block that does not read it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7996 | The Wasm differential check compares the structured -O0 module with the jump patterns too | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-7997 | The ACME-against-Pebble VM test renews once where it expects twice under a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8002 | `+` of texts refuses a struct field operand | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-8003 | A bare `min`, `max`, `clamp` or `sin` inside a struct method resolves to a member | [2026-12.md](todo_archive/2026-12.md) | 2026-12-22 |
 | TODO-8004 | Copying a vector element into an inferred local in a loop is an internal compiler error | [2026-12.md](todo_archive/2026-12.md) | 2026-12-22 |

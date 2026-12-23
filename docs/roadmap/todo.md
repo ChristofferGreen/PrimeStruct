@@ -159,12 +159,10 @@ of sync with them.
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
 | TODO-7409 | A structured Wasm function is emitted from its `SsaFunction`, the tracked type stack and the PSIR walk deleted | ready | ssa-backends |
-| TODO-7997 | The ACME-against-Pebble VM test renews once where it expects twice under a loaded gate | claimed | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | claimed | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | ready | ffi-cpp |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
@@ -747,19 +745,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - notes_2026_12_21_b: attempted whole by lang-b, split (see todo_log.md). What the attempt landed: TODO-7994 (an `if` that yields a value is an `if (result t)`; -O2 sum 60,873 to 60,861). What it showed: the tracked stack cannot go family by family, and rewriting every helper opcode (print, file, heap, text, host: about 7,000 lines in `WasmEmitter*.cpp` that pop their operands from the tracked stack and use scratch locals) to take explicit operand locals needs a design decision before code: either an emitter that loads every operand from its SSA value's wasm local and peepholes the loads away (bytes must not grow), or a stack scheduler over the SSA values. This leaf stays open for that decision. The byte gap that did not depend on it, TODO-7995, was closed by grouping the structured locals by type (-O2 sum 60,827 against the patterns' 60,858).
 
 
-- [~] TODO-7997: The ACME-against-Pebble VM test renews once where it expects twice under a loaded gate
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7997), 2026-12-23
-  - created_at: 2026-12-21
-  - phase: flaky test found by lang-b in a release gate
-  - parallel_track: ssa-backends
-  - scope: `PrimeStruct_acme_pebble_vm` (`tests/unit/backend_host/test_acme.cpp:620`, "an ACME server against Pebble on the VM gets, reuses, renews and swaps its certificate") failed once in a full `./scripts/compile.sh --release` on 2026-12-21 09:12 (the other worker's gate shared the machine): `CHECK(server.count("renewed") == 2)` saw 1 and `third.fingerprint != swapped` saw equal fingerprints, 75 s run. It passed in the same tree's earlier gates and in four gates before. A test that fails under load and passes alone is a bug in the test or the server (repo rule: no flaky tests). Find the race (a renewal timer against a wall-clock lifetime, a poll limit, or a Pebble validity period), make it deterministic without raising its timeout.
-  - acceptance:
-    - the test passes 20 times in a row under `nice` load from a parallel build, and the cause is named in the commit
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the test and the ACME renewal timing it exercises.
-
 - [ ] TODO-7391: x86_64 register allocation plans from an `SsaModule`
   - owner: ai
   - status: blocked
@@ -853,21 +838,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
 
-
-- [~] TODO-7630: Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7630), 2026-12-23
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
-  - parallel_track: ffi-cpp
-  - depends_on: TODO-7634
-  - scope: Implement opt-in `inferEffects(true)` and `verifyEffects(true)` in `primec-bindgen` for source-built C/C++ libraries by analyzing Clang-emitted LLVM IR call graphs for leaf effects (`heap_alloc`, `file_read`, `file_write`, `io_out`, `io_err`, `net_io`, `global_write`, `effects(none)`/`[pure]`, with sound `ffi` fallback for unresolved indirect calls, unknown vtables, inline `asm`, and opaque `.dylib` calls).
-  - acceptance:
-    - source-built C/C++ test fixtures automatically infer `[pure]` for pure math/CRC functions, `effects(heap_alloc)` for allocating functions, and `effects(ffi)` for indirect-call functions
-    - `verifyEffects(true)` fails the build when a policy falsely claims `pure` on a function that transitively allocates or mutates a global
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: LLVM-IR static effect inference and verification in `primec-bindgen` only.
 
 - [ ] TODO-7635: Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native
   - owner: ai
