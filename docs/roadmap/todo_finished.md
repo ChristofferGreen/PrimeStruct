@@ -3601,6 +3601,7 @@ are left unarchived.
 | TODO-8017 | `binary_search` prove test returns `unknown` on 1/22 obligations at default rlimit 5000000 with z3 5.3.3 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8018 | Add `Channel<T>.trySend` / `tryReceive` and thread-safe `ps_ui_wake()` for static-topology GUI workers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8019 | `primec --lint=raise` hangs (>15s on small files importing `/std/collections/*` + `/std/text/*`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8020 | Make `ps_ui_media_artwork` and image load/accent decoding thread-safe for GUI worker threads | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 
 <!-- INDEX-END -->
 

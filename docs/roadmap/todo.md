@@ -135,7 +135,6 @@ of sync with them.
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
 | TODO-8015 | A vector `v.at(0)` method call stops with "unknown call target: at" once the file holds a map `m.at(1)` | ready | lang-map-struct-values |
-| TODO-8020 | Make `ps_ui_media_artwork` and image load/accent decoding thread-safe for GUI worker threads | claimed | gui-sync |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
@@ -237,19 +236,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - Lur plays a local FLAC and MP3 with a moving spectrum and waveform, and plays from a Plex server
   - findings (2026-12-21, macOS 27 arm64): the three files built unchanged apart from deprecation warnings (`tracksWithMediaType:`, `metadataForFormat:`). Run with Lur: drawing, text, timers, pointer, wheel and key events, playback of local FLAC, MP3 and M4A, spectrum levels, waveforms, tags, artwork, the media scan, and HTTP requests, cover downloads and stream playback (with spectrum) against a local stand-in that answers as Plex and Jellyfin do (Lur's tools/serve_demo_servers.py). Fixed on the way: a FLAC's bitrate was 0 (`estimatedDataRate`; now the file's size over its duration), a text field in a form wrapped a long text out of sight (now one scrolling line), and `ps_ui_data_folder`/`ps_ui_music_folder` ignored `PS_UI_DATA_DIR`/`PS_UI_MUSIC_DIR`. Added `ps_ui_canvas_set_design` (section 20, Design size). Filed: TODO-8005. Still open: a run against a real Plex server, and a scaling drag of a corner by hand after the screen-edge rule went in (its sizes were checked through the delegate's function, not a live drag).
   - stop_rule: Stop after the build and the run above; file each defect found as its own leaf.
-
-- [~] TODO-8020: Make `ps_ui_media_artwork` and image load/accent decoding thread-safe for GUI worker threads
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8020), 2026-12-23
-  - created_at: 2026-12-23
-  - parallel_track: gui-sync
-  - scope: Enable a lexically-owned GUI artwork worker thread to probe embedded artwork and decode cover images/accents without blocking AppKit's main thread. Make `ps_ui_media_artwork`, `ps_ui_image_load`, and `ps_ui_image_accent` (and `ps_ui_image_free` if freed off-thread) safe to call off the main thread in `NativeUiBindings.cpp` (`isThreadSafeNativeUiFunction`), AppKit (`NativeUiAppKitMedia.mm` / `NativeUiAppKitCanvas.mm` with mutex-guarded image table and thread-safe ImageIO/NSImage decoding), and headless (`NativeUiHeadlessCanvas.cpp`), keeping all window/canvas/menu mutations strictly main-thread-only.
-  - acceptance:
-    - Calling `ps_ui_media_artwork`, `ps_ui_image_load`, `ps_ui_image_accent` from a worker thread succeeds safely on both AppKit and headless backends without triggering main-thread faults or data races.
-    - Window, canvas, and menu mutations remain strictly main-thread-only.
-    - Unit tests cover off-thread artwork/image calls and `check_format.py` passes.
-  - stop_rule: Stop when image/artwork decoding is thread-safe and tested on headless and AppKit bindings; no changes to canvas drawing or `Task<T>` escape rules.
 
 - [~] TODO-8015: A vector `v.at(0)` method call stops with "unknown call target: at" once the file holds a map `m.at(1)`
   - owner: ai
