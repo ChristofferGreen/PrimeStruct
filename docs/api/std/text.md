@@ -2,7 +2,7 @@
 
 [← API Reference Index](../README.md)
 
-**89** public symbols (7 `pure`).
+**90** public symbols (8 `pure`).
 
 ## Summary
 
@@ -48,6 +48,7 @@
 | `/std/text/stringFromI64Radix` | `function` | `touches_world` | `effects(heap_alloc)` |  |
 | `/std/text/stringFromU64` | `function` | `touches_world` | `effects(heap_alloc)` |  |
 | `/std/text/stringFromU64Radix` | `function` | `touches_world` | `effects(heap_alloc)` |  |
+| `/std/text/stringFromValue` | `function` | `pure` | `effects(heap_alloc)` |  |
 | `/std/text/stringHeapAllocations` | `function` | `touches_world` | `effects(none)` |  |
 | `/std/text/stringHeapBytesFree` | `function` | `touches_world` | `effects(none)` |  |
 | `/std/text/stringHeapBytesInUse` | `function` | `touches_world` | `effects(none)` |  |
@@ -114,6 +115,52 @@ struct String
 | `Copy` | `[mut, effects(heap_alloc)] ([Reference<Self>] other) {` |
 | `Destroy` | `[mut, effects(heap_alloc)] () {` |
 | `Move` | `[mut, effects(none)] ([Reference<Self>] other) {` |
+| `adoptBlock` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([Pointer<u8>] block) {}` |
+| `append` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([string] text) {}` |
+| `appendBool` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([bool] value) {}` |
+| `appendBytes` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([Pointer<u8>] source, [i32] amount) {}` |
+| `appendDigits` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([u64] magnitude, [i32] radix, [bool] negative) {}` |
+| `appendF32` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([f32] value) {}` |
+| `appendF64` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([f64] value) {}` |
+| `appendF64Fixed` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([f64] value, [i32] precision) {}` |
+| `appendF64Scientific` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([f64] value, [i32] precision) {}` |
+| `appendF64Style` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([f64] value, [i32] style, [i32] precision) {}` |
+| `appendFilled` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] times, [u8] value) {}` |
+| `appendI64` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i64] value) {}` |
+| `appendI64Radix` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i64] value, [i32] radix) {}` |
+| `appendString` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([Reference<Self>] other) {}` |
+| `appendU64` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([u64] value) {}` |
+| `appendU64Radix` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([u64] value, [i32] radix) {}` |
+| `assignFilled` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] times, [u8] value) {}` |
+| `back` | `[effects(none), return<u8>, imported(string)] () {}` |
+| `byteAt` | `[effects(none), return<u8>, imported(string)] ([i32] index) {}` |
+| `capacity` | `[effects(none), return<i32>, imported(string)] () {}` |
+| `clear` | `[mut, effects(none), return<void>, imported(string)] () {}` |
+| `count` | `[effects(none), return<i32>, imported(string)] () {}` |
+| `empty` | `[effects(none), return<bool>, imported(string)] () {}` |
+| `equalsText` | `[effects(none), return<bool>, imported(string)] ([string] text) {}` |
+| `erase` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] start, [i32] end) {}` |
+| `front` | `[effects(none), return<u8>, imported(string)] () {}` |
+| `growFor` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] extra) {}` |
+| `growTo` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] extra) {}` |
+| `insert` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] position, [string] text) {}` |
+| `insertByte` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] position, [u8] value) {}` |
+| `insertFilled` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] position, [i32] times, [u8] value) {}` |
+| `moveToBlock` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] capacityWanted) {}` |
+| `openGap` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] position, [i32] extra) {}` |
+| `pop` | `[mut, effects(none), return<i32>, imported(string)] () {}` |
+| `popByte` | `[mut, effects(none), return<void>, imported(string)] () {}` |
+| `pushByte` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([u8] value) {}` |
+| `pushCodePoint` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] point) {}` |
+| `replace` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] start, [i32] end, [string] text) {}` |
+| `replaceFilled` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] start, [i32] end, [i32] times, [u8] value) {}` |
+| `reserve` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] capacityWanted) {}` |
+| `resize` | `[mut, effects(heap_alloc), return<void>, imported(string)] ([i32] newCount, [u8] value) {}` |
+| `shrinkToFit` | `[mut, effects(heap_alloc), return<void>, imported(string)] () {}` |
+| `substr` | `[effects(heap_alloc), return</std/text/String>, imported(string)] ([i32] start, [i32] end) {}` |
+| `swap` | `[mut, effects(none), return<void>, imported(string)] ([Reference<Self>] other) {}` |
+| `terminator` | `[effects(none), return<u8>, imported(string)] () {}` |
+| `tryReserve` | `[mut, effects(heap_alloc), return<bool>, imported(string)] ([i32] capacityWanted) {}` |
 
 Source: [`stdlib/std/text/string.prime:172`](../../../stdlib/std/text/string.prime#L172)
 
@@ -242,7 +289,7 @@ struct StringArena
 | --- | --- |
 | `Destroy` | `[effects(none)] () {` |
 
-Source: [`stdlib/std/text/string.prime:844`](../../../stdlib/std/text/string.prime#L844)
+Source: [`stdlib/std/text/string.prime:903`](../../../stdlib/std/text/string.prime#L903)
 
 ### `/std/text/interner/Interner`
 
@@ -541,7 +588,7 @@ Source: [`stdlib/std/text/view.prime:58`](../../../stdlib/std/text/view.prime#L5
 argumentText([i32] index) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:789`](../../../stdlib/std/text/string.prime#L789)
+Source: [`stdlib/std/text/string.prime:848`](../../../stdlib/std/text/string.prime#L848)
 
 ### `/std/text/beginStringArena`
 
@@ -551,7 +598,7 @@ Source: [`stdlib/std/text/string.prime:789`](../../../stdlib/std/text/string.pri
 beginStringArena() -> /std/text/StringArena
 ```
 
-Source: [`stdlib/std/text/string.prime:854`](../../../stdlib/std/text/string.prime#L854)
+Source: [`stdlib/std/text/string.prime:913`](../../../stdlib/std/text/string.prime#L913)
 
 ### `/std/text/heapLiveBlocks`
 
@@ -561,7 +608,7 @@ Source: [`stdlib/std/text/string.prime:854`](../../../stdlib/std/text/string.pri
 heapLiveBlocks() -> i32
 ```
 
-Source: [`stdlib/std/text/string.prime:829`](../../../stdlib/std/text/string.prime#L829)
+Source: [`stdlib/std/text/string.prime:888`](../../../stdlib/std/text/string.prime#L888)
 
 ### `/std/text/printString`
 
@@ -571,7 +618,7 @@ Source: [`stdlib/std/text/string.prime:829`](../../../stdlib/std/text/string.pri
 printString([/std/text/String] text, [bool] newline) -> void
 ```
 
-Source: [`stdlib/std/text/string.prime:882`](../../../stdlib/std/text/string.prime#L882)
+Source: [`stdlib/std/text/string.prime:941`](../../../stdlib/std/text/string.prime#L941)
 
 ### `/std/text/printStringError`
 
@@ -581,7 +628,7 @@ Source: [`stdlib/std/text/string.prime:882`](../../../stdlib/std/text/string.pri
 printStringError([/std/text/String] text, [bool] newline) -> void
 ```
 
-Source: [`stdlib/std/text/string.prime:891`](../../../stdlib/std/text/string.prime#L891)
+Source: [`stdlib/std/text/string.prime:950`](../../../stdlib/std/text/string.prime#L950)
 
 ### `/std/text/secret/secretOf`
 
@@ -601,7 +648,7 @@ Source: [`stdlib/std/text/secret.prime:76`](../../../stdlib/std/text/secret.prim
 setStringMemoryLimit([u64] bytes) -> void
 ```
 
-Source: [`stdlib/std/text/string.prime:871`](../../../stdlib/std/text/string.prime#L871)
+Source: [`stdlib/std/text/string.prime:930`](../../../stdlib/std/text/string.prime#L930)
 
 ### `/std/text/shared/sharedFrom`
 
@@ -621,7 +668,7 @@ Source: [`stdlib/std/text/shared.prime:122`](../../../stdlib/std/text/shared.pri
 stringArenaBytes() -> u64
 ```
 
-Source: [`stdlib/std/text/string.prime:866`](../../../stdlib/std/text/string.prime#L866)
+Source: [`stdlib/std/text/string.prime:925`](../../../stdlib/std/text/string.prime#L925)
 
 ### `/std/text/stringArenaDepth`
 
@@ -631,7 +678,7 @@ Source: [`stdlib/std/text/string.prime:866`](../../../stdlib/std/text/string.pri
 stringArenaDepth() -> i32
 ```
 
-Source: [`stdlib/std/text/string.prime:861`](../../../stdlib/std/text/string.prime#L861)
+Source: [`stdlib/std/text/string.prime:920`](../../../stdlib/std/text/string.prime#L920)
 
 ### `/std/text/stringFilled`
 
@@ -641,7 +688,7 @@ Source: [`stdlib/std/text/string.prime:861`](../../../stdlib/std/text/string.pri
 stringFilled([i32] times, [u8] value) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:772`](../../../stdlib/std/text/string.prime#L772)
+Source: [`stdlib/std/text/string.prime:801`](../../../stdlib/std/text/string.prime#L801)
 
 ### `/std/text/stringFrom`
 
@@ -651,7 +698,7 @@ Source: [`stdlib/std/text/string.prime:772`](../../../stdlib/std/text/string.pri
 stringFrom([string] text) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:780`](../../../stdlib/std/text/string.prime#L780)
+Source: [`stdlib/std/text/string.prime:809`](../../../stdlib/std/text/string.prime#L809)
 
 ### `/std/text/stringFromBool`
 
@@ -661,7 +708,7 @@ Source: [`stdlib/std/text/string.prime:780`](../../../stdlib/std/text/string.pri
 stringFromBool([bool] value) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:736`](../../../stdlib/std/text/string.prime#L736)
+Source: [`stdlib/std/text/string.prime:765`](../../../stdlib/std/text/string.prime#L765)
 
 ### `/std/text/stringFromF32`
 
@@ -671,7 +718,7 @@ Source: [`stdlib/std/text/string.prime:736`](../../../stdlib/std/text/string.pri
 stringFromF32([f32] value) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:750`](../../../stdlib/std/text/string.prime#L750)
+Source: [`stdlib/std/text/string.prime:779`](../../../stdlib/std/text/string.prime#L779)
 
 ### `/std/text/stringFromF64`
 
@@ -681,7 +728,7 @@ Source: [`stdlib/std/text/string.prime:750`](../../../stdlib/std/text/string.pri
 stringFromF64([f64] value) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:743`](../../../stdlib/std/text/string.prime#L743)
+Source: [`stdlib/std/text/string.prime:772`](../../../stdlib/std/text/string.prime#L772)
 
 ### `/std/text/stringFromF64Fixed`
 
@@ -691,7 +738,7 @@ Source: [`stdlib/std/text/string.prime:743`](../../../stdlib/std/text/string.pri
 stringFromF64Fixed([f64] value, [i32] precision) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:757`](../../../stdlib/std/text/string.prime#L757)
+Source: [`stdlib/std/text/string.prime:786`](../../../stdlib/std/text/string.prime#L786)
 
 ### `/std/text/stringFromF64Scientific`
 
@@ -701,7 +748,7 @@ Source: [`stdlib/std/text/string.prime:757`](../../../stdlib/std/text/string.pri
 stringFromF64Scientific([f64] value, [i32] precision) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:764`](../../../stdlib/std/text/string.prime#L764)
+Source: [`stdlib/std/text/string.prime:793`](../../../stdlib/std/text/string.prime#L793)
 
 ### `/std/text/stringFromI32`
 
@@ -711,7 +758,7 @@ Source: [`stdlib/std/text/string.prime:764`](../../../stdlib/std/text/string.pri
 stringFromI32([i32] value) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:701`](../../../stdlib/std/text/string.prime#L701)
+Source: [`stdlib/std/text/string.prime:730`](../../../stdlib/std/text/string.prime#L730)
 
 ### `/std/text/stringFromI64`
 
@@ -721,7 +768,7 @@ Source: [`stdlib/std/text/string.prime:701`](../../../stdlib/std/text/string.pri
 stringFromI64([i64] value) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:708`](../../../stdlib/std/text/string.prime#L708)
+Source: [`stdlib/std/text/string.prime:737`](../../../stdlib/std/text/string.prime#L737)
 
 ### `/std/text/stringFromI64Radix`
 
@@ -731,7 +778,7 @@ Source: [`stdlib/std/text/string.prime:708`](../../../stdlib/std/text/string.pri
 stringFromI64Radix([i64] value, [i32] radix) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:722`](../../../stdlib/std/text/string.prime#L722)
+Source: [`stdlib/std/text/string.prime:751`](../../../stdlib/std/text/string.prime#L751)
 
 ### `/std/text/stringFromU64`
 
@@ -741,7 +788,7 @@ Source: [`stdlib/std/text/string.prime:722`](../../../stdlib/std/text/string.pri
 stringFromU64([u64] value) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:715`](../../../stdlib/std/text/string.prime#L715)
+Source: [`stdlib/std/text/string.prime:744`](../../../stdlib/std/text/string.prime#L744)
 
 ### `/std/text/stringFromU64Radix`
 
@@ -751,7 +798,17 @@ Source: [`stdlib/std/text/string.prime:715`](../../../stdlib/std/text/string.pri
 stringFromU64Radix([u64] value, [i32] radix) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:729`](../../../stdlib/std/text/string.prime#L729)
+Source: [`stdlib/std/text/string.prime:758`](../../../stdlib/std/text/string.prime#L758)
+
+### `/std/text/stringFromValue`
+
+`function` · `pure` · `effects(heap_alloc)`
+
+```prime
+stringFromValue<T>([T] value) -> String
+```
+
+Source: [`stdlib/std/text/string.prime:817`](../../../stdlib/std/text/string.prime#L817)
 
 ### `/std/text/stringHeapAllocations`
 
@@ -761,7 +818,7 @@ Source: [`stdlib/std/text/string.prime:729`](../../../stdlib/std/text/string.pri
 stringHeapAllocations() -> u64
 ```
 
-Source: [`stdlib/std/text/string.prime:835`](../../../stdlib/std/text/string.prime#L835)
+Source: [`stdlib/std/text/string.prime:894`](../../../stdlib/std/text/string.prime#L894)
 
 ### `/std/text/stringHeapBytesFree`
 
@@ -771,7 +828,7 @@ Source: [`stdlib/std/text/string.prime:835`](../../../stdlib/std/text/string.pri
 stringHeapBytesFree() -> u64
 ```
 
-Source: [`stdlib/std/text/string.prime:812`](../../../stdlib/std/text/string.prime#L812)
+Source: [`stdlib/std/text/string.prime:871`](../../../stdlib/std/text/string.prime#L871)
 
 ### `/std/text/stringHeapBytesInUse`
 
@@ -781,7 +838,7 @@ Source: [`stdlib/std/text/string.prime:812`](../../../stdlib/std/text/string.pri
 stringHeapBytesInUse() -> u64
 ```
 
-Source: [`stdlib/std/text/string.prime:807`](../../../stdlib/std/text/string.prime#L807)
+Source: [`stdlib/std/text/string.prime:866`](../../../stdlib/std/text/string.prime#L866)
 
 ### `/std/text/stringHeapChunks`
 
@@ -791,7 +848,7 @@ Source: [`stdlib/std/text/string.prime:807`](../../../stdlib/std/text/string.pri
 stringHeapChunks() -> i32
 ```
 
-Source: [`stdlib/std/text/string.prime:802`](../../../stdlib/std/text/string.prime#L802)
+Source: [`stdlib/std/text/string.prime:861`](../../../stdlib/std/text/string.prime#L861)
 
 ### `/std/text/stringHeapLargeBlocks`
 
@@ -801,7 +858,7 @@ Source: [`stdlib/std/text/string.prime:802`](../../../stdlib/std/text/string.pri
 stringHeapLargeBlocks() -> i32
 ```
 
-Source: [`stdlib/std/text/string.prime:817`](../../../stdlib/std/text/string.prime#L817)
+Source: [`stdlib/std/text/string.prime:876`](../../../stdlib/std/text/string.prime#L876)
 
 ### `/std/text/stringHeapLargeBytes`
 
@@ -811,7 +868,7 @@ Source: [`stdlib/std/text/string.prime:817`](../../../stdlib/std/text/string.pri
 stringHeapLargeBytes() -> u64
 ```
 
-Source: [`stdlib/std/text/string.prime:822`](../../../stdlib/std/text/string.prime#L822)
+Source: [`stdlib/std/text/string.prime:881`](../../../stdlib/std/text/string.prime#L881)
 
 ### `/std/text/stringWithCapacity`
 
@@ -821,7 +878,7 @@ Source: [`stdlib/std/text/string.prime:822`](../../../stdlib/std/text/string.pri
 stringWithCapacity([i32] capacityWanted) -> /std/text/String
 ```
 
-Source: [`stdlib/std/text/string.prime:794`](../../../stdlib/std/text/string.prime#L794)
+Source: [`stdlib/std/text/string.prime:853`](../../../stdlib/std/text/string.prime#L853)
 
 ### `/std/text/unicode/caseFoldText`
 

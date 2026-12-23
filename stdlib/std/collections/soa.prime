@@ -56,6 +56,7 @@ namespace std {
     return(SoaVector<T>{})
   }
 
+  // Legacy fixed-arity constructor retained for existing callers; prefer variadic soa<T>(...).
   [public effects(heap_alloc), return<SoaVector<T>>]
   soaVectorSingle<T>([T move] value) {
     soaVectorValidateType<T>()

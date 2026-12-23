@@ -2,7 +2,7 @@
 
 Compiler-backed API documentation generated from `primec --emit=outline`, `primec --emit=interface`, and the public `primec::embed` C++ headers.
 
-- **32** stdlib modules documented (**1242** public symbols, **618** `pure`)
+- **32** stdlib modules documented (**1243** public symbols, **619** `pure`)
 - **12** C++ embedding types in [cpp-embed.md](cpp-embed.md)
 - Scoped C++ Doxygen config: [`docs/Doxyfile`](../Doxyfile)
 
@@ -38,7 +38,7 @@ Compiler-backed API documentation generated from `primec --emit=outline`, `prime
 | [`/std/scene`](std/scene.md) | 33 | 26 |
 | [`/std/sync`](std/sync.md) | 4 | 4 |
 | [`/std/test`](std/test.md) | 1 | 1 |
-| [`/std/text`](std/text.md) | 89 | 7 |
+| [`/std/text`](std/text.md) | 90 | 8 |
 | [`/std/tuple`](std/tuple.md) | 4 | 4 |
 | [`/std/ui`](std/ui.md) | 507 | 133 |
 | [`/std/web`](std/web.md) | 18 | 12 |

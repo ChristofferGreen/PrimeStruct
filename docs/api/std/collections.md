@@ -972,7 +972,7 @@ Source: [`stdlib/std/collections/map.prime:95`](../../../stdlib/std/collections/
 mapPair<K, V>([K, move] firstKey, [V, move] firstValue, [K, move] secondKey, [V, move] secondValue) -> Map<K, V>
 ```
 
-Source: [`stdlib/std/collections/map.prime:385`](../../../stdlib/std/collections/map.prime#L385)
+Source: [`stdlib/std/collections/map.prime:386`](../../../stdlib/std/collections/map.prime#L386)
 
 ### `/std/collections/map/mapSingle`
 
@@ -982,7 +982,7 @@ Source: [`stdlib/std/collections/map.prime:385`](../../../stdlib/std/collections
 mapSingle<K, V>([K, move] key, [V, move] value) -> Map<K, V>
 ```
 
-Source: [`stdlib/std/collections/map.prime:378`](../../../stdlib/std/collections/map.prime#L378)
+Source: [`stdlib/std/collections/map.prime:379`](../../../stdlib/std/collections/map.prime#L379)
 
 ### `/std/collections/map/mapTryAt`
 
@@ -1142,7 +1142,7 @@ Source: [`stdlib/std/collections/slice.prime:57`](../../../stdlib/std/collection
 count<T>([SoaVector<T>] values) -> i32
 ```
 
-Source: [`stdlib/std/collections/soa.prime:206`](../../../stdlib/std/collections/soa.prime#L206)
+Source: [`stdlib/std/collections/soa.prime:207`](../../../stdlib/std/collections/soa.prime#L207)
 
 ### `/std/collections/soa/count_ref`
 
@@ -1152,7 +1152,7 @@ Source: [`stdlib/std/collections/soa.prime:206`](../../../stdlib/std/collections
 count_ref<T>([Reference<SoaVector<T>>] values) -> i32
 ```
 
-Source: [`stdlib/std/collections/soa.prime:211`](../../../stdlib/std/collections/soa.prime#L211)
+Source: [`stdlib/std/collections/soa.prime:212`](../../../stdlib/std/collections/soa.prime#L212)
 
 ### `/std/collections/soa/field_view`
 
@@ -1162,7 +1162,7 @@ Source: [`stdlib/std/collections/soa.prime:211`](../../../stdlib/std/collections
 field_view<Struct, Field>([SoaVector<Struct>] values, [i32] fieldIndex) -> SoaFieldView<Field>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:236`](../../../stdlib/std/collections/soa.prime#L236)
+Source: [`stdlib/std/collections/soa.prime:237`](../../../stdlib/std/collections/soa.prime#L237)
 
 ### `/std/collections/soa/from_aos`
 
@@ -1172,7 +1172,7 @@ Source: [`stdlib/std/collections/soa.prime:236`](../../../stdlib/std/collections
 from_aos<T>([vector<T>] values) -> SoaVector<T>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:201`](../../../stdlib/std/collections/soa.prime#L201)
+Source: [`stdlib/std/collections/soa.prime:202`](../../../stdlib/std/collections/soa.prime#L202)
 
 ### `/std/collections/soa/get`
 
@@ -1182,7 +1182,7 @@ Source: [`stdlib/std/collections/soa.prime:201`](../../../stdlib/std/collections
 get<T>([SoaVector<T>] values, [i32] index) -> T
 ```
 
-Source: [`stdlib/std/collections/soa.prime:216`](../../../stdlib/std/collections/soa.prime#L216)
+Source: [`stdlib/std/collections/soa.prime:217`](../../../stdlib/std/collections/soa.prime#L217)
 
 ### `/std/collections/soa/get_ref`
 
@@ -1192,7 +1192,7 @@ Source: [`stdlib/std/collections/soa.prime:216`](../../../stdlib/std/collections
 get_ref<T>([Reference<SoaVector<T>>] values, [i32] index) -> T
 ```
 
-Source: [`stdlib/std/collections/soa.prime:221`](../../../stdlib/std/collections/soa.prime#L221)
+Source: [`stdlib/std/collections/soa.prime:222`](../../../stdlib/std/collections/soa.prime#L222)
 
 ### `/std/collections/soa/push`
 
@@ -1202,7 +1202,7 @@ Source: [`stdlib/std/collections/soa.prime:221`](../../../stdlib/std/collections
 push<T>([SoaVector<T>, mut] values, [T, move] value) -> void
 ```
 
-Source: [`stdlib/std/collections/soa.prime:247`](../../../stdlib/std/collections/soa.prime#L247)
+Source: [`stdlib/std/collections/soa.prime:248`](../../../stdlib/std/collections/soa.prime#L248)
 
 ### `/std/collections/soa/ref`
 
@@ -1212,7 +1212,7 @@ Source: [`stdlib/std/collections/soa.prime:247`](../../../stdlib/std/collections
 ref<T>([SoaVector<T>] values, [i32] index) -> Reference<T>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:226`](../../../stdlib/std/collections/soa.prime#L226)
+Source: [`stdlib/std/collections/soa.prime:227`](../../../stdlib/std/collections/soa.prime#L227)
 
 ### `/std/collections/soa/ref_ref`
 
@@ -1222,7 +1222,7 @@ Source: [`stdlib/std/collections/soa.prime:226`](../../../stdlib/std/collections
 ref_ref<T>([Reference<SoaVector<T>>] values, [i32] index) -> Reference<T>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:231`](../../../stdlib/std/collections/soa.prime#L231)
+Source: [`stdlib/std/collections/soa.prime:232`](../../../stdlib/std/collections/soa.prime#L232)
 
 ### `/std/collections/soa/reserve`
 
@@ -1232,7 +1232,7 @@ Source: [`stdlib/std/collections/soa.prime:231`](../../../stdlib/std/collections
 reserve<T>([SoaVector<T>, mut] values, [i32] capacity) -> void
 ```
 
-Source: [`stdlib/std/collections/soa.prime:242`](../../../stdlib/std/collections/soa.prime#L242)
+Source: [`stdlib/std/collections/soa.prime:243`](../../../stdlib/std/collections/soa.prime#L243)
 
 ### `/std/collections/soa/single`
 
@@ -1242,7 +1242,7 @@ Source: [`stdlib/std/collections/soa.prime:242`](../../../stdlib/std/collections
 single<T>([T, move] value) -> SoaVector<T>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:196`](../../../stdlib/std/collections/soa.prime#L196)
+Source: [`stdlib/std/collections/soa.prime:197`](../../../stdlib/std/collections/soa.prime#L197)
 
 ### `/std/collections/soa/soa`
 
@@ -1252,7 +1252,7 @@ Source: [`stdlib/std/collections/soa.prime:196`](../../../stdlib/std/collections
 soa<T>([args<T>] values) -> SoaVector<T>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:186`](../../../stdlib/std/collections/soa.prime#L186)
+Source: [`stdlib/std/collections/soa.prime:187`](../../../stdlib/std/collections/soa.prime#L187)
 
 ### `/std/collections/soa/soaVectorCount`
 
@@ -1262,7 +1262,7 @@ Source: [`stdlib/std/collections/soa.prime:186`](../../../stdlib/std/collections
 soaVectorCount<T>([SoaVector<T>] values) -> i32
 ```
 
-Source: [`stdlib/std/collections/soa.prime:83`](../../../stdlib/std/collections/soa.prime#L83)
+Source: [`stdlib/std/collections/soa.prime:84`](../../../stdlib/std/collections/soa.prime#L84)
 
 ### `/std/collections/soa/soaVectorCountRef`
 
@@ -1272,7 +1272,7 @@ Source: [`stdlib/std/collections/soa.prime:83`](../../../stdlib/std/collections/
 soaVectorCountRef<T>([Reference<SoaVector<T>>] values) -> i32
 ```
 
-Source: [`stdlib/std/collections/soa.prime:90`](../../../stdlib/std/collections/soa.prime#L90)
+Source: [`stdlib/std/collections/soa.prime:91`](../../../stdlib/std/collections/soa.prime#L91)
 
 ### `/std/collections/soa/soaVectorFieldView`
 
@@ -1282,7 +1282,7 @@ Source: [`stdlib/std/collections/soa.prime:90`](../../../stdlib/std/collections/
 soaVectorFieldView<Struct, Field>([SoaVector<Struct>] values, [i32] fieldIndex) -> SoaFieldView<Field>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:125`](../../../stdlib/std/collections/soa.prime#L125)
+Source: [`stdlib/std/collections/soa.prime:126`](../../../stdlib/std/collections/soa.prime#L126)
 
 ### `/std/collections/soa/soaVectorFromAos`
 
@@ -1294,7 +1294,7 @@ soaVectorFromAos<T>([vector<T>] values) -> SoaVector<T>
 
 Convert a vector<T> (AoS) into a column-oriented SoaVector<T>.
 
-Source: [`stdlib/std/collections/soa.prime:69`](../../../stdlib/std/collections/soa.prime#L69)
+Source: [`stdlib/std/collections/soa.prime:70`](../../../stdlib/std/collections/soa.prime#L70)
 
 ### `/std/collections/soa/soaVectorGet`
 
@@ -1304,7 +1304,7 @@ Source: [`stdlib/std/collections/soa.prime:69`](../../../stdlib/std/collections/
 soaVectorGet<T>([SoaVector<T>] values, [i32] index) -> T
 ```
 
-Source: [`stdlib/std/collections/soa.prime:97`](../../../stdlib/std/collections/soa.prime#L97)
+Source: [`stdlib/std/collections/soa.prime:98`](../../../stdlib/std/collections/soa.prime#L98)
 
 ### `/std/collections/soa/soaVectorGetRef`
 
@@ -1314,7 +1314,7 @@ Source: [`stdlib/std/collections/soa.prime:97`](../../../stdlib/std/collections/
 soaVectorGetRef<T>([Reference<SoaVector<T>>] values, [i32] index) -> T
 ```
 
-Source: [`stdlib/std/collections/soa.prime:104`](../../../stdlib/std/collections/soa.prime#L104)
+Source: [`stdlib/std/collections/soa.prime:105`](../../../stdlib/std/collections/soa.prime#L105)
 
 ### `/std/collections/soa/soaVectorNew`
 
@@ -1336,7 +1336,7 @@ Source: [`stdlib/std/collections/soa.prime:54`](../../../stdlib/std/collections/
 soaVectorPush<T>([SoaVector<T>, mut] values, [T, move] value) -> void
 ```
 
-Source: [`stdlib/std/collections/soa.prime:139`](../../../stdlib/std/collections/soa.prime#L139)
+Source: [`stdlib/std/collections/soa.prime:140`](../../../stdlib/std/collections/soa.prime#L140)
 
 ### `/std/collections/soa/soaVectorRef`
 
@@ -1346,7 +1346,7 @@ Source: [`stdlib/std/collections/soa.prime:139`](../../../stdlib/std/collections
 soaVectorRef<T>([SoaVector<T>] values, [i32] index) -> Reference<T>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:111`](../../../stdlib/std/collections/soa.prime#L111)
+Source: [`stdlib/std/collections/soa.prime:112`](../../../stdlib/std/collections/soa.prime#L112)
 
 ### `/std/collections/soa/soaVectorRefRef`
 
@@ -1356,7 +1356,7 @@ Source: [`stdlib/std/collections/soa.prime:111`](../../../stdlib/std/collections
 soaVectorRefRef<T>([Reference<SoaVector<T>>] values, [i32] index) -> Reference<T>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:118`](../../../stdlib/std/collections/soa.prime#L118)
+Source: [`stdlib/std/collections/soa.prime:119`](../../../stdlib/std/collections/soa.prime#L119)
 
 ### `/std/collections/soa/soaVectorReserve`
 
@@ -1366,7 +1366,7 @@ Source: [`stdlib/std/collections/soa.prime:118`](../../../stdlib/std/collections
 soaVectorReserve<T>([SoaVector<T>, mut] values, [i32] capacity) -> void
 ```
 
-Source: [`stdlib/std/collections/soa.prime:132`](../../../stdlib/std/collections/soa.prime#L132)
+Source: [`stdlib/std/collections/soa.prime:133`](../../../stdlib/std/collections/soa.prime#L133)
 
 ### `/std/collections/soa/soaVectorSingle`
 
@@ -1376,7 +1376,7 @@ Source: [`stdlib/std/collections/soa.prime:132`](../../../stdlib/std/collections
 soaVectorSingle<T>([T, move] value) -> SoaVector<T>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:60`](../../../stdlib/std/collections/soa.prime#L60)
+Source: [`stdlib/std/collections/soa.prime:61`](../../../stdlib/std/collections/soa.prime#L61)
 
 ### `/std/collections/soa/soaVectorToAos`
 
@@ -1386,7 +1386,7 @@ Source: [`stdlib/std/collections/soa.prime:60`](../../../stdlib/std/collections/
 soaVectorToAos<T>([SoaVector<T>] values) -> vector<T>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:160`](../../../stdlib/std/collections/soa.prime#L160)
+Source: [`stdlib/std/collections/soa.prime:161`](../../../stdlib/std/collections/soa.prime#L161)
 
 ### `/std/collections/soa/soaVectorToAosRef`
 
@@ -1396,7 +1396,7 @@ Source: [`stdlib/std/collections/soa.prime:160`](../../../stdlib/std/collections
 soaVectorToAosRef<T>([Reference<SoaVector<T>>] values) -> vector<T>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:171`](../../../stdlib/std/collections/soa.prime#L171)
+Source: [`stdlib/std/collections/soa.prime:172`](../../../stdlib/std/collections/soa.prime#L172)
 
 ### `/std/collections/soa/to_aos`
 
@@ -1406,7 +1406,7 @@ Source: [`stdlib/std/collections/soa.prime:171`](../../../stdlib/std/collections
 to_aos<T>([SoaVector<T>] values) -> vector<T>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:252`](../../../stdlib/std/collections/soa.prime#L252)
+Source: [`stdlib/std/collections/soa.prime:253`](../../../stdlib/std/collections/soa.prime#L253)
 
 ### `/std/collections/soa/to_aos_ref`
 
@@ -1416,7 +1416,7 @@ Source: [`stdlib/std/collections/soa.prime:252`](../../../stdlib/std/collections
 to_aos_ref<T>([Reference<SoaVector<T>>] values) -> vector<T>
 ```
 
-Source: [`stdlib/std/collections/soa.prime:257`](../../../stdlib/std/collections/soa.prime#L257)
+Source: [`stdlib/std/collections/soa.prime:258`](../../../stdlib/std/collections/soa.prime#L258)
 
 ### `/std/collections/vector/at`
 

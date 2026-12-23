@@ -376,6 +376,35 @@ namespace std {
     }
 
     [mut effects(heap_alloc)]
+    appendValue<T>([T] value) {
+      ct_if(/std/meta/type_equals<T, string>()) {
+        this.append(value)
+      } else {
+        ct_if(/std/meta/type_equals<T, bool>()) {
+          this.appendBool(value)
+        } else {
+          ct_if(/std/meta/type_equals<T, i32>()) {
+            this.appendI64(convert<i64>(value))
+          } else {
+            ct_if(/std/meta/type_equals<T, i64>()) {
+              this.appendI64(value)
+            } else {
+              ct_if(/std/meta/type_equals<T, u64>()) {
+                this.appendU64(value)
+              } else {
+                ct_if(/std/meta/type_equals<T, f32>()) {
+                  this.appendF32(value)
+                } else {
+                  this.appendF64(value)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    [mut effects(heap_alloc)]
     appendString([Reference<Self>] other) {
       [i32] extra{other.fieldLength}
       if(extra > 0i32) {
@@ -781,6 +810,36 @@ namespace std {
     [String mut] out{String{}}
     out.append(text)
     return(out)
+  }
+
+  // Generic conversion for primitive values to a new String.
+  [public return<String> effects(heap_alloc)]
+  stringFromValue<T>([T] value) {
+    ct_if(/std/meta/type_equals<T, string>()) {
+      return(stringFrom(value))
+    } else {
+      ct_if(/std/meta/type_equals<T, bool>()) {
+        return(stringFromBool(value))
+      } else {
+        ct_if(/std/meta/type_equals<T, i32>()) {
+          return(stringFromI32(value))
+        } else {
+          ct_if(/std/meta/type_equals<T, i64>()) {
+            return(stringFromI64(value))
+          } else {
+            ct_if(/std/meta/type_equals<T, u64>()) {
+              return(stringFromU64(value))
+            } else {
+              ct_if(/std/meta/type_equals<T, f32>()) {
+                return(stringFromF32(value))
+              } else {
+                return(stringFromF64(value))
+              }
+            }
+          }
+        }
+      }
+    }
   }
 
   // The command-line argument at `index` as a String (index 0 is the program name; empty when there is

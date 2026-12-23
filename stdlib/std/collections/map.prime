@@ -374,6 +374,7 @@ namespace std {
     }
   }
 
+  // Legacy fixed-arity wrapper constructors retained for existing callers; prefer map<K, V>(...).
   [public effects(heap_alloc), return<Map<K, V>> Comparable<K>]
   mapSingle<K, V>([K move] key, [V move] value) {
     [MapValue<K, V> mut] inner{mapNew<K, V>()}
