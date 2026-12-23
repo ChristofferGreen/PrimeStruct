@@ -159,12 +159,9 @@ of sync with them.
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
-| TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | claimed | verify-ssa |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
-| TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | claimed | verify-agent-ux |
-| TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | claimed | verify-advanced |
-| TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | ready | verify-advanced |
-| TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | ready | ssa-lowerer |
+| TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | claimed | verify-advanced |
+| TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | claimed | ssa-lowerer |
 
 ### Ready Now
 
@@ -173,16 +170,12 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
 - TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
-- TODO-7729 (verify-advanced): Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers
-- TODO-8024 (ssa-lowerer): Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
 
 ### Immediate Next 10
 
 1. TODO-6861
 2. TODO-6862
 3. TODO-6866
-4. TODO-8024
-5. TODO-7729
 
 ### Priority Lanes
 
@@ -775,23 +768,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: numeric semantics unification and native stack-template deduplication only.
   - notes: split 2026-12-12 into TODO-7490 (differential matrix), TODO-7491 (arm64 shared encodings) and TODO-7492 (x86_64, blocked on an x86_64 machine); TODO-7490 and TODO-7491 landed. The first acceptance line already holds: `VmFastKernel`, `VmExecutionKernel` and `VmKernelBoundary` call `evalPureOpcode`, as the folder and the C++ emitters do.
 
-- [~] TODO-7722: Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule`
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7722), 2026-12-23
-  - created_at: 2026-12-15
-  - phase: Formal Verification — Phase 6 (`docs/architecture/FormalVerificationPlan.md`)
-  - parallel_track: verify-ssa
-  - promoted: 2026-12-23, user
-  - scope: Consume Tier 1 (and later Tier 2) proof discharge facts in an `SsaModule` optimization pass that erases statically proved bounds checks, division-by-zero traps, and redundant `require`/`ensure` runtime checks while preserving exact trapping behavior on all unproved checks. Erasure is opt-in behind an explicit flag and off by default.
-  - acceptance:
-    - golden SSA IR dump tests verify proved bounds and `require` checks disappear while unproved checks remain intact
-    - differential VM vs native/`optexe` compile-run tests confirm identical results and fault behavior across checked and erased paths
-    - every existing compile-run case produces identical output and traps with erasure on and off
-    - without the flag, emitted code is byte-identical to before
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: `SsaModule` check erasure pass and differential tests only.
-
 - [ ] TODO-8009: A person runs `primec --prove` with z3 on the proof fixtures and the solver tests
   - owner: person
   - status: ready
@@ -804,41 +780,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - each wrong answer, syntax error from the solver or obligation that is `unknown` under the default budget gets its own leaf with the script (`--emit-smt`) attached
   - stop_rule: running and recording; fixes are their own leaves.
 
-- [~] TODO-7727: Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens
+- [~] TODO-7729: Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers
   - owner: ai
   - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7727), 2026-12-23
-  - created_at: 2026-12-15
-  - phase: Formal Verification — Phase 4 (`docs/architecture/FormalVerificationPlan.md`)
-  - parallel_track: verify-agent-ux
-  - depends_on: TODO-7720
-  - promoted: 2026-12-23, user
-  - scope: Extend `primec --emit=outline` to publish `proof_status` (`none`, `property_tested`, `bounded(N)`, `proved`, `failed`), `vacuity_status`, and transitive `trust_debt` (counting `assume`, `bounded`, and unproved callees), aggregate them across `[namespace]` nodes, and update `/std/outline` and PrimeScroll's Box View Trust Lens so boxes only display green `Proved` when transitive `trust_debt` is zero.
-  - acceptance:
-    - outline JSON snapshot tests verify `proof_status`, `vacuity_status`, and transitive `trust_debt` propagation from leaf to caller and namespace
-    - `/std/outline` display-description snapshot tests verify `Property-tested`, `Proved`, and `Trust Debt` badges
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: outline schema extension and `/std/outline` Trust Lens display updates only.
-
-- [~] TODO-7728: Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7728), 2026-12-23
-  - created_at: 2026-12-15
-  - phase: Formal Verification — Phase 5 (`docs/architecture/FormalVerificationPlan.md`)
-  - parallel_track: verify-advanced
-  - dependency_note: TODO-7724 (`primec --prove`, Tier 2 VCs) landed 2026-12-21; see `docs/architecture/FormalVerificationPlan.md` section 5.2.
-  - promoted: 2026-12-23, user
-  - scope: Extend `[prove]` beyond `[pure]` to functions mutating exclusive `Reference<T> mut` parameters by translating exclusive borrows into pure input-to-output state transitions in VC generation, with `old(expr)` entry-state references, `modifies(place)` frame conditions (automatically framing immutable parameters and non-modified ranges as unchanged), and `[test prove]` promotion that verifies parameterized `[test require(...)]` `check(...)` assertions statically.
-  - acceptance:
-    - SMT-LIB2 golden and solver tests verify `reverse_in_place` and `fill_range` with `old(...)` and `modifies(...)`
-    - `[test prove]` verifies `reverse_is_involution` statically from `reverse_in_place`'s `ensure(...)` contract
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: exclusive-borrow framed mutation (`old`, `modifies`) and `[test prove]` theorem promotion only.
-
-- [ ] TODO-7729: Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers
-  - owner: ai
-  - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7729), 2026-12-23
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 5 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-advanced
@@ -851,9 +796,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `[struct invariant(...)]`, `[type where(...)]`, and `[lemma pure prove]` only.
 
-- [ ] TODO-8024: Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
+- [~] TODO-8024: Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8024), 2026-12-23
   - created_at: 2026-12-23
   - phase: Architecture audit (2026-12-23)
   - parallel_track: ssa-lowerer
