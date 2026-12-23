@@ -118,8 +118,11 @@ double ps_ui_unix_time(void) {
 uint64_t ps_ui_image_load(const char *path) {
   const std::string location = path != nullptr ? path : "";
   const std::string call = "ps_ui_image_load(" + quote(path) + ")";
-  if (!usable() || !fs::is_regular_file(location)) {
-    return loggedHandle(call, 0);
+  ProgressBridge &bridge = progressBridge();
+  const bool ready = bridge.initialized.load(std::memory_order_acquire) &&
+                     !bridge.quitting.load(std::memory_order_acquire);
+  if (!ready || !fs::is_regular_file(location)) {
+    return !calledOffOwnerThread() ? loggedHandle(call, 0) : 0;
   }
   HeadlessImage image;
   image.path = location;
@@ -157,19 +160,31 @@ uint64_t ps_ui_image_load(const char *path) {
     auto channel = [](double v) { return static_cast<uint32_t>(60 + v * 160); };
     image.accent = (channel(r) << 24) | (channel(g) << 16) | (channel(b) << 8) | 0xff;
   }
-  const uint64_t handle = newHandle();
-  world().images[handle] = image;
-  return loggedHandle(call, handle);
+  const uint64_t handle = state().nextHandle.fetch_add(1, std::memory_order_relaxed);
+  {
+    std::lock_guard<std::mutex> lock(progressBridge().imageMutex);
+    world().images[handle] = std::move(image);
+  }
+  return !calledOffOwnerThread() ? loggedHandle(call, handle) : handle;
 }
 
 bool ps_ui_image_free(uint64_t image) {
-  return usable() && world().images.erase(image) > 0;
+  ProgressBridge &bridge = progressBridge();
+  if (!bridge.initialized.load(std::memory_order_acquire) ||
+      bridge.quitting.load(std::memory_order_acquire)) {
+    return false;
+  }
+  std::lock_guard<std::mutex> lock(progressBridge().imageMutex);
+  return world().images.erase(image) > 0;
 }
 
 uint64_t ps_ui_image_accent(uint64_t image) {
-  if (!usable()) {
+  ProgressBridge &bridge = progressBridge();
+  if (!bridge.initialized.load(std::memory_order_acquire) ||
+      bridge.quitting.load(std::memory_order_acquire)) {
     return 0;
   }
+  std::lock_guard<std::mutex> lock(progressBridge().imageMutex);
   auto it = world().images.find(image);
   return it != world().images.end() ? it->second.accent : 0;
 }

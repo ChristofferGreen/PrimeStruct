@@ -285,8 +285,10 @@ const char *ps_ui_media_tags(const char *path) {
 }
 
 bool ps_ui_media_artwork(const char *path, const char *imagePath) {
-  requireOwnerThread("ps_ui_media_artwork");
-  if (!usable() || path == nullptr || imagePath == nullptr || *imagePath == '\0') {
+  const State &s = state();
+  if (!s.initialized.load(std::memory_order_acquire) ||
+      s.quitting.load(std::memory_order_acquire) || path == nullptr ||
+      imagePath == nullptr || *imagePath == '\0') {
     return false;
   }
   @autoreleasepool {

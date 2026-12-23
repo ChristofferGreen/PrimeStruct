@@ -6,11 +6,13 @@
 #import <AppKit/AppKit.h>
 
 #include <cstdint>
+#include <mutex>
 #include <unordered_map>
 
 namespace primec::ui::appkit::detail {
 
 std::unordered_map<uint64_t, NSTimer *> &canvasTimers();
+std::mutex &canvasImageMutex();
 std::unordered_map<uint64_t, NSImage *> &canvasImages();
 std::unordered_map<uint64_t, uint32_t> &canvasAccents();
 

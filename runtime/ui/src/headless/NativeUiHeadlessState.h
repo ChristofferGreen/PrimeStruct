@@ -343,11 +343,28 @@ struct HeadlessTerminal {
   std::chrono::steady_clock::time_point lastOutputAt{};
 };
 
+struct AtomicHandle {
+  std::atomic<uint64_t> value{1};
+  AtomicHandle() = default;
+  AtomicHandle(const AtomicHandle &other) : value(other.value.load(std::memory_order_relaxed)) {
+  }
+  AtomicHandle &operator=(const AtomicHandle &other) {
+    value.store(other.value.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    return *this;
+  }
+  uint64_t operator++(int) {
+    return value.fetch_add(1, std::memory_order_relaxed);
+  }
+  uint64_t fetch_add(uint64_t n, std::memory_order order = std::memory_order_seq_cst) {
+    return value.fetch_add(n, order);
+  }
+};
+
 struct State {
   bool initialized = false;
   bool quitting = false;
   std::thread::id owner;
-  uint64_t nextHandle = 1;
+  AtomicHandle nextHandle;
   std::map<uint64_t, Window> windows;
   std::map<uint64_t, std::vector<uint64_t>> tabGroups; // group id -> windows in tab order
   uint64_t nextGroup = 1;
@@ -487,6 +504,7 @@ inline bool validUtf8(const std::string &text) {
 
 struct ProgressBridge {
   std::mutex mutex;
+  std::mutex imageMutex;
   std::atomic<bool> initialized{false};
   std::atomic<bool> quitting{false};
   std::unordered_set<uint64_t> cancelledOps;

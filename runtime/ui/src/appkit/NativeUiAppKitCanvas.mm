@@ -202,6 +202,7 @@ struct CanvasRecord {
 struct CanvasWorld {
   std::unordered_map<uint64_t, CanvasRecord> canvases;
   std::unordered_map<uint64_t, NSTimer *> timers;
+  std::mutex imageMutex;
   std::unordered_map<uint64_t, NSImage *> images;
   std::unordered_map<uint64_t, uint32_t> accents;
   std::unordered_map<std::string, double> widths; // ps_ui_canvas_text_width, keyed by size, weight and text
@@ -714,6 +715,7 @@ extern "C" {
 namespace primec::ui::appkit::detail {
 
 std::unordered_map<uint64_t, NSTimer *> &canvasTimers() { return world().timers; }
+std::mutex &canvasImageMutex() { return world().imageMutex; }
 std::unordered_map<uint64_t, NSImage *> &canvasImages() { return world().images; }
 std::unordered_map<uint64_t, uint32_t> &canvasAccents() { return world().accents; }
 
@@ -1062,14 +1064,19 @@ double ps_ui_canvas_text_width(uint64_t canvas, double size, int32_t weight, dou
 
 bool ps_ui_canvas_image(uint64_t canvas, uint64_t image, double x, double y, double width, double height,
                         double radius, double opacity) {
-  auto it = world().images.find(image);
-  if (it == world().images.end()) {
-    return false;
+  NSImage *resolved = nil;
+  {
+    std::lock_guard<std::mutex> lock(world().imageMutex);
+    auto it = world().images.find(image);
+    if (it == world().images.end()) {
+      return false;
+    }
+    resolved = it->second;
   }
   CanvasCommand c;
   c.kind = CanvasCommand::Kind::Image;
   c.v[0] = x, c.v[1] = y, c.v[2] = width, c.v[3] = height, c.v[4] = radius, c.v[5] = opacity;
-  c.image = it->second;
+  c.image = resolved;
   return add(canvas, std::move(c));
 }
 

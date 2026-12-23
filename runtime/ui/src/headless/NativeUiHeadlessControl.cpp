@@ -36,6 +36,7 @@ void recordScenario(const std::string &entry) {
 
 void reset() {
   std::lock_guard<std::mutex> lock(progressBridge().mutex);
+  std::lock_guard<std::mutex> imageLock(progressBridge().imageMutex);
   progressBridge().initialized.store(false, std::memory_order_release);
   progressBridge().quitting.store(false, std::memory_order_release);
   progressBridge().cancelledOps.clear();

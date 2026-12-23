@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <mutex>
+#include <vector>
 
 using namespace primec::ui::appkit::detail;
 
@@ -108,95 +110,123 @@ double ps_ui_unix_time(void) {
 }
 
 uint64_t ps_ui_image_load(const char *path) {
-  requireOwnerThread("ps_ui_image_load");
-  if (!usable() || path == nullptr || *path == '\0') {
+  const State &s = state();
+  if (!s.initialized.load(std::memory_order_acquire) ||
+      s.quitting.load(std::memory_order_acquire) || path == nullptr || *path == '\0') {
     return 0;
   }
-  NSImage *image = [[NSImage alloc] initWithContentsOfFile:toNSString(path)];
-  if (image == nil || !image.valid) {
-    return 0;
+  @autoreleasepool {
+    NSImage *image = [[NSImage alloc] initWithContentsOfFile:toNSString(path)];
+    if (image == nil || !image.valid) {
+      return 0;
+    }
+    const uint64_t handle = state().nextHandle.fetch_add(1, std::memory_order_relaxed);
+    std::lock_guard<std::mutex> lock(canvasImageMutex());
+    canvasImages()[handle] = image;
+    return handle;
   }
-  const uint64_t handle = state().nextHandle++;
-  canvasImages()[handle] = image;
-  return handle;
 }
 
 bool ps_ui_image_free(uint64_t image) {
-  requireOwnerThread("ps_ui_image_free");
+  const State &s = state();
+  if (!s.initialized.load(std::memory_order_acquire) ||
+      s.quitting.load(std::memory_order_acquire)) {
+    return false;
+  }
+  std::lock_guard<std::mutex> lock(canvasImageMutex());
   canvasAccents().erase(image);
-  return usable() && canvasImages().erase(image) > 0;
+  return canvasImages().erase(image) > 0;
 }
 
 uint64_t ps_ui_image_accent(uint64_t image) {
-  requireOwnerThread("ps_ui_image_accent");
-  auto it = canvasImages().find(image);
-  if (!usable() || it == canvasImages().end()) {
+  const State &s = state();
+  if (!s.initialized.load(std::memory_order_acquire) ||
+      s.quitting.load(std::memory_order_acquire)) {
     return 0;
   }
-  auto known = canvasAccents().find(image);
-  if (known != canvasAccents().end()) {
-    return known->second;
+  NSImage *target = nil;
+  {
+    std::lock_guard<std::mutex> lock(canvasImageMutex());
+    auto it = canvasImages().find(image);
+    if (it == canvasImages().end()) {
+      return 0;
+    }
+    auto known = canvasAccents().find(image);
+    if (known != canvasAccents().end()) {
+      return known->second;
+    }
+    target = it->second;
   }
-  // Draw the image small and keep the hue most of its saturated, bright pixels share; the accent is their average.
-  constexpr int Side = 24;
-  NSBitmapImageRep *bitmap = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nullptr
-                                                                     pixelsWide:Side
-                                                                     pixelsHigh:Side
-                                                                  bitsPerSample:8
-                                                                samplesPerPixel:4
-                                                                       hasAlpha:YES
-                                                                       isPlanar:NO
-                                                                 colorSpaceName:NSDeviceRGBColorSpace
-                                                                    bytesPerRow:Side * 4
-                                                                   bitsPerPixel:32];
-  [NSGraphicsContext saveGraphicsState];
-  NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:bitmap];
-  [it->second drawInRect:NSMakeRect(0, 0, Side, Side)];
-  [NSGraphicsContext restoreGraphicsState];
-  double weight[12] = {0};
-  double sum[12][3] = {{0}};
-  double allWeight = 0;
-  double all[3] = {0, 0, 0};
-  const unsigned char *pixels = bitmap.bitmapData;
-  for (int i = 0; i < Side * Side; ++i) {
-    const double r = pixels[i * 4] / 255.0, g = pixels[i * 4 + 1] / 255.0, b = pixels[i * 4 + 2] / 255.0;
-    const double maxC = std::max({r, g, b}), minC = std::min({r, g, b});
-    const double saturation = maxC > 0 ? (maxC - minC) / maxC : 0;
-    double hue = 0;
-    if (maxC > minC) {
-      if (maxC == r) {
-        hue = std::fmod((g - b) / (maxC - minC), 6.0);
-      } else if (maxC == g) {
-        hue = (b - r) / (maxC - minC) + 2;
-      } else {
-        hue = (r - g) / (maxC - minC) + 4;
+  // Draw the image small with Core Graphics (thread-safe, avoids AppKit NSGraphicsContext) and keep the hue most of
+  // its saturated, bright pixels share; the accent is their average.
+  uint32_t accent = 0;
+  @autoreleasepool {
+    constexpr int Side = 24;
+    std::vector<unsigned char> pixels(Side * Side * 4, 0);
+    CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
+    CGContextRef context = CGBitmapContextCreate(pixels.data(),
+                                                 Side,
+                                                 Side,
+                                                 8,
+                                                 Side * 4,
+                                                 colorSpace,
+                                                 kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+    CGColorSpaceRelease(colorSpace);
+    if (context == nullptr) {
+      return 0;
+    }
+    CGImageRef cgImage = [target CGImageForProposedRect:nil context:nil hints:nil];
+    if (cgImage != nullptr) {
+      CGContextDrawImage(context, CGRectMake(0, 0, Side, Side), cgImage);
+    }
+    CGContextRelease(context);
+    double weight[12] = {0};
+    double sum[12][3] = {{0}};
+    double allWeight = 0;
+    double all[3] = {0, 0, 0};
+    for (int i = 0; i < Side * Side; ++i) {
+      const double r = pixels[i * 4] / 255.0, g = pixels[i * 4 + 1] / 255.0, b = pixels[i * 4 + 2] / 255.0;
+      const double maxC = std::max({r, g, b}), minC = std::min({r, g, b});
+      const double saturation = maxC > 0 ? (maxC - minC) / maxC : 0;
+      double hue = 0;
+      if (maxC > minC) {
+        if (maxC == r) {
+          hue = std::fmod((g - b) / (maxC - minC), 6.0);
+        } else if (maxC == g) {
+          hue = (b - r) / (maxC - minC) + 2;
+        } else {
+          hue = (r - g) / (maxC - minC) + 4;
+        }
+        if (hue < 0) {
+          hue += 6;
+        }
       }
-      if (hue < 0) {
-        hue += 6;
+      const int bucket = std::clamp(static_cast<int>(hue * 2), 0, 11);
+      const double w = saturation * saturation * maxC + 0.001;
+      weight[bucket] += w;
+      sum[bucket][0] += r * w, sum[bucket][1] += g * w, sum[bucket][2] += b * w;
+      allWeight += 1;
+      all[0] += r, all[1] += g, all[2] += b;
+    }
+    int best = 0;
+    for (int i = 1; i < 12; ++i) {
+      if (weight[i] > weight[best]) {
+        best = i;
       }
     }
-    const int bucket = std::clamp(static_cast<int>(hue * 2), 0, 11);
-    const double w = saturation * saturation * maxC + 0.001;
-    weight[bucket] += w;
-    sum[bucket][0] += r * w, sum[bucket][1] += g * w, sum[bucket][2] += b * w;
-    allWeight += 1;
-    all[0] += r, all[1] += g, all[2] += b;
-  }
-  int best = 0;
-  for (int i = 1; i < 12; ++i) {
-    if (weight[i] > weight[best]) {
-      best = i;
+    double r = 0.5, g = 0.5, b = 0.5;
+    if (weight[best] > 0.05 * Side * Side * 0.1) {
+      r = sum[best][0] / weight[best], g = sum[best][1] / weight[best], b = sum[best][2] / weight[best];
+    } else if (allWeight > 0) {
+      r = all[0] / allWeight, g = all[1] / allWeight, b = all[2] / allWeight;
     }
+    auto channel = [](double v) { return static_cast<uint32_t>(std::clamp(v, 0.0, 1.0) * 255.0 + 0.5); };
+    accent = (channel(r) << 24) | (channel(g) << 16) | (channel(b) << 8) | 0xff;
   }
-  double r = 0.5, g = 0.5, b = 0.5;
-  if (weight[best] > 0.05 * Side * Side * 0.1) {
-    r = sum[best][0] / weight[best], g = sum[best][1] / weight[best], b = sum[best][2] / weight[best];
-  } else if (allWeight > 0) {
-    r = all[0] / allWeight, g = all[1] / allWeight, b = all[2] / allWeight;
+  std::lock_guard<std::mutex> lock(canvasImageMutex());
+  if (canvasImages().find(image) != canvasImages().end()) {
+    canvasAccents()[image] = accent;
   }
-  auto channel = [](double v) { return static_cast<uint32_t>(std::clamp(v, 0.0, 1.0) * 255.0 + 0.5); };
-  const uint32_t accent = (channel(r) << 24) | (channel(g) << 16) | (channel(b) << 8) | 0xff;
-  canvasAccents()[image] = accent;
   return accent;
 }
 

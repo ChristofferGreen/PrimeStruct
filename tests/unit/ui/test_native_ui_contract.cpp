@@ -4,6 +4,7 @@
 
 #include "third_party/doctest.h"
 
+#include <atomic>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -12,6 +13,7 @@
 #include <iterator>
 #include <string>
 #include <thread>
+#include <vector>
 
 // The contract of the native UI C ABI (runtime/ui/include/primec/ui/NativeUi.h) for every backend, written against the C calls
 // only (docs/architecture/NativeUiPlan.md section 9, Backend contract). The scenarios need no event loop and open no visible
@@ -1219,6 +1221,97 @@ TEST_CASE("contract: button symbol, active toggle, semantic tint, and dropdown m
   CHECK_FALSE(headless::buttonActive(btn));
   CHECK(headless::buttonTint(btn).empty());
   CHECK(headless::buttonMenu(btn) == 0);
+}
+
+TEST_CASE("contract: media artwork and image load/accent/free are thread-safe") {
+  ContractBackend backend;
+  backend.setUp();
+  const auto scratch = primec::testing::testScratchDir("native_ui_artwork_threads");
+  std::filesystem::create_directories(scratch);
+  const auto coverPath = scratch / "cover.png";
+  const auto accentPath = scratch / "cover.png.accent";
+  {
+    std::ofstream out(coverPath, std::ios::binary);
+    out << "PNG-stub";
+  }
+  {
+    std::ofstream out(accentPath, std::ios::binary);
+    out << "336699";
+  }
+  const std::string coverText = coverPath.string();
+  const std::string targetText = (scratch / "extracted.png").string();
+
+  // Before ps_ui_init, thread-safe calls return false/0 cleanly.
+  CHECK_FALSE(ps_ui_media_artwork(coverText.c_str(), targetText.c_str()));
+  CHECK(ps_ui_image_load(coverText.c_str()) == 0);
+  CHECK(ps_ui_image_accent(1) == 0);
+  CHECK_FALSE(ps_ui_image_free(1));
+
+  REQUIRE(ps_ui_init("ContractArtworkThreads"));
+  const uint64_t window = ps_ui_window_create("Canvas", 320, 240);
+  const uint64_t canvas = ps_ui_canvas_create(window, false);
+  REQUIRE(window != 0);
+  REQUIRE(canvas != 0);
+
+  // Off-thread calls to artwork and image load/accent/free must not fault.
+  bool artworkOk = true;
+  uint64_t workerImage = 0;
+  uint64_t workerAccent = 0;
+  bool workerFreeOk = false;
+  std::thread worker([&] {
+    artworkOk = ps_ui_media_artwork(coverText.c_str(), targetText.c_str());
+    workerImage = ps_ui_image_load(coverText.c_str());
+    workerAccent = ps_ui_image_accent(workerImage);
+    workerFreeOk = ps_ui_image_free(workerImage);
+  });
+  worker.join();
+  CHECK_FALSE(artworkOk);
+  CHECK(workerImage != 0);
+  CHECK(workerAccent == 0x336699ffu);
+  CHECK(workerFreeOk);
+
+  // Concurrent workers loading/accenting/freeing images while the main thread draws onto a canvas.
+  std::vector<std::thread> workers;
+  std::atomic<int> loadedCount{0};
+  std::atomic<int> accentMatches{0};
+  for (int t = 0; t < 4; ++t) {
+    workers.emplace_back([&] {
+      for (int i = 0; i < 20; ++i) {
+        const uint64_t img = ps_ui_image_load(coverText.c_str());
+        if (img != 0) {
+          ++loadedCount;
+          if (ps_ui_image_accent(img) == 0x336699ffu) {
+            ++accentMatches;
+          }
+          CHECK(ps_ui_image_free(img));
+        }
+      }
+    });
+  }
+  const uint64_t mainImg = ps_ui_image_load(coverText.c_str());
+  REQUIRE(mainImg != 0);
+  for (int i = 0; i < 20; ++i) {
+    CHECK(ps_ui_canvas_begin(canvas));
+    CHECK(ps_ui_canvas_image(canvas, mainImg, 0, 0, 64, 64, 0, 1.0));
+    CHECK(ps_ui_canvas_end(canvas));
+  }
+  for (auto &t : workers) {
+    t.join();
+  }
+  CHECK(loadedCount.load() == 80);
+  CHECK(accentMatches.load() == 80);
+  CHECK(ps_ui_image_accent(mainImg) == 0x336699ffu);
+  CHECK(ps_ui_image_free(mainImg));
+  CHECK(ps_ui_image_accent(mainImg) == 0);
+
+  // Canvas mutation calls remain strictly main-thread-only.
+  CHECK(backend.callFromSecondThread([canvas] { (void)ps_ui_canvas_end(canvas); }) ==
+        "ui call off the main thread: ps_ui_canvas_end");
+
+  ps_ui_quit();
+  backend.tearDown();
+  std::error_code ignored;
+  std::filesystem::remove_all(scratch, ignored);
 }
 
 TEST_SUITE_END();

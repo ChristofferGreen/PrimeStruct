@@ -138,7 +138,7 @@ struct State {
   std::atomic<bool> initialized{false};
   std::atomic<bool> quitting{false};
   std::thread::id owner;
-  uint64_t nextHandle = 1;
+  std::atomic<uint64_t> nextHandle{1};
   std::unordered_map<uint64_t, NSWindow *> windows;
   std::unordered_map<uint64_t, uint64_t> activeSheets;
   std::unordered_map<uint64_t, uint64_t> windowContent;

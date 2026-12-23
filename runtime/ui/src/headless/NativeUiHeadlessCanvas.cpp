@@ -266,17 +266,22 @@ std::string svgOf(const Canvas &canvas) {
       break;
     }
     case CanvasCommand::Kind::Image: {
-      auto it = world().images.find(c.image);
-      if (it == world().images.end()) {
-        break;
-      }
-      if (it->second.dataUri.empty()) {
-        it->second.dataUri = dataUriOf(it->second.path);
+      std::string uri;
+      {
+        std::lock_guard<std::mutex> lock(progressBridge().imageMutex);
+        auto it = world().images.find(c.image);
+        if (it == world().images.end()) {
+          break;
+        }
+        if (it->second.dataUri.empty()) {
+          it->second.dataUri = dataUriOf(it->second.path);
+        }
+        uri = it->second.dataUri;
       }
       const std::string id = "c" + std::to_string(++ids);
       defs += "<clipPath id=\"" + id + "\"><rect " + rectAttributes(v) + "/></clipPath>\n";
-      body += "<image href=\"" + it->second.dataUri + "\" x=\"" + number(v[0]) + "\" y=\"" +
-              number(v[1]) + "\" width=\"" + number(v[2]) + "\" height=\"" + number(v[3]) +
+      body += "<image href=\"" + uri + "\" x=\"" + number(v[0]) + "\" y=\"" + number(v[1]) +
+              "\" width=\"" + number(v[2]) + "\" height=\"" + number(v[3]) +
               "\" preserveAspectRatio=\"xMidYMid slice\" clip-path=\"url(#" + id +
               ")\" opacity=\"" + number(v[5]) + "\"/>\n";
       break;
@@ -938,8 +943,11 @@ bool ps_ui_canvas_image(uint64_t canvas,
                         double height,
                         double radius,
                         double opacity) {
-  if (world().images.count(image) == 0) {
-    return false;
+  {
+    std::lock_guard<std::mutex> lock(progressBridge().imageMutex);
+    if (world().images.count(image) == 0) {
+      return false;
+    }
   }
   CanvasCommand c;
   c.kind = CanvasCommand::Kind::Image;

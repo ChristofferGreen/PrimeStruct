@@ -971,13 +971,15 @@ const char *typeName(embed::HostType type) {
 bool isThreadSafeNativeUiFunction(std::string_view name) {
   return name == "ps_ui_post_progress" || name == "ps_ui_wake" ||
          name == "ps_ui_progress_reset_cancel" || name == "ps_ui_progress_request_cancel" ||
-         name == "ps_ui_progress_is_cancelled";
+         name == "ps_ui_progress_is_cancelled" || name == "ps_ui_media_artwork" ||
+         name == "ps_ui_image_load" || name == "ps_ui_image_free" || name == "ps_ui_image_accent";
 }
 
 } // namespace
 
-// Every UI function belongs to the thread that initialized the UI, except the thread-safe progress posting
-// and cancellation functions, which can be called from any thread (including worker threads).
+// Every UI function belongs to the thread that initialized the UI, except the thread-safe progress posting,
+// cancellation, artwork extraction, and image load/accent/free functions, which can be called from any thread
+// (including worker threads).
 void bindNativeUi(embed::ScriptEngine &engine) {
   forEachBinding([&engine](const char *name, auto callable) {
     engine.bind(name, std::move(callable));
