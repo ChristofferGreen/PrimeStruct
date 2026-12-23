@@ -1,0 +1,290 @@
+// The `Build` builder interface for `/std/build` (see `build.prime`).
+import /std/text/*
+import /std/text/view/*
+import /std/collections/vector/*
+import /std/json/*
+
+namespace std {
+namespace build {
+
+  // What a script receives: it creates compilers and adds targets, then returns `b.graph()`.
+  [public struct]
+  Build() {
+    [Graph mut] collected{Graph{}}
+
+    // A compiler with the defaults: emit "exe", no optimization, entry "/main", no paths, transforms, effects or link
+    // arguments.
+    [return<Compiler> effects(heap_alloc)]
+    compiler() {
+      return(Compiler{})
+    }
+
+    [mut effects(heap_alloc)]
+    addTarget([StringView] prefix, [StringView] kind, [StringView] name, [Compiler copy] settings, [StringView] source) {
+      [Node mut] node{Node{}}
+      node.id = derive_id(prefix, name)
+      node.kind = kind.toOwned()
+      node.name = name.toOwned()
+      node.source = source.toOwned()
+      node.output = name.toOwned()
+      node.compilerJson = settings.toJson()
+      this.collected.add(node)
+    }
+
+    // A compile step named `name` that compiles `source` with the settings `cc` had at this call (id "compile:<name>").
+    [mut effects(heap_alloc)]
+    compile([StringView] name, [Compiler copy] cc, [StringView] source) {
+      this.addTarget("compile:", "compile", name, cc, source)
+    }
+
+    // A compile step whose output is an executable (id "exe:<name>").
+    [mut effects(heap_alloc)]
+    executable([StringView] name, [Compiler copy] cc, [StringView] source) {
+      this.addTarget("exe:", "executable", name, cc, source)
+    }
+
+    // A copy step (id "copy:<name>", docs/architecture/BuildSystemPlan.md section 3): the runner copies the file `from` (relative to the
+    // project) to `to` inside the output directory, removing the target first so the copy is a new file (the kernel keeps
+    // the signature of the pages of an old one). It runs in the runner, not in the compiler; it is cached by the content
+    // hash of the source and of the copy, so an unchanged source is not copied again. The destination must stay inside the
+    // output directory.
+    [mut effects(heap_alloc)]
+    copy([StringView] name, [StringView] from, [StringView] to) {
+      [Node mut] node{Node{}}
+      node.id = derive_id("copy:", name)
+      node.kind = stringFrom("copy")
+      node.name = name.toOwned()
+      node.source = from.toOwned()
+      node.output = to.toOwned()
+      this.collected.add(node)
+    }
+
+    // A function step (id "step:<name>", docs/architecture/BuildSystemPlan.md section 4): the runner compiles the file `source` (relative
+    // to the project) and runs the definition `function` (a path such as "/generate", taking no arguments and returning
+    // i32; 0 is success) in its own process on a VM thread, next to the other steps. `inputs` are the files of the project it
+    // reads and `outputs` the files it writes, relative to the output directory; the step writes them with
+    // `/std/build_step` `write_output`, which refuses a path outside that directory. The graph is no longer
+    // self-contained (the export says `"selfContained":false`): a plain program cannot run it.
+    [mut effects(heap_alloc)]
+    step([StringView] name, [vector<String>] inputs, [vector<String>] outputs, [StringView] source, [StringView] function) {
+      [Node mut] node{Node{}}
+      node.id = derive_id("step:", name)
+      node.kind = stringFrom("function")
+      node.name = name.toOwned()
+      node.source = source.toOwned()
+      node.functionPath = function.toOwned()
+      for([i32 mut] i{0i32}, i < inputs.count(), i++) {
+        [String] item{inputs[i]}
+        node.inputs.push(item)
+      }
+      for([i32 mut] i{0i32}, i < outputs.count(), i++) {
+        [String] item{outputs[i]}
+        node.outputs.push(item)
+      }
+      if(outputs.count() == 0i32) {
+        this.collected.buildProblems.push(problem_text("step ", name, " declares no outputs", ""))
+      }
+      this.collected.add(node)
+    }
+
+    // A static library target (id "lib:<name>", output "<name>.psa"): the runner compiles `source` with `--emit=lib`
+    // whatever `cc` says, into the output directory. An executable or another library that names it with `link` or
+    // `linkLibrary` is compiled against it, after it is built.
+    [mut effects(heap_alloc)]
+    library([StringView] name, [Compiler copy] cc, [StringView] source) {
+      [Compiler mut] settings{cc}
+      settings.emit("lib")
+      [Node mut] node{Node{}}
+      node.id = derive_id("lib:", name)
+      node.kind = stringFrom("library")
+      node.name = name.toOwned()
+      node.source = source.toOwned()
+      node.output = name.toOwned()
+      node.output.append(".psa")
+      node.compilerJson = settings.toJson()
+      this.collected.add(node)
+    }
+
+    // A foreign library settings value for the header `header` (a C header: "c"). `foreignCpp` is the same for a C++ header.
+    [return<Foreign> effects(heap_alloc)]
+    foreignC([StringView] header) {
+      [Foreign mut] settings{Foreign{}}
+      settings.headerPath = header.toOwned()
+      return(settings)
+    }
+
+    [return<Foreign> effects(heap_alloc)]
+    foreignCpp([StringView] header) {
+      [Foreign mut] settings{Foreign{}}
+      settings.headerPath = header.toOwned()
+      settings.language = stringFrom("cpp")
+      return(settings)
+    }
+
+    // A foreign library target (id "lib:<name>", output "<name>.psa", kind "foreign_library"): the runner compiles the
+    // bindings file of `settings` with `--emit=lib`, with the C sources, libraries and include directories as link
+    // arguments, and records the header and everything it includes as inputs of the step (`.deps`). It links like a
+    // library: `link` and `linkLibrary` name it by `name`. A library with a header and no `bindings(path)` is declared by
+    // `primec-bindgen`, which reads the header (`handle`, `pure`, `only`, `prefixStrip` and `effects("fn:effect,effect")`
+    // apply); a library with neither is a problem of the export.
+    [mut effects(heap_alloc)]
+    foreignLibrary([StringView] name, [Foreign copy] settings) {
+      [Node mut] node{Node{}}
+      node.id = derive_id("lib:", name)
+      node.kind = stringFrom("foreign_library")
+      node.name = name.toOwned()
+      node.source = settings.bindingsPath
+      node.output = name.toOwned()
+      node.output.append(".psa")
+      [Compiler] compiler{settings.compilerSettings()}
+      node.compilerJson = compiler.toJson()
+      node.foreignJson = settings.toJson()
+      if(settings.bindingsPath.count() == 0i32 && settings.headerPath.count() == 0i32) {
+        this.collected.buildProblems.push(problem_text("foreign library ", name, " has no bindings: pass bindings(path) with its [extern] declarations", ""))
+      }
+      this.collected.add(node)
+    }
+
+    // The dependency of the executable `executableName` on the library `libraryName` (id "link:<exe>><lib>"). The
+    // targets may be added before or after the edge; a name that never appears is reported by `export`.
+    [mut effects(heap_alloc)]
+    link([StringView] executableName, [StringView] libraryName) {
+      [Node mut] node{Node{}}
+      node.fromId = derive_id("exe:", executableName)
+      node.toId = derive_id("lib:", libraryName)
+      node.id = problem_text("link:", executableName, ">", libraryName)
+      node.kind = stringFrom("link")
+      this.collected.add(node)
+    }
+
+    // The dependency of the library `libraryName` on the library `dependencyName` (id "link:lib:<lib>><dependency>"): the
+    // library is compiled against the other (`--emit=lib --library`), which its manifest records, and everything that
+    // links the library links the dependency too. Libraries that link in a cycle are a problem of the build.
+    [mut effects(heap_alloc)]
+    linkLibrary([StringView] libraryName, [StringView] dependencyName) {
+      [Node mut] node{Node{}}
+      node.fromId = derive_id("lib:", libraryName)
+      node.toId = derive_id("lib:", dependencyName)
+      node.id = problem_text("link:lib:", libraryName, ">", dependencyName)
+      node.kind = stringFrom("link")
+      this.collected.add(node)
+    }
+
+    // Makes the step `targetId` ("compile:generated") start only when the step `dependencyId` ("step:gen") has finished
+    // successfully (docs/architecture/BuildSystemPlan.md section 4); two steps of one stage otherwise run in parallel. Call it after the
+    // target is added; a target that does not exist is a problem of the export, and so are a dependency that does not
+    // exist and a cycle. The edges are kept sorted and without duplicates.
+    [mut effects(heap_alloc)]
+    after([StringView] targetId, [StringView] dependencyId) {
+      [bool mut] found{false}
+      for([i32 mut] i{0i32}, i < this.collected.nodes.count(), i++) {
+        [String] nodeId{this.collected.nodes[i].id}
+        if(nodeId.view().equals(targetId)) {
+          found = true
+          [String] dependency{dependencyId.toOwned()}
+          insert_sorted_unique(this.collected.nodes[i].afterIds, dependency)
+        }
+      }
+      if(!found) {
+        this.collected.buildProblems.push(problem_text("after names a missing target ", targetId, "", ""))
+      }
+    }
+
+    // Declares that the target `targetId` ("compile:app") depends on the listings of the directories `dirs`: pass the
+    // `listed` vector of a `/std/glob` `glob` call, so a file that appears in or disappears from one of them runs the step
+    // again (docs/spec/integration-and-tooling.md, build cache). Call it after the target is added; a target that does not
+    // exist is a problem of the export. The directories are kept sorted and without duplicates.
+    [mut effects(heap_alloc)]
+    watch([StringView] targetId, [vector<String>] dirs) {
+      [bool mut] found{false}
+      for([i32 mut] i{0i32}, i < this.collected.nodes.count(), i++) {
+        [String] nodeId{this.collected.nodes[i].id}
+        if(nodeId.view().equals(targetId)) {
+          found = true
+          for([i32 mut] j{0i32}, j < dirs.count(), j++) {
+            [String] dir{dirs[j]}
+            insert_sorted_unique(this.collected.nodes[i].inputDirs, dir)
+          }
+        }
+      }
+      if(!found) {
+        this.collected.buildProblems.push(problem_text("watch names a missing target ", targetId, "", ""))
+      }
+    }
+
+    // Includes the graph of `<dir>/make.prime` (docs/architecture/BuildSystemPlan.md section 7). Nothing runs here: the export lists
+    // the folder under `"subprojects"` and `primec build` runs that script (without the `build_run` effect, so it cannot
+    // run steps), then merges its nodes with ids prefixed by `<dir>/` and every path of the nodes relative to the project.
+    // A folder named twice is one inclusion.
+    [mut effects(heap_alloc)]
+    subproject([StringView] dir) {
+      [String] owned{dir.toOwned()}
+      insert_sorted_unique(this.collected.subprojectDirs, owned)
+    }
+
+    // Declares the option `name` and returns its value: `primec build --option name=value` when given, else the default.
+    // The type is the type of the default (bool, i32 or String); a value that is not of that type is a diagnostic of
+    // `primec build`. Every script of a build (the project's, its subprojects' and each stage) sees the same options.
+    // The options and their values are listed in the export, and `primec build --list-options` prints them.
+    [mut return<String> effects(heap_alloc)]
+    declareOption([StringView] name, [StringView] kind, [StringView] defaultText, [StringView] description) {
+      [OptionDecl mut] decl{OptionDecl{}}
+      decl.name = name.toOwned()
+      decl.kind = kind.toOwned()
+      decl.defaultText = defaultText.toOwned()
+      decl.description = description.toOwned()
+      [String] argument{option_argument(name)}
+      decl.resolve(argument)
+      [String] resolved{decl.value}
+      this.collected.addOption(decl)
+      return(resolved)
+    }
+
+    [mut return<bool> effects(heap_alloc)]
+    option([StringView] name, [bool] defaultValue, [StringView] description) {
+      [String] resolved{this.declareOption(name, "bool", if(defaultValue, then() { "true" }, else() { "false" }), description)}
+      return(resolved.equalsText("true"))
+    }
+
+    [mut return<bool> effects(heap_alloc)]
+    option([StringView] name, [bool] defaultValue) {
+      return(this.option(name, defaultValue, ""))
+    }
+
+    [mut return<i32> effects(heap_alloc)]
+    option([StringView] name, [i32] defaultValue, [StringView] description) {
+      [String mut] defaultText{String{}}
+      defaultText.appendI64Radix(convert<i64>(defaultValue), 10i32)
+      [String] resolved{this.declareOption(name, "i32", defaultText.view(), description)}
+      [i32 mut] result{0i32}
+      [bool] negative{resolved.count() > 0i32 && resolved.byteAt(0i32) == 45u8}
+      for([i32 mut] i{if(negative, then() { 1i32 }, else() { 0i32 })}, i < resolved.count(), i++) {
+        result = result * 10i32 + convert<i32>(resolved.byteAt(i) - 48u8) * if(negative, then() { -1i32 }, else() { 1i32 })
+      }
+      return(result)
+    }
+
+    [mut return<i32> effects(heap_alloc)]
+    option([StringView] name, [i32] defaultValue) {
+      return(this.option(name, defaultValue, ""))
+    }
+
+    [mut return<String> effects(heap_alloc)]
+    option([StringView] name, [string] defaultValue, [StringView] description) {
+      return(this.declareOption(name, "String", textOf(defaultValue), description))
+    }
+
+    [mut return<String> effects(heap_alloc)]
+    option([StringView] name, [string] defaultValue) {
+      return(this.option(name, defaultValue, ""))
+    }
+
+    // The graph built so far, as a value.
+    [return<Graph> effects(heap_alloc)]
+    graph() {
+      return(this.collected)
+    }
+  }
+
+}
+}

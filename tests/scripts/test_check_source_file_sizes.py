@@ -30,6 +30,7 @@ def main() -> int:
     expect(module.find_violations({"a.cpp": big}, {}) != [], "an oversize file is reported")
     expect(module.find_violations({"a.mm": big}, {}) != [], "an oversize .mm file is reported")
     expect(module.find_violations({"a.m": big}, {}) != [], "an oversize .m file is reported")
+    expect(module.find_violations({"a.prime": big}, {}) != [], "an oversize .prime file is reported")
     expect(module.find_violations({"a.cpp": big}, {"a.cpp": (big, "why")}) == [], "an allowlisted file at its limit passes")
     expect(module.find_violations({"a.cpp": big + 1}, {"a.cpp": (big, "why")}) != [], "growth past the limit is reported")
     expect(module.find_violations({"a.cpp": 10}, {"a.cpp": (big, "why")}) != [], "a stale entry is reported")
@@ -49,10 +50,13 @@ def main() -> int:
         (tmp_root / "runtime" / "b.h").write_text("x\ny\n", encoding="utf-8")
         (tmp_root / "runtime" / "ui" / "src" / "c.mm").write_text("x\ny\nz\n", encoding="utf-8")
         (tmp_root / "runtime" / "ui" / "src" / "d.m").write_text("x\n", encoding="utf-8")
+        (tmp_root / "stdlib" / "std" / "demo").mkdir(parents=True)
+        (tmp_root / "stdlib" / "std" / "demo" / "e.prime").write_text("x\n", encoding="utf-8")
         (tmp_root / "compiler" / "ignored.txt").write_text("x\n", encoding="utf-8")
         collected = module.collect_sizes(tmp_root)
-        expect(set(collected) == {"compiler/a.cpp", "runtime/b.h", "runtime/ui/src/c.mm", "runtime/ui/src/d.m"},
-               f"collect_sizes covers .cpp/.h/.mm/.m: {collected}")
+        expect(set(collected) == {"compiler/a.cpp", "runtime/b.h", "runtime/ui/src/c.mm", "runtime/ui/src/d.m",
+                                  "stdlib/std/demo/e.prime"},
+               f"collect_sizes covers .cpp/.h/.mm/.m/.prime: {collected}")
     real = module.find_violations(
         module.collect_sizes(repo), module.parse_allowlist((repo / module.ALLOWLIST).read_text(encoding="utf-8"))
     )

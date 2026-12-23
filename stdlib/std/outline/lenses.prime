@@ -1,0 +1,613 @@
+// Purity, level, coverage, trust, review queue, and change lenses for `/std/outline` (see `outline.prime`).
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace outline {
+
+  // ---- the purity lens ----
+
+  // The purity level of definition `i` (`pure`, `allocates`, `mutates_arguments`, `mutates_global`, `touches_world`);
+  // `pure` for an outline that has none.
+  [return<StringView> effects(none)]
+  lensPurityAt([Describer] d, [i32] i) {
+    [StringView] level{d.outline.text(d.outline.get(d.nodes[i], "purity"))}
+    if(level.empty()) {
+      return("pure")
+    }
+    return(level)
+  }
+
+  // The definition responsible for the level of definition `i`; empty when it is pure.
+  [return<StringView> effects(none)]
+  lensPurityCauseAt([Describer] d, [i32] i) {
+    return(d.outline.text(d.outline.get(d.nodes[i], "purityCause")))
+  }
+
+  // The tooltip of a box in the purity lens: the level, and the definition that makes it when that is another one.
+  [String effects(heap_alloc)]
+  lensPurityTip([Describer] d, [i32] i) {
+    [String mut] line{String{}}
+    appendView(line, lensPurityAt(d, i))
+    [StringView] cause{lensPurityCauseAt(d, i)}
+    if(!cause.empty() && !cause.equals(d.pathAt(i))) {
+      line.append(", made by ")
+      appendView(line, cause)
+    }
+    return(line)
+  }
+
+  // ---- the level lens ----
+
+  // Whether the outline carries the lint's counts: an outline made with `--lint=raise` has a `lint` object.
+  [return<bool> effects(none)]
+  lensHasLevel([Describer] d) {
+    return(d.outline.isObject(d.outline.get(d.outline.root(), "lint")))
+  }
+
+  // The raisable (or low-level) constructs in definition `i` and everything beneath it.
+  [return<i32> effects(none)]
+  lensCountAt([Describer] d, [i32] i, [bool] raisable) {
+    if(raisable) {
+      return(convert<i32>(d.outline.asI64Or(d.outline.get(d.nodes[i], "raisable"), 0i64)))
+    }
+    return(convert<i32>(d.outline.asI64Or(d.outline.get(d.nodes[i], "lowLevel"), 0i64)))
+  }
+
+  // The constructs in the text of definition `i` itself, without those of the definitions inside it.
+  [return<i32> effects(none)]
+  lensOwnCount([Describer] d, [i32] i, [bool] raisable) {
+    [i32 mut] count{lensCountAt(d, i, raisable)}
+    [i32 mut] child{d.outline.firstChild(d.childrenAt(i))}
+    while(child >= 0i32) {
+      [i32] at{d.indexOf(d.outline.text(child))}
+      if(at >= 0i32) {
+        count = count - lensCountAt(d, at, raisable)
+      }
+      child = d.outline.nextSibling(child)
+    }
+    return(count)
+  }
+
+  // The color token of a box in the level lens: `raisable` when the lint finds something in it, `low_level` when it only
+  // holds deliberately low-level constructs, else `plain`.
+  [return<StringView> effects(none)]
+  lensLevelAt([Describer] d, [i32] i) {
+    if(lensCountAt(d, i, true) > 0i32) {
+      return("raisable")
+    }
+    if(lensCountAt(d, i, false) > 0i32) {
+      return("low_level")
+    }
+    return("plain")
+  }
+
+  // Whether the path of definition `j` lies beneath `path`.
+  [return<bool> effects(none)]
+  lensIsBeneath([Describer] d, [i32] j, [StringView] path) {
+    [StringView] other{d.pathAt(j)}
+    return(other.count() > path.count() && other.startsWith(path) && other.byteAt(path.count()) == 47u8)
+  }
+
+  // The first definition at or beneath `i`, in path order, whose own text holds the construct that colors the box (a
+  // raisable one when there is one, else a low-level one); -1 when there is none.
+  [return<i32> effects(none)]
+  lensLevelBlame([Describer] d, [i32] i) {
+    [bool] raisable{lensCountAt(d, i, true) > 0i32}
+    [StringView] path{d.pathAt(i)}
+    for([i32 mut] j{i}, j < d.nodes.count(), j++) {
+      if((j == i || lensIsBeneath(d, j, path)) && lensOwnCount(d, j, raisable) > 0i32) {
+        return(j)
+      }
+    }
+    return(-1i32)
+  }
+
+  // The tooltip of a box in the level lens: the definition, its counts, and the definition that has the first of them
+  // when that is another one.
+  [String effects(heap_alloc)]
+  lensLevelTip([Describer] d, [i32] i) {
+    [String mut] line{String{}}
+    appendView(line, d.pathAt(i))
+    line.append(": ")
+    line.appendI64(convert<i64>(lensCountAt(d, i, true)))
+    line.append(" raisable, ")
+    line.appendI64(convert<i64>(lensCountAt(d, i, false)))
+    line.append(" low-level")
+    [i32] blame{lensLevelBlame(d, i)}
+    if(blame >= 0i32 && blame != i) {
+      line.append(", first in ")
+      appendView(line, d.pathAt(blame))
+    }
+    return(line)
+  }
+
+  // Whether definition `j` is part of the entered box (any definition when the whole program is shown).
+  [return<bool> effects(none)]
+  lensCounted([Describer] d, [i32] j) {
+    return(d.entered < 0i32 || d.inside[j] == 1i32)
+  }
+
+  // In the level lens: the counts of the entered box, the `Fix all` action (the box `fix-all<path>` reports a click) when
+  // there is something to fix, and the definitions that hold the constructs, each a link to enter it.
+  [effects(heap_alloc)]
+  lensLevelRows([Describer mut] d, [i32] x) {
+    if(!d.leveling) {
+      return()
+    }
+    [i32 mut] raisable{0i32}
+    [i32 mut] lowLevel{0i32}
+    for([i32 mut] j{0i32}, j < d.nodes.count(), j++) {
+      if(lensCounted(d, j)) {
+        raisable = raisable + lensOwnCount(d, j, true)
+        lowLevel = lowLevel + lensOwnCount(d, j, false)
+      }
+    }
+    [String mut] line{String{}}
+    line.append("level ")
+    line.appendI64(convert<i64>(raisable))
+    line.append(" raisable, ")
+    line.appendI64(convert<i64>(lowLevel))
+    line.append(" low-level")
+    d.reportRow("", 0i32, x, "text", line.view())
+    if(raisable > 0i32) {
+      [String mut] id{String{}}
+      id.append("fix-all")
+      if(d.entered >= 0i32) {
+        appendView(id, d.pathAt(d.entered))
+      }
+      d.reportRow(id.view(), 0i32, x, "link", "Fix all")
+    }
+    lensLevelList(d, x, true, "raisable in")
+    lensLevelList(d, x, false, "low-level in")
+  }
+
+  [effects(heap_alloc)]
+  lensLevelList([Describer mut] d, [i32] x, [bool] raisable, [StringView] heading) {
+    [bool mut] headed{false}
+    for([i32 mut] j{0i32}, j < d.nodes.count(), j++) {
+      if(lensCounted(d, j) && lensOwnCount(d, j, raisable) > 0i32) {
+        if(!headed) {
+          d.reportRow("", 0i32, x, "muted", heading)
+          headed = true
+        }
+        d.reportRow(d.pathAt(j), 1i32, x, "link", d.pathAt(j))
+      }
+    }
+  }
+
+  // ---- the coverage lens ----
+
+  // Whether the outline carries coverage: an outline made with `--coverage` gives every definition a `coverage` member.
+  [return<bool> effects(none)]
+  lensHasCoverage([Describer] d) {
+    return(d.nodes.count() > 0i32 && d.outline.get(d.nodes[0], "coverage") >= 0i32)
+  }
+
+  // The `coverage` object of definition `i`, or -1 when the coverage document says nothing of it.
+  [return<i32> effects(none)]
+  lensCoverageOf([Describer] d, [i32] i) {
+    [i32] coverage{d.outline.get(d.nodes[i], "coverage")}
+    if(d.outline.isObject(coverage)) {
+      return(coverage)
+    }
+    return(-1i32)
+  }
+
+  // The instructions of definition `i` (and what is beneath it) the tests reached.
+  [return<i64> effects(none)]
+  lensReachedAt([Describer] d, [i32] i) {
+    return(d.outline.asI64Or(d.outline.get(lensCoverageOf(d, i), "reached"), 0i64))
+  }
+
+  // The instructions the tests could have reached; -1 when no test's module held the definition (`total` is null).
+  [return<i64> effects(none)]
+  lensTotalAt([Describer] d, [i32] i) {
+    return(d.outline.asI64Or(d.outline.get(lensCoverageOf(d, i), "total"), -1i64))
+  }
+
+  // The color token of a box in the coverage lens: `covered` when every instruction was reached, `partial` when some were,
+  // `uncovered` when none was (also a definition no test's module holds), `unknown` when the document does not list it.
+  [return<StringView> effects(none)]
+  lensCoverageAt([Describer] d, [i32] i) {
+    if(lensCoverageOf(d, i) < 0i32) {
+      return("unknown")
+    }
+    [i64] reached{lensReachedAt(d, i)}
+    if(reached == 0i64) {
+      return("uncovered")
+    }
+    if(reached >= lensTotalAt(d, i)) {
+      return("covered")
+    }
+    return("partial")
+  }
+
+  // The tooltip of a box in the coverage lens: the definition, the instructions reached of those it has, and the tests.
+  [String effects(heap_alloc)]
+  lensCoverageTip([Describer] d, [i32] i) {
+    [String mut] line{String{}}
+    appendView(line, d.pathAt(i))
+    if(lensCoverageOf(d, i) < 0i32) {
+      line.append(": no coverage")
+      return(line)
+    }
+    line.append(": ")
+    line.appendI64(lensReachedAt(d, i))
+    if(lensTotalAt(d, i) >= 0i64) {
+      line.append(" of ")
+      line.appendI64(lensTotalAt(d, i))
+    }
+    line.append(" instructions reached")
+    [i32] tests{d.outline.get(lensCoverageOf(d, i), "tests")}
+    if(d.outline.count(tests) == 0i32) {
+      line.append(", no test reaches it")
+      return(line)
+    }
+    line.append(" by ")
+    [i32 mut] test{d.outline.firstChild(tests)}
+    [i32 mut] shown{0i32}
+    while(test >= 0i32 && shown < 3i32) {
+      if(shown > 0i32) {
+        line.append(", ")
+      }
+      appendView(line, d.outline.text(test))
+      shown = shown + 1i32
+      test = d.outline.nextSibling(test)
+    }
+    if(d.outline.count(tests) > 3i32) {
+      line.append(" and ")
+      line.appendI64(convert<i64>(d.outline.count(tests) - 3i32))
+      line.append(" more")
+    }
+    return(line)
+  }
+
+  // In the coverage lens: the instructions the tests reached in the entered box (in the program, when none is entered), the
+  // tests that reach the entered box, and the functions inside it that no test reaches, each a link to enter it.
+  [effects(heap_alloc)]
+  lensCoverageRows([Describer mut] d, [i32] x) {
+    if(!d.covering) {
+      return()
+    }
+    [i64 mut] reached{0i64}
+    [i64 mut] total{0i64}
+    for([i32 mut] j{0i32}, j < d.nodes.count(), j++) {
+      if(lensCounted(d, j) && lensCoverageOf(d, j) >= 0i32 && lensOwnCoverage(d, j)) {
+        reached = reached + lensReachedAt(d, j)
+        if(lensTotalAt(d, j) > 0i64) {
+          total = total + lensTotalAt(d, j)
+        }
+      }
+    }
+    [String mut] line{String{}}
+    line.append("coverage ")
+    line.appendI64(reached)
+    line.append(" of ")
+    line.appendI64(total)
+    line.append(" instructions reached")
+    d.reportRow("", 0i32, x, "text", line.view())
+    if(d.entered >= 0i32 && lensCoverageOf(d, d.entered) >= 0i32) {
+      d.pathRows("reached by", d.outline.get(lensCoverageOf(d, d.entered), "tests"), x)
+    }
+    [bool mut] headed{false}
+    for([i32 mut] j{0i32}, j < d.nodes.count(), j++) {
+      if(lensCounted(d, j) && d.outline.count(d.childrenAt(j)) == 0i32 && lensCoverageOf(d, j) >= 0i32 &&
+         lensReachedAt(d, j) == 0i64) {
+        if(!headed) {
+          d.reportRow("", 0i32, x, "muted", "not reached in")
+          headed = true
+        }
+        d.reportRow(d.pathAt(j), 1i32, x, "link", d.pathAt(j))
+      }
+    }
+  }
+
+  // Whether the coverage of definition `j` is its own: the sum over the definitions without children counts every
+  // instruction once, a namespace already holding what is beneath it.
+  [return<bool> effects(none)]
+  lensOwnCoverage([Describer] d, [i32] j) {
+    return(d.outline.count(d.childrenAt(j)) == 0i32)
+  }
+
+  // ---- the trust lens ----
+
+  // Whether the outline carries the trust of its definitions: an outline made with `--coverage` has a `trust` member.
+  [return<bool> effects(none)]
+  lensHasTrust([Describer] d) {
+    return(d.nodes.count() > 0i32 && d.outline.get(d.nodes[0], "trust") >= 0i32)
+  }
+
+  // The machine trust of definition `i`: `none`, `tested` or `contracted` (the lowest of what is beneath a namespace or a
+  // type), `unknown` when nothing beneath it is a function.
+  [return<StringView> effects(none)]
+  lensTrustAt([Describer] d, [i32] i) {
+    [StringView] level{d.outline.text(d.outline.get(d.nodes[i], "trust"))}
+    if(level.empty()) {
+      return("unknown")
+    }
+    return(level)
+  }
+
+  // The function that sets the trust of a namespace or a type; empty for a function.
+  [return<StringView> effects(none)]
+  lensTrustCauseAt([Describer] d, [i32] i) {
+    return(d.outline.text(d.outline.get(d.nodes[i], "trustCause")))
+  }
+
+  // The tooltip of a box in the trust lens: the level, the function that lowers a namespace's, and the review mark.
+  [String effects(heap_alloc)]
+  lensTrustTip([Describer] d, [i32] i) {
+    [String mut] line{String{}}
+    appendView(line, d.pathAt(i))
+    if(lensTrustAt(d, i).equalsText("unknown")) {
+      line.append(": no function")
+      return(line)
+    }
+    line.append(": ")
+    appendView(line, lensTrustAt(d, i))
+    [StringView] cause{lensTrustCauseAt(d, i)}
+    if(!cause.empty() && !lensTrustAt(d, i).equalsText("contracted")) {
+      line.append(", lowered by ")
+      appendView(line, cause)
+    }
+    if(d.noteAt(i, "review").equalsText("reviewed")) {
+      line.append(", reviewed")
+    }
+    return(line)
+  }
+
+  // In the trust lens: the level of the entered box (of the program, when none is entered) with the function that lowers it
+  // (a link to enter it), and how many functions inside it have each level.
+  [effects(heap_alloc)]
+  lensTrustRows([Describer mut] d, [i32] x) {
+    if(!d.trusting) {
+      return()
+    }
+    [i32 mut] contracted{0i32}
+    [i32 mut] tested{0i32}
+    [i32 mut] bare{0i32}
+    for([i32 mut] j{0i32}, j < d.nodes.count(), j++) {
+      if(lensCounted(d, j) && lensTrustCauseAt(d, j).empty()) {
+        if(lensTrustAt(d, j).equalsText("contracted")) {
+          contracted = contracted + 1i32
+        }
+        if(lensTrustAt(d, j).equalsText("tested")) {
+          tested = tested + 1i32
+        }
+        if(lensTrustAt(d, j).equalsText("none")) {
+          bare = bare + 1i32
+        }
+      }
+    }
+    [String mut] line{String{}}
+    line.append("trust")
+    if(d.entered >= 0i32) {
+      line.append(" ")
+      appendView(line, lensTrustAt(d, d.entered))
+    }
+    d.reportRow("", 0i32, x, "text", line.view())
+    [String mut] counts{String{}}
+    counts.appendI64(convert<i64>(contracted))
+    counts.append(" contracted, ")
+    counts.appendI64(convert<i64>(tested))
+    counts.append(" tested, ")
+    counts.appendI64(convert<i64>(bare))
+    counts.append(" none")
+    d.reportRow("", 0i32, x, "muted", counts.view())
+    if(d.entered >= 0i32) {
+      [StringView] cause{lensTrustCauseAt(d, d.entered)}
+      if(!cause.empty() && !lensTrustAt(d, d.entered).equalsText("contracted") && d.indexOf(cause) >= 0i32) {
+        d.reportRow(cause, 1i32, x, "link", cause)
+      }
+    }
+  }
+
+  // ---- the review queue ----
+
+  // Whether definition `j` is in the review queue: a function of the program's own code (not of the stdlib, not a test)
+  // that is not `pure`, is not reviewed (never, or changed since) and has machine trust `none` or `tested`.
+  [return<bool> effects(none)]
+  lensQueued([Describer] d, [i32] j) {
+    if(!lensTrustCauseAt(d, j).empty()) {
+      return(false)
+    }
+    if(!lensTrustAt(d, j).equalsText("none") && !lensTrustAt(d, j).equalsText("tested")) {
+      return(false)
+    }
+    if(lensPurityAt(d, j).equalsText("pure") || d.noteAt(j, "review").equalsText("reviewed")) {
+      return(false)
+    }
+    [i32] source{d.outline.get(d.nodes[j], "source")}
+    return(!d.outline.text(d.outline.get(source, "unit")).equalsText("stdlib"))
+  }
+
+  // What the notes say of the review of definition `j`, as a reason it is queued.
+  [return<StringView> effects(none)]
+  lensReviewWords([Describer] d, [i32] j) {
+    if(d.noteAt(j, "review").equalsText("changed")) {
+      return("changed since review")
+    }
+    if(d.noteAt(j, "review").equalsText("scheme changed")) {
+      return("review scheme changed")
+    }
+    return("unreviewed")
+  }
+
+  // The reasons definition `j` is queued, as one line: its purity level, its trust and its review state.
+  [String effects(heap_alloc)]
+  lensQueueReasons([Describer] d, [i32] j) {
+    [String mut] line{String{}}
+    line.append("impure: ")
+    appendView(line, lensPurityAt(d, j))
+    line.append(", trust ")
+    appendView(line, lensTrustAt(d, j))
+    line.append(", ")
+    appendView(line, lensReviewWords(d, j))
+    return(line)
+  }
+
+  // In the trust lens: the review queue of the entered box (of the program, when none is entered), each definition a link to
+  // enter it with its reasons below and, when the notes allow it, the `mark-reviewed<path>` action that removes it.
+  [effects(heap_alloc)]
+  lensQueueRows([Describer mut] d, [i32] x) {
+    if(!d.queueing) {
+      return()
+    }
+    [i32 mut] count{0i32}
+    for([i32 mut] j{0i32}, j < d.nodes.count(), j++) {
+      if(lensCounted(d, j) && lensQueued(d, j)) {
+        count = count + 1i32
+      }
+    }
+    [String mut] heading{String{}}
+    heading.append("review queue ")
+    heading.appendI64(convert<i64>(count))
+    d.reportRow("", 0i32, x, "text", heading.view())
+    for([i32 mut] j{0i32}, j < d.nodes.count(), j++) {
+      if(lensCounted(d, j) && lensQueued(d, j)) {
+        d.reportRow(d.pathAt(j), 1i32, x, "link", d.pathAt(j))
+        [String] reasons{lensQueueReasons(d, j)}
+        d.reportRow("", 2i32, x, "muted", reasons.view())
+        if(d.markable(j)) {
+          [String mut] id{String{}}
+          id.append("mark-reviewed")
+          appendView(id, d.pathAt(j))
+          d.reportRow(id.view(), 2i32, x, "link", "mark reviewed")
+        }
+      }
+    }
+  }
+
+  // The queue as JSON: `{"queueVersion": 1, "entries": [{"path": ..., "reasons": [...]}]}`, sorted by path.
+  [effects(heap_alloc)]
+  lensWriteQueue([Describer mut] d) {
+    d.out.beginObject()
+    d.out.key("queueVersion")
+    d.out.i64Value(1i64)
+    d.out.key("entries")
+    d.out.beginArray()
+    for([i32 mut] j{0i32}, j < d.nodes.count(), j++) {
+      if(lensQueued(d, j)) {
+        d.out.beginObject()
+        d.out.key("path")
+        d.out.stringValue(d.pathAt(j))
+        d.out.key("reasons")
+        d.out.beginArray()
+        [String mut] purity{String{}}
+        purity.append("impure: ")
+        appendView(purity, lensPurityAt(d, j))
+        d.out.stringValue(purity.view())
+        [String mut] trust{String{}}
+        trust.append("trust ")
+        appendView(trust, lensTrustAt(d, j))
+        d.out.stringValue(trust.view())
+        d.out.stringValue(lensReviewWords(d, j))
+        d.out.endArray()
+        d.out.endObject()
+      }
+    }
+    d.out.endArray()
+    d.out.endObject()
+  }
+
+  // ---- the change lens ----
+
+  // Reads the comparison text (`changes`); true when it is one of version 1 without a `problem`.
+  [effects(heap_alloc)]
+  lensLoadChanges([Describer mut] d, [StringView] text) {
+    d.changed = parse(text)
+    [i32] root{d.changed.root()}
+    if(!d.changed.parsed() || d.changed.asI64Or(d.changed.get(root, "changesVersion"), 0i64) != 1i64 ||
+       !d.changed.isArray(d.changed.get(root, "definitions"))) {
+      return()
+    }
+    for([i32 mut] i{0i32}, i < d.nodes.count(), i++) {
+      d.changeOf.push(-1i32)
+    }
+    [i32 mut] entry{d.changed.firstChild(d.changed.get(root, "definitions"))}
+    while(entry >= 0i32) {
+      [i32] at{d.indexOf(d.changed.text(d.changed.get(entry, "path")))}
+      if(at >= 0i32) {
+        d.changeOf[at] = entry
+      }
+      entry = d.changed.nextSibling(entry)
+    }
+  }
+
+  // Whether the comparison was read: the lens has something to color by.
+  [return<bool> effects(none)]
+  lensHasChanges([Describer] d) {
+    return(d.changeOf.count() > 0i32 && d.changeOf.count() == d.nodes.count())
+  }
+
+  // Why there is no comparison: the `problem` the text says, or empty.
+  [return<StringView> effects(none)]
+  lensChangesProblem([Describer] d) {
+    return(d.changed.text(d.changed.get(d.changed.root(), "problem")))
+  }
+
+  // The change class of definition `i` (`unchanged` for one the comparison does not list).
+  [return<StringView> effects(none)]
+  lensChangeAt([Describer] d, [i32] i) {
+    if(i < 0i32 || i >= d.changeOf.count() || d.changeOf[i] < 0i32) {
+      return("unchanged")
+    }
+    return(d.changed.text(d.changed.get(d.changeOf[i], "class")))
+  }
+
+  // The text of the `error` the change lens gives without a comparison: `no base`, and the reason when there is one.
+  [String effects(heap_alloc)]
+  lensNoBase([Describer] d) {
+    [String mut] why{stringFrom("no base")}
+    if(!lensChangesProblem(d).empty()) {
+      why.append(": ")
+      appendView(why, lensChangesProblem(d))
+    }
+    return(why)
+  }
+
+  // The child that makes the class of a namespace; empty for every other definition.
+  [return<StringView> effects(none)]
+  lensChangeChildAt([Describer] d, [i32] i) {
+    if(i < 0i32 || i >= d.changeOf.count() || d.changeOf[i] < 0i32) {
+      return("")
+    }
+    return(d.changed.text(d.changed.get(d.changeOf[i], "child")))
+  }
+
+  // The tooltip of a box in the change lens: the definition, its class, and the child that makes the class of a namespace.
+  [String effects(heap_alloc)]
+  lensChangeTip([Describer] d, [i32] i) {
+    [String mut] line{String{}}
+    appendView(line, d.pathAt(i))
+    line.append(": ")
+    appendView(line, lensChangeAt(d, i))
+    [StringView] child{lensChangeChildAt(d, i)}
+    if(!child.empty()) {
+      line.append(" (")
+      appendView(line, child)
+      line.append(")")
+    }
+    return(line)
+  }
+
+  // In the change lens: the class of the entered box and, below it, the child that makes it (a link to enter it).
+  [effects(heap_alloc)]
+  lensChangeRows([Describer mut] d, [i32] x) {
+    if(!d.changing) {
+      return()
+    }
+    [String mut] line{String{}}
+    line.append("change ")
+    appendView(line, lensChangeAt(d, d.entered))
+    d.reportRow("", 0i32, x, "text", line.view())
+    [StringView] child{lensChangeChildAt(d, d.entered)}
+    if(!child.empty() && d.indexOf(child) >= 0i32) {
+      d.reportRow(child, 1i32, x, "link", child)
+    }
+  }
+}
+}

@@ -15,10 +15,6 @@ root = /std/text
 source_file = std/text/string.prime
 
 [module]
-root = /std/text/view
-source_file = std/text/view.prime
-
-[module]
 root = /std/text/secret
 source_file = std/text/secret.prime
 

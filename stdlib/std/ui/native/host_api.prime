@@ -1,0 +1,553 @@
+// Core `ps_ui_*` host ABI declarations (app, events, window, text view, toolbar, prefs).
+import /std/collections/*
+import /std/text/*
+import /std/ui/events/*
+import /std/ui/native/*
+
+[host return<i32>]
+ps_ui_abi_version() {
+}
+
+[host return<bool>]
+ps_ui_init([string] appName) {
+}
+
+[host return<void>]
+ps_ui_quit() {
+}
+
+[host return<i32>]
+ps_ui_platform() {
+}
+
+[host return<i32>]
+ps_ui_wait_event() {
+}
+
+[host return<u64>]
+ps_ui_event_window() {
+}
+
+[host return<u64>]
+ps_ui_event_widget() {
+}
+
+[host return<i32>]
+ps_ui_event_command() {
+}
+
+// The pointer and key events (PS_UI_FEATURE_INPUT_EVENTS, feature 1): `AppHandlers` watches the widgets it has such
+// handlers for and reads the fields of each event.
+[host return<bool>]
+ps_ui_supports([i32] feature) {
+}
+
+[host return<bool>]
+ps_ui_timer_set([i32] intervalMs, [i32] commandId) {
+}
+
+[host return<bool>]
+ps_ui_widget_watch([u64] widget, [i32] mask) {
+}
+
+[host return<i32>]
+ps_ui_event_button() {
+}
+
+[host return<i32>]
+ps_ui_event_x() {
+}
+
+[host return<i32>]
+ps_ui_event_y() {
+}
+
+[host return<i32>]
+ps_ui_event_modifiers() {
+}
+
+[host return<i32>]
+ps_ui_event_click_count() {
+}
+
+[host return<i32>]
+ps_ui_event_key() {
+}
+
+[host return<bool>]
+ps_ui_event_repeat() {
+}
+
+// The first frame (PS_UI_FEATURE_FIRST_FRAME, feature 2): `AppHandlers.onFirstFrame` asks for it.
+[host return<bool>]
+ps_ui_watch_first_frame() {
+}
+
+[host return<u64>]
+ps_ui_window_create([string] title, [i32] width, [i32] height) {
+}
+
+[host return<bool>]
+ps_ui_window_set_title([u64] window, [/std/text/String] title) {
+}
+
+[host return<bool>]
+ps_ui_window_set_autosave_name([u64] window, [string] name) {
+}
+
+[host return<bool>]
+ps_ui_window_set_content([u64] window, [u64] widget) {
+}
+
+[host return<bool>]
+ps_ui_window_set_edited([u64] window, [bool] edited) {
+}
+
+[host return<bool>]
+ps_ui_window_show([u64] window) {
+}
+
+[host return<bool>]
+ps_ui_window_close([u64] window) {
+}
+
+[host return<bool>]
+ps_ui_window_begin_sheet([u64] parentWindow, [u64] sheetWindow) {
+}
+
+[host return<bool>]
+ps_ui_window_end_sheet([u64] parentWindow, [u64] sheetWindow) {
+}
+
+[host return<u64>]
+ps_ui_text_view_create() {
+}
+
+[host return</std/text/String>]
+ps_ui_text_view_get_text([u64] view) {
+}
+
+[host return<bool>]
+ps_ui_text_view_set_text([u64] view, [/std/text/String] text) {
+}
+
+[host return<bool>]
+ps_ui_text_view_set_monospace([u64] view, [bool] monospace) {
+}
+
+[host return<bool>]
+ps_ui_text_view_set_line_numbers([u64] view, [bool] visible) {
+}
+
+[host return<bool>]
+ps_ui_text_view_set_gutter_marks([u64] view, [/std/text/String] lines) {
+}
+
+[host return<bool>]
+ps_ui_text_view_watch_selection([u64] view, [bool] enabled) {
+}
+
+[host return<bool>]
+ps_ui_text_view_set_line_annotation([u64] view, [i32] line, [/std/text/String] text) {
+}
+
+[host return<i32>]
+ps_ui_text_view_cursor_column([u64] view) {
+}
+
+[host return<bool>]
+ps_ui_text_view_goto_position([u64] view, [i32] line, [i32] column) {
+}
+
+[host return<bool>]
+ps_ui_text_view_set_diagnostics([u64] view, [/std/text/String] diagnosticsUs) {
+}
+
+[host return<bool>]
+ps_ui_text_view_set_wrapping([u64] view, [bool] wrap) {
+}
+
+[host return<bool>]
+ps_ui_text_view_set_editable([u64] view, [bool] editable) {
+}
+
+[host return<bool>]
+ps_ui_text_view_is_editable([u64] view) {
+}
+
+[host return</std/text/String>]
+ps_ui_text_view_selected_text([u64] view) {
+}
+
+[host return<i32>]
+ps_ui_text_view_selection_end_line([u64] view) {
+}
+
+[host return<i32>]
+ps_ui_text_view_find([u64] view, [/std/text/String] query, [bool] forward, [bool] caseSensitive, [bool] wrap) {
+}
+
+[host return<i32>]
+ps_ui_text_view_replace_text([u64] view, [/std/text/String] query, [/std/text/String] replacement, [bool] caseSensitive, [bool] replaceAll) {
+}
+
+[host return<bool>]
+ps_ui_text_view_is_modified([u64] view) {
+}
+
+[host return<bool>]
+ps_ui_text_view_clear_modified([u64] view) {
+}
+
+[host return<bool>]
+ps_ui_text_view_load_file([u64] view, [/std/text/String] path) {
+}
+
+[host return<bool>]
+ps_ui_text_view_save_file([u64] view, [/std/text/String] path) {
+}
+
+[host return<bool>]
+ps_ui_window_add_tab([u64] host, [u64] tab) {
+}
+
+[host return<bool>]
+ps_ui_window_add_background_tab([u64] host, [u64] tab) {
+}
+
+[host return<u64>]
+ps_ui_active_window() {
+}
+
+[host return<i32>]
+ps_ui_window_tab_count([u64] window) {
+}
+
+[host return<u64>]
+ps_ui_window_tab_at([u64] window, [i32] index) {
+}
+
+[host return<bool>]
+ps_ui_window_select([u64] window) {
+}
+
+[host return<u64>]
+ps_ui_window_content([u64] window) {
+}
+
+[host return<i32>]
+ps_ui_window_count() {
+}
+
+[host return<u64>]
+ps_ui_window_at([i32] index) {
+}
+
+[host return<bool>]
+ps_ui_window_set_path([u64] window, [/std/text/String] path) {
+}
+
+[host return</std/text/String>]
+ps_ui_window_path([u64] window) {
+}
+
+[host return<bool>]
+ps_ui_window_has_path([u64] window) {
+}
+
+[host return<bool>]
+ps_ui_window_set_preview([u64] window, [bool] on) {
+}
+
+[host return<bool>]
+ps_ui_window_has_preview([u64] window) {
+}
+
+[host return<bool>]
+ps_ui_window_set_preview_mode([u64] window, [i32] mode) {
+}
+
+[host return<i32>]
+ps_ui_window_preview_mode([u64] window) {
+}
+
+[host return<u64>]
+ps_ui_toolbar_create() {
+}
+
+[host return<bool>]
+ps_ui_toolbar_add_button([u64] toolbar, [string] title, [string] symbol, [i32] commandId) {
+}
+
+[host return<bool>]
+ps_ui_toolbar_add_segments([u64] toolbar, [string] titles, [i32] firstCommandId) {
+}
+
+[host return<bool>]
+ps_ui_toolbar_add_menu([u64] toolbar, [string] title, [string] symbol, [u64] menu) {
+}
+
+[host return<bool>]
+ps_ui_toolbar_add_separator([u64] toolbar) {
+}
+
+[host return<bool>]
+ps_ui_window_set_toolbar([u64] window, [u64] toolbar) {
+}
+
+[host return<bool>]
+ps_ui_window_toolbar_select([u64] window, [i32] commandId) {
+}
+
+[host return<bool>]
+ps_ui_script_run([u64] window, [/std/text/String] name, [/std/text/String] text, [i32] endCommand) {
+}
+
+[host return<bool>]
+ps_ui_script_stop([u64] window) {
+}
+
+[host return<bool>]
+ps_ui_script_running([u64] window) {
+}
+
+[host return<bool>]
+ps_ui_window_set_output_visible([u64] window, [bool] visible) {
+}
+
+[host return<bool>]
+ps_ui_window_output_visible([u64] window) {
+}
+
+[host return<bool>]
+ps_ui_text_view_markdown_edit([u64] view, [i32] operation, [i32] a, [i32] b) {
+}
+
+[host return<bool>]
+ps_ui_text_view_set_markdown_editing([u64] view, [bool] on) {
+}
+
+[host return<bool>]
+ps_ui_window_refresh_preview([u64] window) {
+}
+
+[host return<bool>]
+ps_ui_preview_set_scroll_mode([i32] mode) {
+}
+
+[host return</std/text/String>]
+ps_ui_event_text() {
+}
+
+[host return<u64>]
+ps_ui_list_create() {
+}
+
+[host return<bool>]
+ps_ui_list_add_item([u64] list, [/std/text/String] text) {
+}
+
+[host return<bool>]
+ps_ui_list_set_item([u64] list, [i32] index, [/std/text/String] text) {
+}
+
+[host return<i32>]
+ps_ui_list_item_count([u64] list) {
+}
+
+[host return<bool>]
+ps_ui_list_set_selected([u64] list, [i32] index, [bool] selected) {
+}
+
+[host return<bool>]
+ps_ui_list_is_selected([u64] list, [i32] index) {
+}
+
+[host return<u64>]
+ps_ui_button_create([string] title) {
+}
+
+[host return<bool>]
+ps_ui_button_set_title([u64] button, [/std/text/String] title) {
+}
+
+[host return<i32>]
+ps_ui_document_type_count() {
+}
+
+[host return</std/text/String>]
+ps_ui_document_type_name([i32] index) {
+}
+
+[host return</std/text/String>]
+ps_ui_document_type_extensions([i32] index) {
+}
+
+[host return</std/text/String>]
+ps_ui_app_path() {
+}
+
+[host return</std/text/String>]
+ps_ui_default_app([/std/text/String] extension) {
+}
+
+[host return<bool>]
+ps_ui_set_default_app([/std/text/String] extensions, [/std/text/String] appPath) {
+}
+
+[host return<bool>]
+ps_ui_window_set_style([u64] window, [i32] style) {
+}
+
+[host return<bool>]
+ps_ui_text_view_set_font_size([u64] view, [i32] points) {
+}
+
+[host return<u64>]
+ps_ui_label_create([string] text) {
+}
+
+[host return<bool>]
+ps_ui_label_set_text([u64] label, [string] text) {
+}
+
+[host return<u64>]
+ps_ui_checkbox_create([string] title, [bool] checked) {
+}
+
+[host return<bool>]
+ps_ui_checkbox_set_checked([u64] checkbox, [bool] checked) {
+}
+
+[host return<bool>]
+ps_ui_checkbox_checked([u64] checkbox) {
+}
+
+[host return<u64>]
+ps_ui_popup_create() {
+}
+
+[host return<bool>]
+ps_ui_popup_add_item([u64] popup, [string] title) {
+}
+
+[host return<bool>]
+ps_ui_popup_select([u64] popup, [i32] index) {
+}
+
+[host return<i32>]
+ps_ui_popup_selected([u64] popup) {
+}
+
+[host return<u64>]
+ps_ui_form_create() {
+}
+
+[host return<bool>]
+ps_ui_form_add_heading([u64] form, [string] title) {
+}
+
+[host return<bool>]
+ps_ui_form_add_row([u64] form, [string] label, [u64] control) {
+}
+
+[host return<bool>]
+ps_ui_form_add_control([u64] form, [u64] control) {
+}
+
+[host return<u64>]
+ps_ui_tabs_create() {
+}
+
+[host return<bool>]
+ps_ui_tabs_add([u64] tabs, [string] title, [u64] content) {
+}
+
+[host return<bool>]
+ps_ui_tabs_select([u64] tabs, [i32] index) {
+}
+
+[host return<bool>]
+ps_ui_text_view_clear_styles([u64] view) {
+}
+
+[host return<bool>]
+ps_ui_text_view_add_style([u64] view, [i32] startByte, [i32] endByte, [i32] rgb, [i32] flags) {
+}
+
+[host return<bool>]
+ps_ui_text_view_highlight([u64] view, [/std/text/String] path) {
+}
+
+[host return</std/text/String>]
+ps_ui_last_error() {
+}
+
+[host return<bool>]
+ps_ui_menu_bar_add_role([u64] menu, [i32] role) {
+}
+
+[host return<u64>]
+ps_ui_menu_create([string] title) {
+}
+
+[host return<bool>]
+ps_ui_menu_add_item([u64] menu, [string] title, [string] shortcut, [i32] commandId) {
+}
+
+[host return<bool>]
+ps_ui_menu_add_separator([u64] menu) {
+}
+
+[host return<bool>]
+ps_ui_menu_set_checked([u64] menu, [i32] commandId, [bool] checked) {
+}
+
+[host return<bool>]
+ps_ui_menu_set_enabled([u64] menu, [i32] commandId, [bool] enabled) {
+}
+
+[host return<bool>]
+ps_ui_menu_follow_preview([u64] menu, [i32] commandId) {
+}
+
+[host return<bool>]
+ps_ui_menu_add_submenu([u64] menu, [string] title, [u64] submenu) {
+}
+
+[host return<bool>]
+ps_ui_menu_clear([u64] menu) {
+}
+
+[host return<i32>]
+ps_ui_menu_add_recent_files([u64] menu, [i32] firstCommandId, [i32] maxItems) {
+}
+
+[host return<bool>]
+ps_ui_recent_add([/std/text/String] path) {
+}
+
+[host return</std/text/String>]
+ps_ui_recent_path([i32] index) {
+}
+
+[host return<bool>]
+ps_ui_recent_clear() {
+}
+
+[host return<i32>]
+ps_ui_pref_get_int([string] key, [i32] fallback) {
+}
+
+[host return<bool>]
+ps_ui_pref_set_int([string] key, [i32] value) {
+}
+
+[host return<bool>]
+ps_ui_pref_list_clear([string] key) {
+}
+
+[host return<bool>]
+ps_ui_pref_list_add([string] key, [/std/text/String] item) {
+}
+

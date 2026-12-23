@@ -1,0 +1,279 @@
+// Structure lens analysis (dead code, duplicates, size) for `/std/outline` (see `outline.prime`).
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace outline {
+
+  // ---- the structure lens ----
+  // Dead code, duplicates and size, from the outline alone (docs/architecture/AiWorkflowPlan.md section 5.7).
+
+  // A text of the `hash` object of definition `i` (`body`, `signature`); empty when the outline has no hashes.
+  [StringView effects(none)]
+  structureHashText([Describer] d, [i32] i, [StringView] key) {
+    [i32] hash{d.outline.get(d.nodes[i], "hash")}
+    if(!d.outline.isObject(hash)) {
+      return("")
+    }
+    return(d.outline.text(d.outline.get(hash, key)))
+  }
+
+  [bool effects(none)]
+  structureIsCallable([Describer] d, [i32] i) {
+    return(d.kindAt(i).equalsText("function") || d.kindAt(i).equalsText("method"))
+  }
+
+  // The source lines of definition `i`, from its span (1 when the outline has no end for it, 0 with no source).
+  [i32 effects(none)]
+  structureSourceLines([Describer] d, [i32] i) {
+    [i32] source{d.outline.get(d.nodes[i], "source")}
+    if(!d.outline.isObject(source)) {
+      return(0i32)
+    }
+    [i64] first{d.outline.asI64Or(d.outline.get(source, "line"), 0i64)}
+    [i64] last{d.outline.asI64Or(d.outline.get(source, "endLine"), 0i64)}
+    if(first <= 0i64 || last < first) {
+      return(1i32)
+    }
+    return(convert<i32>(last - first + 1i64))
+  }
+
+  // The height a box with no boxes inside it gains in the structure lens: `sizeUnit` per source line.
+  [i32 effects(none)]
+  structureSizeExtra([Describer] d, [i32] i) {
+    [i32 mut] lines{structureSourceLines(d, i)}
+    if(lines > Metrics.sizeCap) {
+      lines = Metrics.sizeCap
+    }
+    return(lines * Metrics.sizeUnit)
+  }
+
+  // The helpers the compiler calls for a value of the box's own type: they are reached with the type.
+  [bool effects(none)]
+  structureIsImplicitHelper([Describer] d, [StringView] name) {
+    return(name.equalsText("Create") || name.equalsText("Destroy") || name.equalsText("Copy") ||
+           name.equalsText("Move") || name.equalsText("Equal") || name.equalsText("NotEqual"))
+  }
+
+  [effects(heap_alloc)]
+  structureReach([Describer mut] d, [i32] at) {
+    if(at < 0i32 || d.live[at] == 1i32) {
+      return()
+    }
+    d.live[at] = 1i32
+    d.queue.push(at)
+  }
+
+  // Marks what the entry and the public definitions reach through `callees`; a type reaches its implicit helpers.
+  [effects(heap_alloc)]
+  structureComputeLive([Describer mut] d) {
+    for([i32 mut] i{0i32}, i < d.nodes.count(), i++) {
+      d.live.push(0i32)
+    }
+    structureReach(d, d.indexOf(d.entry()))
+    for([i32 mut] i{0i32}, i < d.nodes.count(), i++) {
+      if(d.visibilityAt(i).equalsText("public")) {
+        structureReach(d, i)
+      }
+    }
+    [i32 mut] head{0i32}
+    while(head < d.queue.count()) {
+      [i32] at{d.queue[head]}
+      head = head + 1i32
+      [i32 mut] callee{d.outline.firstChild(d.calleesAt(at))}
+      while(callee >= 0i32) {
+        structureReach(d, d.indexOf(d.outline.text(callee)))
+        callee = d.outline.nextSibling(callee)
+      }
+      if(!structureIsCallable(d, at) && !d.kindAt(at).equalsText("namespace")) {
+        [i32 mut] child{d.outline.firstChild(d.childrenAt(at))}
+        while(child >= 0i32) {
+          [i32] member{d.indexOf(d.outline.text(child))}
+          if(member >= 0i32 && structureIsImplicitHelper(d, shortName(d.pathAt(member)))) {
+            structureReach(d, member)
+          }
+          child = d.outline.nextSibling(child)
+        }
+      }
+    }
+  }
+
+  // Whether candidate `a` sorts before `b`: by body hash, then signature hash, then position.
+  [bool effects(none)]
+  structureBefore([Describer] d, [i32] a, [i32] b) {
+    [i32] byBody{structureHashText(d, a, "body").compare(structureHashText(d, b, "body"))}
+    if(byBody != 0i32) {
+      return(byBody < 0i32)
+    }
+    [i32] bySignature{structureHashText(d, a, "signature").compare(structureHashText(d, b, "signature"))}
+    if(bySignature != 0i32) {
+      return(bySignature < 0i32)
+    }
+    return(a < b)
+  }
+
+  [bool effects(none)]
+  structureSameHashes([Describer] d, [i32] a, [i32] b) {
+    return(structureHashText(d, a, "body").equals(structureHashText(d, b, "body")) &&
+           structureHashText(d, a, "signature").equals(structureHashText(d, b, "signature")))
+  }
+
+  // Sorts `order` with a bottom-up merge sort (`before`), so a group of equal hashes is one run.
+  [effects(heap_alloc)]
+  structureSortCandidates([Describer mut] d) {
+    [i32] total{d.order.count()}
+    [vector<i32> mut] spare{vector<i32>{}}
+    for([i32 mut] i{0i32}, i < total, i++) {
+      spare.push(0i32)
+    }
+    [i32 mut] width{1i32}
+    while(width < total) {
+      [i32 mut] low{0i32}
+      while(low < total) {
+        [i32 mut] middle{low + width}
+        if(middle > total) {
+          middle = total
+        }
+        [i32 mut] high{low + width * 2i32}
+        if(high > total) {
+          high = total
+        }
+        [i32 mut] left{low}
+        [i32 mut] right{middle}
+        [i32 mut] put{low}
+        while(put < high) {
+          [bool mut] takeLeft{false}
+          if(left < middle) {
+            if(right >= high) {
+              takeLeft = true
+            } else {
+              takeLeft = !structureBefore(d, d.order[right], d.order[left])
+            }
+          }
+          if(takeLeft) {
+            spare[put] = d.order[left]
+            left = left + 1i32
+          } else {
+            spare[put] = d.order[right]
+            right = right + 1i32
+          }
+          put = put + 1i32
+        }
+        low = low + width * 2i32
+      }
+      for([i32 mut] i{0i32}, i < total, i++) {
+        d.order[i] = spare[i]
+      }
+      width = width * 2i32
+    }
+  }
+
+  // Finds the functions and methods whose signature and body hashes are equal: each points at another of its group.
+  [effects(heap_alloc)]
+  structureComputeDuplicates([Describer mut] d) {
+    for([i32 mut] i{0i32}, i < d.nodes.count(), i++) {
+      d.dupOf.push(-1i32)
+      if(structureIsCallable(d, i) && !structureHashText(d, i, "body").empty()) {
+        d.order.push(i)
+      }
+    }
+    structureSortCandidates(d)
+    [i32 mut] start{0i32}
+    while(start < d.order.count()) {
+      [i32 mut] stop{start + 1i32}
+      while(stop < d.order.count() && structureSameHashes(d, d.order[start], d.order[stop])) {
+        stop = stop + 1i32
+      }
+      if(stop - start > 1i32) {
+        d.dupOf[d.order[start]] = d.order[start + 1i32]
+        for([i32 mut] at{start + 1i32}, at < stop, at++) {
+          d.dupOf[d.order[at]] = d.order[start]
+        }
+      }
+      start = stop
+    }
+  }
+
+  // The state of definition `i` by itself: 3 dead, 2 duplicate, 1 large, 0 ok. A namespace has none of its own.
+  [i32 effects(none)]
+  structureOwnState([Describer] d, [i32] i) {
+    if(d.kindAt(i).equalsText("namespace")) {
+      return(0i32)
+    }
+    if(d.live[i] == 0i32) {
+      return(3i32)
+    }
+    if(d.dupOf[i] >= 0i32) {
+      return(2i32)
+    }
+    if(structureIsCallable(d, i) && structureSourceLines(d, i) >= Metrics.largeLines) {
+      return(1i32)
+    }
+    return(0i32)
+  }
+
+  // The state of definition `i` with what is inside it: the worst of its own and its children's, and the definition
+  // that makes it so (the first one, in path order, on a tie).
+  [effects(heap_alloc)]
+  structureSettle([Describer mut] d, [i32] i, [i32] depth) {
+    if(d.settled[i] == 1i32) {
+      return()
+    }
+    d.settled[i] = 1i32
+    [i32] own{structureOwnState(d, i)}
+    d.state[i] = own
+    if(own > 0i32) {
+      d.blame[i] = i
+    }
+    if(depth >= Metrics.maxDepth) {
+      return()
+    }
+    [i32 mut] child{d.outline.firstChild(d.childrenAt(i))}
+    while(child >= 0i32) {
+      [i32] at{d.indexOf(d.outline.text(child))}
+      if(at >= 0i32) {
+        structureSettle(d, at, depth + 1i32)
+        if(d.state[at] > d.state[i]) {
+          d.state[i] = d.state[at]
+          d.blame[i] = d.blame[at]
+        }
+      }
+      child = d.outline.nextSibling(child)
+    }
+  }
+
+  // Reads the outline for the structure lens: what is reached, what is duplicated, the state of every definition.
+  [effects(heap_alloc)]
+  structureAnalyzeStructure([Describer mut] d) {
+    d.structure = true
+    structureComputeLive(d)
+    structureComputeDuplicates(d)
+    for([i32 mut] i{0i32}, i < d.nodes.count(), i++) {
+      d.state.push(0i32)
+      d.blame.push(-1i32)
+      d.settled.push(0i32)
+    }
+    for([i32 mut] i{0i32}, i < d.nodes.count(), i++) {
+      structureSettle(d, i, 0i32)
+    }
+  }
+
+  // The color token of a state.
+  [StringView effects(none)]
+  structureStateColor([Describer] d, [i32] code) {
+    if(code == 3i32) {
+      return("dead")
+    }
+    if(code == 2i32) {
+      return("duplicate")
+    }
+    if(code == 1i32) {
+      return("large")
+    }
+    return("ok")
+  }
+
+}
+}

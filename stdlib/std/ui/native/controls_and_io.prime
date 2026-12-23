@@ -1,0 +1,479 @@
+// Terminal, LSP, form, tab, folder-watch, process, display, and event types for `/std/ui/native`.
+import /std/collections/*
+import /std/text/*
+import /std/ui/events/*
+import /std/ui/native/*
+
+namespace std {
+namespace ui {
+namespace native {
+
+// Stretchable interactive PTY + ANSI/VT100 terminal widget.
+[public struct]
+Terminal() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  focus() {
+    return(ps_ui_widget_focus(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  start([/std/text/String] shellProgram, [/std/text/String] workingFolder, [/std/text/String] environmentUs) {
+    return(ps_ui_terminal_start(this.handle, shellProgram, workingFolder, environmentUs))
+  }
+
+  [public return<bool> effects(none)]
+  startEx([/std/text/String] program, [/std/text/String] argumentsUs, [/std/text/String] workingFolder, [/std/text/String] environmentUs) {
+    return(ps_ui_terminal_start_ex(this.handle, program, argumentsUs, workingFolder, environmentUs))
+  }
+
+  [public return<bool> effects(none)]
+  write([/std/text/String] data) {
+    return(ps_ui_terminal_write(this.handle, data))
+  }
+
+  [public return<bool> effects(none)]
+  clear() {
+    return(ps_ui_terminal_clear(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  stop() {
+    return(ps_ui_terminal_stop(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  isRunning() {
+    return(ps_ui_terminal_is_running(this.handle))
+  }
+
+  [public return</std/text/String> effects(none)]
+  text() {
+    return(ps_ui_terminal_get_text(this.handle))
+  }
+
+  [public return<i32> effects(none)]
+  idleMs() {
+    return(ps_ui_terminal_idle_ms(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  destroy() {
+    return(ps_ui_terminal_destroy(this.handle))
+  }
+}
+
+// Event payload for an interactive terminal child process exit (`PS_UI_EVENT_TERMINAL_EXIT`).
+[public struct]
+TerminalExitEvent() {
+  [public u64] terminal{0u64}
+  [public u64] window{0u64}
+  [public i32] status{0i32}
+}
+
+// Event payload for a Command-clicked file[:line[:col]] link in an interactive terminal (`PS_UI_EVENT_TERMINAL_LINK_CLICKED`).
+[public struct]
+TerminalLinkEvent() {
+  [public u64] terminal{0u64}
+  [public u64] window{0u64}
+  [public String] path{stringFrom("")}
+  [public i32] line{0i32}
+  [public i32] column{0i32}
+}
+
+// Event payload for editable text field and search field changes / submissions.
+[public struct]
+TextFieldEvent() {
+  [public u64] widget{0u64}
+  [public String] text{stringFrom("")}
+}
+
+// Event payload for a click in the gutter of a text view: the view and the line (from 1).
+[public struct]
+GutterEvent() {
+  [public u64] widget{0u64}
+  [public i32] line{0i32}
+}
+
+// Event payload for table selection change and row double-click activation.
+[public struct]
+TableRowEvent() {
+  [public u64] table{0u64}
+  [public String] rowId{stringFrom("")}
+}
+
+// Event payload for table right-click context menu actions.
+[public struct]
+TableContextMenuEvent() {
+  [public u64] table{0u64}
+  [public String] rowId{stringFrom("")}
+  [public String] itemId{stringFrom("")}
+}
+
+// Event payload for hierarchical RichList disclosure chevron / Left-Right toggle (`PS_UI_EVENT_LIST_DISCLOSURE_TOGGLED`).
+[public struct]
+ListDisclosureEvent() {
+  [public u64] list{0u64}
+  [public u64] window{0u64}
+  [public String] itemId{stringFrom("")}
+}
+
+// Event payload for LSP server events (`PS_UI_EVENT_LSP_DIAGNOSTICS` = 34, `_DEFINITION` = 35, `_HOVER` = 36).
+[public struct]
+LspEvent() {
+  [public u64] lsp{0u64}
+  [public i32] requestId{0i32}
+  [public String] payload{stringFrom("")}
+}
+
+// Handle to a stdio clangd / LSP client session.
+[public struct]
+LspClient() {
+  [public u64] handle{0u64}
+
+  [public return<bool> effects(none)]
+  stop() {
+    return(ps_ui_lsp_stop(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  isRunning() {
+    return(ps_ui_lsp_is_running(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  didOpen([/std/text/String] filePath, [/std/text/String] languageId, [/std/text/String] text) {
+    return(ps_ui_lsp_did_open(this.handle, filePath, languageId, text))
+  }
+
+  [public return<bool> effects(none)]
+  didChange([/std/text/String] filePath, [/std/text/String] text) {
+    return(ps_ui_lsp_did_change(this.handle, filePath, text))
+  }
+
+  [public return<bool> effects(none)]
+  didSave([/std/text/String] filePath) {
+    return(ps_ui_lsp_did_save(this.handle, filePath))
+  }
+
+  [public return<bool> effects(none)]
+  didClose([/std/text/String] filePath) {
+    return(ps_ui_lsp_did_close(this.handle, filePath))
+  }
+
+  [public return<i32> effects(none)]
+  requestDefinition([/std/text/String] filePath, [i32] line, [i32] column) {
+    return(ps_ui_lsp_request_definition(this.handle, filePath, line, column))
+  }
+
+  [public return<i32> effects(none)]
+  requestHover([/std/text/String] filePath, [i32] line, [i32] column) {
+    return(ps_ui_lsp_request_hover(this.handle, filePath, line, column))
+  }
+}
+
+// Event payload for background progress updates posted via ps_ui_post_progress.
+[public struct]
+ProgressEvent() {
+  [public u64] opId{0u64}
+  [public i32] stepIndex{0i32}
+  [public i32] percent{0i32}
+  [public String] detail{stringFrom("")}
+  [public bool] done{false}
+  [public bool] ok{false}
+}
+
+// A column of rows: headings, a label with a control, or a control alone in the controls' column.
+[public struct]
+Form() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  heading([string] title) {
+    return(ps_ui_form_add_heading(this.handle, title))
+  }
+
+  [public return<bool> effects(none)]
+  row([string] label, [Widget] control) {
+    return(ps_ui_form_add_row(this.handle, label, control.handle))
+  }
+
+  [public return<bool> effects(none)]
+  control([Widget] control) {
+    return(ps_ui_form_add_control(this.handle, control.handle))
+  }
+}
+
+// Pages under a row of tab titles; the first page added is shown.
+[public struct]
+Tabs() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  add([string] title, [Widget] content) {
+    return(ps_ui_tabs_add(this.handle, title, content.handle))
+  }
+
+  [public return<bool> effects(none)]
+  select([i32] index) {
+    return(ps_ui_tabs_select(this.handle, index))
+  }
+}
+
+// What happened to an item under a watched folder. `created`: it appeared (new, moved in, or put in place by a
+// rename, as far as the watch has seen); `changed`: its contents changed; `deleted`: it is gone (deleted or moved
+// away). A program that keeps a file's text open treats `created` like `changed` for that file.
+[public enum]
+FolderChangeKind() {
+  unknown = 0i32
+  created
+  changed
+  deleted
+}
+
+// A change under a watched folder, as `AppHandlers.onFolderChange` hands it to its handler: the watch
+// (`FolderWatch.handle`) it happened under, what happened, and the path of the item, which starts with the path given
+// to `watchFolder`.
+[public struct]
+FolderChange() {
+  [public u64] watch{0u64}
+  [public FolderChangeKind] kind{FolderChangeKind.unknown}
+  [public String] path{stringFrom("")}
+}
+
+// A folder being watched (`App.watchFolder`): a created, changed or deleted file or folder under it is reported to the
+// `AppHandlers.onFolderChange` handler until `stop`. `handle` is 0 when the folder could not be watched.
+[public struct]
+FolderWatch() {
+  [public u64] handle{0u64}
+
+  [public return<bool> effects(none)]
+  started() {
+    return(this.handle != 0u64)
+  }
+
+  // Stops the watch; false when it was not running.
+  [public return<bool> effects(none)]
+  stop() {
+    return(ps_ui_folder_unwatch(this.handle))
+  }
+}
+
+// What a process reports to `AppHandlers.onProcessEvent`: `output` (some of what it wrote) or `exit` (it ended).
+[public enum]
+ProcessEventKind() {
+  output = 0i32
+  exit
+}
+
+// Which stream wrote a piece of output.
+[public enum]
+ProcessStream() {
+  unknown = 0i32
+  standardOutput
+  standardError
+}
+
+// An event of a process (`App.startProcess`), as `AppHandlers.onProcessEvent` hands it to its handler: the process
+// (`Process.handle`) and what happened. `output`: `stream` and `text` (a piece of the stream, which may end in the middle of
+// a line or of a UTF-8 character: join the pieces before reading them). `exit`: `status` is the exit code (0 or more) or
+// minus the number of the signal that ended the process, and `timedOut` says the time limit of `startProcess` ended it.
+// The process is gone after its `exit` event.
+[public struct]
+ProcessEvent() {
+  [public u64] process{0u64}
+  [public ProcessEventKind] kind{ProcessEventKind.output}
+  [public ProcessStream] stream{ProcessStream.unknown}
+  [public String] text{stringFrom("")}
+  [public i32] status{0i32}
+  [public bool] timedOut{false}
+}
+
+// A program running as a child process (`App.startProcess`). Its output and its end arrive as `ProcessEvent`s at the
+// `AppHandlers.onProcessEvent` handler of `run`, so the event loop never waits for it; what is written to it
+// reaches its standard input. `handle` is 0 when it could not be started.
+[public struct]
+Process() {
+  [public u64] handle{0u64}
+
+  [public return<bool> effects(none)]
+  started() {
+    return(this.handle != 0u64)
+  }
+
+  // Queues `text` for the process's standard input; false when the process is gone or the input is closed.
+  [public return<bool> effects(none)]
+  write([/std/text/String] text) {
+    return(ps_ui_process_write(this.handle, text))
+  }
+
+  // Closes the process's standard input after what was written (many programs end then).
+  [public return<bool> effects(none)]
+  closeInput() {
+    return(ps_ui_process_close_input(this.handle))
+  }
+
+  // Ends the process and forgets it: events of it that were queued are dropped and no `exit` event comes.
+  [public return<bool> effects(none)]
+  stop() {
+    return(ps_ui_process_stop(this.handle))
+  }
+
+  // The OS process id (PID) of the running process, or 0 if ended or invalid.
+  [public return<i32> effects(none)]
+  pid() {
+    return(ps_ui_process_pid(this.handle))
+  }
+}
+
+// Joins a list of process arguments or "KEY=VALUE" environment entries with ASCII Unit Separator (0x1F)
+// for `App.startProcessEx`, preserving spaces and newlines inside each item.
+[public return</std/text/String> effects(heap_alloc)]
+joinProcessItems([Vector</std/text/String>] items) {
+  [/std/text/String mut] out{stringFrom("")}
+  [i32 mut] index{0i32}
+  while(index < items.count()) {
+    if(index > 0i32) {
+      out.pushByte(31u8)
+    }
+    out.appendString(items[index])
+    index = index + 1i32
+  }
+  return(out)
+}
+
+// A description drawn with native boxes, labels and badges in a scroll area that fills the development area of a window
+// (`Window.developmentDisplay`). The program lays the description out and adds its nodes in drawing order, a node inside a
+// box through its `parent` (0 for the display itself); positions are absolute in layout units. A `color` is a token the
+// backend maps to its theme (see `ps_ui_display_create` in runtime/ui/include/primec/ui/NativeUi.h). A click on a box that has an id
+// reaches `AppHandlers.onDisplayClick`. `handle` is 0 when there is no display.
+[public struct]
+Display() {
+  [public u64] handle{0u64}
+
+  [public return<bool> effects(none)]
+  started() {
+    return(this.handle != 0u64)
+  }
+
+  // The width of the area the display fills, in layout units (0 for no display). Reading it re-arms the resize event: a
+  // `display_resize` comes again after the next change of the width, so one event stands for a whole drag.
+  [public return<i32> effects(none)]
+  areaWidth() {
+    return(ps_ui_display_area_width(this.handle))
+  }
+
+  // Removes every node and the content size.
+  [public return<bool> effects(none)]
+  clear() {
+    return(ps_ui_display_clear(this.handle))
+  }
+
+  // The size the scroll area scrolls.
+  [public return<bool> effects(none)]
+  setSize([i32] width, [i32] height) {
+    return(ps_ui_display_set_size(this.handle, width, height))
+  }
+
+  // A rectangle that may hold nodes; clickable when `id` is not empty. Returns the node (0 when it was refused).
+  [public return<u64> effects(none)]
+  addBox([u64] parent, [i32] x, [i32] y, [i32] width, [i32] height, [/std/text/String] color, [/std/text/String] id) {
+    return(ps_ui_display_add_box(this.handle, parent, x, y, width, height, color, id))
+  }
+
+  // One line of text in the color of the token, clipped to its rectangle.
+  [public return<u64> effects(none)]
+  addLabel([u64] parent, [i32] x, [i32] y, [i32] width, [i32] height, [/std/text/String] color, [/std/text/String] text) {
+    return(ps_ui_display_add_label(this.handle, parent, x, y, width, height, color, text))
+  }
+
+  // The hover text of a node of this display (a box, label or badge); empty removes it. False for a node it does not hold.
+  [public return<bool> effects(none)]
+  setTooltip([u64] node, [/std/text/String] text) {
+    return(ps_ui_display_set_tooltip(this.handle, node, text))
+  }
+
+  // A short text on a plate of the token's color.
+  [public return<u64> effects(none)]
+  addBadge([u64] parent, [i32] x, [i32] y, [i32] width, [i32] height, [/std/text/String] color, [/std/text/String] text) {
+    return(ps_ui_display_add_badge(this.handle, parent, x, y, width, height, color, text))
+  }
+}
+
+// A folder shown as a tree of files and folders (`App.folderTree`, shown in a window's sidebar with
+// `Window.setSidebar`), with the platform's own icons. The backend lists a folder only when the user opens it, so a
+// big folder costs nothing until then; the program says which folder is the root and when something in it changed
+// (`itemChanged`, from a `FolderChange` of `App.watchFolder`). The user choosing a file reaches the
+// `AppHandlers.onTreeFile` handler. `handle` is 0 when the backend has no trees.
+[public struct]
+FolderTree() {
+  [public u64] handle{0u64}
+
+  // Generic handle for embedding the tree inside a Pane, VStack, HStack, or ScrollView.
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  started() {
+    return(this.handle != 0u64)
+  }
+
+  // Shows the folder `path` as the root, open; "" removes it. False for a path that is not a folder that can be read
+  // (the tree is then as it was).
+  [public return<bool> effects(none)]
+  setRoot([/std/text/String] path) {
+    return(ps_ui_tree_set_root(this.handle, path))
+  }
+
+  // Something at `path` was created, changed or deleted: the folder that holds it is listed again if the user ever
+  // opened it. True when a folder was listed again.
+  [public return<bool> effects(none)]
+  itemChanged([/std/text/String] path) {
+    return(ps_ui_tree_item_changed(this.handle, path))
+  }
+
+  [public return<bool> effects(none)]
+  setExpanded([/std/text/String] path, [bool] expanded) {
+    return(ps_ui_tree_set_expanded(this.handle, path, expanded))
+  }
+}
+
+// What waitEvent() returns. Typing, selection, clipboard and undo are handled by
+// the native text view and never reach the program. `controlChanged` carries the check box or
+// pop-up the user changed.
+[public sum]
+AppEvent {
+  quitRequested
+  [i32] command
+  [Window] windowCloseRequested
+  [Window] textChanged
+  [Widget] controlChanged
+  [i32] openFile
+}
+
+
+}
+}
+}

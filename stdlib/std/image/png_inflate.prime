@@ -1,0 +1,1090 @@
+// Zlib/DEFLATE bitstream, Huffman tables, and block inflater for `/std/image`.
+import /std/image/*
+import /std/math/*
+import /std/file/*
+import /std/collections/vector
+
+namespace std {
+  namespace image {
+  [return<bool> effects(none)]
+  pngZlibHeaderValid([i32] cmf, [i32] flg) {
+    if(pngMod(cmf, 16i32) != 8i32 || cmf / 16i32 > 7i32) {
+      return(false)
+    }
+    if(pngMod(flg / 32i32, 2i32) != 0i32) {
+      return(false)
+    }
+    return(pngMod(cmf * 256i32 + flg, 31i32) == 0i32)
+  }
+
+  [effects(file_read, heap_alloc), return<int>]
+  pngAppendBytes([File<Read>] file, [i32] count, [vector<i32> mut] bytes) {
+    if(count < 0i32) {
+      return(1i32)
+    }
+    [mut] remaining{count}
+    [mut] byte{0i32}
+    while(remaining > 0i32) {
+      status{ppmReadByteStatus(file, byte)}
+      if(status != 0i32) {
+        return(status)
+      }
+      push(bytes, byte)
+      remaining = remaining - 1i32
+    }
+    return(0i32)
+  }
+
+  [return<bool> effects(none)]
+  pngAdlerValid([vector<i32>] bytes, [i32] bHigh, [i32] bLow, [i32] aHigh, [i32] aLow) {
+    [mut] a{1i32}
+    [mut] b{0i32}
+    len{count(bytes)}
+    [mut] index{0i32}
+    while(index < len) {
+      a = pngMod(a + bytes[index], 65521i32)
+      b = pngMod(b + a, 65521i32)
+      index++
+    }
+    return(b / 256i32 == bHigh && pngMod(b, 256i32) == bLow && a / 256i32 == aHigh && pngMod(a, 256i32) == aLow)
+  }
+
+  [return<i32> effects(none)]
+  pngReadBits([vector<i32>] bytes, [i32 mut] byteIndex, [i32 mut] bitIndex, [i32] countBits, [i32 mut] value) {
+    value = 0i32
+    len{count(bytes)}
+    [mut] factor{1i32}
+    [mut] readCount{0i32}
+    while(readCount < countBits) {
+      if(byteIndex >= len) {
+        return(1i32)
+      }
+      [mut] shifted{bytes[byteIndex]}
+      [mut] shiftCount{0i32}
+      while(shiftCount < bitIndex) {
+        shifted = shifted / 2i32
+        shiftCount++
+      }
+      value = value + pngMod(shifted, 2i32) * factor
+      factor = factor * 2i32
+      bitIndex = bitIndex + 1i32
+      if(bitIndex == 8i32) {
+        bitIndex = 0i32
+        byteIndex = byteIndex + 1i32
+      }
+      readCount++
+    }
+    return(0i32)
+  }
+
+  [effects(heap_alloc), return<int>]
+  pngReverseBits([i32] value, [i32] bitCount) {
+    [mut] reversed{0i32}
+    [mut] remaining{bitCount}
+    [mut] current{value}
+    while(remaining > 0i32) {
+      reversed = reversed * 2i32 + pngMod(current, 2i32)
+      current = current / 2i32
+      remaining = remaining - 1i32
+    }
+    return(reversed)
+  }
+
+  [return<i32> effects(none)]
+  pngCountCodeLength([vector<i32>] lengths, [i32] targetLength) {
+    lengthCount{count(lengths)}
+    [mut] matches{0i32}
+    [mut] index{0i32}
+    while(index < lengthCount) {
+      if(lengths[index] == targetLength) {
+        matches++
+      }
+      index++
+    }
+    return(matches)
+  }
+
+  [return<i32> effects(none)]
+  pngCanonicalCodeForSymbol([vector<i32>] lengths, [i32] targetSymbol) {
+    targetLength{lengths[targetSymbol]}
+    if(targetLength == 0i32) {
+      return(-1i32)
+    }
+
+    [mut] code{0i32}
+    [mut] length{1i32}
+    while(length < targetLength) {
+      code = (code + pngCountCodeLength(lengths, length)) * 2i32
+      length++
+    }
+
+    [mut] offset{0i32}
+    [mut] index{0i32}
+    while(index < targetSymbol) {
+      if(lengths[index] == targetLength) {
+        offset++
+      }
+      index++
+    }
+    return(code + offset)
+  }
+
+  [return<i32> effects(heap_alloc)]
+  pngHuffmanDecodeSymbol([vector<i32>] bytes, [i32 mut] byteIndex, [i32 mut] bitIndex, [vector<i32>] lengths,
+                         [i32] maxBits, [i32 mut] symbolOut) {
+    symbolOut = 0i32
+    symbolCount{count(lengths)}
+    [mut] code{0i32}
+    [mut] factor{1i32}
+    [mut] bitsRead{0i32}
+    while(bitsRead < maxBits) {
+      [mut] bit{0i32}
+      bitStatus{pngReadBits(bytes, byteIndex, bitIndex, 1i32, bit)}
+      if(bitStatus != 0i32) {
+        return(1i32)
+      }
+      code = code + bit * factor
+      factor = factor * 2i32
+      bitsRead++
+      [mut] symbolIndex{0i32}
+      while(symbolIndex < symbolCount) {
+        if(lengths[symbolIndex] == bitsRead) {
+          canonicalCode{pngCanonicalCodeForSymbol(lengths, symbolIndex)}
+          if(pngReverseBits(canonicalCode, bitsRead) == code) {
+            symbolOut = symbolIndex
+            return(0i32)
+          }
+        }
+        symbolIndex++
+      }
+    }
+    return(1i32)
+  }
+
+  [effects(heap_alloc)]
+  pngBuildFixedLiteralLengths([vector<i32> mut] lengths) {
+    clear(lengths)
+    [mut] symbol{0i32}
+    while(symbol < 288i32) {
+      [mut] codeLength{8i32}
+      if(symbol < 144i32) {
+        codeLength = 8i32
+      } else {
+        if(symbol < 256i32) {
+          codeLength = 9i32
+        } else {
+          if(symbol < 280i32) {
+            codeLength = 7i32
+          } else {
+            codeLength = 8i32
+          }
+        }
+      }
+      push(lengths, codeLength)
+      symbol++
+    }
+  }
+
+  [effects(heap_alloc)]
+  pngBuildFixedDistanceLengths([vector<i32> mut] lengths) {
+    clear(lengths)
+    [mut] symbol{0i32}
+    while(symbol < 32i32) {
+      push(lengths, 5i32)
+      symbol++
+    }
+  }
+
+  [return<i32> effects(none)]
+  pngHuffmanMaxBits([vector<i32>] lengths) {
+    [mut] maxBits{0i32}
+    [mut] index{0i32}
+    while(index < count(lengths)) {
+      if(lengths[index] > maxBits) {
+        maxBits = lengths[index]
+      }
+      index++
+    }
+    return(maxBits)
+  }
+
+  [return<i32> effects(none)]
+  pngCodeLengthCodeOrder([i32] index) {
+    if(index == 0i32) {
+      return(16i32)
+    }
+    if(index == 1i32) {
+      return(17i32)
+    }
+    if(index == 2i32) {
+      return(18i32)
+    }
+    if(index == 3i32) {
+      return(0i32)
+    }
+    if(index == 4i32) {
+      return(8i32)
+    }
+    if(index == 5i32) {
+      return(7i32)
+    }
+    if(index == 6i32) {
+      return(9i32)
+    }
+    if(index == 7i32) {
+      return(6i32)
+    }
+    if(index == 8i32) {
+      return(10i32)
+    }
+    if(index == 9i32) {
+      return(5i32)
+    }
+    if(index == 10i32) {
+      return(11i32)
+    }
+    if(index == 11i32) {
+      return(4i32)
+    }
+    if(index == 12i32) {
+      return(12i32)
+    }
+    if(index == 13i32) {
+      return(3i32)
+    }
+    if(index == 14i32) {
+      return(13i32)
+    }
+    if(index == 15i32) {
+      return(2i32)
+    }
+    if(index == 16i32) {
+      return(14i32)
+    }
+    if(index == 17i32) {
+      return(1i32)
+    }
+    if(index == 18i32) {
+      return(15i32)
+    }
+    return(-1i32)
+  }
+
+  [effects(heap_alloc), return<int>]
+  pngReadDynamicHuffmanLengths([vector<i32>] compressed, [i32 mut] byteIndex, [i32 mut] bitIndex,
+                               [i32] codeLengthCodeCount, [i32] literalCount, [i32] distanceCount,
+                               [vector<i32> mut] literalLengthsLow, [vector<i32> mut] literalLengthsHigh,
+                               [vector<i32> mut] distanceLengths) {
+    clear(literalLengthsLow)
+    clear(literalLengthsHigh)
+    clear(distanceLengths)
+
+    [mut] codeLengthLengths{vector<i32>()}
+    [mut] codeLengthIndex{0i32}
+    while(codeLengthIndex < 19i32) {
+      push(codeLengthLengths, 0i32)
+      codeLengthIndex++
+    }
+
+    [mut] orderIndex{0i32}
+    while(orderIndex < codeLengthCodeCount) {
+      codeLengthSymbol{pngCodeLengthCodeOrder(orderIndex)}
+      if(codeLengthSymbol < 0i32) {
+        return(1i32)
+      }
+      [mut] lengthValue{0i32}
+      lengthStatus{pngReadBits(compressed, byteIndex, bitIndex, 3i32, lengthValue)}
+      if(lengthStatus != 0i32) {
+        return(1i32)
+      }
+      codeLengthLengths[codeLengthSymbol] = lengthValue
+      orderIndex++
+    }
+
+    codeLengthMaxBits{pngHuffmanMaxBits(codeLengthLengths)}
+    if(codeLengthMaxBits <= 0i32) {
+      return(1i32)
+    }
+
+    totalCodeCount{literalCount + distanceCount}
+    [mut] position{0i32}
+    [mut] previousLength{0i32}
+    while(position < totalCodeCount) {
+      [mut] symbol{0i32}
+      symbolStatus{pngHuffmanDecodeSymbol(compressed, byteIndex, bitIndex, codeLengthLengths, codeLengthMaxBits,
+                                          symbol)}
+      if(symbolStatus != 0i32) {
+        return(1i32)
+      }
+      if(symbol <= 15i32) {
+        if(position < literalCount) {
+          if(position < 256i32) {
+            push(literalLengthsLow, symbol)
+          } else {
+            push(literalLengthsHigh, symbol)
+          }
+        } else {
+          push(distanceLengths, symbol)
+        }
+        previousLength = symbol
+        position++
+      } else {
+        if(symbol == 16i32) {
+          if(position == 0i32) {
+            return(1i32)
+          }
+          [mut] repeatExtra{0i32}
+          repeatStatus{pngReadBits(compressed, byteIndex, bitIndex, 2i32, repeatExtra)}
+          if(repeatStatus != 0i32) {
+            return(1i32)
+          }
+          repeatCount{3i32 + repeatExtra}
+          if(position + repeatCount > totalCodeCount) {
+            return(1i32)
+          }
+          [mut] repeatIndex{0i32}
+          while(repeatIndex < repeatCount) {
+            if(position < literalCount) {
+              if(position < 256i32) {
+                push(literalLengthsLow, previousLength)
+              } else {
+                push(literalLengthsHigh, previousLength)
+              }
+            } else {
+              push(distanceLengths, previousLength)
+            }
+            position++
+            repeatIndex++
+          }
+        } else {
+          if(symbol == 17i32) {
+            [mut] repeatExtra{0i32}
+            repeatStatus{pngReadBits(compressed, byteIndex, bitIndex, 3i32, repeatExtra)}
+            if(repeatStatus != 0i32) {
+              return(1i32)
+            }
+            repeatCount{3i32 + repeatExtra}
+            if(position + repeatCount > totalCodeCount) {
+              return(1i32)
+            }
+            [mut] repeatIndex{0i32}
+            while(repeatIndex < repeatCount) {
+              if(position < literalCount) {
+                if(position < 256i32) {
+                  push(literalLengthsLow, 0i32)
+                } else {
+                  push(literalLengthsHigh, 0i32)
+                }
+              } else {
+                push(distanceLengths, 0i32)
+              }
+              previousLength = 0i32
+              position++
+              repeatIndex++
+            }
+          } else {
+            if(symbol == 18i32) {
+              [mut] repeatExtra{0i32}
+              repeatStatus{pngReadBits(compressed, byteIndex, bitIndex, 7i32, repeatExtra)}
+              if(repeatStatus != 0i32) {
+                return(1i32)
+              }
+              repeatCount{11i32 + repeatExtra}
+              if(position + repeatCount > totalCodeCount) {
+                return(1i32)
+              }
+              [mut] repeatIndex{0i32}
+              while(repeatIndex < repeatCount) {
+                if(position < literalCount) {
+                  if(position < 256i32) {
+                    push(literalLengthsLow, 0i32)
+                  } else {
+                    push(literalLengthsHigh, 0i32)
+                  }
+                } else {
+                  push(distanceLengths, 0i32)
+                }
+                previousLength = 0i32
+                position++
+                repeatIndex++
+              }
+            } else {
+              return(1i32)
+            }
+          }
+        }
+      }
+    }
+
+    if(count(literalLengthsLow) + count(literalLengthsHigh) != literalCount) {
+
+      return(1i32)
+
+    }
+    if(count(distanceLengths) != distanceCount) {
+      return(1i32)
+    }
+    if(pngHuffmanMaxBits(literalLengthsLow) <= 0i32 || pngHuffmanMaxBits(literalLengthsHigh) <= 0i32 || literalLengthsHigh[0i32] == 0i32) {
+      return(1i32)
+    }
+    return(0i32)
+  }
+
+  [return<i32> effects(none)]
+  pngSplitLiteralLengthAt([vector<i32>] literalLengthsLow, [vector<i32>] literalLengthsHigh, [i32] symbol) {
+    if(symbol < count(literalLengthsLow)) {
+      return(literalLengthsLow[symbol])
+    }
+    highIndex{symbol - count(literalLengthsLow)}
+    if(highIndex < 0i32 || !(highIndex < count(literalLengthsHigh))) {
+      return(-1i32)
+    }
+    return(literalLengthsHigh[highIndex])
+  }
+
+  [return<i32> effects(none)]
+  pngCountSplitLiteralLength([vector<i32>] literalLengthsLow, [vector<i32>] literalLengthsHigh, [i32] targetLength) {
+    [mut] matches{0i32}
+    [mut] index{0i32}
+    lowCount{count(literalLengthsLow)}
+    while(index < lowCount) {
+      if(literalLengthsLow[index] == targetLength) {
+        matches++
+      }
+      index++
+    }
+    index = 0i32
+    highCount{count(literalLengthsHigh)}
+    while(index < highCount) {
+      if(literalLengthsHigh[index] == targetLength) {
+        matches++
+      }
+      index++
+    }
+    return(matches)
+  }
+
+  [return<i32> effects(none)]
+  pngCanonicalCodeForSplitLiteralSymbol([vector<i32>] literalLengthsLow, [vector<i32>] literalLengthsHigh, [i32] targetSymbol) {
+    targetLength{pngSplitLiteralLengthAt(literalLengthsLow, literalLengthsHigh, targetSymbol)}
+    if(targetLength <= 0i32) {
+      return(-1i32)
+    }
+
+    [mut] code{0i32}
+    [mut] length{1i32}
+    while(length < targetLength) {
+      code = (code + pngCountSplitLiteralLength(literalLengthsLow, literalLengthsHigh, length)) * 2i32
+      length++
+    }
+
+    [mut] offset{0i32}
+    [mut] index{0i32}
+    symbolCount{count(literalLengthsLow) + count(literalLengthsHigh)}
+    while(index < targetSymbol) {
+      if(pngSplitLiteralLengthAt(literalLengthsLow, literalLengthsHigh, index) == targetLength) {
+        offset++
+      }
+      index++
+    }
+    return(code + offset)
+  }
+
+  [return<i32> effects(none)]
+  pngHuffmanMaxBitsSplitLiteralLengths([vector<i32>] literalLengthsLow, [vector<i32>] literalLengthsHigh) {
+    lowMax{pngHuffmanMaxBits(literalLengthsLow)}
+    highMax{pngHuffmanMaxBits(literalLengthsHigh)}
+    if(lowMax > highMax) {
+      return(lowMax)
+    } else {
+      return(highMax)
+    }
+  }
+
+  [return<int> effects(heap_alloc)]
+  pngHuffmanDecodeSplitLiteralSymbol([vector<i32>] bytes, [i32 mut] byteIndex, [i32 mut] bitIndex,
+                                     [vector<i32>] literalLengthsLow, [vector<i32>] literalLengthsHigh,
+                                     [i32] maxBits, [i32 mut] symbolOut) {
+    symbolOut = 0i32
+    symbolCount{count(literalLengthsLow) + count(literalLengthsHigh)}
+    [mut] code{0i32}
+    [mut] factor{1i32}
+    [mut] bitsRead{0i32}
+    while(bitsRead < maxBits) {
+      [mut] bit{0i32}
+      bitStatus{pngReadBits(bytes, byteIndex, bitIndex, 1i32, bit)}
+      if(bitStatus != 0i32) {
+        return(1i32)
+      }
+      code = code + bit * factor
+      factor = factor * 2i32
+      bitsRead++
+      [mut] symbolIndex{0i32}
+      while(symbolIndex < symbolCount) {
+        if(pngSplitLiteralLengthAt(literalLengthsLow, literalLengthsHigh, symbolIndex) == bitsRead) {
+          canonicalCode{pngCanonicalCodeForSplitLiteralSymbol(literalLengthsLow, literalLengthsHigh, symbolIndex)}
+          if(pngReverseBits(canonicalCode, bitsRead) == code) {
+            symbolOut = symbolIndex
+            return(0i32)
+          }
+        }
+        symbolIndex++
+      }
+    }
+    return(1i32)
+  }
+
+  [return<int> effects(none)]
+  pngLengthInfo([i32] symbol, [i32 mut] baseOut, [i32 mut] extraBitsOut) {
+    baseOut = 0i32
+    extraBitsOut = 0i32
+    if(symbol < 257i32) {
+      return(1i32)
+    }
+    if(symbol <= 264i32) {
+      baseOut = 3i32 + (symbol - 257i32)
+      return(0i32)
+    }
+    if(symbol == 285i32) {
+      baseOut = 258i32
+      return(0i32)
+    }
+    if(symbol > 284i32) {
+      return(1i32)
+    }
+
+    [mut] base{11i32}
+    [mut] currentSymbol{265i32}
+    [mut] step{2i32}
+    [mut] extraBits{1i32}
+    while(symbol > currentSymbol + 3i32) {
+      base = base + step * 4i32
+      currentSymbol = currentSymbol + 4i32
+      step = step * 2i32
+      extraBits++
+    }
+    baseOut = base + (symbol - currentSymbol) * step
+    extraBitsOut = extraBits
+    return(0i32)
+  }
+
+  [return<int> effects(none)]
+  pngDistanceInfo([i32] symbol, [i32 mut] baseOut, [i32 mut] extraBitsOut) {
+    baseOut = 0i32
+    extraBitsOut = 0i32
+    if(symbol < 0i32 || symbol > 29i32) {
+      return(1i32)
+    }
+    if(symbol <= 3i32) {
+      baseOut = symbol + 1i32
+      return(0i32)
+    }
+
+    [mut] base{5i32}
+    [mut] currentSymbol{4i32}
+    [mut] span{4i32}
+    [mut] extraBits{1i32}
+    while(symbol > currentSymbol + 1i32) {
+      base = base + span
+      currentSymbol = currentSymbol + 2i32
+      span = span * 2i32
+      extraBits++
+    }
+    if(symbol - currentSymbol == 1i32) {
+      base = base + span / 2i32
+    }
+    baseOut = base
+    extraBitsOut = extraBits
+    return(0i32)
+  }
+
+  [effects(heap_alloc), return<int>]
+  pngInflateCopyFromOutput([vector<i32> mut] output, [i32] distance, [i32] length) {
+    if(distance <= 0i32 || length < 0i32 || distance > count(output)) {
+      return(1i32)
+    }
+    [mut] copyIndex{0i32}
+    while(copyIndex < length) {
+      push(output, output[count(output) - distance])
+      copyIndex++
+    }
+    return(0i32)
+  }
+
+  [effects(heap_alloc), return<int>]
+  pngInflateStoredBlock([vector<i32>] compressed, [i32 mut] byteIndex, [i32 mut] bitIndex, [vector<i32> mut] output) {
+    if(bitIndex != 0i32) {
+      bitIndex = 0i32
+      byteIndex = byteIndex + 1i32
+    }
+
+    trailerStart{count(compressed) - 4i32}
+    if(byteIndex + 4i32 > trailerStart) {
+      return(1i32)
+    }
+
+    blockLen{compressed[byteIndex] + (compressed[byteIndex + 1i32]) * 256i32}
+    blockNlen{compressed[byteIndex + 2i32] + (compressed[byteIndex + 3i32]) * 256i32}
+    if(blockLen + blockNlen != 65535i32) {
+      return(1i32)
+    }
+    byteIndex = byteIndex + 4i32
+
+    if(byteIndex + blockLen > trailerStart) {
+
+      return(1i32)
+
+    }
+    [mut] blockIndex{0i32}
+    while(blockIndex < blockLen) {
+      push(output, compressed[byteIndex + blockIndex])
+      blockIndex++
+    }
+    byteIndex = byteIndex + blockLen
+    return(0i32)
+  }
+
+  [effects(heap_alloc), return<int>]
+  pngInflateHuffmanBlock([vector<i32>] compressed, [i32 mut] byteIndex, [i32 mut] bitIndex,
+                         [vector<i32>] literalLengths, [i32] literalMaxBits, [vector<i32>] distanceLengths,
+                         [i32] distanceMaxBits, [i32] allowBackreferences, [vector<i32> mut] output) {
+    if(literalMaxBits <= 0i32) {
+      return(1i32)
+    }
+    while(true) {
+      [mut] symbol{0i32}
+      status{pngHuffmanDecodeSymbol(compressed, byteIndex, bitIndex, literalLengths, literalMaxBits, symbol)}
+      if(status != 0i32) {
+        return(1i32)
+      }
+      if(symbol < 256i32) {
+        push(output, symbol)
+      } else {
+        if(symbol == 256i32) {
+          return(0i32)
+        } else {
+          if(allowBackreferences == 0i32) {
+            return(2i32)
+          }
+          if(distanceMaxBits <= 0i32) {
+            return(1i32)
+          }
+          [mut] lengthBase{0i32}
+          [mut] lengthExtraBits{0i32}
+          lengthInfoStatus{pngLengthInfo(symbol, lengthBase, lengthExtraBits)}
+          if(lengthInfoStatus != 0i32) {
+            return(1i32)
+          }
+          [mut] lengthExtraValue{0i32}
+          if(lengthExtraBits > 0i32) {
+            lengthExtraStatus{pngReadBits(compressed, byteIndex, bitIndex, lengthExtraBits, lengthExtraValue)}
+            if(lengthExtraStatus != 0i32) {
+              return(1i32)
+            }
+          }
+          matchLength{lengthBase + lengthExtraValue}
+          [mut] distanceSymbol{0i32}
+          distanceStatus{pngHuffmanDecodeSymbol(compressed, byteIndex, bitIndex, distanceLengths,
+                                                distanceMaxBits, distanceSymbol)}
+          if(distanceStatus != 0i32) {
+            return(1i32)
+          }
+          [mut] distanceBase{0i32}
+          [mut] distanceExtraBits{0i32}
+          distanceInfoStatus{pngDistanceInfo(distanceSymbol, distanceBase, distanceExtraBits)}
+          if(distanceInfoStatus != 0i32) {
+            return(1i32)
+          }
+          [mut] distanceExtraValue{0i32}
+          if(distanceExtraBits > 0i32) {
+            distanceExtraStatus{pngReadBits(compressed, byteIndex, bitIndex, distanceExtraBits, distanceExtraValue)}
+            if(distanceExtraStatus != 0i32) {
+              return(1i32)
+            }
+          }
+          copyStatus{pngInflateCopyFromOutput(output, distanceBase + distanceExtraValue, matchLength)}
+          if(copyStatus != 0i32) {
+            return(1i32)
+          }
+        }
+      }
+    }
+    return(1i32)
+  }
+
+  [return<int> effects(heap_alloc)]
+  pngDecodeFixedLiteralSymbol([vector<i32>] bytes, [i32 mut] byteIndex, [i32 mut] bitIndex, [i32 mut] symbolOut) {
+    symbolOut = 0i32
+    [mut] code{0i32}
+    [mut] factor{1i32}
+    [mut] bitsRead{0i32}
+    while(bitsRead < 9i32) {
+      [mut] bit{0i32}
+      bitStatus{pngReadBits(bytes, byteIndex, bitIndex, 1i32, bit)}
+      if(bitStatus != 0i32) {
+        return(1i32)
+      }
+      code = code + bit * factor
+      factor = factor * 2i32
+      bitsRead++
+      if(bitsRead == 7i32) {
+        [mut] symbol{256i32}
+        while(symbol < 280i32) {
+          if(pngReverseBits(symbol - 256i32, 7i32) == code) {
+            symbolOut = symbol
+            return(0i32)
+          }
+          symbol++
+        }
+      }
+      if(bitsRead == 8i32) {
+        [mut] symbol{0i32}
+        while(symbol < 144i32) {
+          if(pngReverseBits(48i32 + symbol, 8i32) == code) {
+            symbolOut = symbol
+            return(0i32)
+          }
+          symbol++
+        }
+        symbol = 280i32
+        while(symbol < 288i32) {
+          if(pngReverseBits(192i32 + (symbol - 280i32), 8i32) == code) {
+            symbolOut = symbol
+            return(0i32)
+          }
+          symbol++
+        }
+      }
+      if(bitsRead == 9i32) {
+        [mut] symbol{144i32}
+        while(symbol < 256i32) {
+          if(pngReverseBits(400i32 + (symbol - 144i32), 9i32) == code) {
+            symbolOut = symbol
+            return(0i32)
+          }
+          symbol++
+        }
+      }
+    }
+    return(1i32)
+  }
+
+  [return<int> effects(heap_alloc)]
+  pngDecodeFixedDistanceSymbol([vector<i32>] bytes, [i32 mut] byteIndex, [i32 mut] bitIndex, [i32 mut] symbolOut) {
+    symbolOut = 0i32
+    [mut] code{0i32}
+    [mut] factor{1i32}
+    [mut] bitsRead{0i32}
+    while(bitsRead < 5i32) {
+      [mut] bit{0i32}
+      bitStatus{pngReadBits(bytes, byteIndex, bitIndex, 1i32, bit)}
+      if(bitStatus != 0i32) {
+        return(1i32)
+      }
+      code = code + bit * factor
+      factor = factor * 2i32
+      bitsRead++
+      if(bitsRead == 5i32) {
+        [mut] symbol{0i32}
+        while(symbol < 32i32) {
+          if(pngReverseBits(symbol, 5i32) == code) {
+            symbolOut = symbol
+            return(0i32)
+          }
+          symbol++
+        }
+      }
+    }
+    return(1i32)
+  }
+
+  [effects(heap_alloc), return<int>]
+  pngInflateFixedHuffmanBlock([vector<i32>] compressed, [i32 mut] byteIndex, [i32 mut] bitIndex,
+                              [vector<i32> mut] output) {
+    while(true) {
+      [mut] symbol{0i32}
+      status{pngDecodeFixedLiteralSymbol(compressed, byteIndex, bitIndex, symbol)}
+      if(status != 0i32) {
+        return(1i32)
+      }
+      if(symbol < 256i32) {
+        push(output, symbol)
+      } else {
+        if(symbol == 256i32) {
+          return(0i32)
+        } else {
+          [mut] lengthBase{0i32}
+          [mut] lengthExtraBits{0i32}
+          lengthInfoStatus{pngLengthInfo(symbol, lengthBase, lengthExtraBits)}
+          if(lengthInfoStatus != 0i32) {
+            return(1i32)
+          }
+          [mut] lengthExtraValue{0i32}
+          if(lengthExtraBits > 0i32) {
+            lengthExtraStatus{pngReadBits(compressed, byteIndex, bitIndex, lengthExtraBits, lengthExtraValue)}
+            if(lengthExtraStatus != 0i32) {
+              return(1i32)
+            }
+          }
+          matchLength{lengthBase + lengthExtraValue}
+          [mut] distanceSymbol{0i32}
+          distanceStatus{pngDecodeFixedDistanceSymbol(compressed, byteIndex, bitIndex, distanceSymbol)}
+          if(distanceStatus != 0i32) {
+            return(1i32)
+          }
+          [mut] distanceBase{0i32}
+          [mut] distanceExtraBits{0i32}
+          distanceInfoStatus{pngDistanceInfo(distanceSymbol, distanceBase, distanceExtraBits)}
+          if(distanceInfoStatus != 0i32) {
+            return(1i32)
+          }
+          [mut] distanceExtraValue{0i32}
+          if(distanceExtraBits > 0i32) {
+            distanceExtraStatus{pngReadBits(compressed, byteIndex, bitIndex, distanceExtraBits, distanceExtraValue)}
+            if(distanceExtraStatus != 0i32) {
+              return(1i32)
+            }
+          }
+          copyStatus{pngInflateCopyFromOutput(output, distanceBase + distanceExtraValue, matchLength)}
+          if(copyStatus != 0i32) {
+            return(1i32)
+          }
+        }
+      }
+    }
+    return(1i32)
+  }
+
+  [effects(heap_alloc), return<int>]
+  pngInflateDynamicHuffmanBlock([vector<i32>] compressed, [i32 mut] byteIndex, [i32 mut] bitIndex,
+                                [vector<i32> mut] output) {
+    [mut] hlitBits{0i32}
+    hlitStatus{pngReadBits(compressed, byteIndex, bitIndex, 5i32, hlitBits)}
+    if(hlitStatus != 0i32) {
+      return(1i32)
+    }
+    [mut] hdistBits{0i32}
+    hdistStatus{pngReadBits(compressed, byteIndex, bitIndex, 5i32, hdistBits)}
+    if(hdistStatus != 0i32) {
+      return(1i32)
+    }
+    [mut] hclenBits{0i32}
+    hclenStatus{pngReadBits(compressed, byteIndex, bitIndex, 4i32, hclenBits)}
+    if(hclenStatus != 0i32) {
+      return(1i32)
+    }
+
+    [mut] literalLengthsLow{vector<i32>()}
+    [mut] literalLengthsHigh{vector<i32>()}
+    [mut] distanceLengths{vector<i32>()}
+    lengthStatus{pngReadDynamicHuffmanLengths(compressed, byteIndex, bitIndex, hclenBits + 4i32,
+                                              hlitBits + 257i32, hdistBits + 1i32, literalLengthsLow,
+                                              literalLengthsHigh, distanceLengths)}
+    if(lengthStatus != 0i32) {
+      return(lengthStatus)
+    }
+
+    literalMaxBits{pngHuffmanMaxBitsSplitLiteralLengths(literalLengthsLow, literalLengthsHigh)}
+    if(literalMaxBits <= 0i32) {
+      return(1i32)
+    }
+    distanceMaxBits{pngHuffmanMaxBits(distanceLengths)}
+    while(true) {
+      [mut] symbol{0i32}
+      status{pngHuffmanDecodeSplitLiteralSymbol(compressed, byteIndex, bitIndex, literalLengthsLow,
+                                                literalLengthsHigh, literalMaxBits, symbol)}
+      if(status != 0i32) {
+        return(1i32)
+      }
+      if(symbol < 256i32) {
+        push(output, symbol)
+      } else {
+        if(symbol == 256i32) {
+          return(0i32)
+        } else {
+          if(distanceMaxBits <= 0i32) {
+            return(1i32)
+          }
+          [mut] lengthBase{0i32}
+          [mut] lengthExtraBits{0i32}
+          lengthInfoStatus{pngLengthInfo(symbol, lengthBase, lengthExtraBits)}
+          if(lengthInfoStatus != 0i32) {
+            return(1i32)
+          }
+          [mut] lengthExtraValue{0i32}
+          if(lengthExtraBits > 0i32) {
+            lengthExtraStatus{pngReadBits(compressed, byteIndex, bitIndex, lengthExtraBits, lengthExtraValue)}
+            if(lengthExtraStatus != 0i32) {
+              return(1i32)
+            }
+          }
+          matchLength{lengthBase + lengthExtraValue}
+          [mut] distanceSymbol{0i32}
+          distanceStatus{pngHuffmanDecodeSymbol(compressed, byteIndex, bitIndex, distanceLengths,
+                                                distanceMaxBits, distanceSymbol)}
+          if(distanceStatus != 0i32) {
+            return(1i32)
+          }
+          [mut] distanceBase{0i32}
+          [mut] distanceExtraBits{0i32}
+          distanceInfoStatus{pngDistanceInfo(distanceSymbol, distanceBase, distanceExtraBits)}
+          if(distanceInfoStatus != 0i32) {
+            return(1i32)
+          }
+          [mut] distanceExtraValue{0i32}
+          if(distanceExtraBits > 0i32) {
+            distanceExtraStatus{pngReadBits(compressed, byteIndex, bitIndex, distanceExtraBits, distanceExtraValue)}
+            if(distanceExtraStatus != 0i32) {
+              return(1i32)
+            }
+          }
+          copyStatus{pngInflateCopyFromOutput(output, distanceBase + distanceExtraValue, matchLength)}
+          if(copyStatus != 0i32) {
+            return(1i32)
+          }
+        }
+      }
+    }
+    return(1i32)
+  }
+
+  [effects(heap_alloc), return<int>]
+  pngInflateDeflateBlocks([vector<i32>] compressed, [vector<i32> mut] output) {
+    clear(output)
+    compressedCount{count(compressed)}
+    if(compressedCount < 7i32) {
+      return(1i32)
+    }
+
+    if(!(pngZlibHeaderValid(compressed[0i32], compressed[1i32]))) {
+
+      return(1i32)
+
+    }
+
+    [mut] byteIndex{2i32}
+    [mut] bitIndex{0i32}
+    while(true) {
+      [mut] isFinal{0i32}
+      finalStatus{pngReadBits(compressed, byteIndex, bitIndex, 1i32, isFinal)}
+      if(finalStatus != 0i32) {
+        return(1i32)
+      }
+      [mut] blockType{0i32}
+      blockStatus{pngReadBits(compressed, byteIndex, bitIndex, 2i32, blockType)}
+      if(blockStatus != 0i32) {
+        return(1i32)
+      }
+      [mut] inflateStatus{0i32}
+      if(blockType == 0i32) {
+        inflateStatus = pngInflateStoredBlock(compressed, byteIndex, bitIndex, output)
+      } else {
+        if(blockType == 1i32) {
+          inflateStatus = pngInflateFixedHuffmanBlock(compressed, byteIndex, bitIndex, output)
+        } else {
+          if(blockType == 2i32) {
+            inflateStatus = pngInflateDynamicHuffmanBlock(compressed, byteIndex, bitIndex, output)
+          } else {
+            return(1i32)
+          }
+        }
+      }
+      if(inflateStatus != 0i32) {
+        return(inflateStatus)
+      }
+      if(isFinal == 1i32) {
+        if(bitIndex != 0i32) {
+          bitIndex = 0i32
+          byteIndex = byteIndex + 1i32
+        }
+        if(compressedCount - byteIndex != 4i32) {
+          return(1i32)
+        }
+        adlerBHigh{compressed[byteIndex]}
+        adlerBLow{compressed[byteIndex + 1i32]}
+        adlerAHigh{compressed[byteIndex + 2i32]}
+        adlerALow{compressed[byteIndex + 3i32]}
+        if(!(pngAdlerValid(output, adlerBHigh, adlerBLow, adlerAHigh, adlerALow))) {
+          return(1i32)
+        }
+        return(0i32)
+      }
+    }
+    return(1i32)
+  }
+
+  [effects(heap_alloc), return<int>]
+  pngDecodeScanlines([vector<i32>] rawBytes, [i32] width, [i32] height, [i32] bitDepth, [i32] colorType,
+                     [i32] interlace, [vector<i32>] paletteBytes, [vector<i32> mut] pixels) {
+    clear(pixels)
+    if(colorType != 0i32 && colorType != 2i32 && colorType != 3i32 && colorType != 4i32 && colorType != 6i32) {
+      return(2i32)
+    }
+    if(!(pngDecodeBitDepthSupported(bitDepth, colorType))) {
+      return(2i32)
+    }
+    if(colorType == 3i32) {
+      if(count(paletteBytes) == 0i32 || pngMod(count(paletteBytes), 3i32) != 0i32 || count(paletteBytes) > 768i32) {
+        return(1i32)
+      }
+    }
+
+    [mut] offset{0i32}
+    if(interlace == 0i32) {
+      rowStatus{pngDecodeRows(rawBytes, offset, width, height, bitDepth, colorType, paletteBytes, pixels)}
+      if(rowStatus != 0i32) {
+        clear(pixels)
+        return(rowStatus)
+      }
+    } else {
+       if(interlace != 1i32) {
+         return(2i32)
+       }
+       initStatus{pngInitRgbPixels(width, height, pixels)}
+       if(initStatus != 0i32) {
+         clear(pixels)
+         return(1i32)
+       }
+       [mut] passPixels{vector<i32>()}
+      [mut] passIndex{0i32}
+      while(passIndex < 7i32) {
+        passStartX{pngAdam7PassStartX(passIndex)}
+        passStartY{pngAdam7PassStartY(passIndex)}
+        passStepX{pngAdam7PassStepX(passIndex)}
+        passStepY{pngAdam7PassStepY(passIndex)}
+        passWidth{pngAdam7PassSpan(width, passStartX, passStepX)}
+        passHeight{pngAdam7PassSpan(height, passStartY, passStepY)}
+        if(passWidth > 0i32 && passHeight > 0i32) {
+          passStatus{pngDecodeRows(rawBytes, offset, passWidth, passHeight, bitDepth, colorType, paletteBytes, passPixels)}
+          if(passStatus != 0i32) {
+            clear(pixels)
+            return(passStatus)
+          }
+          [mut] passRow{0i32}
+          while(passRow < passHeight) {
+            [mut] passColumn{0i32}
+            while(passColumn < passWidth) {
+              imageX{passStartX + passColumn * passStepX}
+              imageY{passStartY + passRow * passStepY}
+              sourceOffset{(passRow * passWidth + passColumn) * 3i32}
+              targetOffset{(imageY * width + imageX) * 3i32}
+              pixels[targetOffset] = passPixels[sourceOffset]
+              pixels[targetOffset + 1i32] = passPixels[sourceOffset + 1i32]
+              pixels[targetOffset + 2i32] = passPixels[sourceOffset + 2i32]
+              passColumn++
+            }
+            passRow++
+          }
+        }
+        passIndex++
+      }
+    }
+    if(offset != count(rawBytes)) {
+      clear(pixels)
+      return(1i32)
+    }
+    return(0i32)
+  }
+
+}
+}

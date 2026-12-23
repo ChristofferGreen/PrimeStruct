@@ -381,7 +381,7 @@ namespace outline {
     heightOf([i32] i, [i32] depth) {
       [i32 mut] height{Metrics.padding * 2i32 + this.rowsOf(i) * Metrics.rowPitch}
       if(this.structure && this.outline.firstChild(this.childrenAt(i)) < 0i32) {
-        height = height + this.sizeExtra(i)
+        height = height + structureSizeExtra(this, i)
       }
       if(depth >= Metrics.maxDepth) {
         return(height)
@@ -548,608 +548,6 @@ namespace outline {
       }
     }
 
-    // ---- the purity lens ----
-
-    // The purity level of definition `i` (`pure`, `allocates`, `mutates_arguments`, `mutates_global`, `touches_world`);
-    // `pure` for an outline that has none.
-    [return<StringView> effects(none)]
-    purityAt([i32] i) {
-      [StringView] level{this.outline.text(this.outline.get(this.nodes[i], "purity"))}
-      if(level.empty()) {
-        return("pure")
-      }
-      return(level)
-    }
-
-    // The definition responsible for the level of definition `i`; empty when it is pure.
-    [return<StringView> effects(none)]
-    purityCauseAt([i32] i) {
-      return(this.outline.text(this.outline.get(this.nodes[i], "purityCause")))
-    }
-
-    // The tooltip of a box in the purity lens: the level, and the definition that makes it when that is another one.
-    [String effects(heap_alloc)]
-    purityTip([i32] i) {
-      [String mut] line{String{}}
-      appendView(line, this.purityAt(i))
-      [StringView] cause{this.purityCauseAt(i)}
-      if(!cause.empty() && !cause.equals(this.pathAt(i))) {
-        line.append(", made by ")
-        appendView(line, cause)
-      }
-      return(line)
-    }
-
-    // ---- the level lens ----
-
-    // Whether the outline carries the lint's counts: an outline made with `--lint=raise` has a `lint` object.
-    [return<bool> effects(none)]
-    hasLevel() {
-      return(this.outline.isObject(this.outline.get(this.outline.root(), "lint")))
-    }
-
-    // The raisable (or low-level) constructs in definition `i` and everything beneath it.
-    [return<i32> effects(none)]
-    countAt([i32] i, [bool] raisable) {
-      if(raisable) {
-        return(convert<i32>(this.outline.asI64Or(this.outline.get(this.nodes[i], "raisable"), 0i64)))
-      }
-      return(convert<i32>(this.outline.asI64Or(this.outline.get(this.nodes[i], "lowLevel"), 0i64)))
-    }
-
-    // The constructs in the text of definition `i` itself, without those of the definitions inside it.
-    [return<i32> effects(none)]
-    ownCount([i32] i, [bool] raisable) {
-      [i32 mut] count{this.countAt(i, raisable)}
-      [i32 mut] child{this.outline.firstChild(this.childrenAt(i))}
-      while(child >= 0i32) {
-        [i32] at{this.indexOf(this.outline.text(child))}
-        if(at >= 0i32) {
-          count = count - this.countAt(at, raisable)
-        }
-        child = this.outline.nextSibling(child)
-      }
-      return(count)
-    }
-
-    // The color token of a box in the level lens: `raisable` when the lint finds something in it, `low_level` when it only
-    // holds deliberately low-level constructs, else `plain`.
-    [return<StringView> effects(none)]
-    levelAt([i32] i) {
-      if(this.countAt(i, true) > 0i32) {
-        return("raisable")
-      }
-      if(this.countAt(i, false) > 0i32) {
-        return("low_level")
-      }
-      return("plain")
-    }
-
-    // Whether the path of definition `j` lies beneath `path`.
-    [return<bool> effects(none)]
-    isBeneath([i32] j, [StringView] path) {
-      [StringView] other{this.pathAt(j)}
-      return(other.count() > path.count() && other.startsWith(path) && other.byteAt(path.count()) == 47u8)
-    }
-
-    // The first definition at or beneath `i`, in path order, whose own text holds the construct that colors the box (a
-    // raisable one when there is one, else a low-level one); -1 when there is none.
-    [return<i32> effects(none)]
-    levelBlame([i32] i) {
-      [bool] raisable{this.countAt(i, true) > 0i32}
-      [StringView] path{this.pathAt(i)}
-      for([i32 mut] j{i}, j < this.nodes.count(), j++) {
-        if((j == i || this.isBeneath(j, path)) && this.ownCount(j, raisable) > 0i32) {
-          return(j)
-        }
-      }
-      return(-1i32)
-    }
-
-    // The tooltip of a box in the level lens: the definition, its counts, and the definition that has the first of them
-    // when that is another one.
-    [String effects(heap_alloc)]
-    levelTip([i32] i) {
-      [String mut] line{String{}}
-      appendView(line, this.pathAt(i))
-      line.append(": ")
-      line.appendI64(convert<i64>(this.countAt(i, true)))
-      line.append(" raisable, ")
-      line.appendI64(convert<i64>(this.countAt(i, false)))
-      line.append(" low-level")
-      [i32] blame{this.levelBlame(i)}
-      if(blame >= 0i32 && blame != i) {
-        line.append(", first in ")
-        appendView(line, this.pathAt(blame))
-      }
-      return(line)
-    }
-
-    // Whether definition `j` is part of the entered box (any definition when the whole program is shown).
-    [return<bool> effects(none)]
-    counted([i32] j) {
-      return(this.entered < 0i32 || this.inside[j] == 1i32)
-    }
-
-    // In the level lens: the counts of the entered box, the `Fix all` action (the box `fix-all<path>` reports a click) when
-    // there is something to fix, and the definitions that hold the constructs, each a link to enter it.
-    [mut effects(heap_alloc)]
-    levelRows([i32] x) {
-      if(!this.leveling) {
-        return()
-      }
-      [i32 mut] raisable{0i32}
-      [i32 mut] lowLevel{0i32}
-      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
-        if(this.counted(j)) {
-          raisable = raisable + this.ownCount(j, true)
-          lowLevel = lowLevel + this.ownCount(j, false)
-        }
-      }
-      [String mut] line{String{}}
-      line.append("level ")
-      line.appendI64(convert<i64>(raisable))
-      line.append(" raisable, ")
-      line.appendI64(convert<i64>(lowLevel))
-      line.append(" low-level")
-      this.reportRow("", 0i32, x, "text", line.view())
-      if(raisable > 0i32) {
-        [String mut] id{String{}}
-        id.append("fix-all")
-        if(this.entered >= 0i32) {
-          appendView(id, this.pathAt(this.entered))
-        }
-        this.reportRow(id.view(), 0i32, x, "link", "Fix all")
-      }
-      this.levelList(x, true, "raisable in")
-      this.levelList(x, false, "low-level in")
-    }
-
-    [mut effects(heap_alloc)]
-    levelList([i32] x, [bool] raisable, [StringView] heading) {
-      [bool mut] headed{false}
-      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
-        if(this.counted(j) && this.ownCount(j, raisable) > 0i32) {
-          if(!headed) {
-            this.reportRow("", 0i32, x, "muted", heading)
-            headed = true
-          }
-          this.reportRow(this.pathAt(j), 1i32, x, "link", this.pathAt(j))
-        }
-      }
-    }
-
-    // ---- the coverage lens ----
-
-    // Whether the outline carries coverage: an outline made with `--coverage` gives every definition a `coverage` member.
-    [return<bool> effects(none)]
-    hasCoverage() {
-      return(this.nodes.count() > 0i32 && this.outline.get(this.nodes[0], "coverage") >= 0i32)
-    }
-
-    // The `coverage` object of definition `i`, or -1 when the coverage document says nothing of it.
-    [return<i32> effects(none)]
-    coverageOf([i32] i) {
-      [i32] coverage{this.outline.get(this.nodes[i], "coverage")}
-      if(this.outline.isObject(coverage)) {
-        return(coverage)
-      }
-      return(-1i32)
-    }
-
-    // The instructions of definition `i` (and what is beneath it) the tests reached.
-    [return<i64> effects(none)]
-    reachedAt([i32] i) {
-      return(this.outline.asI64Or(this.outline.get(this.coverageOf(i), "reached"), 0i64))
-    }
-
-    // The instructions the tests could have reached; -1 when no test's module held the definition (`total` is null).
-    [return<i64> effects(none)]
-    totalAt([i32] i) {
-      return(this.outline.asI64Or(this.outline.get(this.coverageOf(i), "total"), -1i64))
-    }
-
-    // The color token of a box in the coverage lens: `covered` when every instruction was reached, `partial` when some were,
-    // `uncovered` when none was (also a definition no test's module holds), `unknown` when the document does not list it.
-    [return<StringView> effects(none)]
-    coverageAt([i32] i) {
-      if(this.coverageOf(i) < 0i32) {
-        return("unknown")
-      }
-      [i64] reached{this.reachedAt(i)}
-      if(reached == 0i64) {
-        return("uncovered")
-      }
-      if(reached >= this.totalAt(i)) {
-        return("covered")
-      }
-      return("partial")
-    }
-
-    // The tooltip of a box in the coverage lens: the definition, the instructions reached of those it has, and the tests.
-    [String effects(heap_alloc)]
-    coverageTip([i32] i) {
-      [String mut] line{String{}}
-      appendView(line, this.pathAt(i))
-      if(this.coverageOf(i) < 0i32) {
-        line.append(": no coverage")
-        return(line)
-      }
-      line.append(": ")
-      line.appendI64(this.reachedAt(i))
-      if(this.totalAt(i) >= 0i64) {
-        line.append(" of ")
-        line.appendI64(this.totalAt(i))
-      }
-      line.append(" instructions reached")
-      [i32] tests{this.outline.get(this.coverageOf(i), "tests")}
-      if(this.outline.count(tests) == 0i32) {
-        line.append(", no test reaches it")
-        return(line)
-      }
-      line.append(" by ")
-      [i32 mut] test{this.outline.firstChild(tests)}
-      [i32 mut] shown{0i32}
-      while(test >= 0i32 && shown < 3i32) {
-        if(shown > 0i32) {
-          line.append(", ")
-        }
-        appendView(line, this.outline.text(test))
-        shown = shown + 1i32
-        test = this.outline.nextSibling(test)
-      }
-      if(this.outline.count(tests) > 3i32) {
-        line.append(" and ")
-        line.appendI64(convert<i64>(this.outline.count(tests) - 3i32))
-        line.append(" more")
-      }
-      return(line)
-    }
-
-    // In the coverage lens: the instructions the tests reached in the entered box (in the program, when none is entered), the
-    // tests that reach the entered box, and the functions inside it that no test reaches, each a link to enter it.
-    [mut effects(heap_alloc)]
-    coverageRows([i32] x) {
-      if(!this.covering) {
-        return()
-      }
-      [i64 mut] reached{0i64}
-      [i64 mut] total{0i64}
-      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
-        if(this.counted(j) && this.coverageOf(j) >= 0i32 && this.ownCoverage(j)) {
-          reached = reached + this.reachedAt(j)
-          if(this.totalAt(j) > 0i64) {
-            total = total + this.totalAt(j)
-          }
-        }
-      }
-      [String mut] line{String{}}
-      line.append("coverage ")
-      line.appendI64(reached)
-      line.append(" of ")
-      line.appendI64(total)
-      line.append(" instructions reached")
-      this.reportRow("", 0i32, x, "text", line.view())
-      if(this.entered >= 0i32 && this.coverageOf(this.entered) >= 0i32) {
-        this.pathRows("reached by", this.outline.get(this.coverageOf(this.entered), "tests"), x)
-      }
-      [bool mut] headed{false}
-      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
-        if(this.counted(j) && this.outline.count(this.childrenAt(j)) == 0i32 && this.coverageOf(j) >= 0i32 &&
-           this.reachedAt(j) == 0i64) {
-          if(!headed) {
-            this.reportRow("", 0i32, x, "muted", "not reached in")
-            headed = true
-          }
-          this.reportRow(this.pathAt(j), 1i32, x, "link", this.pathAt(j))
-        }
-      }
-    }
-
-    // Whether the coverage of definition `j` is its own: the sum over the definitions without children counts every
-    // instruction once, a namespace already holding what is beneath it.
-    [return<bool> effects(none)]
-    ownCoverage([i32] j) {
-      return(this.outline.count(this.childrenAt(j)) == 0i32)
-    }
-
-    // ---- the trust lens ----
-
-    // Whether the outline carries the trust of its definitions: an outline made with `--coverage` has a `trust` member.
-    [return<bool> effects(none)]
-    hasTrust() {
-      return(this.nodes.count() > 0i32 && this.outline.get(this.nodes[0], "trust") >= 0i32)
-    }
-
-    // The machine trust of definition `i`: `none`, `tested` or `contracted` (the lowest of what is beneath a namespace or a
-    // type), `unknown` when nothing beneath it is a function.
-    [return<StringView> effects(none)]
-    trustAt([i32] i) {
-      [StringView] level{this.outline.text(this.outline.get(this.nodes[i], "trust"))}
-      if(level.empty()) {
-        return("unknown")
-      }
-      return(level)
-    }
-
-    // The function that sets the trust of a namespace or a type; empty for a function.
-    [return<StringView> effects(none)]
-    trustCauseAt([i32] i) {
-      return(this.outline.text(this.outline.get(this.nodes[i], "trustCause")))
-    }
-
-    // The tooltip of a box in the trust lens: the level, the function that lowers a namespace's, and the review mark.
-    [String effects(heap_alloc)]
-    trustTip([i32] i) {
-      [String mut] line{String{}}
-      appendView(line, this.pathAt(i))
-      if(this.trustAt(i).equalsText("unknown")) {
-        line.append(": no function")
-        return(line)
-      }
-      line.append(": ")
-      appendView(line, this.trustAt(i))
-      [StringView] cause{this.trustCauseAt(i)}
-      if(!cause.empty() && !this.trustAt(i).equalsText("contracted")) {
-        line.append(", lowered by ")
-        appendView(line, cause)
-      }
-      if(this.noteAt(i, "review").equalsText("reviewed")) {
-        line.append(", reviewed")
-      }
-      return(line)
-    }
-
-    // In the trust lens: the level of the entered box (of the program, when none is entered) with the function that lowers it
-    // (a link to enter it), and how many functions inside it have each level.
-    [mut effects(heap_alloc)]
-    trustRows([i32] x) {
-      if(!this.trusting) {
-        return()
-      }
-      [i32 mut] contracted{0i32}
-      [i32 mut] tested{0i32}
-      [i32 mut] bare{0i32}
-      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
-        if(this.counted(j) && this.trustCauseAt(j).empty()) {
-          if(this.trustAt(j).equalsText("contracted")) {
-            contracted = contracted + 1i32
-          }
-          if(this.trustAt(j).equalsText("tested")) {
-            tested = tested + 1i32
-          }
-          if(this.trustAt(j).equalsText("none")) {
-            bare = bare + 1i32
-          }
-        }
-      }
-      [String mut] line{String{}}
-      line.append("trust")
-      if(this.entered >= 0i32) {
-        line.append(" ")
-        appendView(line, this.trustAt(this.entered))
-      }
-      this.reportRow("", 0i32, x, "text", line.view())
-      [String mut] counts{String{}}
-      counts.appendI64(convert<i64>(contracted))
-      counts.append(" contracted, ")
-      counts.appendI64(convert<i64>(tested))
-      counts.append(" tested, ")
-      counts.appendI64(convert<i64>(bare))
-      counts.append(" none")
-      this.reportRow("", 0i32, x, "muted", counts.view())
-      if(this.entered >= 0i32) {
-        [StringView] cause{this.trustCauseAt(this.entered)}
-        if(!cause.empty() && !this.trustAt(this.entered).equalsText("contracted") && this.indexOf(cause) >= 0i32) {
-          this.reportRow(cause, 1i32, x, "link", cause)
-        }
-      }
-    }
-
-    // ---- the review queue ----
-
-    // Whether definition `j` is in the review queue: a function of the program's own code (not of the stdlib, not a test)
-    // that is not `pure`, is not reviewed (never, or changed since) and has machine trust `none` or `tested`.
-    [return<bool> effects(none)]
-    queued([i32] j) {
-      if(!this.trustCauseAt(j).empty()) {
-        return(false)
-      }
-      if(!this.trustAt(j).equalsText("none") && !this.trustAt(j).equalsText("tested")) {
-        return(false)
-      }
-      if(this.purityAt(j).equalsText("pure") || this.noteAt(j, "review").equalsText("reviewed")) {
-        return(false)
-      }
-      [i32] source{this.outline.get(this.nodes[j], "source")}
-      return(!this.outline.text(this.outline.get(source, "unit")).equalsText("stdlib"))
-    }
-
-    // What the notes say of the review of definition `j`, as a reason it is queued.
-    [return<StringView> effects(none)]
-    reviewWords([i32] j) {
-      if(this.noteAt(j, "review").equalsText("changed")) {
-        return("changed since review")
-      }
-      if(this.noteAt(j, "review").equalsText("scheme changed")) {
-        return("review scheme changed")
-      }
-      return("unreviewed")
-    }
-
-    // The reasons definition `j` is queued, as one line: its purity level, its trust and its review state.
-    [String effects(heap_alloc)]
-    queueReasons([i32] j) {
-      [String mut] line{String{}}
-      line.append("impure: ")
-      appendView(line, this.purityAt(j))
-      line.append(", trust ")
-      appendView(line, this.trustAt(j))
-      line.append(", ")
-      appendView(line, this.reviewWords(j))
-      return(line)
-    }
-
-    // In the trust lens: the review queue of the entered box (of the program, when none is entered), each definition a link to
-    // enter it with its reasons below and, when the notes allow it, the `mark-reviewed<path>` action that removes it.
-    [mut effects(heap_alloc)]
-    queueRows([i32] x) {
-      if(!this.queueing) {
-        return()
-      }
-      [i32 mut] count{0i32}
-      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
-        if(this.counted(j) && this.queued(j)) {
-          count = count + 1i32
-        }
-      }
-      [String mut] heading{String{}}
-      heading.append("review queue ")
-      heading.appendI64(convert<i64>(count))
-      this.reportRow("", 0i32, x, "text", heading.view())
-      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
-        if(this.counted(j) && this.queued(j)) {
-          this.reportRow(this.pathAt(j), 1i32, x, "link", this.pathAt(j))
-          [String] reasons{this.queueReasons(j)}
-          this.reportRow("", 2i32, x, "muted", reasons.view())
-          if(this.markable(j)) {
-            [String mut] id{String{}}
-            id.append("mark-reviewed")
-            appendView(id, this.pathAt(j))
-            this.reportRow(id.view(), 2i32, x, "link", "mark reviewed")
-          }
-        }
-      }
-    }
-
-    // The queue as JSON: `{"queueVersion": 1, "entries": [{"path": ..., "reasons": [...]}]}`, sorted by path.
-    [mut effects(heap_alloc)]
-    writeQueue() {
-      this.out.beginObject()
-      this.out.key("queueVersion")
-      this.out.i64Value(1i64)
-      this.out.key("entries")
-      this.out.beginArray()
-      for([i32 mut] j{0i32}, j < this.nodes.count(), j++) {
-        if(this.queued(j)) {
-          this.out.beginObject()
-          this.out.key("path")
-          this.out.stringValue(this.pathAt(j))
-          this.out.key("reasons")
-          this.out.beginArray()
-          [String mut] purity{String{}}
-          purity.append("impure: ")
-          appendView(purity, this.purityAt(j))
-          this.out.stringValue(purity.view())
-          [String mut] trust{String{}}
-          trust.append("trust ")
-          appendView(trust, this.trustAt(j))
-          this.out.stringValue(trust.view())
-          this.out.stringValue(this.reviewWords(j))
-          this.out.endArray()
-          this.out.endObject()
-        }
-      }
-      this.out.endArray()
-      this.out.endObject()
-    }
-
-    // ---- the change lens ----
-
-    // Reads the comparison text (`changes`); true when it is one of version 1 without a `problem`.
-    [mut effects(heap_alloc)]
-    loadChanges([StringView] text) {
-      this.changed = parse(text)
-      [i32] root{this.changed.root()}
-      if(!this.changed.parsed() || this.changed.asI64Or(this.changed.get(root, "changesVersion"), 0i64) != 1i64 ||
-         !this.changed.isArray(this.changed.get(root, "definitions"))) {
-        return()
-      }
-      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
-        this.changeOf.push(-1i32)
-      }
-      [i32 mut] entry{this.changed.firstChild(this.changed.get(root, "definitions"))}
-      while(entry >= 0i32) {
-        [i32] at{this.indexOf(this.changed.text(this.changed.get(entry, "path")))}
-        if(at >= 0i32) {
-          this.changeOf[at] = entry
-        }
-        entry = this.changed.nextSibling(entry)
-      }
-    }
-
-    // Whether the comparison was read: the lens has something to color by.
-    [return<bool> effects(none)]
-    hasChanges() {
-      return(this.changeOf.count() > 0i32 && this.changeOf.count() == this.nodes.count())
-    }
-
-    // Why there is no comparison: the `problem` the text says, or empty.
-    [return<StringView> effects(none)]
-    changesProblem() {
-      return(this.changed.text(this.changed.get(this.changed.root(), "problem")))
-    }
-
-    // The change class of definition `i` (`unchanged` for one the comparison does not list).
-    [return<StringView> effects(none)]
-    changeAt([i32] i) {
-      if(i < 0i32 || i >= this.changeOf.count() || this.changeOf[i] < 0i32) {
-        return("unchanged")
-      }
-      return(this.changed.text(this.changed.get(this.changeOf[i], "class")))
-    }
-
-    // The text of the `error` the change lens gives without a comparison: `no base`, and the reason when there is one.
-    [String effects(heap_alloc)]
-    noBase() {
-      [String mut] why{stringFrom("no base")}
-      if(!this.changesProblem().empty()) {
-        why.append(": ")
-        appendView(why, this.changesProblem())
-      }
-      return(why)
-    }
-
-    // The child that makes the class of a namespace; empty for every other definition.
-    [return<StringView> effects(none)]
-    changeChildAt([i32] i) {
-      if(i < 0i32 || i >= this.changeOf.count() || this.changeOf[i] < 0i32) {
-        return("")
-      }
-      return(this.changed.text(this.changed.get(this.changeOf[i], "child")))
-    }
-
-    // The tooltip of a box in the change lens: the definition, its class, and the child that makes the class of a namespace.
-    [String effects(heap_alloc)]
-    changeTip([i32] i) {
-      [String mut] line{String{}}
-      appendView(line, this.pathAt(i))
-      line.append(": ")
-      appendView(line, this.changeAt(i))
-      [StringView] child{this.changeChildAt(i)}
-      if(!child.empty()) {
-        line.append(" (")
-        appendView(line, child)
-        line.append(")")
-      }
-      return(line)
-    }
-
-    // In the change lens: the class of the entered box and, below it, the child that makes it (a link to enter it).
-    [mut effects(heap_alloc)]
-    changeRows([i32] x) {
-      if(!this.changing) {
-        return()
-      }
-      [String mut] line{String{}}
-      line.append("change ")
-      appendView(line, this.changeAt(this.entered))
-      this.reportRow("", 0i32, x, "text", line.view())
-      [StringView] child{this.changeChildAt(this.entered)}
-      if(!child.empty() && this.indexOf(child) >= 0i32) {
-        this.reportRow(child, 1i32, x, "link", child)
-      }
-    }
 
     // The effects that have a badge, in the order the badges are drawn.
     [return<StringView> effects(none)]
@@ -1167,28 +565,28 @@ namespace outline {
     [mut effects(heap_alloc)]
     definitionBox([i32] i, [StringView] parent, [i32] x, [i32] y, [i32] width, [i32] depth) {
       if(this.trusting) {
-        this.tip = this.trustTip(i)
-        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.trustAt(i))
+        this.tip = lensTrustTip(this, i)
+        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), lensTrustAt(this, i))
       } else {
       if(this.covering) {
-        this.tip = this.coverageTip(i)
-        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.coverageAt(i))
+        this.tip = lensCoverageTip(this, i)
+        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), lensCoverageAt(this, i))
       } else {
       if(this.leveling) {
-        this.tip = this.levelTip(i)
-        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.levelAt(i))
+        this.tip = lensLevelTip(this, i)
+        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), lensLevelAt(this, i))
       } else {
       if(this.changing) {
-        this.tip = this.changeTip(i)
-        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.changeAt(i))
+        this.tip = lensChangeTip(this, i)
+        this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), lensChangeAt(this, i))
       } else {
         if(this.purity) {
-          this.tip = this.purityTip(i)
-          this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.purityAt(i))
+          this.tip = lensPurityTip(this, i)
+          this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), lensPurityAt(this, i))
         } else {
           if(this.structure) {
             this.tip = this.tooltipAt(i)
-            this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.stateColor(this.state[i]))
+            this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), structureStateColor(this, this.state[i]))
           } else {
             this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.kindAt(i))
           }
@@ -1372,10 +770,10 @@ namespace outline {
           appendView(line, this.entry())
           this.reportRow("", 0i32, x, "muted", line.view())
         }
-        this.levelRows(x)
-        this.coverageRows(x)
-        this.trustRows(x)
-        this.queueRows(x)
+        lensLevelRows(this, x)
+        lensCoverageRows(this, x)
+        lensTrustRows(this, x)
+        lensQueueRows(this, x)
         this.effectRows(x)
         this.summaryListRows(x)
         return()
@@ -1406,11 +804,11 @@ namespace outline {
         this.reportRow("", 0i32, x, "muted", line.view())
       }
       this.purityRows(x)
-      this.changeRows(x)
-      this.levelRows(x)
-      this.coverageRows(x)
-      this.trustRows(x)
-      this.queueRows(x)
+      lensChangeRows(this, x)
+      lensLevelRows(this, x)
+      lensCoverageRows(this, x)
+      lensTrustRows(this, x)
+      lensQueueRows(this, x)
       this.effectRows(x)
       this.summaryListRows(x)
       this.pathRows("calls", this.calleesAt(this.entered), x)
@@ -1425,9 +823,9 @@ namespace outline {
       }
       [String mut] line{String{}}
       line.append("purity ")
-      appendView(line, this.purityAt(this.entered))
+      appendView(line, lensPurityAt(this, this.entered))
       this.reportRow("", 0i32, x, "text", line.view())
-      [StringView] cause{this.purityCauseAt(this.entered)}
+      [StringView] cause{lensPurityCauseAt(this, this.entered)}
       if(!cause.empty() && !cause.equals(this.pathAt(this.entered))) {
         this.reportRow(cause, 1i32, x, "link", cause)
       }
@@ -1458,279 +856,11 @@ namespace outline {
       }
     }
 
-    // ---- the structure lens ----
-    // Dead code, duplicates and size, from the outline alone (docs/architecture/AiWorkflowPlan.md section 5.7).
-
-    // A text of the `hash` object of definition `i` (`body`, `signature`); empty when the outline has no hashes.
-    [StringView effects(none)]
-    hashText([i32] i, [StringView] key) {
-      [i32] hash{this.outline.get(this.nodes[i], "hash")}
-      if(!this.outline.isObject(hash)) {
-        return("")
-      }
-      return(this.outline.text(this.outline.get(hash, key)))
-    }
-
-    [bool effects(none)]
-    isCallable([i32] i) {
-      return(this.kindAt(i).equalsText("function") || this.kindAt(i).equalsText("method"))
-    }
-
-    // The source lines of definition `i`, from its span (1 when the outline has no end for it, 0 with no source).
-    [i32 effects(none)]
-    sourceLines([i32] i) {
-      [i32] source{this.outline.get(this.nodes[i], "source")}
-      if(!this.outline.isObject(source)) {
-        return(0i32)
-      }
-      [i64] first{this.outline.asI64Or(this.outline.get(source, "line"), 0i64)}
-      [i64] last{this.outline.asI64Or(this.outline.get(source, "endLine"), 0i64)}
-      if(first <= 0i64 || last < first) {
-        return(1i32)
-      }
-      return(convert<i32>(last - first + 1i64))
-    }
-
-    // The height a box with no boxes inside it gains in the structure lens: `sizeUnit` per source line.
-    [i32 effects(none)]
-    sizeExtra([i32] i) {
-      [i32 mut] lines{this.sourceLines(i)}
-      if(lines > Metrics.sizeCap) {
-        lines = Metrics.sizeCap
-      }
-      return(lines * Metrics.sizeUnit)
-    }
-
-    // The helpers the compiler calls for a value of the box's own type: they are reached with the type.
-    [bool effects(none)]
-    isImplicitHelper([StringView] name) {
-      return(name.equalsText("Create") || name.equalsText("Destroy") || name.equalsText("Copy") ||
-             name.equalsText("Move") || name.equalsText("Equal") || name.equalsText("NotEqual"))
-    }
-
-    [mut effects(heap_alloc)]
-    reach([i32] at) {
-      if(at < 0i32 || this.live[at] == 1i32) {
-        return()
-      }
-      this.live[at] = 1i32
-      this.queue.push(at)
-    }
-
-    // Marks what the entry and the public definitions reach through `callees`; a type reaches its implicit helpers.
-    [mut effects(heap_alloc)]
-    computeLive() {
-      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
-        this.live.push(0i32)
-      }
-      this.reach(this.indexOf(this.entry()))
-      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
-        if(this.visibilityAt(i).equalsText("public")) {
-          this.reach(i)
-        }
-      }
-      [i32 mut] head{0i32}
-      while(head < this.queue.count()) {
-        [i32] at{this.queue[head]}
-        head = head + 1i32
-        [i32 mut] callee{this.outline.firstChild(this.calleesAt(at))}
-        while(callee >= 0i32) {
-          this.reach(this.indexOf(this.outline.text(callee)))
-          callee = this.outline.nextSibling(callee)
-        }
-        if(!this.isCallable(at) && !this.kindAt(at).equalsText("namespace")) {
-          [i32 mut] child{this.outline.firstChild(this.childrenAt(at))}
-          while(child >= 0i32) {
-            [i32] member{this.indexOf(this.outline.text(child))}
-            if(member >= 0i32 && this.isImplicitHelper(shortName(this.pathAt(member)))) {
-              this.reach(member)
-            }
-            child = this.outline.nextSibling(child)
-          }
-        }
-      }
-    }
-
-    // Whether candidate `a` sorts before `b`: by body hash, then signature hash, then position.
-    [bool effects(none)]
-    before([i32] a, [i32] b) {
-      [i32] byBody{this.hashText(a, "body").compare(this.hashText(b, "body"))}
-      if(byBody != 0i32) {
-        return(byBody < 0i32)
-      }
-      [i32] bySignature{this.hashText(a, "signature").compare(this.hashText(b, "signature"))}
-      if(bySignature != 0i32) {
-        return(bySignature < 0i32)
-      }
-      return(a < b)
-    }
-
-    [bool effects(none)]
-    sameHashes([i32] a, [i32] b) {
-      return(this.hashText(a, "body").equals(this.hashText(b, "body")) &&
-             this.hashText(a, "signature").equals(this.hashText(b, "signature")))
-    }
-
-    // Sorts `order` with a bottom-up merge sort (`before`), so a group of equal hashes is one run.
-    [mut effects(heap_alloc)]
-    sortCandidates() {
-      [i32] total{this.order.count()}
-      [vector<i32> mut] spare{vector<i32>{}}
-      for([i32 mut] i{0i32}, i < total, i++) {
-        spare.push(0i32)
-      }
-      [i32 mut] width{1i32}
-      while(width < total) {
-        [i32 mut] low{0i32}
-        while(low < total) {
-          [i32 mut] middle{low + width}
-          if(middle > total) {
-            middle = total
-          }
-          [i32 mut] high{low + width * 2i32}
-          if(high > total) {
-            high = total
-          }
-          [i32 mut] left{low}
-          [i32 mut] right{middle}
-          [i32 mut] put{low}
-          while(put < high) {
-            [bool mut] takeLeft{false}
-            if(left < middle) {
-              if(right >= high) {
-                takeLeft = true
-              } else {
-                takeLeft = !this.before(this.order[right], this.order[left])
-              }
-            }
-            if(takeLeft) {
-              spare[put] = this.order[left]
-              left = left + 1i32
-            } else {
-              spare[put] = this.order[right]
-              right = right + 1i32
-            }
-            put = put + 1i32
-          }
-          low = low + width * 2i32
-        }
-        for([i32 mut] i{0i32}, i < total, i++) {
-          this.order[i] = spare[i]
-        }
-        width = width * 2i32
-      }
-    }
-
-    // Finds the functions and methods whose signature and body hashes are equal: each points at another of its group.
-    [mut effects(heap_alloc)]
-    computeDuplicates() {
-      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
-        this.dupOf.push(-1i32)
-        if(this.isCallable(i) && !this.hashText(i, "body").empty()) {
-          this.order.push(i)
-        }
-      }
-      this.sortCandidates()
-      [i32 mut] start{0i32}
-      while(start < this.order.count()) {
-        [i32 mut] stop{start + 1i32}
-        while(stop < this.order.count() && this.sameHashes(this.order[start], this.order[stop])) {
-          stop = stop + 1i32
-        }
-        if(stop - start > 1i32) {
-          this.dupOf[this.order[start]] = this.order[start + 1i32]
-          for([i32 mut] at{start + 1i32}, at < stop, at++) {
-            this.dupOf[this.order[at]] = this.order[start]
-          }
-        }
-        start = stop
-      }
-    }
-
-    // The state of definition `i` by itself: 3 dead, 2 duplicate, 1 large, 0 ok. A namespace has none of its own.
-    [i32 effects(none)]
-    ownState([i32] i) {
-      if(this.kindAt(i).equalsText("namespace")) {
-        return(0i32)
-      }
-      if(this.live[i] == 0i32) {
-        return(3i32)
-      }
-      if(this.dupOf[i] >= 0i32) {
-        return(2i32)
-      }
-      if(this.isCallable(i) && this.sourceLines(i) >= Metrics.largeLines) {
-        return(1i32)
-      }
-      return(0i32)
-    }
-
-    // The state of definition `i` with what is inside it: the worst of its own and its children's, and the definition
-    // that makes it so (the first one, in path order, on a tie).
-    [mut effects(heap_alloc)]
-    settle([i32] i, [i32] depth) {
-      if(this.settled[i] == 1i32) {
-        return()
-      }
-      this.settled[i] = 1i32
-      [i32] own{this.ownState(i)}
-      this.state[i] = own
-      if(own > 0i32) {
-        this.blame[i] = i
-      }
-      if(depth >= Metrics.maxDepth) {
-        return()
-      }
-      [i32 mut] child{this.outline.firstChild(this.childrenAt(i))}
-      while(child >= 0i32) {
-        [i32] at{this.indexOf(this.outline.text(child))}
-        if(at >= 0i32) {
-          this.settle(at, depth + 1i32)
-          if(this.state[at] > this.state[i]) {
-            this.state[i] = this.state[at]
-            this.blame[i] = this.blame[at]
-          }
-        }
-        child = this.outline.nextSibling(child)
-      }
-    }
-
-    // Reads the outline for the structure lens: what is reached, what is duplicated, the state of every definition.
-    [mut effects(heap_alloc)]
-    analyzeStructure() {
-      this.structure = true
-      this.computeLive()
-      this.computeDuplicates()
-      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
-        this.state.push(0i32)
-        this.blame.push(-1i32)
-        this.settled.push(0i32)
-      }
-      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
-        this.settle(i, 0i32)
-      }
-    }
-
-    // The color token of a state.
-    [StringView effects(none)]
-    stateColor([i32] code) {
-      if(code == 3i32) {
-        return("dead")
-      }
-      if(code == 2i32) {
-        return("duplicate")
-      }
-      if(code == 1i32) {
-        return("large")
-      }
-      return("ok")
-    }
-
     // What makes definition `i` as it is by itself.
     [String effects(heap_alloc)]
     detailAt([i32] i) {
       [String mut] line{String{}}
-      [i32] own{this.ownState(i)}
+      [i32] own{structureOwnState(this, i)}
       if(own == 3i32) {
         line.append("dead, not reached from the entry point or a public definition")
         return(line)
@@ -1740,11 +870,11 @@ namespace outline {
         appendView(line, this.pathAt(this.dupOf[i]))
         return(line)
       }
-      if(!this.isCallable(i)) {
+      if(!structureIsCallable(this, i)) {
         line.append("ok")
         return(line)
       }
-      line.appendI64(convert<i64>(this.sourceLines(i)))
+      line.appendI64(convert<i64>(structureSourceLines(this, i)))
       line.append(" lines")
       if(own == 1i32) {
         line.append(", large")
@@ -1923,7 +1053,7 @@ namespace outline {
     }
     describer.load(outlineText)
     if(lens.equalsText("change")) {
-      describer.loadChanges(changesText)
+      lensLoadChanges(describer, changesText)
     }
     if(!describer.valid()) {
       describer.describeProblem(describer.problem())
@@ -1936,21 +1066,21 @@ namespace outline {
          !lens.equalsText("trust") && !lens.equalsText("queue")) {
         describer.describeProblem("no such lens")
       } else {
-        if(lens.equalsText("level") && !describer.hasLevel()) {
+        if(lens.equalsText("level") && !lensHasLevel(describer)) {
           describer.describeProblem("no lint counts")
         } else {
-        if((lens.equalsText("coverage") && !describer.hasCoverage()) || ((lens.equalsText("trust") || lens.equalsText("queue")) && !describer.hasTrust())) {
+        if((lens.equalsText("coverage") && !lensHasCoverage(describer)) || ((lens.equalsText("trust") || lens.equalsText("queue")) && !lensHasTrust(describer))) {
           describer.describeProblem("no coverage")
         } else {
-        if(lens.equalsText("change") && !describer.hasChanges()) {
-          [String] why{describer.noBase()}
+        if(lens.equalsText("change") && !lensHasChanges(describer)) {
+          [String] why{lensNoBase(describer)}
           describer.describeProblem(why.view())
         } else {
         if(!entered.empty() && describer.entered < 0i32) {
           describer.describeProblem("no definition at the entered path")
         } else {
           if(lens.equalsText("structure")) {
-            describer.analyzeStructure()
+            structureAnalyzeStructure(describer)
           }
           if(lens.equalsText("purity")) {
             describer.purity = true
@@ -1991,7 +1121,7 @@ namespace outline {
       describer.loadNotes(notes)
     }
     describer.load(outlineText)
-    if(!describer.valid() || !describer.hasTrust()) {
+    if(!describer.valid() || !lensHasTrust(describer)) {
       [String mut] problem{String{}}
       problem.append("{\"queueVersion\": 1, \"problem\": \"")
       if(!describer.valid()) {
@@ -2002,7 +1132,7 @@ namespace outline {
       problem.append("\"}")
       return(problem)
     }
-    describer.writeQueue()
+    lensWriteQueue(describer)
     return(describer.out.out.view().toOwned())
   }
 

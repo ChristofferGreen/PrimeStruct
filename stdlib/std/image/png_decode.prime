@@ -1,0 +1,727 @@
+// PNG header validation, scanline unfiltering, Adam7 deinterlacing, and reader for `/std/image`.
+import /std/image/*
+import /std/math/*
+import /std/file/*
+import /std/collections/vector
+
+namespace std {
+  namespace image {
+  [effects(file_read), return<int>]
+  pngReadU32Be([File<Read>] file, [i32 mut] value) {
+    value = 0i32
+    [mut] index{0i32}
+    [mut] byte{0i32}
+    while(index < 4i32) {
+      status{ppmReadByteStatus(file, byte)}
+      if(status != 0i32) {
+        return(status)
+      }
+      if(byte < 0i32 || byte > 255i32) {
+        return(1i32)
+      }
+      value = value * 256i32 + byte
+      index++
+    }
+    return(0i32)
+  }
+
+  [effects(file_read), return<int>]
+  pngSkipBytes([File<Read>] file, [i32] count) {
+    if(count < 0i32) {
+      return(1i32)
+    }
+    [mut] remaining{count}
+    [mut] byte{0i32}
+    while(remaining > 0i32) {
+      status{ppmReadByteStatus(file, byte)}
+      if(status != 0i32) {
+        return(status)
+      }
+      remaining = remaining - 1i32
+    }
+    return(0i32)
+  }
+
+  [effects(file_read), return<int>]
+  pngReadChunkType([File<Read>] file, [i32 mut] a, [i32 mut] b, [i32 mut] c, [i32 mut] d) {
+    statusA{ppmReadByteStatus(file, a)}
+    if(statusA != 0i32) {
+      return(statusA)
+    }
+    statusB{ppmReadByteStatus(file, b)}
+    if(statusB != 0i32) {
+      return(statusB)
+    }
+    statusC{ppmReadByteStatus(file, c)}
+    if(statusC != 0i32) {
+      return(statusC)
+    }
+    return(ppmReadByteStatus(file, d))
+  }
+
+  [return<bool> effects(none)]
+  pngChunkIsIhdr([i32] a, [i32] b, [i32] c, [i32] d) {
+    return(a == 73i32 && b == 72i32 && c == 68i32 && d == 82i32)
+  }
+
+  [return<bool> effects(none)]
+  pngChunkIsIdat([i32] a, [i32] b, [i32] c, [i32] d) {
+    return(a == 73i32 && b == 68i32 && c == 65i32 && d == 84i32)
+  }
+
+  [return<bool> effects(none)]
+  pngChunkIsIend([i32] a, [i32] b, [i32] c, [i32] d) {
+    return(a == 73i32 && b == 69i32 && c == 78i32 && d == 68i32)
+  }
+
+  [return<bool> effects(none)]
+  pngChunkIsPlte([i32] a, [i32] b, [i32] c, [i32] d) {
+    return(a == 80i32 && b == 76i32 && c == 84i32 && d == 69i32)
+  }
+
+  [return<bool> effects(none)]
+  pngChunkIsAncillary([i32] a) {
+    return(a >= 97i32 && a <= 122i32)
+  }
+
+  [return<bool> effects(none)]
+  pngBitDepthAllowed([i32] bitDepth, [i32] a, [i32] b, [i32] c, [i32] d, [i32] valueE) {
+    return(bitDepth == a || bitDepth == b || bitDepth == c || bitDepth == d || bitDepth == valueE)
+  }
+
+  [return<bool> effects(none)]
+  pngIhdrFieldsValid([i32] bitDepth, [i32] colorType, [i32] compression, [i32] filter, [i32] interlace) {
+    if(compression != 0i32 || filter != 0i32 || interlace != 0i32 && interlace != 1i32) {
+      return(false)
+    }
+    if(colorType == 0i32) {
+      return(pngBitDepthAllowed(bitDepth, 1i32, 2i32, 4i32, 8i32, 16i32))
+    }
+    if(colorType == 2i32) {
+      return(bitDepth == 8i32 || bitDepth == 16i32)
+    }
+    if(colorType == 3i32) {
+      return(pngBitDepthAllowed(bitDepth, 1i32, 2i32, 4i32, 8i32, -1i32))
+    }
+    if(colorType == 4i32) {
+      return(bitDepth == 8i32 || bitDepth == 16i32)
+    }
+    if(colorType == 6i32) {
+      return(bitDepth == 8i32 || bitDepth == 16i32)
+    }
+    return(false)
+  }
+
+  [effects(file_read), return<int>]
+  pngValidateSignature([File<Read>] file) {
+    [mut] byte{0i32}
+    status0{ppmReadByteStatus(file, byte)}
+    if(status0 != 0i32) {
+      return(status0)
+    }
+    if(byte != 137i32) {
+      return(1i32)
+    }
+    status1{ppmReadByteStatus(file, byte)}
+    if(status1 != 0i32) {
+      return(status1)
+    }
+    if(byte != 80i32) {
+      return(1i32)
+    }
+    status2{ppmReadByteStatus(file, byte)}
+    if(status2 != 0i32) {
+      return(status2)
+    }
+    if(byte != 78i32) {
+      return(1i32)
+    }
+    status3{ppmReadByteStatus(file, byte)}
+    if(status3 != 0i32) {
+      return(status3)
+    }
+    if(byte != 71i32) {
+      return(1i32)
+    }
+    status4{ppmReadByteStatus(file, byte)}
+    if(status4 != 0i32) {
+      return(status4)
+    }
+    if(byte != 13i32) {
+      return(1i32)
+    }
+    status5{ppmReadByteStatus(file, byte)}
+    if(status5 != 0i32) {
+      return(status5)
+    }
+    if(byte != 10i32) {
+      return(1i32)
+    }
+    status6{ppmReadByteStatus(file, byte)}
+    if(status6 != 0i32) {
+      return(status6)
+    }
+    if(byte != 26i32) {
+      return(1i32)
+    }
+    status7{ppmReadByteStatus(file, byte)}
+    if(status7 != 0i32) {
+      return(status7)
+    }
+    if(byte != 10i32) {
+      return(1i32)
+    }
+    return(0i32)
+  }
+
+  [effects(file_read), return<int>]
+  pngReadIhdr([File<Read>] file, [i32 mut] width, [i32 mut] height, [i32 mut] bitDepthOut,
+              [i32 mut] colorTypeOut, [i32 mut] interlaceOut) {
+    [mut] parsedWidth{0i32}
+    [mut] parsedHeight{0i32}
+    widthStatus{pngReadU32Be(file, parsedWidth)}
+    if(widthStatus != 0i32) {
+      return(widthStatus)
+    }
+    heightStatus{pngReadU32Be(file, parsedHeight)}
+    if(heightStatus != 0i32) {
+      return(heightStatus)
+    }
+    [mut] bitDepth{0i32}
+    bitDepthStatus{ppmReadByteStatus(file, bitDepth)}
+    if(bitDepthStatus != 0i32) {
+      return(bitDepthStatus)
+    }
+    [mut] colorType{0i32}
+    colorTypeStatus{ppmReadByteStatus(file, colorType)}
+    if(colorTypeStatus != 0i32) {
+      return(colorTypeStatus)
+    }
+    [mut] compression{0i32}
+    compressionStatus{ppmReadByteStatus(file, compression)}
+    if(compressionStatus != 0i32) {
+      return(compressionStatus)
+    }
+    [mut] filter{0i32}
+    filterStatus{ppmReadByteStatus(file, filter)}
+    if(filterStatus != 0i32) {
+      return(filterStatus)
+    }
+    [mut] interlace{0i32}
+    interlaceStatus{ppmReadByteStatus(file, interlace)}
+    if(interlaceStatus != 0i32) {
+      return(interlaceStatus)
+    }
+    if(parsedWidth <= 0i32 || parsedHeight <= 0i32 || !(pngIhdrFieldsValid(bitDepth, colorType, compression, filter, interlace))) {
+      return(1i32)
+    }
+    width = parsedWidth
+    height = parsedHeight
+    bitDepthOut = bitDepth
+    colorTypeOut = colorType
+    interlaceOut = interlace
+    return(0i32)
+  }
+
+
+  [return<i32> effects(none)]
+  pngPaethPredictor([i32] left, [i32] up, [i32] upLeft) {
+    predictor{left + up - upLeft}
+    leftDistance{/std/math/abs(predictor - left)}
+    upDistance{/std/math/abs(predictor - up)}
+    upLeftDistance{/std/math/abs(predictor - upLeft)}
+    if(leftDistance <= upDistance && leftDistance <= upLeftDistance) {
+      return(left)
+    }
+    if(upDistance <= upLeftDistance) {
+      return(up)
+    }
+    return(upLeft)
+  }
+
+  [return<i32> effects(none)]
+  pngColorTypeSamplesPerPixel([i32] colorType) {
+    if(colorType == 0i32 || colorType == 3i32) {
+      return(1i32)
+    }
+    if(colorType == 2i32) {
+      return(3i32)
+    }
+    if(colorType == 4i32) {
+      return(2i32)
+    }
+    return(4i32)
+  }
+
+  [return<bool> effects(none)]
+  pngDecodeBitDepthSupported([i32] bitDepth, [i32] colorType) {
+    if(colorType == 0i32) {
+      return(pngBitDepthAllowed(bitDepth, 1i32, 2i32, 4i32, 8i32, 16i32))
+    }
+    if(colorType == 2i32 || colorType == 6i32) {
+      return(bitDepth == 8i32 || bitDepth == 16i32)
+    }
+    if(colorType == 4i32) {
+      return(bitDepth == 8i32 || bitDepth == 16i32)
+    }
+    if(colorType == 3i32) {
+      return(pngBitDepthAllowed(bitDepth, 1i32, 2i32, 4i32, 8i32, -1i32))
+    }
+    return(false)
+  }
+
+  [return<i32> effects(none)]
+  pngFilterBytesPerPixel([i32] bitDepth, [i32] colorType) {
+    return((pngColorTypeSamplesPerPixel(colorType) * bitDepth + 7i32) / 8i32)
+  }
+
+  [return<i32> effects(none)]
+  pngScanlineBytes([i32] width, [i32] bitDepth, [i32] colorType) {
+    return((width * pngColorTypeSamplesPerPixel(colorType) * bitDepth + 7i32) / 8i32)
+  }
+
+  [return<bool> effects(none)]
+  pngScanlineBytesValid([i32] width, [i32] bitDepth, [i32] colorType, [i32 mut] scanlineBytes) {
+    scanlineBytes = 0i32
+    if(width <= 0i32) {
+      return(false)
+    }
+    scanlineBitsWide{
+        convert<i64>(width) * convert<i64>(pngColorTypeSamplesPerPixel(colorType)) * convert<i64>(bitDepth)}
+    if(scanlineBitsWide <= 0i64 || scanlineBitsWide > 17179869176i64) {
+      return(false)
+    }
+    scanlineBytesWide{(scanlineBitsWide + 7i64) / 8i64}
+    if(scanlineBytesWide > 2147483647i64) {
+      return(false)
+    }
+    scanlineBytes = convert<i32>(scanlineBytesWide)
+    return(true)
+  }
+
+  [return<i32> effects(none)]
+  pngSampleValueCount([i32] bitDepth) {
+    [mut] valueCount{1i32}
+    [mut] shift{0i32}
+    while(shift < bitDepth) {
+      valueCount = valueCount * 2i32
+      shift++
+    }
+    return(valueCount)
+  }
+
+  [return<i32> effects(none)]
+  pngPackedSampleAt([vector<i32>] rowBytes, [i32] pixelIndex, [i32] bitDepth) {
+    samplesPerByte{8i32 / bitDepth}
+    byteIndex{pixelIndex / samplesPerByte}
+    sampleIndex{pngMod(pixelIndex, samplesPerByte)}
+    shiftAmount{(samplesPerByte - 1i32 - sampleIndex) * bitDepth}
+    [mut] shifted{rowBytes[byteIndex]}
+    [mut] shiftCount{0i32}
+    while(shiftCount < shiftAmount) {
+      shifted = shifted / 2i32
+      shiftCount++
+    }
+    return(pngMod(shifted, pngSampleValueCount(bitDepth)))
+  }
+
+  [return<i32> effects(none)]
+  pngScalePackedSampleToByte([i32] sample, [i32] bitDepth) {
+    maxSample{pngSampleValueCount(bitDepth) - 1i32}
+    if(maxSample <= 0i32) {
+      return(0i32)
+    }
+    return(sample * 255i32 / maxSample)
+  }
+
+  [return<i32> effects(none)]
+  pngScaleU16SampleToByte([i32] highByte, [i32] lowByte) {
+    return((highByte * 256i32 + lowByte) / 257i32)
+  }
+
+  [return<i32> effects(none)]
+  pngScanlineChannelByte([vector<i32>] rowBytes, [i32] byteIndex, [i32] bitDepth) {
+    if(bitDepth == 16i32) {
+      return(pngScaleU16SampleToByte(rowBytes[byteIndex], rowBytes[byteIndex + 1i32]))
+    }
+    return(rowBytes[byteIndex])
+  }
+
+  [return<i32> effects(none)]
+  pngAdam7PassStartX([i32] passIndex) {
+    if(passIndex == 0i32 || passIndex == 2i32 || passIndex == 4i32 || passIndex == 6i32) {
+      return(0i32)
+    }
+    if(passIndex == 1i32) {
+      return(4i32)
+    }
+    if(passIndex == 3i32) {
+      return(2i32)
+    }
+    return(1i32)
+  }
+
+  [return<i32> effects(none)]
+  pngAdam7PassStartY([i32] passIndex) {
+    if(passIndex == 0i32 || passIndex == 1i32 || passIndex == 3i32 || passIndex == 5i32) {
+      return(0i32)
+    }
+    if(passIndex == 2i32) {
+      return(4i32)
+    }
+    if(passIndex == 4i32) {
+      return(2i32)
+    }
+    return(1i32)
+  }
+
+  [return<i32> effects(none)]
+  pngAdam7PassStepX([i32] passIndex) {
+    if(passIndex == 0i32 || passIndex == 1i32) {
+      return(8i32)
+    }
+    if(passIndex == 2i32 || passIndex == 3i32) {
+      return(4i32)
+    }
+    if(passIndex == 4i32 || passIndex == 5i32) {
+      return(2i32)
+    }
+    return(1i32)
+  }
+
+  [return<i32> effects(none)]
+  pngAdam7PassStepY([i32] passIndex) {
+    if(passIndex == 0i32 || passIndex == 1i32 || passIndex == 2i32) {
+      return(8i32)
+    }
+    if(passIndex == 3i32 || passIndex == 4i32) {
+      return(4i32)
+    }
+    return(2i32)
+  }
+
+  [return<i32> effects(none)]
+  pngAdam7PassSpan([i32] size, [i32] start, [i32] step) {
+    if(size <= start) {
+      return(0i32)
+    }
+    return((size - (start + 1i32) + step) / step)
+  }
+
+  [effects(heap_alloc), return<int>]
+  pngInitRgbPixels([i32] width, [i32] height, [vector<i32> mut] pixels) {
+    [mut] pixelCount{0i32}
+    if(!(imageRgbWritePixelCount(width, height, pixelCount))) {
+      clear(pixels)
+      return(1i32)
+    }
+    clear(pixels)
+    reserve(pixels, pixelCount)
+    [mut] pixelIndex{0i32}
+    while(pixelIndex < pixelCount) {
+      push(pixels, 0i32)
+      pixelIndex++
+    }
+    return(0i32)
+  }
+
+  [effects(heap_alloc), return<int>]
+  pngDecodeRows([vector<i32>] rawBytes, [i32 mut] offset, [i32] width, [i32] height, [i32] bitDepth, [i32] colorType,
+                [vector<i32>] paletteBytes, [vector<i32> mut] pixels) {
+    clear(pixels)
+    if(offset < 0i32 || offset > count(rawBytes)) {
+      return(1i32)
+    }
+
+    [mut] pixelCount{0i32}
+    if(!(imageRgbWritePixelCount(width, height, pixelCount))) {
+      clear(pixels)
+      return(1i32)
+    }
+    reserve(pixels, pixelCount)
+
+    bytesPerPixel{pngFilterBytesPerPixel(bitDepth, colorType)}
+    [mut] scanlineBytes{0i32}
+    if(!(pngScanlineBytesValid(width, bitDepth, colorType, scanlineBytes))) {
+      clear(pixels)
+      return(1i32)
+    }
+    requiredRowBytesWide{convert<i64>(height) * (convert<i64>(scanlineBytes) + 1i64)}
+    if(requiredRowBytesWide <= 0i64 || requiredRowBytesWide > 2147483647i64) {
+      clear(pixels)
+      return(1i32)
+    }
+    if(count(rawBytes) - offset < convert<i32>(requiredRowBytesWide)) {
+      return(1i32)
+    }
+
+    [mut] row{0i32}
+    [mut] rowBytes{vector<i32>()}
+    [mut] previousRowBytes{vector<i32>()}
+    while(row < height) {
+      filterType{rawBytes[offset]}
+      if(filterType != 0i32 && filterType != 1i32 && filterType != 2i32 && filterType != 3i32 && filterType != 4i32) {
+        clear(pixels)
+        return(1i32)
+      }
+      offset = offset + 1i32
+      clear(rowBytes)
+      [mut] byteIndex{0i32}
+      while(byteIndex < scanlineBytes) {
+        [mut] reconstructed{rawBytes[offset + byteIndex]}
+        [mut] leftByte{0i32}
+        [mut] upByte{0i32}
+        [mut] upLeftByte{0i32}
+        if(byteIndex >= bytesPerPixel) {
+          leftByte = rowBytes[byteIndex - bytesPerPixel]
+        }
+        if(byteIndex < count(previousRowBytes)) {
+          upByte = previousRowBytes[byteIndex]
+        }
+        if(byteIndex >= bytesPerPixel && byteIndex - bytesPerPixel < count(previousRowBytes)) {
+          upLeftByte = previousRowBytes[byteIndex - bytesPerPixel]
+        }
+        if(filterType == 1i32 && byteIndex >= bytesPerPixel) {
+          reconstructed = pngMod(reconstructed + leftByte, 256i32)
+        }
+        if(filterType == 2i32 && byteIndex < count(previousRowBytes)) {
+          reconstructed = pngMod(reconstructed + upByte, 256i32)
+        }
+        if(filterType == 3i32) {
+          reconstructed = pngMod(reconstructed + (leftByte + upByte) / 2i32, 256i32)
+        }
+        if(filterType == 4i32) {
+          reconstructed = pngMod(reconstructed + pngPaethPredictor(leftByte, upByte, upLeftByte), 256i32)
+        }
+        push(rowBytes, reconstructed)
+        byteIndex++
+      }
+      if(bitDepth < 8i32) {
+        [mut] pixelIndex{0i32}
+        while(pixelIndex < width) {
+          sample{pngPackedSampleAt(rowBytes, pixelIndex, bitDepth)}
+          if(colorType == 0i32) {
+            grayByte{pngScalePackedSampleToByte(sample, bitDepth)}
+            push(pixels, grayByte)
+            push(pixels, grayByte)
+            push(pixels, grayByte)
+          } else {
+            paletteOffset{sample * 3i32}
+            if(paletteOffset + 2i32 >= count(paletteBytes)) {
+              clear(pixels)
+              return(1i32)
+            }
+            push(pixels, paletteBytes[paletteOffset])
+            push(pixels, paletteBytes[paletteOffset + 1i32])
+            push(pixels, paletteBytes[paletteOffset + 2i32])
+          }
+          pixelIndex++
+        }
+      } else {
+        [mut] pixelByteIndex{0i32}
+        channelByteStride{bitDepth / 8i32}
+        while(pixelByteIndex < scanlineBytes) {
+          if(colorType == 0i32) {
+            grayByte{pngScanlineChannelByte(rowBytes, pixelByteIndex, bitDepth)}
+            push(pixels, grayByte)
+            push(pixels, grayByte)
+            push(pixels, grayByte)
+          } else {
+            if(colorType == 4i32) {
+              grayByte{pngScanlineChannelByte(rowBytes, pixelByteIndex, bitDepth)}
+              push(pixels, grayByte)
+              push(pixels, grayByte)
+              push(pixels, grayByte)
+            } else {
+              if(colorType == 3i32) {
+                paletteOffset{rowBytes[pixelByteIndex] * 3i32}
+                if(paletteOffset + 2i32 >= count(paletteBytes)) {
+                  clear(pixels)
+                  return(1i32)
+                }
+                push(pixels, paletteBytes[paletteOffset])
+                push(pixels, paletteBytes[paletteOffset + 1i32])
+                push(pixels, paletteBytes[paletteOffset + 2i32])
+              } else {
+                push(pixels, pngScanlineChannelByte(rowBytes, pixelByteIndex, bitDepth))
+                push(pixels, pngScanlineChannelByte(rowBytes, pixelByteIndex + channelByteStride, bitDepth))
+                push(pixels, pngScanlineChannelByte(rowBytes, pixelByteIndex + channelByteStride * 2i32, bitDepth))
+              }
+            }
+          }
+          pixelByteIndex = pixelByteIndex + bytesPerPixel
+        }
+      }
+      clear(previousRowBytes)
+      [mut] previousRowIndex{0i32}
+      while(previousRowIndex < scanlineBytes) {
+        push(previousRowBytes, rowBytes[previousRowIndex])
+        previousRowIndex++
+      }
+      offset = offset + scanlineBytes
+      row++
+    }
+    return(0i32)
+  }
+
+
+  namespace png {
+    [effects(file_read, heap_alloc), return<int> on_error<FileError, ignoreFileError>]
+    readImpl([i32 mut] width, [i32 mut] height, [vector<i32> mut] pixels, [string] path) {
+      [File<Read>] file{File<Read>(path)?}
+      signatureStatus{pngValidateSignature(file)}
+      if(signatureStatus != 0i32) {
+        return(1i32)
+      }
+
+      [mut] sawIhdr{0i32}
+      [mut] sawIdat{0i32}
+      [mut] sawPlte{0i32}
+      [mut] sawPostIdatChunk{0i32}
+      [mut] parsedWidth{0i32}
+      [mut] parsedHeight{0i32}
+      [mut] bitDepth{0i32}
+      [mut] colorType{0i32}
+      [mut] interlace{0i32}
+      [mut] idatBytes{vector<i32>()}
+      [mut] plteBytes{vector<i32>()}
+      [mut] rawBytes{vector<i32>()}
+      while(true) {
+        [mut] chunkLength{0i32}
+        lengthStatus{pngReadU32Be(file, chunkLength)}
+        if(lengthStatus != 0i32 || chunkLength < 0i32) {
+          return(1i32)
+        }
+        [mut] typeA{0i32}
+        [mut] typeB{0i32}
+        [mut] typeC{0i32}
+        [mut] typeD{0i32}
+        typeStatus{pngReadChunkType(file, typeA, typeB, typeC, typeD)}
+        if(typeStatus != 0i32) {
+          return(1i32)
+        }
+        if(sawIhdr == 0i32) {
+          if(!(pngChunkIsIhdr(typeA, typeB, typeC, typeD)) || chunkLength != 13i32) {
+            return(1i32)
+          }
+          sawIhdr = 1i32
+          ihdrStatus{pngReadIhdr(file, parsedWidth, parsedHeight, bitDepth, colorType, interlace)}
+          if(ihdrStatus != 0i32) {
+            return(1i32)
+          }
+          [mut] ihdrCrcA{0i32}
+          [mut] ihdrCrcB{0i32}
+          [mut] ihdrCrcC{0i32}
+          [mut] ihdrCrcD{0i32}
+          ihdrCrcStatus{pngReadChunkType(file, ihdrCrcA, ihdrCrcB, ihdrCrcC, ihdrCrcD)}
+          if(ihdrCrcStatus != 0i32) {
+            return(1i32)
+          }
+          [mut] ihdrBytes{vector<i32>()}
+          pngAppendU32Be(parsedWidth, ihdrBytes)
+          pngAppendU32Be(parsedHeight, ihdrBytes)
+          push(ihdrBytes, bitDepth)
+          push(ihdrBytes, colorType)
+          push(ihdrBytes, 0i32)
+          push(ihdrBytes, 0i32)
+          push(ihdrBytes, interlace)
+          if(!(pngChunkCrcMatches(typeA, typeB, typeC, typeD, ihdrBytes, ihdrCrcA, ihdrCrcB, ihdrCrcC, ihdrCrcD))) {
+            return(1i32)
+          }
+        } else {
+          if(pngChunkIsIhdr(typeA, typeB, typeC, typeD)) {
+            return(1i32)
+          }
+          if(pngChunkIsPlte(typeA, typeB, typeC, typeD)) {
+            if(sawPlte != 0i32 || sawIdat != 0i32) {
+              return(1i32)
+            }
+            sawPlte = 1i32
+          }
+          if(sawPostIdatChunk != 0i32 && pngChunkIsIdat(typeA, typeB, typeC, typeD)) {
+            return(1i32)
+          }
+          if(sawIdat != 0i32 && !(pngChunkIsIdat(typeA, typeB, typeC, typeD)) && !(pngChunkIsIend(typeA, typeB, typeC, typeD)) && !(pngChunkIsAncillary(typeA))) {
+            return(1i32)
+          }
+          [mut] chunkBytes{vector<i32>()}
+          payloadStatus{pngAppendBytes(file, chunkLength, chunkBytes)}
+          if(payloadStatus != 0i32) {
+            return(1i32)
+          }
+          [mut] crcA{0i32}
+          [mut] crcB{0i32}
+          [mut] crcC{0i32}
+          [mut] crcD{0i32}
+          crcStatus{pngReadChunkType(file, crcA, crcB, crcC, crcD)}
+          if(crcStatus != 0i32) {
+            return(1i32)
+          }
+          if(!(pngChunkIsAncillary(typeA)) && !(pngChunkCrcMatches(typeA, typeB, typeC, typeD, chunkBytes, crcA, crcB, crcC, crcD))) {
+            return(1i32)
+          }
+          if(pngChunkIsPlte(typeA, typeB, typeC, typeD)) {
+            if(count(chunkBytes) == 0i32 || pngMod(count(chunkBytes), 3i32) != 0i32 || count(chunkBytes) > 768i32) {
+              return(1i32)
+            }
+            clear(plteBytes)
+            pngAppendVectorBytes(chunkBytes, plteBytes)
+          }
+          if(sawIdat != 0i32 && !(pngChunkIsIdat(typeA, typeB, typeC, typeD))) {
+            sawPostIdatChunk = 1i32
+          }
+          if(pngChunkIsIdat(typeA, typeB, typeC, typeD)) {
+            sawIdat = 1i32
+            pngAppendVectorBytes(chunkBytes, idatBytes)
+          }
+          if(pngChunkIsIend(typeA, typeB, typeC, typeD)) {
+            if(chunkLength != 0i32 || sawIdat == 0i32) {
+              return(1i32)
+            } else {
+              inflateStatus{pngInflateDeflateBlocks(idatBytes, rawBytes)}
+              if(inflateStatus == 1i32) {
+                return(1i32)
+              }
+              if(inflateStatus == 2i32) {
+                return(1000000i32)
+              }
+              if(colorType == 3i32 && count(plteBytes) == 0i32) {
+                return(1i32)
+              }
+              decodeStatus{pngDecodeScanlines(rawBytes, parsedWidth, parsedHeight, bitDepth, colorType, interlace, plteBytes, pixels)}
+              if(decodeStatus == 1i32) {
+                resetReadOutputs(width, height, pixels)
+                return(1i32)
+              }
+              if(decodeStatus == 2i32) {
+                resetReadOutputs(width, height, pixels)
+                return(1000000i32)
+              }
+              width = parsedWidth
+              height = parsedHeight
+              return(0i32)
+            }
+          }
+        }
+      }
+      return(1i32)
+    }
+
+    [public return<Result<ImageError>> effects(file_read, heap_alloc)]
+    read([i32 mut] width, [i32 mut] height, [vector<i32> mut] pixels, [string] path) {
+      resetReadOutputs(width, height, pixels)
+      status{readImpl(width, height, pixels, path)}
+      if(status != 0i32 && status != 1000000i32) {
+        resetReadOutputs(width, height, pixels)
+        return(invalidOperation())
+      }
+      // 1000000 marks an unsupported PNG; every smaller status, a FileError errno included, is invalid.
+      if(status == 1000000i32) {
+        resetReadOutputs(width, height, pixels)
+        return(unsupported_read())
+      }
+      return(Result.ok())
+    }
+  }
+}
+}

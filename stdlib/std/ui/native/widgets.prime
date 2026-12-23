@@ -1,0 +1,603 @@
+// Controls and layout container wrappers for `/std/ui/native`.
+import /std/collections/*
+import /std/text/*
+import /std/ui/events/*
+import /std/ui/native/*
+
+namespace std {
+namespace ui {
+namespace native {
+
+// Controls for a settings window: values are handles. A control is held by one form or tabs, or is a
+// window's content; `widget()` is the generic handle a form, tabs or window takes.
+[public struct]
+Widget() {
+  [public u64] handle{0u64}
+
+  [public return<bool> effects(none)]
+  setTooltip([/std/text/String] tooltip) {
+    return(ps_ui_widget_set_tooltip(this.handle, tooltip))
+  }
+
+  [public return<bool> effects(none)]
+  setVisible([bool] visible) {
+    return(ps_ui_widget_set_visible(this.handle, visible))
+  }
+
+  [public return<bool> effects(none)]
+  setEnabled([bool] enabled) {
+    return(ps_ui_widget_set_enabled(this.handle, enabled))
+  }
+
+  [public return<bool> effects(none)]
+  focus() {
+    return(ps_ui_widget_focus(this.handle))
+  }
+}
+
+[public struct]
+Label() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  setText([string] value) {
+    return(ps_ui_label_set_text(this.handle, value))
+  }
+
+  [public return<bool> effects(none)]
+  setStyle([i32] style) {
+    return(ps_ui_label_set_style(this.handle, style))
+  }
+
+  [public return<bool> effects(none)]
+  setColor([/std/text/String] colorHex) {
+    return(ps_ui_label_set_color(this.handle, colorHex))
+  }
+}
+
+[public struct]
+CheckBox() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  // The program's own change: it produces no event.
+  [public return<bool> effects(none)]
+  setChecked([bool] checked) {
+    return(ps_ui_checkbox_set_checked(this.handle, checked))
+  }
+
+  [public return<bool> effects(none)]
+  isChecked() {
+    return(ps_ui_checkbox_checked(this.handle))
+  }
+}
+
+[public struct]
+Popup() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  // Items are added in order; the first one is chosen at first.
+  [public return<bool> effects(none)]
+  addItem([string] title) {
+    return(ps_ui_popup_add_item(this.handle, title))
+  }
+
+  [public return<bool> effects(none)]
+  select([i32] index) {
+    return(ps_ui_popup_select(this.handle, index))
+  }
+
+  // The chosen item's index (-1 without items).
+  [public return<i32> effects(none)]
+  selected() {
+    return(ps_ui_popup_selected(this.handle))
+  }
+}
+
+// A push button; the user's click is an `AppEvent.controlChanged` carrying it.
+[public struct]
+Button() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  setTitle([/std/text/String] title) {
+    return(ps_ui_button_set_title(this.handle, title))
+  }
+
+  [public return<bool> effects(none)]
+  setStyle([i32] style) {
+    return(ps_ui_button_set_style(this.handle, style))
+  }
+
+  [public return<bool> effects(none)]
+  setSymbol([/std/text/String] symbolName) {
+    return(ps_ui_button_set_symbol(this.handle, symbolName))
+  }
+
+  [public return<bool> effects(none)]
+  setActive([bool] active) {
+    return(ps_ui_button_set_active(this.handle, active))
+  }
+
+  [public return<bool> effects(none)]
+  setTint([/std/text/String] colorHex) {
+    return(ps_ui_button_set_tint(this.handle, colorHex))
+  }
+
+  [public return<bool> effects(none)]
+  setMenu([Menu] menu) {
+    return(ps_ui_button_set_menu(this.handle, menu.handle))
+  }
+}
+
+// A list of text rows, any number of them selected; the user's change of the selection is an
+// `AppEvent.controlChanged` carrying it (the program's own changes make no event).
+[public struct]
+ItemList() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  addItem([/std/text/String] text) {
+    return(ps_ui_list_add_item(this.handle, text))
+  }
+
+  [public return<bool> effects(none)]
+  setItem([i32] index, [/std/text/String] text) {
+    return(ps_ui_list_set_item(this.handle, index, text))
+  }
+
+  [public return<i32> effects(none)]
+  count() {
+    return(ps_ui_list_item_count(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setSelected([i32] index, [bool] selected) {
+    return(ps_ui_list_set_selected(this.handle, index, selected))
+  }
+
+  [public return<bool> effects(none)]
+  isSelected([i32] index) {
+    return(ps_ui_list_is_selected(this.handle, index))
+  }
+}
+
+// An editable single-line text field. User edits emit change events and pressing Enter emits submit events.
+[public struct]
+TextField() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return</std/text/String> effects(none)]
+  text() {
+    return(ps_ui_text_field_get_text(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setText([/std/text/String] value) {
+    return(ps_ui_text_field_set_text(this.handle, value))
+  }
+}
+
+// A native search field. User edits emit change events and pressing Enter emits submit events.
+[public struct]
+SearchField() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return</std/text/String> effects(none)]
+  text() {
+    return(ps_ui_text_field_get_text(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setText([/std/text/String] value) {
+    return(ps_ui_text_field_set_text(this.handle, value))
+  }
+}
+
+// A multi-column table with row selection, double-click activation, and right-click context menu.
+[public struct]
+TableView() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  clear() {
+    return(ps_ui_table_clear(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  addRow([/std/text/String] rowId, [/std/text/String] cellsUs) {
+    return(ps_ui_table_add_row(this.handle, rowId, cellsUs))
+  }
+
+  [public return</std/text/String> effects(none)]
+  selectedRow() {
+    return(ps_ui_table_selected_row(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setSelectedRow([/std/text/String] rowId) {
+    return(ps_ui_table_set_selected_row(this.handle, rowId))
+  }
+
+  [public return<bool> effects(none)]
+  setContextMenu([/std/text/String] itemsUs) {
+    return(ps_ui_table_set_context_menu(this.handle, itemsUs))
+  }
+}
+
+// A progress bar indicator (determinate 0..100 or indeterminate).
+[public struct]
+ProgressIndicator() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  setValue([f64] percent) {
+    return(ps_ui_progress_set_value(this.handle, percent))
+  }
+
+  [public return<bool> effects(none)]
+  setIndeterminate([bool] indeterminate) {
+    return(ps_ui_progress_set_indeterminate(this.handle, indeterminate))
+  }
+
+  [public return<bool> effects(none)]
+  start() {
+    return(ps_ui_progress_start(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  stop() {
+    return(ps_ui_progress_stop(this.handle))
+  }
+}
+
+// A pane inside a PaneSplit.
+[public struct]
+Pane() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  add([Widget] child) {
+    return(ps_ui_container_add(this.handle, child.handle))
+  }
+}
+
+// Multi-pane fluid Auto Layout split view.
+[public struct]
+PaneSplit() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<Pane> effects(none)]
+  addPane([i32] minSize, [i32] idealSize, [i32] holdingPriority, [bool] vibrantSidebar) {
+    [Pane] created{[handle] ps_ui_pane_split_add_pane(this.handle, minSize, idealSize, holdingPriority, vibrantSidebar)}
+    return(created)
+  }
+}
+
+// Vertical Auto Layout stack.
+[public struct]
+VStack() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  add([Widget] child) {
+    return(ps_ui_container_add(this.handle, child.handle))
+  }
+}
+
+// Horizontal Auto Layout stack.
+[public struct]
+HStack() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  add([Widget] child) {
+    return(ps_ui_container_add(this.handle, child.handle))
+  }
+}
+
+// Flexible spacer inside HStack/VStack.
+[public struct]
+Spacer() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+}
+
+// Native separator line.
+[public struct]
+Divider() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+}
+
+// Vertically scrolling width-matched stack container.
+[public struct]
+ScrollView() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  add([Widget] child) {
+    return(ps_ui_container_add(this.handle, child.handle))
+  }
+}
+
+// Rich native list emitting table selection, activation, and context menu events.
+[public struct]
+RichList() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  clear() {
+    return(ps_ui_rich_list_clear(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  addItem([/std/text/String] itemId, [/std/text/String] title, [/std/text/String] subtitle, [/std/text/String] meta, [/std/text/String] badge, [/std/text/String] colorHex) {
+    return(ps_ui_rich_list_add_item(this.handle, itemId, title, subtitle, meta, badge, colorHex))
+  }
+
+  [public return<bool> effects(none)]
+  addTreeItem([/std/text/String] itemId, [i32] depth, [bool] hasChildren, [bool] expanded, [/std/text/String] title, [/std/text/String] subtitle, [/std/text/String] meta, [/std/text/String] badge, [/std/text/String] colorHex) {
+    return(ps_ui_rich_list_add_tree_item(this.handle, itemId, depth, hasChildren, expanded, title, subtitle, meta, badge, colorHex))
+  }
+
+  [public return</std/text/String> effects(none)]
+  selectedId() {
+    return(ps_ui_rich_list_selected_id(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setSelectedId([/std/text/String] itemId) {
+    return(ps_ui_rich_list_set_selected_id(this.handle, itemId))
+  }
+
+  [public return<bool> effects(none)]
+  setContextMenu([/std/text/String] itemsUs) {
+    return(ps_ui_rich_list_set_context_menu(this.handle, itemsUs))
+  }
+}
+
+// Rounded-pill segmented storage bar.
+[public struct]
+SegmentedBar() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  setSegments([/std/text/String] segmentsUs) {
+    return(ps_ui_segmented_bar_set_segments(this.handle, segmentsUs))
+  }
+}
+
+// Multi-line editable text area; edits emit TextFieldEvent changes.
+[public struct]
+TextArea() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return</std/text/String> effects(none)]
+  text() {
+    return(ps_ui_text_area_get_text(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setText([/std/text/String] value) {
+    return(ps_ui_text_area_set_text(this.handle, value))
+  }
+}
+
+// A native calendar date picker ("YYYY-MM-DD"). User selections emit AppEvent.controlChanged.
+[public struct]
+DatePicker() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return</std/text/String> effects(none)]
+  date() {
+    return(ps_ui_date_picker_get_date(this.handle))
+  }
+
+  // The program's own change: it produces no event. Returns false on invalid "YYYY-MM-DD" dates.
+  [public return<bool> effects(none)]
+  setDate([/std/text/String] isoDate) {
+    return(ps_ui_date_picker_set_date(this.handle, isoDate))
+  }
+}
+
+// Single-child host container that swaps mounted widgets (such as per-tab TextViews) in O(1).
+[public struct]
+Slot() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  setContent([Widget] child) {
+    return(ps_ui_slot_set_content(this.handle, child.handle))
+  }
+
+  [public return<bool> effects(none)]
+  clearContent() {
+    return(ps_ui_slot_set_content(this.handle, 0u64))
+  }
+}
+
+// Scrollable IDE document tab strip emitting TabEvent and TabContextMenuEvent.
+[public struct]
+TabBar() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  clear() {
+    return(ps_ui_tab_bar_clear(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  addTab([/std/text/String] tabId, [/std/text/String] title, [/std/text/String] tooltip, [bool] dirty) {
+    return(ps_ui_tab_bar_add_tab(this.handle, tabId, title, tooltip, dirty))
+  }
+
+  [public return<bool> effects(none)]
+  setTabDirty([/std/text/String] tabId, [bool] dirty) {
+    return(ps_ui_tab_bar_set_tab_dirty(this.handle, tabId, dirty))
+  }
+
+  [public return<bool> effects(none)]
+  setSelectedId([/std/text/String] tabId) {
+    return(ps_ui_tab_bar_set_selected_id(this.handle, tabId))
+  }
+
+  [public return</std/text/String> effects(none)]
+  selectedId() {
+    return(ps_ui_tab_bar_selected_id(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setContextMenu([/std/text/String] itemsUs) {
+    return(ps_ui_tab_bar_set_context_menu(this.handle, itemsUs))
+  }
+}
+
+// Event payload for document tab bar selection and close requests.
+[public struct]
+TabEvent() {
+  [public u64] bar{0u64}
+  [public String] tabId{stringFrom("")}
+}
+
+// Event payload for document tab bar right-click context menu actions.
+[public struct]
+TabContextMenuEvent() {
+  [public u64] bar{0u64}
+  [public String] tabId{stringFrom("")}
+  [public String] actionId{stringFrom("")}
+}
+
+
+}
+}
+}
