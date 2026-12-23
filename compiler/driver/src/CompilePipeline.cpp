@@ -143,11 +143,11 @@ bool runCompilePipeline(const Options &options,
 
 namespace {
 
-CompilePipelineFailureResult makeCompilePipelineFailureResult(
-    CompilePipelineOutput &&output,
-    CompilePipelineErrorStage errorStage,
-    const std::string &error,
-    const CompilePipelineDiagnosticInfo *diagnosticInfo) {
+CompilePipelineFailureResult
+makeCompilePipelineFailureResult(CompilePipelineOutput &&output,
+                                 CompilePipelineErrorStage errorStage,
+                                 const std::string &error,
+                                 const CompilePipelineDiagnosticInfo *diagnosticInfo) {
   CompilePipelineFailureResult result;
   result.program = std::move(output.program);
   result.semanticProgram = std::move(output.semanticProgram);
@@ -177,23 +177,21 @@ CompilePipelineFailureResult makeCompilePipelineFailureResult(
 
 } // namespace
 
-CompilePipelineResult runCompilePipelineResult(
-    const Options &options,
-    CompilePipelineErrorStage &errorStage,
-    std::string &error,
-    CompilePipelineDiagnosticInfo *diagnosticInfo) {
+CompilePipelineResult runCompilePipelineResult(const Options &options,
+                                               CompilePipelineErrorStage &errorStage,
+                                               std::string &error,
+                                               CompilePipelineDiagnosticInfo *diagnosticInfo) {
   CompilePipelineBenchmarkConfig benchmarkConfig;
   const CompilePipelineRunConfig runConfig =
       makeCompilePipelineRunConfigFromOptions(options, benchmarkConfig);
   return runCompilePipelineResult(options, runConfig, errorStage, error, diagnosticInfo);
 }
 
-CompilePipelineResult runCompilePipelineResult(
-    const Options &options,
-    const CompilePipelineRunConfig &runConfig,
-    CompilePipelineErrorStage &errorStage,
-    std::string &error,
-    CompilePipelineDiagnosticInfo *diagnosticInfo) {
+CompilePipelineResult runCompilePipelineResult(const Options &options,
+                                               const CompilePipelineRunConfig &runConfig,
+                                               CompilePipelineErrorStage &errorStage,
+                                               std::string &error,
+                                               CompilePipelineDiagnosticInfo *diagnosticInfo) {
   CompilePipelineOutput output;
   if (runCompilePipeline(options, runConfig, output, errorStage, error, diagnosticInfo)) {
     if (!options.emitDepsPath.empty() &&
@@ -214,8 +212,7 @@ CompilePipelineResult runCompilePipelineResult(
     }
     return CompilePipelineSuccessResult{std::move(output)};
   }
-  return makeCompilePipelineFailureResult(
-      std::move(output), errorStage, error, diagnosticInfo);
+  return makeCompilePipelineFailureResult(std::move(output), errorStage, error, diagnosticInfo);
 }
 
 // Adds the helpers of `wanted` the program does not define, and that are not forced yet, to `forcedLazyPaths`.
@@ -280,7 +277,8 @@ static bool runCompilePipelineRound(const Options &options,
     return false;
   };
 
-  if (const std::string &registryError = stdlibSurfaceRegistryStartupError(); !registryError.empty()) {
+  if (const std::string &registryError = stdlibSurfaceRegistryStartupError();
+      !registryError.empty()) {
     return failPipeline(CompilePipelineErrorStage::Semantic, registryError, capturedDiagnosticInfo);
   }
 
@@ -323,11 +321,8 @@ static bool runCompilePipelineRound(const Options &options,
   }
 
   CompilePipelinePreParseStageState preParseStage;
-  if (!runCompilePipelineTransformStage(options,
-                                        importStage,
-                                        preParseStage,
-                                        error,
-                                        diagnosticSink)) {
+  if (!runCompilePipelineTransformStage(
+          options, importStage, preParseStage, error, diagnosticSink)) {
     return failPipeline(CompilePipelineErrorStage::Transform, error, capturedDiagnosticInfo);
   }
 
@@ -344,12 +339,8 @@ static bool runCompilePipelineRound(const Options &options,
 
   emitProgressBeat("primec: parse");
   CompilePipelineParsedProgramStageState parsedStage;
-  if (!runCompilePipelineParseStage(options,
-                                    importStage.expandedSource,
-                                    preParseStage,
-                                    parsedStage,
-                                    error,
-                                    diagnosticSink)) {
+  if (!runCompilePipelineParseStage(
+          options, importStage.expandedSource, preParseStage, parsedStage, error, diagnosticSink)) {
     return failPipeline(CompilePipelineErrorStage::Parse, error, capturedDiagnosticInfo);
   }
   output.program = std::move(parsedStage.program);
@@ -406,7 +397,8 @@ static bool runCompilePipelineRound(const Options &options,
     }
     error = options.dumpStage;
     diagnosticSink.setSummary(error);
-    return failPipeline(CompilePipelineErrorStage::UnsupportedDumpStage, error, capturedDiagnosticInfo);
+    return failPipeline(
+        CompilePipelineErrorStage::UnsupportedDumpStage, error, capturedDiagnosticInfo);
   }
 
   if (!options.semanticTransformRules.empty()) {
@@ -432,6 +424,19 @@ static bool runCompilePipelineRound(const Options &options,
           output.program, predictOperatorRewriteDemand(output.program), forcedLazyPaths)) {
     restart = true;
     return true;
+  }
+
+  std::unordered_set<std::string> onlyValidateDefs;
+  if (runConfig.preSemanticHook) {
+    bool rejectBeforeSemantics = false;
+    runConfig.preSemanticHook(output.program, rejectBeforeSemantics, onlyValidateDefs);
+    if (rejectBeforeSemantics) {
+      return failPipeline(
+          CompilePipelineErrorStage::Semantic, "rejected before semantics", capturedDiagnosticInfo);
+    }
+    if (!onlyValidateDefs.empty()) {
+      compileContext.onlyValidateDefinitions = &onlyValidateDefs;
+    }
   }
 
   if (options.allowEffects.has_value()) {
@@ -500,16 +505,16 @@ static bool runCompilePipelineRound(const Options &options,
       semanticBenchmarkCountersRequested(benchmarkConfig);
   SemanticPhaseCounters *benchmarkSemanticPhaseCountersPtr =
       benchmarkSemanticCountersRequested ? &benchmarkSemanticPhaseCounters : nullptr;
-  const bool benchmarkSemanticConfigRequested =
-      semanticBenchmarkValidationConfigRequested(benchmarkConfig,
-                                                benchmarkSemanticDefinitionValidationWorkerCount);
+  const bool benchmarkSemanticConfigRequested = semanticBenchmarkValidationConfigRequested(
+      benchmarkConfig, benchmarkSemanticDefinitionValidationWorkerCount);
   output.semanticProductDecision = semanticProductDecision;
   output.semanticProductRequested = needsSemanticProduct;
   bool semanticValidationOk = false;
   emitProgressBeat("primec: semantics");
   if (benchmarkSemanticConfigRequested || benchmarkSemanticCountersRequested) {
     SemanticValidationBenchmarkConfig benchmarkConfig;
-    benchmarkConfig.definitionValidationWorkerCount = benchmarkSemanticDefinitionValidationWorkerCount;
+    benchmarkConfig.definitionValidationWorkerCount =
+        benchmarkSemanticDefinitionValidationWorkerCount;
     benchmarkConfig.disableMethodTargetMemoization =
         runConfig.benchmark->semanticDisableMethodTargetMemoization;
     benchmarkConfig.graphLocalAutoLegacyKeyShadow =
@@ -524,19 +529,20 @@ static bool runCompilePipelineRound(const Options &options,
     benchmarkObserver.allocationCountersEnabled = runConfig.benchmark->semanticAllocationCounters;
     benchmarkObserver.rssCheckpointsEnabled = runConfig.benchmark->semanticRssCheckpoints;
 
-    semanticValidationOk = validateSemanticsForBenchmark(output.program,
-                                                         options.entryPath,
-                                                         error,
-                                                         options.defaultEffects,
-                                                         options.entryDefaultEffects,
-                                                         options.semanticTransforms,
-                                                         &semanticDiagnosticInfo,
-                                                         options.collectDiagnostics,
-                                                         needsSemanticProduct ? &semanticProgram : nullptr,
-                                                         semanticProductBuildConfigPtr,
-                                                         benchmarkConfig,
-                                                         benchmarkObserver,
-                                                         &importStage.lazyStdlibModuleKeys);
+    semanticValidationOk =
+        validateSemanticsForBenchmark(output.program,
+                                      options.entryPath,
+                                      error,
+                                      options.defaultEffects,
+                                      options.entryDefaultEffects,
+                                      options.semanticTransforms,
+                                      &semanticDiagnosticInfo,
+                                      options.collectDiagnostics,
+                                      needsSemanticProduct ? &semanticProgram : nullptr,
+                                      semanticProductBuildConfigPtr,
+                                      benchmarkConfig,
+                                      benchmarkObserver,
+                                      &importStage.lazyStdlibModuleKeys);
   } else {
     semanticValidationOk = semantics.validate(output.program,
                                               options.entryPath,
@@ -783,7 +789,8 @@ bool runCompilePipeline(const Options &options,
       // A failure that came with a demand for a module not imported yet is retried with it imported.
       bool takesModule = false;
       for (const std::string &module : demandedModules) {
-        if (std::find(importedModules.begin(), importedModules.end(), module) == importedModules.end()) {
+        if (std::find(importedModules.begin(), importedModules.end(), module) ==
+            importedModules.end()) {
           importedModules.push_back(module);
           forcedLazyPaths.push_back(module);
           takesModule = true;

@@ -6,28 +6,20 @@
 namespace primec {
 namespace {
 
-// The length of the type suffix of the number `text` (`i32` in `0i32`), or 0 when it has none. A float suffix does not
-// follow a hexadecimal number: `f` is one of its digits.
+// The length of the implied default type suffix of the number `text` (`i32` in `0i32`, `f32` in `1.0f32`), or 0.
+// Non-default suffixes (`i64`, `u64`, `f64`, `u32`, `i16`, `u16`, `i8`, `u8`) always change the parsed AST
+// (`output.parsedDefinitions`), so `canonicalProgramText` can never match after dropping them.
+// A float suffix does not follow a hexadecimal number: `f` is one of its digits.
 size_t suffixLength(const std::string &text) {
   if (text.empty() || std::isdigit(static_cast<unsigned char>(text[0])) == 0) {
     return 0;
   }
   const bool hexadecimal = text.size() > 1 && text[0] == '0' && (text[1] == 'x' || text[1] == 'X');
-  for (const char *suffix : {"i32", "i64", "u64", "i16", "u16", "u32"}) {
-    if (text.size() > 3 && text.compare(text.size() - 3, 3, suffix) == 0) {
-      return 3;
-    }
+  if (text.size() > 3 && text.compare(text.size() - 3, 3, "i32") == 0) {
+    return 3;
   }
-  if (!hexadecimal) {
-    for (const char *suffix : {"f32", "f64"}) {
-      if (text.size() > 3 && text.compare(text.size() - 3, 3, suffix) == 0) {
-        return 3;
-      }
-    }
-  }
-  if (text.size() > 2 && (text.compare(text.size() - 2, 2, "u8") == 0 ||
-                          text.compare(text.size() - 2, 2, "i8") == 0)) {
-    return 2;
+  if (!hexadecimal && text.size() > 3 && text.compare(text.size() - 3, 3, "f32") == 0) {
+    return 3;
   }
   return 0;
 }

@@ -213,4 +213,122 @@ std::string inferredCanonicalProgramText(const CompilePipelineOutput &output) {
   return text;
 }
 
+bool isIncrementallyLintableDefinition(const Definition &definition) {
+  return !declaresFields(definition) && definition.templateArgs.empty();
+}
+
+std::string printNormalizedParsedDefinition(const Definition &definition, int mode) {
+  const AstPrinter printer;
+  if (mode == 0) {
+    Program single;
+    single.definitions.push_back(definition);
+    return printer.print(single);
+  }
+  Program single;
+  single.definitions.push_back(definition);
+  if (mode == 1) {
+    dropWrittenTypes(single.definitions, true);
+  } else if (mode == 2) {
+    for (Definition &def : single.definitions) {
+      if (!def.templateArgs.empty()) {
+        continue;
+      }
+      for (Expr &statement : def.statements) {
+        unifyMethodCalls(statement);
+      }
+      if (def.returnExpr.has_value()) {
+        unifyMethodCalls(*def.returnExpr);
+      }
+    }
+  }
+  return printer.print(single);
+}
+
+std::string canonicalSubsetText(const CompilePipelineOutput &output,
+                                const std::unordered_set<std::string> &defPaths) {
+  const AstPrinter printer;
+  Program subset;
+  Program parsedSubset;
+  for (const Definition &def : output.program.definitions) {
+    if (defPaths.count(def.fullPath) != 0) {
+      subset.definitions.push_back(def);
+    }
+  }
+  for (const Definition &def : output.parsedDefinitions) {
+    if (defPaths.count(def.fullPath) != 0) {
+      parsedSubset.definitions.push_back(def);
+    }
+  }
+  return printer.print(subset) + std::string(1, '\0') + printer.print(parsedSubset);
+}
+
+std::string callCanonicalSubsetText(const CompilePipelineOutput &output,
+                                    const std::unordered_set<std::string> &defPaths) {
+  const AstPrinter printer;
+  std::string text;
+  for (const Definition &definition : output.program.definitions) {
+    if (defPaths.count(definition.fullPath) == 0) {
+      continue;
+    }
+    text += definition.fullPath + printer.printDefinitionSignature(definition) + "\n" +
+            printer.printDefinitionBody(definition) + "\n";
+  }
+  Program generics;
+  for (const Definition &def : output.parsedDefinitions) {
+    if (defPaths.count(def.fullPath) != 0) {
+      generics.definitions.push_back(def);
+    }
+  }
+  for (Definition &definition : generics.definitions) {
+    if (!definition.templateArgs.empty()) {
+      continue;
+    }
+    for (Expr &statement : definition.statements) {
+      unifyMethodCalls(statement);
+    }
+    if (definition.returnExpr.has_value()) {
+      unifyMethodCalls(*definition.returnExpr);
+    }
+  }
+  return text + std::string(1, '\0') + printer.print(generics);
+}
+
+std::string inferredCanonicalSubsetText(const CompilePipelineOutput &output,
+                                        const std::unordered_set<std::string> &defPaths) {
+  const AstPrinter printer;
+  Program program;
+  Program generics;
+  for (const Definition &def : output.program.definitions) {
+    if (defPaths.count(def.fullPath) != 0) {
+      program.definitions.push_back(def);
+    }
+  }
+  dropWrittenTypes(program.definitions, false);
+  for (const Definition &def : output.parsedDefinitions) {
+    if (defPaths.count(def.fullPath) != 0) {
+      generics.definitions.push_back(def);
+    }
+  }
+  dropWrittenTypes(generics.definitions, true);
+  std::string text = printer.print(program) + std::string(1, '\0') + printer.print(generics);
+  text += std::string(1, '\0');
+  const std::unordered_map<std::string, std::string> uniqueShortTypes =
+      buildUniqueShortTypeMap(output.program.definitions);
+  const SemanticProgram &product = output.semanticProgram;
+  for (const SemanticProgramBindingFact *fact : semanticProgramBindingFactView(product)) {
+    if (factText(product, fact->siteKind, fact->siteKindId) != "local") {
+      continue;
+    }
+    const std::string scope = factText(product, fact->scopePath, fact->scopePathId);
+    if (defPaths.count(scope) == 0) {
+      continue;
+    }
+    text += scope + "|" + factText(product, fact->name, fact->nameId) + "|" +
+            aliasFreeType(factText(product, fact->bindingTypeText, fact->bindingTypeTextId),
+                          uniqueShortTypes) +
+            "|" + (fact->isMutable ? "mut" : "") + "\n";
+  }
+  return text;
+}
+
 } // namespace primec

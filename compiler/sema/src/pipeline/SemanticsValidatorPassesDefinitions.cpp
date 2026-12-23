@@ -11,6 +11,7 @@
 #include "primec/semantics/SemanticsDefinitionPartitioner.h"
 
 #include "primec/support/BenchmarkSink.h"
+#include "primec/support/CompileContext.h"
 #include "pipeline/SemanticsDefinitionWorkerProbes.h"
 
 #include <algorithm>
@@ -64,10 +65,9 @@ uint64_t captureCurrentResidentBytes() {
 #if defined(__APPLE__)
   mach_task_basic_info info{};
   mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
-  if (task_info(mach_task_self(),
-                MACH_TASK_BASIC_INFO,
-                reinterpret_cast<task_info_t>(&info),
-                &count) == KERN_SUCCESS) {
+  if (task_info(
+          mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &count) ==
+      KERN_SUCCESS) {
     return static_cast<uint64_t>(info.resident_size);
   }
   return 0;
@@ -168,8 +168,8 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
   if (benchmarkPerDefinitionRss) {
     definitionRssRecords.reserve(stableCount);
   }
-  auto buildDefinitionValidationSliceContext =
-      [&](const Definition &def, DefinitionValidationSliceContext &out) -> bool {
+  auto buildDefinitionValidationSliceContext = [&](const Definition &def,
+                                                   DefinitionValidationSliceContext &out) -> bool {
     out = {};
     out.definition = &def;
     out.params = &state_.paramsByDef[def.fullPath];
@@ -193,8 +193,7 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
     if (!buildDefinitionValidationSliceContext(def, definitionContext)) {
       if (diagnostics_.error().empty()) {
         return failPassesDefinitionsDiagnostic(
-            nullptr,
-            "definition validation context setup failed on " + def.fullPath);
+            nullptr, "definition validation context setup failed on " + def.fullPath);
       }
       return false;
     }
@@ -204,8 +203,7 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
             def.transforms, def.fullPath, effectCallerContext())) {
       if (diagnostics_.error().empty()) {
         return failPassesDefinitionsDiagnostic(
-            nullptr,
-            "validateCapabilitiesSubset failed on " + def.fullPath);
+            nullptr, "validateCapabilitiesSubset failed on " + def.fullPath);
       }
       return false;
     }
@@ -285,9 +283,8 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
             (param.binding.typeName == "Pointer" && param.binding.typeTemplateArg == "u8") ||
             (isHostStringTypeText(param.binding.typeName) && param.binding.typeTemplateArg.empty());
         if (param.binding.isMutable ||
-            (!bytePointerParam &&
-             (!canonicalHostTypeName(param.binding.typeName).has_value() ||
-              !param.binding.typeTemplateArg.empty()))) {
+            (!bytePointerParam && (!canonicalHostTypeName(param.binding.typeName).has_value() ||
+                                   !param.binding.typeTemplateArg.empty()))) {
           return failHost("host definition parameter must be i32, i64, u64, f32, f64, bool, or "
                           "string (or i8, i16, u16, u32): " +
                           param.name);
@@ -301,10 +298,13 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
           if (param.binding.typeName != "Pointer" || param.binding.typeTemplateArg != "u8") {
             continue;
           }
-          const bool lengthFollows = i + 1 < defParams.size() && defParams[i + 1].binding.typeName == "u64" &&
+          const bool lengthFollows = i + 1 < defParams.size() &&
+                                     defParams[i + 1].binding.typeName == "u64" &&
                                      defParams[i + 1].binding.typeTemplateArg.empty();
           if (!lengthFollows) {
-            return failHost("host definition Pointer<u8> parameter must be followed by its u64 length: " + param.name);
+            return failHost(
+                "host definition Pointer<u8> parameter must be followed by its u64 length: " +
+                param.name);
           }
         }
       }
@@ -367,7 +367,8 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
           functionAddressDeclarationProblem(def, defParams, [&](const std::string &path) {
             return state_.paramsByDef.count(path) != 0;
           });
-      return problem.empty() || failPassesDefinitionsDiagnostic(nullptr, problem + ": " + def.fullPath);
+      return problem.empty() ||
+             failPassesDefinitionsDiagnostic(nullptr, problem + ": " + def.fullPath);
     }
     if (state_.structNames.count(def.fullPath) == 0) {
       std::vector<const Definition *> localGeneratedStructs;
@@ -382,16 +383,13 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
           return std::any_of(localGeneratedStructs.begin(),
                              localGeneratedStructs.end(),
                              [&](const Definition *candidate) {
-                               return candidate != nullptr &&
-                                      candidate->name == name;
+                               return candidate != nullptr && candidate->name == name;
                              });
         };
         for (const auto &param : defParams) {
           if (shadowsLocalGeneratedStruct(param.name)) {
             return failPassesDefinitionsDiagnostic(
-                nullptr,
-                "local generated struct name shadows parameter: " +
-                    param.name);
+                nullptr, "local generated struct name shadows parameter: " + param.name);
           }
         }
         for (const Expr &stmt : def.statements) {
@@ -410,17 +408,14 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
       if (!exprs_.validateExpr(defParams, definitionContext.locals, *param.defaultExpr)) {
         if (diagnostics_.error().empty()) {
           return failPassesDefinitionsDiagnostic(
-              param.defaultExpr,
-              "default expression validation failed on " + def.fullPath);
+              param.defaultExpr, "default expression validation failed on " + def.fullPath);
         }
         return false;
       }
     }
-    if (isLifecycleHelperName(def.fullPath) &&
-        definitionContext.returnKind != ReturnKind::Void) {
-      return failPassesDefinitionsDiagnostic(
-          nullptr,
-          "lifecycle helpers must return void: " + def.fullPath);
+    if (isLifecycleHelperName(def.fullPath) && definitionContext.returnKind != ReturnKind::Void) {
+      return failPassesDefinitionsDiagnostic(nullptr,
+                                             "lifecycle helpers must return void: " + def.fullPath);
     }
     const std::optional<OnErrorHandler> &onErrorHandler =
         state_.currentValidationState.context.onError;
@@ -429,8 +424,7 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
          !state_.currentValidationState.context.resultType->isResult) &&
         definitionContext.returnKind != ReturnKind::Int) {
       return failPassesDefinitionsDiagnostic(
-          nullptr,
-          "on_error requires Result or int return type on " + def.fullPath);
+          nullptr, "on_error requires Result or int return type on " + def.fullPath);
     }
     if (onErrorHandler.has_value() &&
         state_.currentValidationState.context.resultType.has_value() &&
@@ -438,9 +432,8 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
         !inference_.errorTypesMatch(onErrorHandler->errorType,
                                     state_.currentValidationState.context.resultType->errorType,
                                     def.namespacePrefix)) {
-      return failPassesDefinitionsDiagnostic(
-          nullptr,
-          "on_error error type mismatch on " + def.fullPath);
+      return failPassesDefinitionsDiagnostic(nullptr,
+                                             "on_error error type mismatch on " + def.fullPath);
     }
     if (onErrorHandler.has_value()) {
       OnErrorScope onErrorScope(state_, std::nullopt);
@@ -448,8 +441,7 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
         if (!exprs_.validateExpr(defParams, definitionContext.locals, arg)) {
           if (diagnostics_.error().empty()) {
             return failPassesDefinitionsDiagnostic(
-                &arg,
-                "on_error bound-arg validation failed on " + def.fullPath);
+                &arg, "on_error bound-arg validation failed on " + def.fullPath);
           }
           return false;
         }
@@ -538,26 +530,21 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
     }
     if (definitionContext.sawReturn && definitionHasNeverReturn(def)) {
       return failPassesDefinitionsDiagnostic(
-          nullptr,
-          "never-returning definition cannot contain return on " + def.fullPath);
+          nullptr, "never-returning definition cannot contain return on " + def.fullPath);
     }
-    if (definitionContext.returnKind != ReturnKind::Void &&
-        !isStructDefinition(def)) {
+    if (definitionContext.returnKind != ReturnKind::Void && !isStructDefinition(def)) {
       bool allPathsReturn =
           def.returnExpr.has_value() || statements_.blockAlwaysReturns(def.statements);
       if (!allPathsReturn) {
         return failPassesDefinitionsDiagnostic(
             nullptr,
             definitionContext.sawReturn
-                ? "not all control paths return in " + def.fullPath +
-                      " (missing return statement)"
+                ? "not all control paths return in " + def.fullPath + " (missing return statement)"
                 : "missing return statement in " + def.fullPath);
       }
     }
-    bool shouldCheckUninitialized =
-        (definitionContext.returnKind == ReturnKind::Void);
-    if (definitionContext.returnKind != ReturnKind::Void &&
-        !isStructDefinition(def)) {
+    bool shouldCheckUninitialized = (definitionContext.returnKind == ReturnKind::Void);
+    if (definitionContext.returnKind != ReturnKind::Void && !isStructDefinition(def)) {
       shouldCheckUninitialized =
           def.returnExpr.has_value() || statements_.blockAlwaysReturns(def.statements);
     }
@@ -565,8 +552,7 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
       std::optional<std::string> uninitError =
           validateUninitializedDefiniteState(defParams, def.statements);
       if (uninitError.has_value()) {
-        return failPassesDefinitionsDiagnostic(nullptr,
-                                              *std::move(uninitError));
+        return failPassesDefinitionsDiagnostic(nullptr, *std::move(uninitError));
       }
     }
     if (!borrowChecker_.validateNoLiveTaskHandlesAtDefinitionEnd(borrowReadContext())) {
@@ -575,8 +561,7 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
     return true;
   };
 
-  for (std::size_t stableOrdinal = 0; stableOrdinal < stableCount;
-       ++stableOrdinal) {
+  for (std::size_t stableOrdinal = 0; stableOrdinal < stableCount; ++stableOrdinal) {
     const std::size_t stableIndex = resolveStableIndex(stableOrdinal);
     const Definition &def = state_.program.definitions[stableIndex];
     const uint64_t rssBefore = benchmarkPerDefinitionRss ? captureCurrentResidentBytes() : 0;
@@ -603,13 +588,18 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
               rssAfter,
               static_cast<int64_t>(rssAfter) - static_cast<int64_t>(rssBefore),
               static_cast<uint64_t>(
-                  std::chrono::duration_cast<std::chrono::nanoseconds>(wallEnd - wallStart).count()),
+                  std::chrono::duration_cast<std::chrono::nanoseconds>(wallEnd - wallStart)
+                      .count()),
               true,
           });
         }
         resetDefinitionInferenceCaches();
         continue;
       }
+    }
+    if (const auto *onlyDefs = CompileContext::current().onlyValidateDefinitions;
+        onlyDefs != nullptr && onlyDefs->count(def.fullPath) == 0) {
+      continue;
     }
     const bool ok = validateDefinition(def);
     if (!ok) {
@@ -623,7 +613,8 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
               rssAfter,
               static_cast<int64_t>(rssAfter) - static_cast<int64_t>(rssBefore),
               static_cast<uint64_t>(
-                  std::chrono::duration_cast<std::chrono::nanoseconds>(wallEnd - wallStart).count()),
+                  std::chrono::duration_cast<std::chrono::nanoseconds>(wallEnd - wallStart)
+                      .count()),
               false,
           });
         }
@@ -646,9 +637,8 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
       });
       maybeRelieveAllocatorPressure(rssAfter, forceAllocatorReliefEachDefinition);
     } else if ((stableOrdinal & 0x7u) == 0x7u) {
-      maybeRelieveAllocatorPressure(
-          captureCurrentResidentBytes(),
-          forceAllocatorReliefEachDefinition);
+      maybeRelieveAllocatorPressure(captureCurrentResidentBytes(),
+                                    forceAllocatorReliefEachDefinition);
     }
     resetDefinitionInferenceCaches();
   }
@@ -665,20 +655,17 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
               });
     const size_t limit = std::min<size_t>(10, sortedRecords.size());
     std::ostringstream line;
-    line << "[benchmark-semantic-definition-rss-top] {\"count\":"
-              << definitionRssRecords.size() << ",\"top\":[";
+    line << "[benchmark-semantic-definition-rss-top] {\"count\":" << definitionRssRecords.size()
+         << ",\"top\":[";
     for (size_t i = 0; i < limit; ++i) {
       if (i > 0) {
         line << ",";
       }
       const DefinitionRssRecord &record = sortedRecords[i];
-      line << "{\"path\":\"" << record.fullPath
-                << "\",\"rss_before\":" << record.rssBefore
-                << ",\"rss_after\":" << record.rssAfter
-                << ",\"rss_delta\":" << record.rssDelta
-                << ",\"wall_nanos\":" << record.wallNanos
-                << ",\"ok\":" << (record.ok ? "true" : "false")
-                << "}";
+      line << "{\"path\":\"" << record.fullPath << "\",\"rss_before\":" << record.rssBefore
+           << ",\"rss_after\":" << record.rssAfter << ",\"rss_delta\":" << record.rssDelta
+           << ",\"wall_nanos\":" << record.wallNanos << ",\"ok\":" << (record.ok ? "true" : "false")
+           << "}";
     }
     line << "]}";
     primec::support::emitBenchmarkLine(line.str());
@@ -706,8 +693,7 @@ bool TypeChecker::validateDefinitionsForStableRange(std::size_t stableOrderOffse
     return true;
   }
 
-  const std::size_t boundedCount =
-      std::min(stableOrderCount, declarationCount - stableOrderOffset);
+  const std::size_t boundedCount = std::min(stableOrderCount, declarationCount - stableOrderOffset);
   return validateDefinitionsFromStableIndexResolver(boundedCount, [&](std::size_t stableOrdinal) {
     return state_.validationPlan->definitionPrepass
         .declarationsInStableOrder[stableOrderOffset + stableOrdinal]
@@ -736,17 +722,14 @@ bool TypeChecker::runDefinitionValidationWorkerChunk(std::size_t stableOrderOffs
   if (!runStage("inferUnknownReturnKinds", [&] { return inference_.inferUnknownReturnKinds(); })) {
     return false;
   }
-  if (!runStage("validateTraitConstraints",
-                [&] { return validateTraitConstraints(); })) {
+  if (!runStage("validateTraitConstraints", [&] { return validateTraitConstraints(); })) {
     return false;
   }
-  if (!runStage("validateStructLayouts",
-                [&] { return validateStructLayouts(); })) {
+  if (!runStage("validateStructLayouts", [&] { return validateStructLayouts(); })) {
     return false;
   }
   return runStage("validateDefinitionsChunk", [&] {
-    return validateDefinitionsForStableRange(stableOrderOffset,
-                                             stableOrderCount);
+    return validateDefinitionsForStableRange(stableOrderOffset, stableOrderCount);
   });
 }
 
@@ -857,34 +840,26 @@ bool TypeChecker::validateDefinitions() {
                   result.publicationFacts.bridgePathChoices);
       appendMoved(mergedWorkerPublicationFacts_.callableSummaries,
                   result.publicationFacts.callableSummaries);
-      appendMoved(mergedWorkerPublicationFacts_.typeMetadata,
-                  result.publicationFacts.typeMetadata);
+      appendMoved(mergedWorkerPublicationFacts_.typeMetadata, result.publicationFacts.typeMetadata);
       appendMoved(mergedWorkerPublicationFacts_.structFieldMetadata,
                   result.publicationFacts.structFieldMetadata);
       appendMoved(mergedWorkerPublicationFacts_.sumTypeMetadata,
                   result.publicationFacts.sumTypeMetadata);
       appendMoved(mergedWorkerPublicationFacts_.sumVariantMetadata,
                   result.publicationFacts.sumVariantMetadata);
-      appendMoved(mergedWorkerPublicationFacts_.bindingFacts,
-                  result.publicationFacts.bindingFacts);
+      appendMoved(mergedWorkerPublicationFacts_.bindingFacts, result.publicationFacts.bindingFacts);
       appendMoved(mergedWorkerPublicationFacts_.arrayExtentFacts,
                   result.publicationFacts.arrayExtentFacts);
-      appendMoved(mergedWorkerPublicationFacts_.returnFacts,
-                  result.publicationFacts.returnFacts);
+      appendMoved(mergedWorkerPublicationFacts_.returnFacts, result.publicationFacts.returnFacts);
       appendMoved(mergedWorkerPublicationFacts_.localAutoFacts,
                   result.publicationFacts.localAutoFacts);
-      appendMoved(mergedWorkerPublicationFacts_.queryFacts,
-                  result.publicationFacts.queryFacts);
-      appendMoved(mergedWorkerPublicationFacts_.tryFacts,
-                  result.publicationFacts.tryFacts);
-      appendMoved(mergedWorkerPublicationFacts_.onErrorFacts,
-                  result.publicationFacts.onErrorFacts);
+      appendMoved(mergedWorkerPublicationFacts_.queryFacts, result.publicationFacts.queryFacts);
+      appendMoved(mergedWorkerPublicationFacts_.tryFacts, result.publicationFacts.tryFacts);
+      appendMoved(mergedWorkerPublicationFacts_.onErrorFacts, result.publicationFacts.onErrorFacts);
     }
 
-    collectExecutionCallableSummaryEntries(
-        mergedWorkerPublicationFacts_.callableSummaries);
-    rebindCollectedCallableSummarySemanticNodeIds(
-        mergedWorkerPublicationFacts_.callableSummaries);
+    collectExecutionCallableSummaryEntries(mergedWorkerPublicationFacts_.callableSummaries);
+    rebindCollectedCallableSummarySemanticNodeIds(mergedWorkerPublicationFacts_.callableSummaries);
     sortCollectedCallableSummaries(mergedWorkerPublicationFacts_.callableSummaries);
     rebindCollectedOnErrorSemanticNodeIds(mergedWorkerPublicationFacts_.onErrorFacts);
     sortCollectedOnErrorSnapshots(mergedWorkerPublicationFacts_.onErrorFacts);
@@ -1160,10 +1135,9 @@ bool TypeChecker::validateDefinitions() {
   std::vector<SemanticDiagnosticRecord> collectedRecords;
   for (SemanticDefinitionWorkerResultBundle &result : workerResults) {
     if (!result.diagnostics.records.empty()) {
-      collectedRecords.insert(
-          collectedRecords.end(),
-          std::make_move_iterator(result.diagnostics.records.begin()),
-          std::make_move_iterator(result.diagnostics.records.end()));
+      collectedRecords.insert(collectedRecords.end(),
+                              std::make_move_iterator(result.diagnostics.records.begin()),
+                              std::make_move_iterator(result.diagnostics.records.end()));
       continue;
     }
     if (!result.ok && !result.error.empty()) {
@@ -1193,4 +1167,4 @@ bool TypeChecker::validateDefinitions() {
   return true;
 }
 
-}  // namespace primec::semantics
+} // namespace primec::semantics

@@ -7,6 +7,7 @@
 #include "primec/pipeline/CompilePipeline.h"
 
 #include <string>
+#include <unordered_set>
 
 namespace primec {
 
@@ -26,5 +27,17 @@ std::string inferredCanonicalProgramText(const CompilePipelineOutput &output);
 // outline's definition hashes do), and the definitions as parsed with method calls read as free calls. The raise lint's
 // `method-call` rule compares in it.
 std::string callCanonicalProgramText(const CompilePipelineOutput &output);
+
+// Subset helpers for incremental raise-lint verification (compare only `defPaths`).
+std::string canonicalSubsetText(const CompilePipelineOutput &output,
+                                const std::unordered_set<std::string> &defPaths);
+std::string inferredCanonicalSubsetText(const CompilePipelineOutput &output,
+                                        const std::unordered_set<std::string> &defPaths);
+std::string callCanonicalSubsetText(const CompilePipelineOutput &output,
+                                    const std::unordered_set<std::string> &defPaths);
+// Returns true if the definition is safe to validate incrementally (not a field-declaring type or generic).
+bool isIncrementallyLintableDefinition(const Definition &definition);
+// Prints a single parsed definition normalized for the requested comparison mode (0=Canonical, 1=Inferred, 2=Calls).
+std::string printNormalizedParsedDefinition(const Definition &definition, int mode);
 
 } // namespace primec

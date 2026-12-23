@@ -1,5 +1,6 @@
 // Per-family semantic-product fact snapshots (types, bindings, array extents, returns, queries).
 #include "typecheck/TypeChecker.h"
+#include "primec/support/CompileContext.h"
 #include "typecheck/NameResolver.h"
 #include "product/SemanticsValidatorSnapshotHelpers.h"
 #include "product/SemanticsValidatorPublicationFactTraits.h"
@@ -47,7 +48,8 @@ std::vector<TypeMetadataSnapshotEntry> TypeChecker::typeMetadataSnapshotForSeman
     }
 
     uint32_t explicitAlignmentBytes = 0;
-    const bool hasExplicitAlignment = explicitAlignmentBytesForSnapshot(def.transforms, explicitAlignmentBytes);
+    const bool hasExplicitAlignment =
+        explicitAlignmentBytesForSnapshot(def.transforms, explicitAlignmentBytes);
 
     size_t fieldCount = 0;
     size_t enumValueCount = 0;
@@ -57,8 +59,7 @@ std::vector<TypeMetadataSnapshotEntry> TypeChecker::typeMetadataSnapshotForSeman
       fieldCount = def.sumVariants.size();
     } else {
       for (const auto &stmt : def.statements) {
-        if (stmt.isBinding && !isCompileTimeTypeBinding(stmt) &&
-            !isStaticFieldStatement(stmt)) {
+        if (stmt.isBinding && !isCompileTimeTypeBinding(stmt) && !isStaticFieldStatement(stmt)) {
           ++fieldCount;
         }
       }
@@ -100,8 +101,7 @@ TypeChecker::structFieldMetadataSnapshotForSemanticProduct() {
 
     size_t fieldIndex = 0;
     for (const auto &stmt : def.statements) {
-      if (!stmt.isBinding || isStaticFieldStatement(stmt) ||
-          isCompileTimeTypeBinding(stmt)) {
+      if (!stmt.isBinding || isStaticFieldStatement(stmt) || isCompileTimeTypeBinding(stmt)) {
         continue;
       }
 
@@ -204,11 +204,13 @@ std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanti
     }
     const auto &defParams = paramsIt->second;
     const size_t syntheticLeadingParamCount =
-        (defParams.size() > def.parameters.size() && !defParams.empty() && defParams.front().name == "this")
+        (defParams.size() > def.parameters.size() && !defParams.empty() &&
+         defParams.front().name == "this")
             ? (defParams.size() - def.parameters.size())
             : 0;
     const size_t paramCount =
-        std::min(def.parameters.size(), defParams.size() - std::min(defParams.size(), syntheticLeadingParamCount));
+        std::min(def.parameters.size(),
+                 defParams.size() - std::min(defParams.size(), syntheticLeadingParamCount));
     for (size_t i = 0; i < paramCount; ++i) {
       entries.push_back(BindingFactSnapshotEntry{
           def.fullPath,
@@ -250,7 +252,8 @@ std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanti
       return false;
     }
     const bool hasExplicitType = hasExplicitBindingTypeTransform(bindingExpr);
-    const bool explicitAutoType = hasExplicitType && normalizeBindingTypeName(bindingOut.typeName) == "auto";
+    const bool explicitAutoType =
+        hasExplicitType && normalizeBindingTypeName(bindingOut.typeName) == "auto";
     if (bindingExpr.args().size() == 1 && (!hasExplicitType || explicitAutoType)) {
       BindingInfo inferred = bindingOut;
       if (withPreservedError([&]() {
@@ -271,8 +274,11 @@ std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanti
       return true;
     }
     const bool hasTemplate = !bindingOut.typeTemplateArg.empty();
-    return restrictMatchesBinding(
-        *restrictType, bindingOut.typeName, bindingOut.typeTemplateArg, hasTemplate, namespacePrefix);
+    return restrictMatchesBinding(*restrictType,
+                                  bindingOut.typeName,
+                                  bindingOut.typeTemplateArg,
+                                  hasTemplate,
+                                  namespacePrefix);
   };
 
   std::function<void(const Definition &,
@@ -405,7 +411,11 @@ std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanti
     state_.localBindingMemoRevisionByIdentity.rehash(0);
   };
 
+  const auto *onlyDefs = CompileContext::current().onlyValidateDefinitions;
   for (const auto &def : state_.program.definitions) {
+    if (onlyDefs != nullptr && onlyDefs->count(def.fullPath) == 0) {
+      continue;
+    }
     SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
     ValidationStateScope validationStateScope(state_.currentValidationState,
                                               inference_.buildDefinitionValidationState(def));
@@ -436,10 +446,8 @@ std::vector<ArrayExtentFactSnapshotEntry> TypeChecker::arrayExtentFactSnapshotFo
   std::unordered_map<std::string, std::string> extentExpressionsByResolvedPath;
 
   for (const auto &def : state_.program.definitions) {
-    collectStaticArrayExtentsForBindings(def.fullPath,
-                                         def.statements,
-                                         staticExtentsByResolvedPath,
-                                         extentExpressionsByResolvedPath);
+    collectStaticArrayExtentsForBindings(
+        def.fullPath, def.statements, staticExtentsByResolvedPath, extentExpressionsByResolvedPath);
   }
 
   auto resolvedPathForBindingEntry = [](const BindingFactSnapshotEntry &entry) {
@@ -473,8 +481,7 @@ std::vector<ArrayExtentFactSnapshotEntry> TypeChecker::arrayExtentFactSnapshotFo
     entry.targetResolvedPath = resolvedPath;
     entry.binding = bindingEntry.binding;
     entry.elementTypeText = shape.elementTypeText;
-    if (const auto extentExpression =
-            extentExpressionsByResolvedPath.find(resolvedPath);
+    if (const auto extentExpression = extentExpressionsByResolvedPath.find(resolvedPath);
         extentExpression != extentExpressionsByResolvedPath.end()) {
       entry.extentExpression = extentExpression->second;
     } else {
@@ -554,9 +561,10 @@ std::vector<ReturnFactSnapshotEntry> TypeChecker::returnFactSnapshotForSemanticP
     ReturnFactSnapshotEntry entry;
     entry.definitionPath = definition.fullPath;
     entry.kind = kindIt->second;
-    entry.sourceLine = definition.returnExpr.has_value() ? definition.returnExpr->sourceLine : definition.sourceLine;
-    entry.sourceColumn =
-        definition.returnExpr.has_value() ? definition.returnExpr->sourceColumn : definition.sourceColumn;
+    entry.sourceLine = definition.returnExpr.has_value() ? definition.returnExpr->sourceLine
+                                                         : definition.sourceLine;
+    entry.sourceColumn = definition.returnExpr.has_value() ? definition.returnExpr->sourceColumn
+                                                           : definition.sourceColumn;
     entry.semanticNodeId = definition.semanticNodeId;
     if (const auto structIt = state_.returnStructs.find(definition.fullPath);
         structIt != state_.returnStructs.end()) {
@@ -601,8 +609,7 @@ std::vector<QueryFactSnapshotEntry> TypeChecker::queryFactSnapshotForSemanticPro
 }
 
 std::vector<TryValueSnapshotEntry> TypeChecker::tryFactSnapshotForSemanticProduct() {
-  ensureCallAndTrySnapshotFactCaches(
-      true, false);
+  ensureCallAndTrySnapshotFactCaches(true, false);
   tryValueSnapshotCacheValid_ = false;
   return std::exchange(tryValueSnapshotCache_, {});
 }

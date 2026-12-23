@@ -1,4 +1,5 @@
 #include "primec/support/StdlibCollectionPaths.h"
+#include "primec/support/CompileContext.h"
 #include "typecheck/TypeChecker.h"
 #include "typecheck/NameResolver.h"
 #include "product/SemanticsValidatorPublicationFactTraits.h"
@@ -46,7 +47,8 @@ void TypeChecker::forEachLocalAwareSnapshotCall(
       return false;
     }
     const bool hasExplicitType = hasExplicitBindingTypeTransform(bindingExpr);
-    const bool explicitAutoType = hasExplicitType && normalizeBindingTypeName(bindingOut.typeName) == "auto";
+    const bool explicitAutoType =
+        hasExplicitType && normalizeBindingTypeName(bindingOut.typeName) == "auto";
     if (bindingExpr.args().size() == 1 && (!hasExplicitType || explicitAutoType)) {
       BindingInfo inferred = bindingOut;
       if (withPreservedError([&]() {
@@ -60,8 +62,11 @@ void TypeChecker::forEachLocalAwareSnapshotCall(
       return true;
     }
     const bool hasTemplate = !bindingOut.typeTemplateArg.empty();
-    return restrictMatchesBinding(
-        *restrictType, bindingOut.typeName, bindingOut.typeTemplateArg, hasTemplate, namespacePrefix);
+    return restrictMatchesBinding(*restrictType,
+                                  bindingOut.typeName,
+                                  bindingOut.typeTemplateArg,
+                                  hasTemplate,
+                                  namespacePrefix);
   };
 
   std::function<void(const Definition &,
@@ -153,7 +158,11 @@ void TypeChecker::forEachLocalAwareSnapshotCall(
     state_.localBindingMemoRevisionByIdentity.rehash(0);
   };
 
+  const auto *onlyDefs = CompileContext::current().onlyValidateDefinitions;
   for (const auto &def : state_.program.definitions) {
+    if (onlyDefs != nullptr && onlyDefs->count(def.fullPath) == 0) {
+      continue;
+    }
     SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
     ValidationStateScope validationContextScope(state_.currentValidationState,
                                                 inference_.buildDefinitionValidationState(def));
@@ -190,16 +199,17 @@ void TypeChecker::forEachLocalAwareSnapshotCall(
 
 void TypeChecker::forEachInferredQuerySnapshot(
     const std::function<void(const Definition &, const Expr &, QuerySnapshotData &&)> &visitor) {
-  forEachLocalAwareSnapshotCall([&](const Definition &def,
-                                    const std::vector<ParameterInfo> &defParams,
-                                    const Expr &expr,
-                                    const std::unordered_map<std::string, BindingInfo> &activeLocals) {
-    QuerySnapshotData queryData;
-    if (!inference_.inferQuerySnapshotData(defParams, activeLocals, expr, queryData)) {
-      return;
-    }
-    visitor(def, expr, std::move(queryData));
-  });
+  forEachLocalAwareSnapshotCall(
+      [&](const Definition &def,
+          const std::vector<ParameterInfo> &defParams,
+          const Expr &expr,
+          const std::unordered_map<std::string, BindingInfo> &activeLocals) {
+        QuerySnapshotData queryData;
+        if (!inference_.inferQuerySnapshotData(defParams, activeLocals, expr, queryData)) {
+          return;
+        }
+        visitor(def, expr, std::move(queryData));
+      });
 }
 
 void TypeChecker::ensureQuerySnapshotFactCaches() {
@@ -209,27 +219,28 @@ void TypeChecker::ensureQuerySnapshotFactCaches() {
 
   queryFactSnapshotCache_.clear();
 
-  forEachInferredQuerySnapshot([&](const Definition &def, const Expr &expr, QuerySnapshotData &&queryData) {
-    if (queryData.resolvedPath.empty()) {
-      return;
-    }
-    QueryFactSnapshotEntry factEntry{
-        def.fullPath,
-        expr.name(),
-        queryData.resolvedPath,
-        expr.sourceLine,
-        expr.sourceColumn,
-        queryData.typeText,
-        queryData.binding,
-        queryData.receiverBinding,
-        queryData.resultInfo.isResult,
-        queryData.resultInfo.isResult && queryData.resultInfo.hasValue,
-        queryData.resultInfo.valueType,
-        queryData.resultInfo.errorType,
-        expr.semanticNodeId,
-    };
-    queryFactSnapshotCache_.push_back(std::move(factEntry));
-  });
+  forEachInferredQuerySnapshot(
+      [&](const Definition &def, const Expr &expr, QuerySnapshotData &&queryData) {
+        if (queryData.resolvedPath.empty()) {
+          return;
+        }
+        QueryFactSnapshotEntry factEntry{
+            def.fullPath,
+            expr.name(),
+            queryData.resolvedPath,
+            expr.sourceLine,
+            expr.sourceColumn,
+            queryData.typeText,
+            queryData.binding,
+            queryData.receiverBinding,
+            queryData.resultInfo.isResult,
+            queryData.resultInfo.isResult && queryData.resultInfo.hasValue,
+            queryData.resultInfo.valueType,
+            queryData.resultInfo.errorType,
+            expr.semanticNodeId,
+        };
+        queryFactSnapshotCache_.push_back(std::move(factEntry));
+      });
 
   auto hasQueryFactSnapshot = [&](const QueryFactSnapshotEntry &candidate) {
     return std::any_of(queryFactSnapshotCache_.begin(),
@@ -305,48 +316,49 @@ void TypeChecker::ensureCallAndTrySnapshotFactCaches(bool includeTryValues,
     tryValueSnapshotCache_.clear();
   }
 
-  forEachLocalAwareSnapshotCall([&](const Definition &def,
-                                    const std::vector<ParameterInfo> &defParams,
-                                    const Expr &expr,
-                                    const std::unordered_map<std::string, BindingInfo> &activeLocals) {
-    if (buildCallBindings) {
-      CallSnapshotData callData;
-      if (inference_.inferCallSnapshotData(defParams, activeLocals, expr, callData) &&
-          !callData.resolvedPath.empty() && !callData.binding.typeName.empty()) {
-        callBindingSnapshotCache_.push_back(CallBindingSnapshotEntry{
-            def.fullPath,
-            expr.name(),
-            std::move(callData.resolvedPath),
-            expr.sourceLine,
-            expr.sourceColumn,
-            std::move(callData.binding),
-        });
-      }
-    }
+  forEachLocalAwareSnapshotCall(
+      [&](const Definition &def,
+          const std::vector<ParameterInfo> &defParams,
+          const Expr &expr,
+          const std::unordered_map<std::string, BindingInfo> &activeLocals) {
+        if (buildCallBindings) {
+          CallSnapshotData callData;
+          if (inference_.inferCallSnapshotData(defParams, activeLocals, expr, callData) &&
+              !callData.resolvedPath.empty() && !callData.binding.typeName.empty()) {
+            callBindingSnapshotCache_.push_back(CallBindingSnapshotEntry{
+                def.fullPath,
+                expr.name(),
+                std::move(callData.resolvedPath),
+                expr.sourceLine,
+                expr.sourceColumn,
+                std::move(callData.binding),
+            });
+          }
+        }
 
-    if (buildTryValues) {
-      LocalAutoTrySnapshotData tryData;
-      if (!inference_.inferTrySnapshotData(def, defParams, activeLocals, expr, tryData)) {
-        return;
-      }
-      tryValueSnapshotCache_.push_back(TryValueSnapshotEntry{
-          def.fullPath,
-          std::move(tryData.operandResolvedPath),
-          expr.sourceLine,
-          expr.sourceColumn,
-          std::move(tryData.operandBinding),
-          std::move(tryData.operandReceiverBinding),
-          std::move(tryData.operandQueryTypeText),
-          std::move(tryData.valueType),
-          std::move(tryData.errorType),
-          tryData.contextReturnKind,
-          std::move(tryData.onErrorHandlerPath),
-          std::move(tryData.onErrorErrorType),
-          tryData.onErrorBoundArgCount,
-          expr.semanticNodeId,
+        if (buildTryValues) {
+          LocalAutoTrySnapshotData tryData;
+          if (!inference_.inferTrySnapshotData(def, defParams, activeLocals, expr, tryData)) {
+            return;
+          }
+          tryValueSnapshotCache_.push_back(TryValueSnapshotEntry{
+              def.fullPath,
+              std::move(tryData.operandResolvedPath),
+              expr.sourceLine,
+              expr.sourceColumn,
+              std::move(tryData.operandBinding),
+              std::move(tryData.operandReceiverBinding),
+              std::move(tryData.operandQueryTypeText),
+              std::move(tryData.valueType),
+              std::move(tryData.errorType),
+              tryData.contextReturnKind,
+              std::move(tryData.onErrorHandlerPath),
+              std::move(tryData.onErrorErrorType),
+              tryData.onErrorBoundArgCount,
+              expr.semanticNodeId,
+          });
+        }
       });
-    }
-  });
 
   if (buildCallBindings) {
     snapshot_detail::sortSnapshotEntries<snapshot_detail::CallBindingFactTraits>(

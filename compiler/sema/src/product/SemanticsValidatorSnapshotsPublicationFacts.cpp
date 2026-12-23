@@ -1,5 +1,6 @@
 // Definition publication facts, worker-fact rebinding and pilot routing collection.
 #include "typecheck/TypeChecker.h"
+#include "primec/support/CompileContext.h"
 #include "typecheck/NameResolver.h"
 #include "product/SemanticsValidatorSnapshotHelpers.h"
 #include "product/SemanticsValidatorPublicationFactTraits.h"
@@ -24,14 +25,11 @@ void TypeChecker::collectDefinitionPublicationFactsForStableRange(std::size_t st
     return;
   }
 
-  const std::size_t boundedCount =
-      std::min(stableOrderCount, declarationCount - stableOrderOffset);
+  const std::size_t boundedCount = std::min(stableOrderCount, declarationCount - stableOrderOffset);
   std::unordered_set<std::string> definitionPaths;
   definitionPaths.reserve(boundedCount);
-  for (std::size_t stableOrdinal = 0; stableOrdinal < boundedCount;
-       ++stableOrdinal) {
-    const std::size_t stableIndex =
-        declarations[stableOrderOffset + stableOrdinal].stableIndex;
+  for (std::size_t stableOrdinal = 0; stableOrdinal < boundedCount; ++stableOrdinal) {
+    const std::size_t stableIndex = declarations[stableOrderOffset + stableOrdinal].stableIndex;
     definitionPaths.insert(state_.program.definitions[stableIndex].fullPath);
   }
 
@@ -68,9 +66,7 @@ void TypeChecker::collectDefinitionPublicationFactsForStableRange(std::size_t st
       out.typeMetadata,
       typeMetadataSnapshotForSemanticProduct(),
       definitionPaths,
-      [](const TypeMetadataSnapshotEntry &entry) -> const std::string & {
-        return entry.fullPath;
-      });
+      [](const TypeMetadataSnapshotEntry &entry) -> const std::string & { return entry.fullPath; });
   appendEntriesForDefinitionPaths(
       out.structFieldMetadata,
       structFieldMetadataSnapshotForSemanticProduct(),
@@ -96,9 +92,7 @@ void TypeChecker::collectDefinitionPublicationFactsForStableRange(std::size_t st
       out.bindingFacts,
       bindingFactSnapshotForSemanticProduct(),
       definitionPaths,
-      [](const BindingFactSnapshotEntry &entry) -> const std::string & {
-        return entry.scopePath;
-      });
+      [](const BindingFactSnapshotEntry &entry) -> const std::string & { return entry.scopePath; });
   appendEntriesForDefinitionPaths(
       out.arrayExtentFacts,
       arrayExtentFactSnapshotForSemanticProduct(),
@@ -106,13 +100,12 @@ void TypeChecker::collectDefinitionPublicationFactsForStableRange(std::size_t st
       [](const ArrayExtentFactSnapshotEntry &entry) -> const std::string & {
         return entry.scopePath;
       });
-  appendEntriesForDefinitionPaths(
-      out.returnFacts,
-      returnFactSnapshotForSemanticProduct(),
-      definitionPaths,
-      [](const ReturnFactSnapshotEntry &entry) -> const std::string & {
-        return entry.definitionPath;
-      });
+  appendEntriesForDefinitionPaths(out.returnFacts,
+                                  returnFactSnapshotForSemanticProduct(),
+                                  definitionPaths,
+                                  [](const ReturnFactSnapshotEntry &entry) -> const std::string & {
+                                    return entry.definitionPath;
+                                  });
   appendEntriesForDefinitionPaths(
       out.localAutoFacts,
       localAutoFactSnapshotForSemanticProduct(),
@@ -124,16 +117,12 @@ void TypeChecker::collectDefinitionPublicationFactsForStableRange(std::size_t st
       out.queryFacts,
       queryFactSnapshotForSemanticProduct(),
       definitionPaths,
-      [](const QueryFactSnapshotEntry &entry) -> const std::string & {
-        return entry.scopePath;
-      });
+      [](const QueryFactSnapshotEntry &entry) -> const std::string & { return entry.scopePath; });
   appendEntriesForDefinitionPaths(
       out.tryFacts,
       tryFactSnapshotForSemanticProduct(),
       definitionPaths,
-      [](const TryValueSnapshotEntry &entry) -> const std::string & {
-        return entry.scopePath;
-      });
+      [](const TryValueSnapshotEntry &entry) -> const std::string & { return entry.scopePath; });
   collectOnErrorSnapshotEntriesForStableRange(
       stableOrderOffset, stableOrderCount, out.onErrorFacts);
 }
@@ -168,13 +157,11 @@ void rebindArrayExtentTargetNodeIds(std::vector<ArrayExtentFactSnapshotEntry> &e
 } // namespace
 
 void TypeChecker::rebindMergedWorkerPublicationFactSemanticNodeIds() {
-  if (!mergedWorkerPublicationFactsValid_ ||
-      mergedWorkerPublicationFactSemanticNodeIdsCurrent_) {
+  if (!mergedWorkerPublicationFactsValid_ || mergedWorkerPublicationFactSemanticNodeIdsCurrent_) {
     return;
   }
 
-  rebindCollectedCallableSummarySemanticNodeIds(
-      mergedWorkerPublicationFacts_.callableSummaries);
+  rebindCollectedCallableSummarySemanticNodeIds(mergedWorkerPublicationFacts_.callableSummaries);
   rebindCollectedOnErrorSemanticNodeIds(mergedWorkerPublicationFacts_.onErrorFacts);
 
   mergedWorkerPublicationFactsValid_ = false;
@@ -305,12 +292,9 @@ void TypeChecker::collectPilotRoutingSemanticProductFacts() {
             canonicalResolvedPath.find('/', suffix) == std::string::npos) {
           canonicalResolvedPath.erase(suffix);
         }
-        canonicalResolvedPath =
-            canonicalizeLegacySoaGetHelperPath(canonicalResolvedPath);
-        canonicalResolvedPath =
-            canonicalizeLegacySoaRefHelperPath(canonicalResolvedPath);
-        canonicalResolvedPath =
-            canonicalizeLegacySoaToAosHelperPath(canonicalResolvedPath);
+        canonicalResolvedPath = canonicalizeLegacySoaGetHelperPath(canonicalResolvedPath);
+        canonicalResolvedPath = canonicalizeLegacySoaRefHelperPath(canonicalResolvedPath);
+        canonicalResolvedPath = canonicalizeLegacySoaToAosHelperPath(canonicalResolvedPath);
         if (!canonicalResolvedPath.empty()) {
           resolvedPath = std::move(canonicalResolvedPath);
         }
@@ -341,7 +325,11 @@ void TypeChecker::collectPilotRoutingSemanticProductFacts() {
   };
 
   if (!useMergedWorkerPublicationFacts) {
+    const auto *onlyDefs = CompileContext::current().onlyValidateDefinitions;
     for (const auto &def : state_.program.definitions) {
+      if (onlyDefs != nullptr && onlyDefs->count(def.fullPath) == 0) {
+        continue;
+      }
       SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
       ValidationStateScope validationStateScope(state_.currentValidationState,
                                                 inference_.buildDefinitionValidationState(def));
@@ -365,9 +353,11 @@ void TypeChecker::collectPilotRoutingSemanticProductFacts() {
     // Keys identifying a call: its semantic node id when assigned, otherwise its
     // position. Bridge entries carry no call name, so their position key omits it.
     const auto nodeKey = [](uint64_t id) { return "n" + std::to_string(id); };
-    const auto directPositionKey = [](const std::string &scope, const std::string &name, int line, int column) {
-      return "d" + scope + '\0' + name + '\0' + std::to_string(line) + ':' + std::to_string(column);
-    };
+    const auto directPositionKey =
+        [](const std::string &scope, const std::string &name, int line, int column) {
+          return "d" + scope + '\0' + name + '\0' + std::to_string(line) + ':' +
+                 std::to_string(column);
+        };
     const auto bridgePositionKey = [](const std::string &scope, int line, int column) {
       return "b" + scope + '\0' + std::to_string(line) + ':' + std::to_string(column);
     };
@@ -395,20 +385,23 @@ void TypeChecker::collectPilotRoutingSemanticProductFacts() {
                       ? nodeKey(expr.semanticNodeId)
                       : directPositionKey(
                             def.fullPath, expr.name(), expr.sourceLine, expr.sourceColumn);
-              const std::string bridgeKey = expr.semanticNodeId != 0
-                                                ? nodeKey(expr.semanticNodeId)
-                                                : bridgePositionKey(def.fullPath, expr.sourceLine, expr.sourceColumn);
+              const std::string bridgeKey =
+                  expr.semanticNodeId != 0
+                      ? nodeKey(expr.semanticNodeId)
+                      : bridgePositionKey(def.fullPath, expr.sourceLine, expr.sourceColumn);
               if (expr.semanticNodeId != 0) {
                 replacedSemanticNodeIds.insert(expr.semanticNodeId);
               } else {
                 replacedDirectPositions.insert(directKey);
                 replacedBridgePositions.insert(bridgeKey);
               }
-              if (const auto slot = refinedBridgeSlot.find(bridgeKey); slot != refinedBridgeSlot.end()) {
+              if (const auto slot = refinedBridgeSlot.find(bridgeKey);
+                  slot != refinedBridgeSlot.end()) {
                 refinedBridgePathChoices[slot->second].reset();
                 refinedBridgeSlot.erase(slot);
               }
-              if (const auto slot = refinedDirectSlot.find(directKey); slot != refinedDirectSlot.end()) {
+              if (const auto slot = refinedDirectSlot.find(directKey);
+                  slot != refinedDirectSlot.end()) {
                 refinedDirectCallTargets[slot->second].reset();
                 refinedDirectSlot.erase(slot);
               }
@@ -462,21 +455,24 @@ void TypeChecker::collectPilotRoutingSemanticProductFacts() {
       if (entry.semanticNodeId != 0) {
         return replacedSemanticNodeIds.count(entry.semanticNodeId) != 0;
       }
-      return replacedDirectPositions.count(
-                 directPositionKey(entry.scopePath, entry.callName, entry.sourceLine, entry.sourceColumn)) != 0;
+      return replacedDirectPositions.count(directPositionKey(
+                 entry.scopePath, entry.callName, entry.sourceLine, entry.sourceColumn)) != 0;
     };
     const auto isReplacedBridge = [&](const CollectedBridgePathChoiceEntry &entry) {
       if (entry.semanticNodeId != 0) {
         return replacedSemanticNodeIds.count(entry.semanticNodeId) != 0;
       }
-      return replacedBridgePositions.count(bridgePositionKey(entry.scopePath, entry.sourceLine, entry.sourceColumn)) != 0;
+      return replacedBridgePositions.count(
+                 bridgePositionKey(entry.scopePath, entry.sourceLine, entry.sourceColumn)) != 0;
     };
-    collectedDirectCallTargets_.erase(
-        std::remove_if(collectedDirectCallTargets_.begin(), collectedDirectCallTargets_.end(), isReplacedDirect),
-        collectedDirectCallTargets_.end());
-    collectedBridgePathChoices_.erase(
-        std::remove_if(collectedBridgePathChoices_.begin(), collectedBridgePathChoices_.end(), isReplacedBridge),
-        collectedBridgePathChoices_.end());
+    collectedDirectCallTargets_.erase(std::remove_if(collectedDirectCallTargets_.begin(),
+                                                     collectedDirectCallTargets_.end(),
+                                                     isReplacedDirect),
+                                      collectedDirectCallTargets_.end());
+    collectedBridgePathChoices_.erase(std::remove_if(collectedBridgePathChoices_.begin(),
+                                                     collectedBridgePathChoices_.end(),
+                                                     isReplacedBridge),
+                                      collectedBridgePathChoices_.end());
     for (auto &entry : refinedDirectCallTargets) {
       if (entry.has_value()) {
         collectedDirectCallTargets_.push_back(std::move(*entry));

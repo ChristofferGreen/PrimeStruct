@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <set>
 #include <sstream>
 #include <thread>
@@ -230,17 +231,43 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
   const CompilePipelineOutput &baseOutput = std::get<CompilePipelineSuccessResult>(base).output;
   const std::vector<RaiseLintFile> files = userSourceFiles(baseOutput, options);
 
+  const std::vector<Definition> &baseParsedDefs = baseOutput.parsedDefinitions;
+  std::vector<std::string> baseParsedRaw;
+  baseParsedRaw.reserve(baseParsedDefs.size());
+  for (const Definition &def : baseParsedDefs) {
+    baseParsedRaw.push_back(printNormalizedParsedDefinition(def, 0));
+  }
+
   auto digestOf = [](const CompilePipelineOutput &output, RaiseComparison comparison) {
     return sha256Hex(comparison == RaiseComparison::Inferred ? inferredCanonicalProgramText(output)
                      : comparison == RaiseComparison::Calls  ? callCanonicalProgramText(output)
                                                              : canonicalProgramText(output));
   };
 
+  auto subsetTextOf = [](const CompilePipelineOutput &output,
+                         const std::unordered_set<std::string> &defPaths,
+                         RaiseComparison comparison) {
+    return comparison == RaiseComparison::Inferred ? inferredCanonicalSubsetText(output, defPaths)
+           : comparison == RaiseComparison::Calls  ? callCanonicalSubsetText(output, defPaths)
+                                                   : canonicalSubsetText(output, defPaths);
+  };
+
+  std::map<RaiseComparison, std::string> baseDigestCache;
+  auto cachedBaseDigest = [&](RaiseComparison comparison) -> const std::string & {
+    auto found = baseDigestCache.find(comparison);
+    if (found == baseDigestCache.end()) {
+      found = baseDigestCache.emplace(comparison, digestOf(baseOutput, comparison)).first;
+    }
+    return found->second;
+  };
+  std::mutex baseDigestMutex;
+
   const RaiseCanonicalizer canonicalize = [&](const std::map<std::string, std::string> &overrides,
                                               RaiseComparison comparison,
                                               std::string &digest) {
     if (overrides.empty()) {
-      digest = digestOf(baseOutput, comparison);
+      std::lock_guard<std::mutex> lock(baseDigestMutex);
+      digest = cachedBaseDigest(comparison);
       return true;
     }
     const ScopedSourceOverrides scope(overrides);
@@ -248,12 +275,64 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
     probeConfig.sourceCache = sourceCache;
     probeConfig.skipOutlineEmit = true;
     probeConfig.skipSemanticProductForNonConsumingPath = (comparison != RaiseComparison::Inferred);
+
+    std::unordered_set<std::string> incrementalDefs;
+    const int mode = comparison == RaiseComparison::Inferred ? 1
+                     : comparison == RaiseComparison::Calls  ? 2
+                                                             : 0;
+    probeConfig.preSemanticHook = [&](const Program &parsed,
+                                      bool &rejectBeforeSemantics,
+                                      std::unordered_set<std::string> &onlyValidateOut) {
+      if (parsed.definitions.size() != baseParsedDefs.size()) {
+        return;
+      }
+      std::unordered_set<std::string> dirty;
+      bool canIncremental = true;
+      for (size_t i = 0; i < parsed.definitions.size(); ++i) {
+        if (parsed.definitions[i].fullPath != baseParsedDefs[i].fullPath) {
+          return;
+        }
+        const std::string raw = printNormalizedParsedDefinition(parsed.definitions[i], 0);
+        if (raw == baseParsedRaw[i]) {
+          continue;
+        }
+        if (!isIncrementallyLintableDefinition(parsed.definitions[i]) ||
+            !isIncrementallyLintableDefinition(baseParsedDefs[i])) {
+          canIncremental = false;
+        }
+        if (mode == 0) {
+          rejectBeforeSemantics = true;
+          return;
+        }
+        if (printNormalizedParsedDefinition(parsed.definitions[i], mode) !=
+            printNormalizedParsedDefinition(baseParsedDefs[i], mode)) {
+          rejectBeforeSemantics = true;
+          return;
+        }
+        dirty.insert(parsed.definitions[i].fullPath);
+      }
+      if (canIncremental && !dirty.empty()) {
+        incrementalDefs = dirty;
+        onlyValidateOut = std::move(dirty);
+      }
+    };
+
     CompilePipelineErrorStage variantStage = CompilePipelineErrorStage::None;
     std::string variantError;
     CompilePipelineResult variant =
         runCompilePipelineResult(compileOptions, probeConfig, variantStage, variantError);
     if (const auto *success = std::get_if<CompilePipelineSuccessResult>(&variant)) {
-      digest = digestOf(success->output, comparison);
+      if (!incrementalDefs.empty()) {
+        if (subsetTextOf(success->output, incrementalDefs, comparison) ==
+            subsetTextOf(baseOutput, incrementalDefs, comparison)) {
+          std::lock_guard<std::mutex> lock(baseDigestMutex);
+          digest = cachedBaseDigest(comparison);
+        } else {
+          digest.clear();
+        }
+      } else {
+        digest = digestOf(success->output, comparison);
+      }
       return true;
     }
     return false;

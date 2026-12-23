@@ -107,8 +107,9 @@ std::unordered_set<size_t> collectFieldBodyOpenBraces(const RaiseScan &scan) {
     if (i > 0 && tokens[i - 1].kind != TokenKind::LBrace &&
         tokens[i - 1].kind != TokenKind::RBrace && tokens[i - 1].kind != TokenKind::Semicolon &&
         !startsStatement(tokens, i)) {
-      // Allow `[struct]` immediately after `import /path/*` (where previous token is `*` or an identifier).
-      if (tokens[i - 1].kind != TokenKind::Star && tokens[i - 1].kind != TokenKind::Identifier) {
+      // Allow `[struct]` immediately after `import /path/*` or `import<"file.prime">`.
+      if (tokens[i - 1].kind != TokenKind::Star && tokens[i - 1].kind != TokenKind::Identifier &&
+          tokens[i - 1].kind != TokenKind::RAngle) {
         continue;
       }
     }
@@ -165,6 +166,10 @@ std::vector<RaiseCandidate> scanInferredBindingTypes(const RaiseScan &scan) {
     const size_t close = scan.closing(i);
     if (close + 2 >= tokens.size() || tokens[close + 1].kind != TokenKind::Identifier ||
         tokens[close + 2].kind != TokenKind::LBrace || commentBetween(scan, i, close)) {
+      continue;
+    }
+    // `[T] name{[attr] expr}` cannot drop `T`: the parser rejects an untyped binding whose initializer starts with `[`.
+    if (close + 3 < tokens.size() && tokens[close + 3].kind == TokenKind::LBracket) {
       continue;
     }
     std::vector<Word> words;

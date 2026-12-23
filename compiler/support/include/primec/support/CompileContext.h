@@ -7,6 +7,7 @@
 #include <string_view>
 #include <tuple>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -43,8 +44,10 @@ public:
   // Memoized pure functions of their string argument (binding type names).
   struct TypeNameCaches {
     std::unordered_map<std::string, std::string> normalizeBindingTypeName;
-    std::unordered_map<std::string, std::tuple<bool, std::string, std::string>> splitTemplateTypeName;
-    std::unordered_map<std::string, std::pair<bool, std::vector<std::string>>> splitTopLevelTemplateArgs;
+    std::unordered_map<std::string, std::tuple<bool, std::string, std::string>>
+        splitTemplateTypeName;
+    std::unordered_map<std::string, std::pair<bool, std::vector<std::string>>>
+        splitTopLevelTemplateArgs;
   };
 
   TypeNameCaches typeNames;
@@ -74,6 +77,10 @@ public:
   // Benchmark option: skip allocator pressure relief between semantic phases
   // (ScopedSemanticAllocatorReliefDisable).
   bool disableSemanticAllocatorRelief = false;
+
+  // Optional incremental validation filter (used by raise-lint probes): when non-null,
+  // semantic validation validates only definitions whose fullPath is in this set.
+  const std::unordered_set<std::string> *onlyValidateDefinitions = nullptr;
 
   CompileContext() = default;
   CompileContext(const CompileContext &) = delete;

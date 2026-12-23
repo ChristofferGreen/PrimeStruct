@@ -11,10 +11,11 @@ namespace {
 
 bool isStructuralMutatorName(const std::string &name) {
   const size_t slash = name.rfind('/');
-  const std::string_view leaf =
-      slash == std::string::npos ? std::string_view(name) : std::string_view(name).substr(slash + 1);
-  return leaf == "push" || leaf == "pop" || leaf == "clear" || leaf == "reserve" || leaf == "remove_at" ||
-         leaf == "remove_swap" || leaf == "insert";
+  const std::string_view leaf = slash == std::string::npos
+                                    ? std::string_view(name)
+                                    : std::string_view(name).substr(slash + 1);
+  return leaf == "push" || leaf == "pop" || leaf == "clear" || leaf == "reserve" ||
+         leaf == "remove_at" || leaf == "remove_swap" || leaf == "insert";
 }
 
 bool isLocationOf(const Expr &expr) {
@@ -93,7 +94,9 @@ bool declaresReferenceOrPointer(const Expr &binding) {
 }
 
 // The index of the callee parameter that argument `argIndex` of `call` binds to.
-size_t calleeParameterIndex(const Expr &call, size_t argIndex, const std::vector<ParameterInfo> &parameters) {
+size_t calleeParameterIndex(const Expr &call,
+                            size_t argIndex,
+                            const std::vector<ParameterInfo> &parameters) {
   if (argIndex < call.argNames().size() && call.argNames()[argIndex].has_value()) {
     for (size_t candidate = 0; candidate < parameters.size(); ++candidate) {
       if (parameters[candidate].name == *call.argNames()[argIndex]) {
@@ -107,7 +110,8 @@ size_t calleeParameterIndex(const Expr &call, size_t argIndex, const std::vector
 
 } // namespace
 
-bool ReferenceParameterEffects::changesStructurally(const std::string &definitionPath, size_t parameterIndex) {
+bool ReferenceParameterEffects::changesStructurally(const std::string &definitionPath,
+                                                    size_t parameterIndex) {
   return changesStructurally(definitionPath, parameterIndex, nullptr);
 }
 
@@ -119,13 +123,32 @@ bool ReferenceParameterEffects::changesStructurally(const std::string &definitio
   if (const auto cached = cache_.find(key); cached != cache_.end()) {
     return cached->second;
   }
+  if (cycleVisited_.count(key) != 0) {
+    assumedCycle_ = true;
+    return false;
+  }
+  const bool isRoot = active_.empty();
   const bool outerAssumed = assumedCycle_;
   assumedCycle_ = false;
   const bool result = analyze(definitionPath, parameterIndex, capture);
-  if (!assumedCycle_) {
-    cache_.emplace(key, result);
+  if (result) {
+    cache_.emplace(key, true);
+  } else if (!assumedCycle_) {
+    cache_.emplace(key, false);
+  } else {
+    cycleVisited_.insert(key);
   }
-  assumedCycle_ = assumedCycle_ || outerAssumed;
+  if (isRoot) {
+    if (!result) {
+      for (const std::string &visitedKey : cycleVisited_) {
+        cache_.emplace(visitedKey, false);
+      }
+    }
+    cycleVisited_.clear();
+    assumedCycle_ = false;
+  } else {
+    assumedCycle_ = assumedCycle_ || outerAssumed;
+  }
   return result;
 }
 
@@ -243,7 +266,8 @@ bool ReferenceParameterEffects::callChanges(const Expr &call, const Subject &sub
   }
   const std::string &calleePath =
       !call.resolvedCallPath().empty() ? call.resolvedCallPath() : call.name();
-  const bool userDefinition = definitions_.count(calleePath) > 0 && calleePath.rfind("/std/", 0) != 0;
+  const bool userDefinition =
+      definitions_.count(calleePath) > 0 && calleePath.rfind("/std/", 0) != 0;
   // A user definition named like a container helper is an ordinary call: its own parameters say what it changes.
   if (!userDefinition && isStructuralMutatorName(call.name()) &&
       isTracked(call.args().front(), tracked, captureField)) {

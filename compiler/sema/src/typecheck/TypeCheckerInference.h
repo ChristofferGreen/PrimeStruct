@@ -696,6 +696,7 @@ private:
           inferStructReturnMemo_;
   std::unordered_map<StructFieldReturnKindMemoKey, ReturnKind, StructFieldReturnKindMemoKeyHash>
       structFieldReturnKindMemo_;
+  std::unordered_map<const Expr *, BindingInfo> structFieldBindingMemo_;
   // The binding inferred from an initializer, by expression and scope (the same key as the return-kind memo): a
   // receiver chain `a.items[i].items[j]` asks for the binding of each prefix from several resolvers.
   std::unordered_map<ExprReturnKindMemoKey, ExprBindingMemoValue, ExprReturnKindMemoKeyHash>

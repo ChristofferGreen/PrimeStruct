@@ -9,9 +9,11 @@
 #include "primec/semantics/Semantics.h"
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <variant>
 #include <vector>
 
@@ -68,6 +70,13 @@ struct CompilePipelineRunConfig {
   bool skipOutlineEmit = false;
   const CompilePipelineBenchmarkConfig *benchmark = nullptr;
   std::shared_ptr<CompilePipelineSourceCache> sourceCache;
+  // Optional hook run after parsing and before semantic validation.
+  // If `rejectBeforeSemantics` is set to true, the round returns false without running semantics.
+  // If `onlyValidateOut` is non-empty, semantic validation only validates those definition paths.
+  std::function<void(const Program &parsed,
+                     bool &rejectBeforeSemantics,
+                     std::unordered_set<std::string> &onlyValidateOut)>
+      preSemanticHook;
 };
 
 struct CompilePipelineOutput {
@@ -149,17 +158,17 @@ bool runCompilePipeline(const Options &options,
                         std::string &error,
                         CompilePipelineDiagnosticInfo *diagnosticInfo = nullptr);
 
-CompilePipelineResult runCompilePipelineResult(
-    const Options &options,
-    CompilePipelineErrorStage &errorStage,
-    std::string &error,
-    CompilePipelineDiagnosticInfo *diagnosticInfo = nullptr);
+CompilePipelineResult
+runCompilePipelineResult(const Options &options,
+                         CompilePipelineErrorStage &errorStage,
+                         std::string &error,
+                         CompilePipelineDiagnosticInfo *diagnosticInfo = nullptr);
 
-CompilePipelineResult runCompilePipelineResult(
-    const Options &options,
-    const CompilePipelineRunConfig &runConfig,
-    CompilePipelineErrorStage &errorStage,
-    std::string &error,
-    CompilePipelineDiagnosticInfo *diagnosticInfo = nullptr);
+CompilePipelineResult
+runCompilePipelineResult(const Options &options,
+                         const CompilePipelineRunConfig &runConfig,
+                         CompilePipelineErrorStage &errorStage,
+                         std::string &error,
+                         CompilePipelineDiagnosticInfo *diagnosticInfo = nullptr);
 
 } // namespace primec

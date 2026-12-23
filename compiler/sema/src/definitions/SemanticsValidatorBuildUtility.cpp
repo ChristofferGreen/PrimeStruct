@@ -45,6 +45,8 @@ void TypeCheckerInference::resetPostMutationCaches() {
   returnBindingMemo_.rehash(0);
   queryTextMemo_.clear();
   queryTextMemo_.rehash(0);
+  structFieldBindingMemo_.clear();
+  structFieldBindingMemo_.rehash(0);
   queryTypeInferenceExprStack_.clear();
   queryTypeInferenceDefinitionStack_.clear();
 }
@@ -116,8 +118,8 @@ bool TypeCheckerInference::lookupGraphLocalAutoBinding(const std::string &scopeP
     return false;
   }
   const auto [sourceLine, sourceColumn] = graphLocalAutoSourceLocation(bindingExpr);
-  const auto it = graphLocalAutoFacts_.find(graphLocalAutoBindingKey(
-      scopePath, sourceLine, sourceColumn));
+  const auto it =
+      graphLocalAutoFacts_.find(graphLocalAutoBindingKey(scopePath, sourceLine, sourceColumn));
   if (it == graphLocalAutoFacts_.end() || !it->second.hasBinding) {
     return false;
   }
@@ -141,7 +143,8 @@ bool TypeCheckerInference::lookupGraphLocalAutoDirectCallFact(const std::string 
     return false;
   }
   const auto [sourceLine, sourceColumn] = graphLocalAutoSourceLocation(bindingExpr);
-  const GraphLocalAutoKey bindingKey = graphLocalAutoBindingKey(scopePath, sourceLine, sourceColumn);
+  const GraphLocalAutoKey bindingKey =
+      graphLocalAutoBindingKey(scopePath, sourceLine, sourceColumn);
   const auto it = graphLocalAutoFacts_.find(bindingKey);
   if (it == graphLocalAutoFacts_.end()) {
     return false;
@@ -188,7 +191,8 @@ bool TypeCheckerInference::lookupGraphLocalAutoMethodCallFact(const std::string 
     return false;
   }
   const auto [sourceLine, sourceColumn] = graphLocalAutoSourceLocation(bindingExpr);
-  const GraphLocalAutoKey bindingKey = graphLocalAutoBindingKey(scopePath, sourceLine, sourceColumn);
+  const GraphLocalAutoKey bindingKey =
+      graphLocalAutoBindingKey(scopePath, sourceLine, sourceColumn);
   const auto it = graphLocalAutoFacts_.find(bindingKey);
   if (it == graphLocalAutoFacts_.end()) {
     return false;
@@ -225,4 +229,4 @@ bool TypeCheckerInference::lookupGraphLocalAutoMethodCallFact(const Expr &bindin
                                             returnKindOut);
 }
 
-}  // namespace primec::semantics
+} // namespace primec::semantics

@@ -80,6 +80,7 @@ private:
   FieldOwnsContainer fieldOwnsContainer_;
   std::unordered_map<std::string, bool> cache_;
   std::unordered_set<std::string> active_;
+  std::unordered_set<std::string> cycleVisited_;
   bool assumedCycle_ = false;
 };
 

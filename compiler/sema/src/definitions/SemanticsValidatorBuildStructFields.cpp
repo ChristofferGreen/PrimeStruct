@@ -9,6 +9,22 @@ namespace primec::semantics {
 bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef,
                                                      const Expr &fieldStmt,
                                                      BindingInfo &bindingOut) {
+  const bool cacheable = !structDef.statements.empty() &&
+                         &fieldStmt >= structDef.statements.data() &&
+                         &fieldStmt < structDef.statements.data() + structDef.statements.size();
+  if (cacheable) {
+    if (const auto memoIt = structFieldBindingMemo_.find(&fieldStmt);
+        memoIt != structFieldBindingMemo_.end()) {
+      bindingOut = memoIt->second;
+      return true;
+    }
+  }
+  auto finishCached = [&](bool ok) -> bool {
+    if (ok && cacheable) {
+      structFieldBindingMemo_.emplace(&fieldStmt, bindingOut);
+    }
+    return ok;
+  };
   auto failStructFieldDiagnostic = [&](std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(fieldStmt, std::move(message));
   };
@@ -160,8 +176,7 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
       }
     }
     for (const Expr &stmt : parent.statements) {
-      if (stmt.sourceLine > 0 &&
-          !sourceComesBeforeStruct(stmt.sourceLine, stmt.sourceColumn)) {
+      if (stmt.sourceLine > 0 && !sourceComesBeforeStruct(stmt.sourceLine, stmt.sourceColumn)) {
         continue;
       }
       if (!stmt.isBinding) {
@@ -242,7 +257,7 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
             bindingOut, &structDef.templateArgs, diagnostics_.error())) {
       return diagnostics_.failExprDiagnostic(fieldStmt, diagnostics_.error());
     }
-    return true;
+    return finishCached(true);
   }
   BindingInfo graphBinding = bindingOut;
   if (lookupGraphLocalAutoBinding(structDef.fullPath, fieldStmt, graphBinding) &&
@@ -252,13 +267,12 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
             bindingOut, &structDef.templateArgs, diagnostics_.error())) {
       return diagnostics_.failExprDiagnostic(fieldStmt, diagnostics_.error());
     }
-    return true;
+    return finishCached(true);
   }
   const std::string fieldPath = structDef.fullPath + "/" + fieldStmt.name();
   if (fieldStmt.args().size() != 1) {
     return failStructFieldDiagnostic(
-        "omitted struct field envelope requires exactly one initializer: " +
-        fieldPath);
+        "omitted struct field envelope requires exactly one initializer: " + fieldPath);
   }
   const std::vector<ParameterInfo> noParams;
   const std::unordered_map<std::string, BindingInfo> noLocals;
@@ -278,13 +292,10 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
       return false;
     }
     const Definition &definition = *defIt->second;
-    const auto returnTransformIt =
-        std::find_if(definition.transforms.begin(),
-                     definition.transforms.end(),
-                     [](const Transform &transform) {
-                       return transform.name == "return" &&
-                              transform.templateArgs.size() == 1;
-                     });
+    const auto returnTransformIt = std::find_if(
+        definition.transforms.begin(), definition.transforms.end(), [](const Transform &transform) {
+          return transform.name == "return" && transform.templateArgs.size() == 1;
+        });
     if (returnTransformIt == definition.transforms.end()) {
       return false;
     }
@@ -303,8 +314,7 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
     }
     const std::string returnType =
         normalizeBindingTypeName(returnTransformIt->templateArgs.front());
-    if (returnType.empty() ||
-        returnType != normalizeBindingTypeName(paramBinding.typeName)) {
+    if (returnType.empty() || returnType != normalizeBindingTypeName(paramBinding.typeName)) {
       return false;
     }
     if (inferBindingTypeFromInitializer(
@@ -327,7 +337,7 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
               bindingOut, &structDef.templateArgs, diagnostics_.error())) {
         return diagnostics_.failExprDiagnostic(fieldStmt, diagnostics_.error());
       }
-      return true;
+      return finishCached(true);
     }
   }
   if (tryInferBindingTypeFromInitializer(fieldStmt.args().front(),
@@ -341,7 +351,7 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
               bindingOut, &structDef.templateArgs, diagnostics_.error())) {
         return diagnostics_.failExprDiagnostic(fieldStmt, diagnostics_.error());
       }
-      return true;
+      return finishCached(true);
     }
   }
   if (inferIdentityWrappedInitializer(fieldStmt.args().front(), inferred)) {
@@ -351,7 +361,7 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
               bindingOut, &structDef.templateArgs, diagnostics_.error())) {
         return diagnostics_.failExprDiagnostic(fieldStmt, diagnostics_.error());
       }
-      return true;
+      return finishCached(true);
     }
   }
   if (inferExprReturnKind(fieldStmt.args().front(), noParams, noLocals) == ReturnKind::Array) {
@@ -363,16 +373,17 @@ bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef
               bindingOut, &structDef.templateArgs, diagnostics_.error())) {
         return diagnostics_.failExprDiagnostic(fieldStmt, diagnostics_.error());
       }
-      return true;
+      return finishCached(true);
     }
   }
-  return failStructFieldDiagnostic(
-      "unresolved or ambiguous omitted struct field envelope: " + fieldPath);
+  return failStructFieldDiagnostic("unresolved or ambiguous omitted struct field envelope: " +
+                                   fieldPath);
 }
 
 bool TypeCheckerInference::validateSoaVectorElementFieldEnvelopes(
     const std::string &typeArg, const std::string &namespacePrefix) {
-  auto resolveStructPath = [&](const std::string &candidate, const std::string &scope) -> std::string {
+  auto resolveStructPath = [&](const std::string &candidate,
+                               const std::string &scope) -> std::string {
     const std::string normalized = normalizeBindingTypeName(candidate);
     std::string resolved = resolveStructTypePath(normalized, scope, state_.structNames);
     if (!resolved.empty()) {
@@ -429,12 +440,13 @@ bool TypeCheckerInference::validateSoaVectorElementFieldEnvelopes(
           fieldType += "<" + fieldBinding.typeTemplateArg + ">";
         }
         activeStructs.erase(structDef.fullPath);
-        return failSoaFieldEnvelopeDiagnostic(
-            "soa field envelope is unsupported on " + fieldPath + ": " +
-            fieldType);
+        return failSoaFieldEnvelopeDiagnostic("soa field envelope is unsupported on " + fieldPath +
+                                              ": " + fieldType);
       }
-      if (fieldBinding.typeTemplateArg.empty() && !isPrimitiveBindingTypeName(normalizedFieldType)) {
-        const std::string nestedStructPath = resolveStructPath(fieldBinding.typeName, structDef.namespacePrefix);
+      if (fieldBinding.typeTemplateArg.empty() &&
+          !isPrimitiveBindingTypeName(normalizedFieldType)) {
+        const std::string nestedStructPath =
+            resolveStructPath(fieldBinding.typeName, structDef.namespacePrefix);
         if (!nestedStructPath.empty()) {
           auto nestedIt = state_.defMap.find(nestedStructPath);
           if (nestedIt != state_.defMap.end()) {
@@ -452,4 +464,4 @@ bool TypeCheckerInference::validateSoaVectorElementFieldEnvelopes(
   return validateStructFields(*structIt->second, structIt->second->fullPath);
 }
 
-}  // namespace primec::semantics
+} // namespace primec::semantics
