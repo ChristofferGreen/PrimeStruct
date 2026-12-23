@@ -7,6 +7,7 @@
 #include <array>
 #include <span>
 #include <string_view>
+#include <unordered_map>
 
 namespace primec {
 namespace {
@@ -66,14 +67,48 @@ void dropWrittenTypes(Expr &expr, bool dropTemplateArguments) {
   }
 }
 
-std::string aliasFreeType(const std::string &text) {
+std::string aliasFreeType(const std::string &text,
+                          const std::unordered_map<std::string, std::string> &uniqueShortTypes) {
   if (text == "int") {
     return "i32";
   }
   if (text == "float") {
     return "f32";
   }
+  if (!text.empty() && text.front() != '/' && text.find('<') == std::string::npos) {
+    const auto found = uniqueShortTypes.find(text);
+    if (found != uniqueShortTypes.end()) {
+      return found->second;
+    }
+  }
   return text;
+}
+
+// Maps unqualified type names to their full path when exactly one type definition in `definitions` has that leaf name,
+// so `[String] x{...}` (`"String"`) and `x{...}` (`"/std/text/String"`) compare equal without conflating ambiguous names.
+std::unordered_map<std::string, std::string>
+buildUniqueShortTypeMap(const std::vector<Definition> &definitions) {
+  std::unordered_map<std::string, std::string> map;
+  std::unordered_map<std::string, bool> ambiguous;
+  for (const Definition &definition : definitions) {
+    if (!declaresFields(definition) || definition.fullPath.empty()) {
+      continue;
+    }
+    const size_t slash = definition.fullPath.rfind('/');
+    const std::string leaf =
+        slash == std::string::npos ? definition.fullPath : definition.fullPath.substr(slash + 1);
+    if (leaf.empty()) {
+      continue;
+    }
+    const auto [it, inserted] = map.emplace(leaf, definition.fullPath);
+    if (!inserted && it->second != definition.fullPath) {
+      ambiguous[leaf] = true;
+    }
+  }
+  for (const auto &[leaf, ignored] : ambiguous) {
+    map.erase(leaf);
+  }
+  return map;
 }
 
 // The written type of every local binding of the definitions that are not generic and declare no fields, and with
@@ -162,6 +197,8 @@ std::string inferredCanonicalProgramText(const CompilePipelineOutput &output) {
   dropWrittenTypes(generics.definitions, true);
   std::string text = printer.print(program) + std::string(1, '\0') + printer.print(generics);
   text += std::string(1, '\0');
+  const std::unordered_map<std::string, std::string> uniqueShortTypes =
+      buildUniqueShortTypeMap(output.program.definitions);
   const SemanticProgram &product = output.semanticProgram;
   for (const SemanticProgramBindingFact *fact : semanticProgramBindingFactView(product)) {
     if (factText(product, fact->siteKind, fact->siteKindId) != "local") {
@@ -169,8 +206,9 @@ std::string inferredCanonicalProgramText(const CompilePipelineOutput &output) {
     }
     text += factText(product, fact->scopePath, fact->scopePathId) + "|" +
             factText(product, fact->name, fact->nameId) + "|" +
-            aliasFreeType(factText(product, fact->bindingTypeText, fact->bindingTypeTextId)) + "|" +
-            (fact->isMutable ? "mut" : "") + "\n";
+            aliasFreeType(factText(product, fact->bindingTypeText, fact->bindingTypeTextId),
+                          uniqueShortTypes) +
+            "|" + (fact->isMutable ? "mut" : "") + "\n";
   }
   return text;
 }

@@ -10,6 +10,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace primec {
@@ -60,9 +61,11 @@ struct RaiseLintResult {
 };
 
 // Lints `files` (the user's own source files of one program, stdlib excluded). A file that is exempt (see
-// isRaiseLintExempt) or does not lex yields no finding.
+// isRaiseLintExempt) or does not lex yields no finding. When `candidateMethodNames` is non-null, `PSL0008` only
+// verifies free calls whose name appears in that set, avoiding wasted compiles on calls with no matching method.
 RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
-                             const RaiseCanonicalizer &canonicalize);
+                             const RaiseCanonicalizer &canonicalize,
+                             const std::unordered_set<std::string> *candidateMethodNames = nullptr);
 
 // Files classed as bridge or substrate code in docs/guides/CodeExamples.md (Stdlib Style Boundary) keep their explicit
 // spelling. The list is in `compiler/driver/src/RaiseLintExemptions.cpp`, and `scripts/checks/check_raise_lint_exemptions.py` keeps it

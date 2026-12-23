@@ -19,6 +19,14 @@ std::vector<RaiseCandidate> scanMethodCalls(const RaiseScan &scan) {
   std::vector<RaiseCandidate> candidates;
   const std::vector<Token> &tokens = scan.tokens();
   for (size_t i = 0; i + 1 < tokens.size(); ++i) {
+    // Skip transform lists (`[test void effects(heap_alloc)]`): their calls are attributes, not method calls.
+    if (tokens[i].kind == TokenKind::LBracket && startsStatement(tokens, i)) {
+      const size_t close = scan.closing(i);
+      if (close < tokens.size()) {
+        i = close;
+        continue;
+      }
+    }
     if (tokens[i].kind != TokenKind::Identifier || tokens[i + 1].kind != TokenKind::LParen ||
         isLanguageCall(tokens[i].text)) {
       continue;

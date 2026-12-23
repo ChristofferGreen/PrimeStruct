@@ -114,7 +114,8 @@ RaiseFinding makeFinding(const RaiseLintFile &file, const Proposal &proposal) {
 } // namespace
 
 RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
-                             const RaiseCanonicalizer &canonicalize) {
+                             const RaiseCanonicalizer &canonicalize,
+                             const std::unordered_set<std::string> *candidateMethodNames) {
   RaiseLintResult result;
   // The digest of the program as written in each canonical form, made when the first rule that needs it has a proposal.
   std::map<RaiseComparison, std::string> baseDigests;
@@ -142,7 +143,23 @@ RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
     lintable[i] = !isRaiseLintExempt(files[i].path) && RaiseScan::make(files[i].text, scans[i]);
   }
   for (const RaiseRule &rule : raiseRules()) {
-    const std::vector<Proposal> proposals = collectProposals(rule, files, lintable, scans);
+    std::vector<Proposal> proposals = collectProposals(rule, files, lintable, scans);
+    if (candidateMethodNames != nullptr && std::string(rule.code) == "PSL0008") {
+      std::vector<Proposal> filtered;
+      filtered.reserve(proposals.size());
+      for (Proposal &proposal : proposals) {
+        const std::string &text = files[proposal.file].text;
+        const size_t openParen = text.find('(', proposal.candidate.begin);
+        if (openParen != std::string::npos && openParen < proposal.candidate.end) {
+          const std::string name =
+              text.substr(proposal.candidate.begin, openParen - proposal.candidate.begin);
+          if (candidateMethodNames->count(name) != 0) {
+            filtered.push_back(std::move(proposal));
+          }
+        }
+      }
+      proposals = std::move(filtered);
+    }
     std::vector<bool> accepted(proposals.size(), false);
     std::string ruleDigest;
     if (!proposals.empty() && baseDigestFor(rule.comparison, ruleDigest)) {

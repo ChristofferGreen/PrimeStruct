@@ -259,4 +259,21 @@ main() {
   CHECK(countOf(result.err, "PSL0008") == 0);
 }
 
+TEST_CASE("the raise lint matches an imported short struct type name against its inferred path") {
+  const std::string path = writeSource("inferred_imported_struct/app.prime", R"(import /std/text/*
+
+[i32 effects(heap_alloc)]
+main() {
+  [String] greeting{stringFrom("hi")}
+  return(greeting.count())
+}
+)");
+  const RunResult result = lint(path);
+  CHECK(result.exitCode == 0);
+  CHECK(countOf(result.err, "\"code\":\"PSL0006\"") == 1);
+  CHECK(has(result.err, "\"line\":5,\"column\":3"));
+  // `stringFrom` is a namespace free function and `effects(...)` is a transform attribute: neither is a method call.
+  CHECK(countOf(result.err, "PSL0008") == 0);
+}
+
 TEST_SUITE_END();

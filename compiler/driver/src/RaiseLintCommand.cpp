@@ -12,6 +12,7 @@
 #include <fstream>
 #include <set>
 #include <sstream>
+#include <unordered_set>
 #include <variant>
 
 namespace primec {
@@ -86,6 +87,60 @@ int writeLintedOutline(const Options &options,
   }
   out << json;
   return 0;
+}
+
+bool isTypeDefinition(const Definition &definition) {
+  for (const Transform &transform : definition.transforms) {
+    if (transform.name == "struct" || transform.name == "pod" || transform.name == "handle" ||
+        transform.name == "gpu_lane" || transform.name == "enum" || transform.name == "sum") {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool isCollectionMethodNamespace(const std::string &parent) {
+  return parent == "/std/collections/vector" || parent == "/std/collections/map" ||
+         parent == "/std/collections/soa_vector" ||
+         parent.rfind("/std/collections/experimental_", 0) == 0 ||
+         parent.rfind("/std/collections/internal_", 0) == 0;
+}
+
+// Names of definitions that live under a type or collection namespace (plus builtin collection helpers).
+// A free call `name(x, ...)` whose `name` is not in this set cannot rewrite to a method call `x.name(...)`.
+std::unordered_set<std::string> collectCandidateMethodNames(const CompilePipelineOutput &output) {
+  std::unordered_set<std::string> typePaths;
+  auto recordTypes = [&](const std::vector<Definition> &definitions) {
+    for (const Definition &definition : definitions) {
+      if (isTypeDefinition(definition) && !definition.fullPath.empty()) {
+        typePaths.insert(definition.fullPath);
+      }
+    }
+  };
+  recordTypes(output.program.definitions);
+  recordTypes(output.parsedDefinitions);
+
+  std::unordered_set<std::string> names = {
+      "count",      "capacity",   "at",         "at_unsafe",      "push",     "pop",
+      "reserve",    "clear",      "insert",     "remove",         "contains", "tryAt",
+      "ref",        "ref_ref",    "get",        "get_ref",        "to_aos",   "to_soa",
+      "to_aos_ref", "to_soa_ref", "field_view", "field_view_ref",
+  };
+  auto recordMethods = [&](const std::vector<Definition> &definitions) {
+    for (const Definition &definition : definitions) {
+      const size_t slash = definition.fullPath.rfind('/');
+      if (slash == std::string::npos || slash == 0) {
+        continue;
+      }
+      const std::string parent = definition.fullPath.substr(0, slash);
+      if (typePaths.count(parent) != 0 || isCollectionMethodNamespace(parent)) {
+        names.insert(definition.fullPath.substr(slash + 1));
+      }
+    }
+  };
+  recordMethods(output.program.definitions);
+  recordMethods(output.parsedDefinitions);
+  return names;
 }
 
 } // namespace
@@ -166,7 +221,9 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
     }
     return false;
   };
-  const RaiseLintResult result = runRaiseLint(files, canonicalize);
+  const std::unordered_set<std::string> candidateMethodNames =
+      collectCandidateMethodNames(baseOutput);
+  const RaiseLintResult result = runRaiseLint(files, canonicalize, &candidateMethodNames);
   if (!result.error.empty()) {
     CliFailure failure;
     failure.code = DiagnosticCode::EmitError;
