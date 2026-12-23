@@ -134,7 +134,7 @@ of sync with them.
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
-| TODO-8015 | A vector `v.at(0)` method call stops with "unknown call target: at" once the file holds a map `m.at(1)` | ready | lang-map-struct-values |
+| TODO-8015 | A vector `v.at(0)` method call stops with "unknown call target: at" once the file holds a map `m.at(1)` | claimed | lang-map-struct-values |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
@@ -160,13 +160,13 @@ of sync with them.
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
 | TODO-7409 | A structured Wasm function is emitted from its `SsaFunction`, the tracked type stack and the PSIR walk deleted | ready | ssa-backends |
-| TODO-7997 | The ACME-against-Pebble VM test renews once where it expects twice under a loaded gate | ready | ssa-backends |
+| TODO-7997 | The ACME-against-Pebble VM test renews once where it expects twice under a loaded gate | claimed | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
-| TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
+| TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | claimed | ffi-cpp |
+| TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | ready | ffi-cpp |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | deferred | verify-agent-ux |
@@ -240,7 +240,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [~] TODO-8015: A vector `v.at(0)` method call stops with "unknown call target: at" once the file holds a map `m.at(1)`
   - owner: ai
   - status: ready
-  - claimed_by: ai (workspaces/agent-todo), 2026-12-22
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8015), 2026-12-23
   - created_at: 2026-12-22
   - parallel_track: lang-map-struct-values
   - scope: `v.at(0)` on a `vector<Item>` runs alone, but in a function that also calls `m.at(1)` on a `map<i32, i32>` (or `map<i32, Item>`) it stops with "Semantic error: unknown call target: at [PSC1005]" at the `v.at(0)` call; `at(v, 0)` and `v[0]` in the same function run. The same on origin/master before TODO-8014, so it is not the stale struct return type of TODO-8014. Find why the method call `at` on a vector no longer resolves once a map `at` is used in the file and make both resolve. Found by TODO-8014.
@@ -763,7 +763,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [~] TODO-7997: The ACME-against-Pebble VM test renews once where it expects twice under a loaded gate
   - owner: ai
   - status: ready
-  - claimed_by: lang-b, 2026-12-21
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7997), 2026-12-23
   - created_at: 2026-12-21
   - phase: flaky test found by lang-b in a release gate
   - parallel_track: ssa-backends
@@ -867,10 +867,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
 
 
-- [ ] TODO-7630: Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs
+- [~] TODO-7630: Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7634
+  - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7630), 2026-12-23
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-cpp
@@ -884,8 +884,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7635: Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7634
+  - status: ready
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-cpp
