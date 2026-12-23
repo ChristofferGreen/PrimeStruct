@@ -90,6 +90,12 @@ bool runSccpSsa(SsaFunction &function,
                 bool &changed,
                 std::string &error);
 
+bool runCvpSsa(SsaFunction &function,
+               const SsaModule &module,
+               const IrPassContext &context,
+               bool &changed,
+               std::string &error);
+
 bool runGvnSsa(SsaFunction &function,
                const SsaModule &module,
                const IrPassContext &context,

@@ -3803,3 +3803,286 @@ TEST_CASE("dce-funcs removes unreferenced helpers and remaps call and entry indi
   REQUIRE(outcome.ok);
   CHECK(outcome.result == 42);
 }
+
+namespace {
+
+optimizer_test::Outcome
+runWithSlots(const primec::IrModule &calleeModule,
+             const std::vector<std::pair<primec::IrOpcode, uint64_t>> &args) {
+  primec::IrModule wrapper = calleeModule;
+  primec::IrFunction &fn = wrapper.functions[0];
+  fn.parameterCount = 0;
+  const uint64_t shift = static_cast<uint64_t>(args.size());
+  std::vector<primec::IrInstruction> preamble;
+  for (size_t i = 0; i < args.size(); ++i) {
+    preamble.push_back({args[i].first, args[i].second});
+  }
+  for (primec::IrInstruction &inst : fn.instructions) {
+    if (inst.op == primec::IrOpcode::Jump || inst.op == primec::IrOpcode::JumpIfZero) {
+      inst.imm += shift;
+    }
+  }
+  fn.instructions.insert(fn.instructions.begin(), preamble.begin(), preamble.end());
+  return optimizer_test::run(wrapper);
+}
+
+} // namespace
+
+TEST_CASE("cvp folds dominated redundant guards and implied integer comparisons") {
+  // Dominated redundant guard: `if (x) { if (x) return 1 else return 2 } else return 3`.
+  {
+    primec::IrModule module = moduleOf(assemble({"StoreLocal 0",
+                                                 "LoadLocal 0",
+                                                 "JumpIfZero 9",
+                                                 "LoadLocal 0",
+                                                 "JumpIfZero 7",
+                                                 "PushI32 1",
+                                                 "ReturnI32",
+                                                 "PushI32 2",
+                                                 "ReturnI32",
+                                                 "PushI32 3",
+                                                 "ReturnI32"}),
+                                       1);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"mem2reg", "cvp", "cfg-simplify", "peephole"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+        error);
+    const std::string text = listing(module);
+    CAPTURE(text);
+    CHECK(text.find("PushI32 2") == std::string::npos);
+    const auto r0 = runWithSlots(module, {{primec::IrOpcode::PushI32, 0}});
+    const auto r7 = runWithSlots(module, {{primec::IrOpcode::PushI32, 7}});
+    REQUIRE(r0.ok);
+    REQUIRE(r7.ok);
+    CHECK(r0.result == 3);
+    CHECK(r7.result == 1);
+  }
+
+  // `x >= 0` implies `x < 0` is 0 on the dominated true branch.
+  {
+    primec::IrModule module = moduleOf(assemble({"StoreLocal 0",
+                                                 "LoadLocal 0",
+                                                 "PushI32 0",
+                                                 "CmpGeI32",
+                                                 "JumpIfZero 13",
+                                                 "LoadLocal 0",
+                                                 "PushI32 0",
+                                                 "CmpLtI32",
+                                                 "JumpIfZero 11",
+                                                 "PushI32 99",
+                                                 "ReturnI32",
+                                                 "PushI32 1",
+                                                 "ReturnI32",
+                                                 "PushI32 2",
+                                                 "ReturnI32"}),
+                                       1);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"mem2reg", "cvp", "cfg-simplify", "peephole"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+        error);
+    const std::string text = listing(module);
+    CAPTURE(text);
+    CHECK(text.find("CmpLtI32") == std::string::npos);
+    CHECK(text.find("PushI32 99") == std::string::npos);
+    const auto r5 = runWithSlots(module, {{primec::IrOpcode::PushI32, 5}});
+    const auto r0 = runWithSlots(module, {{primec::IrOpcode::PushI32, 0}});
+    const auto rn = runWithSlots(module, {{primec::IrOpcode::PushI32, static_cast<uint64_t>(-3)}});
+    REQUIRE(r5.ok);
+    REQUIRE(r0.ok);
+    REQUIRE(rn.ok);
+    CHECK(r5.result == 1);
+    CHECK(r0.result == 1);
+    CHECK(rn.result == 2);
+  }
+
+  // `x == 5` propagates to downstream `x != 0` and `x == 5` checks.
+  {
+    primec::IrModule module = moduleOf(
+        assemble({"StoreLocal 0", "LoadLocal 0", "PushI32 5",     "CmpEqI32",      "JumpIfZero 19",
+                  "LoadLocal 0",  "PushI32 0",   "CmpNeI32",      "JumpIfZero 17", "LoadLocal 0",
+                  "PushI32 5",    "CmpEqI32",    "JumpIfZero 15", "PushI32 42",    "ReturnI32",
+                  "PushI32 77",   "ReturnI32",   "PushI32 88",    "ReturnI32",     "PushI32 0",
+                  "ReturnI32"}),
+        1);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"mem2reg", "cvp", "cfg-simplify", "peephole"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+        error);
+    const std::string text = listing(module);
+    CAPTURE(text);
+    CHECK(text.find("CmpNeI32") == std::string::npos);
+    CHECK(text.find("PushI32 77") == std::string::npos);
+    CHECK(text.find("PushI32 88") == std::string::npos);
+    const auto r5 = runWithSlots(module, {{primec::IrOpcode::PushI32, 5}});
+    const auto r4 = runWithSlots(module, {{primec::IrOpcode::PushI32, 4}});
+    REQUIRE(r5.ok);
+    REQUIRE(r4.ok);
+    CHECK(r5.result == 42);
+    CHECK(r4.result == 0);
+  }
+}
+
+TEST_CASE("cvp does not invert float comparisons (NaN safety)") {
+  // On the false branch of `a < b`, `a >= b` must NOT be folded to true because of NaN.
+  primec::IrModule module = moduleOf(assemble({"StoreLocal 1",
+                                               "StoreLocal 0",
+                                               "LoadLocal 0",
+                                               "LoadLocal 1",
+                                               "CmpLtF32",
+                                               "JumpIfZero 8",
+                                               "PushI32 1",
+                                               "ReturnI32",
+                                               "LoadLocal 0",
+                                               "LoadLocal 1",
+                                               "CmpGeF32",
+                                               "JumpIfZero 14",
+                                               "PushI32 2",
+                                               "ReturnI32",
+                                               "PushI32 3",
+                                               "ReturnI32"}),
+                                     2);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"mem2reg", "cvp"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+      error);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  CHECK(text.find("CmpGeF32") != std::string::npos);
+  CHECK(text.find("PushI32 3") != std::string::npos);
+  constexpr uint64_t kQuietNanF32 = 0x7fc00000u;
+  constexpr uint64_t kOneF32 = 0x3f800000u;
+  constexpr uint64_t kTwoF32 = 0x40000000u;
+  const auto r12 = runWithSlots(
+      module, {{primec::IrOpcode::PushF32, kOneF32}, {primec::IrOpcode::PushF32, kTwoF32}});
+  const auto r21 = runWithSlots(
+      module, {{primec::IrOpcode::PushF32, kTwoF32}, {primec::IrOpcode::PushF32, kOneF32}});
+  const auto rnan = runWithSlots(
+      module, {{primec::IrOpcode::PushF32, kQuietNanF32}, {primec::IrOpcode::PushF32, kOneF32}});
+  REQUIRE(r12.ok);
+  REQUIRE(r21.ok);
+  REQUIRE(rnan.ok);
+  CHECK(r12.result == 1);
+  CHECK(r21.result == 2);
+  CHECK(rnan.result == 3);
+}
+
+TEST_CASE("cvp threads jumps over a block parameter with a correlated condition") {
+  //   entry(x: i32):
+  //     cmp = CmpGeI32(x, 0)
+  //     cond_br cmp, join(x), neg()
+  //   neg():
+  //     br join(x)
+  //   join(p: i32):
+  //     t = CmpLtI32(p, 0)
+  //     cond_br t, bad(), good()
+  //   bad(): return 99
+  //   good(): return 1
+  // CVP should thread `entry`'s true edge directly to `good()` because `x >= 0` implies `x < 0`
+  // is false.
+  primec::SsaModule module;
+  module.functions.emplace_back();
+  primec::SsaFunction &fn = module.functions.back();
+  fn.name = "/test_thread";
+  fn.returnType = primec::SsaType::I32;
+  fn.parameterTypes = {primec::SsaType::I32};
+  module.entryIndex = 0;
+
+  const auto makeOp = [](primec::IrOpcode op,
+                         uint64_t imm,
+                         std::vector<primec::SsaValueId> ops,
+                         primec::SsaValueId result) {
+    primec::SsaInstruction inst;
+    inst.kind = primec::SsaInstructionKind::Op;
+    inst.op = op;
+    inst.imm = imm;
+    inst.operands = std::move(ops);
+    inst.result = result;
+    return inst;
+  };
+  const auto makeBr = [](primec::SsaBlockId block, std::vector<primec::SsaValueId> args = {}) {
+    primec::SsaTerminator term;
+    term.kind = primec::SsaTerminatorKind::Br;
+    term.onTrue = {block, std::move(args)};
+    return term;
+  };
+  const auto makeCondBr =
+      [](primec::SsaValueId cond, primec::SsaBranchTarget onTrue, primec::SsaBranchTarget onFalse) {
+        primec::SsaTerminator term;
+        term.kind = primec::SsaTerminatorKind::CondBr;
+        term.value = cond;
+        term.onTrue = std::move(onTrue);
+        term.onFalse = std::move(onFalse);
+        return term;
+      };
+  const auto makeRet = [](primec::SsaValueId value) {
+    primec::SsaTerminator term;
+    term.kind = primec::SsaTerminatorKind::Ret;
+    term.value = value;
+    return term;
+  };
+
+  fn.blocks.resize(5);
+  // Block 0: entry(x)
+  const primec::SsaValueId x = fn.addValue(primec::SsaType::I32, true, 0, 0);
+  fn.blocks[0].params.push_back(x);
+  const primec::SsaValueId zero = fn.addValue(primec::SsaType::I32, false, 0, 0);
+  const primec::SsaValueId cmp = fn.addValue(primec::SsaType::Bool, false, 0, 1);
+  fn.blocks[0].instructions.push_back(makeOp(primec::IrOpcode::PushI32, 0, {}, zero));
+  fn.blocks[0].instructions.push_back(makeOp(primec::IrOpcode::CmpGeI32, 0, {x, zero}, cmp));
+  fn.blocks[0].terminator = makeCondBr(cmp, {2, {x}}, {1, {}});
+
+  // Block 1: neg -> join(x)
+  fn.blocks[1].terminator = makeBr(2, {x});
+
+  // Block 2: join(p): t = CmpLtI32(p, zero); cond_br t, bad, good
+  const primec::SsaValueId p = fn.addValue(primec::SsaType::I32, true, 2, 0);
+  fn.blocks[2].params.push_back(p);
+  const primec::SsaValueId t = fn.addValue(primec::SsaType::Bool, false, 2, 0);
+  fn.blocks[2].instructions.push_back(makeOp(primec::IrOpcode::CmpLtI32, 0, {p, zero}, t));
+  fn.blocks[2].terminator = makeCondBr(t, {3, {}}, {4, {}});
+
+  // Block 3: bad -> return 99
+  const primec::SsaValueId v99 = fn.addValue(primec::SsaType::I32, false, 3, 0);
+  fn.blocks[3].instructions.push_back(makeOp(primec::IrOpcode::PushI32, 99, {}, v99));
+  fn.blocks[3].terminator = makeRet(v99);
+
+  // Block 4: good -> return 1
+  const primec::SsaValueId v1 = fn.addValue(primec::SsaType::I32, false, 4, 0);
+  fn.blocks[4].instructions.push_back(makeOp(primec::IrOpcode::PushI32, 1, {}, v1));
+  fn.blocks[4].terminator = makeRet(v1);
+
+  std::string error;
+  REQUIRE_MESSAGE(primec::verifySsaModule(module, error), error);
+
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"cvp"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  REQUIRE_MESSAGE(
+      primec::optimizeSsaModule(module, options, primec::IrValidationTarget::Vm, report, error),
+      error);
+  REQUIRE_MESSAGE(primec::verifySsaModule(module, error), error);
+
+  // Entry's true branch must now target `good` (return 1) directly, bypassing block 2 (`join`).
+  const primec::SsaBlockId trueTarget = fn.blocks[0].terminator.onTrue.block;
+  REQUIRE(trueTarget < fn.blocks.size());
+  CHECK(fn.blocks[trueTarget].terminator.kind == primec::SsaTerminatorKind::Ret);
+  REQUIRE(fn.blocks[trueTarget].instructions.size() == 1);
+  CHECK(fn.blocks[trueTarget].instructions[0].imm == 1);
+}
