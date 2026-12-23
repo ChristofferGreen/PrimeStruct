@@ -11,6 +11,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrIndirectCallExpansion.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrOptimizer.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/IrSsaSession.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/SsaFunctionOptCache.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaEditor.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassCfgSimplify.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassConstFold.cpp

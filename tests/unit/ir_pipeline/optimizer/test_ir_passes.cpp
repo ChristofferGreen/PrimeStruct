@@ -1,3 +1,5 @@
+#include "compiler/ir/src/optimizer/IrSsaSession.h"
+#include "compiler/ir/src/optimizer/SsaFunctionOptCache.h"
 #include "primec/ir/IrFmaExpansion.h"
 #include "primec/ir/IrOptimizer.h"
 #include "primec/ir/IrPreparation.h"
@@ -14,6 +16,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 TEST_SUITE_BEGIN("primestruct.ir.passes");
@@ -4361,4 +4364,222 @@ TEST_CASE("mem-forward skips forwarding on SsaType mismatch") {
   const std::string ssaText = primec::formatSsaModule(*ssa);
   CAPTURE(ssaText);
   CHECK(ssaText.find("LoadIndirect") != std::string::npos);
+}
+
+namespace {
+
+primec::IrModule buildParallelDeterminismModule(size_t functionCount) {
+  primec::IrModule module;
+  module.entryIndex = 0;
+  for (size_t i = 0; i < functionCount; ++i) {
+    primec::IrFunction fn;
+    fn.name = "/fn" + std::to_string(i);
+    std::vector<primec::IrInstruction> instructions;
+    auto push = [&](primec::IrOpcode op, uint64_t imm = 0) {
+      primec::IrInstruction inst;
+      inst.op = op;
+      inst.imm = imm;
+      instructions.push_back(inst);
+    };
+    // Build > 30 instructions per function so total SSA instructions easily exceeds 256.
+    push(primec::IrOpcode::PushI32, static_cast<uint64_t>(i + 1));
+    push(primec::IrOpcode::StoreLocal, 0);
+    for (int step = 0; step < 12; ++step) {
+      push(primec::IrOpcode::LoadLocal, 0);
+      push(primec::IrOpcode::PushI32, static_cast<uint64_t>(step + 2));
+      push(primec::IrOpcode::AddI32);
+      push(primec::IrOpcode::PushI32, 0);
+      push(primec::IrOpcode::AddI32);
+      push(primec::IrOpcode::StoreLocal, 0);
+    }
+    push(primec::IrOpcode::PushI32, 99);
+    push(primec::IrOpcode::StoreLocal, 1);
+    push(primec::IrOpcode::LoadLocal, 0);
+    push(primec::IrOpcode::ReturnI32);
+    fn.instructions = std::move(instructions);
+    module.functions.push_back(std::move(fn));
+  }
+  return module;
+}
+
+const primec::IrOptimizationPass &findBuiltInPass(const char *name) {
+  for (const primec::IrOptimizationPass &pass : primec::irOptimizationPasses()) {
+    if (pass.info.name == name) {
+      return pass;
+    }
+  }
+  REQUIRE_MESSAGE(false, "missing built-in pass: ", name);
+  return primec::irOptimizationPasses().front();
+}
+
+} // namespace
+
+TEST_CASE("SSA per-function passes produce byte-identical serial vs parallel output") {
+  const primec::IrModule base = buildParallelDeterminismModule(12);
+  const std::vector<const char *> passNames = {"const-fold", "peephole", "copy-prop", "dead-store"};
+  const primec::IrPassContext context{primec::IrValidationTarget::Vm};
+
+  primec::IrModule serialModule = base;
+  primec::IrSsaSession serialSession;
+  serialSession.setMaxWorkers(1);
+  serialSession.setCache(nullptr);
+
+  primec::IrModule parallelModule = base;
+  primec::IrSsaSession parallelSession;
+  parallelSession.setMaxWorkers(4);
+  parallelSession.setCache(nullptr);
+
+  bool sawParallel = false;
+  for (const char *passName : passNames) {
+    const primec::IrOptimizationPass &pass = findBuiltInPass(passName);
+    bool serialChanged = false;
+    bool parallelChanged = false;
+    std::string serialError;
+    std::string parallelError;
+    REQUIRE_MESSAGE(
+        serialSession.run(serialModule, pass, context, true, serialChanged, serialError) ==
+            primec::IrSsaSession::Outcome::Ran,
+        serialError);
+    REQUIRE_MESSAGE(
+        parallelSession.run(parallelModule, pass, context, true, parallelChanged, parallelError) ==
+            primec::IrSsaSession::Outcome::Ran,
+        parallelError);
+    CHECK(serialChanged == parallelChanged);
+    CHECK_FALSE(serialSession.lastPassRanInParallel());
+    if (parallelSession.lastPassRanInParallel()) {
+      sawParallel = true;
+    }
+  }
+  CHECK(sawParallel);
+  CHECK(listing(serialModule) == listing(parallelModule));
+}
+
+TEST_CASE("SSA parallel execution reports lowest-index error deterministically") {
+  primec::IrModule base = buildParallelDeterminismModule(12);
+  primec::SsaModule ssa;
+  std::string error;
+  REQUIRE_MESSAGE(primec::convertPsirToSsa(base, ssa, error, nullptr, {true}), error);
+
+  primec::IrOptimizationPass failingPass;
+  failingPass.info = {"fake-fail", "fails on functions 3 and 7", 0, primec::IrTargetsAll};
+  failingPass.runSsa = [](primec::SsaFunction &function,
+                          const primec::SsaModule &,
+                          const primec::IrPassContext &,
+                          bool &changed,
+                          std::string &passError) {
+    changed = false;
+    if (function.name == "/fn3" || function.name == "/fn7" || function.name == "/fn10") {
+      passError = "boom at " + function.name;
+      return false;
+    }
+    return true;
+  };
+  failingPass.ssaCacheable = false;
+
+  primec::IrSsaSession session(ssa);
+  session.setMaxWorkers(4);
+  session.setCache(nullptr);
+  bool changed = false;
+  const auto outcome = session.run(
+      failingPass, primec::IrPassContext{primec::IrValidationTarget::Vm}, false, changed, error);
+  CHECK(outcome == primec::IrSsaSession::Outcome::Failed);
+  CHECK(error == "boom at /fn3");
+}
+
+TEST_CASE("SSA function optimization cache hits deterministically and enforces LRU bound") {
+  const primec::IrOptimizationPass &tailSelfLoop = findBuiltInPass("tail-self-loop");
+  CHECK_FALSE(tailSelfLoop.ssaCacheable);
+  CHECK(findBuiltInPass("const-fold").ssaCacheable);
+  CHECK(findBuiltInPass("peephole").ssaCacheable);
+
+  const primec::IrModule base = buildParallelDeterminismModule(12);
+  const primec::IrPassContext context{primec::IrValidationTarget::Vm};
+  const primec::IrOptimizationPass &constFold = findBuiltInPass("const-fold");
+  const primec::IrOptimizationPass &peephole = findBuiltInPass("peephole");
+
+  primec::SsaFunctionOptCache cache(64);
+  primec::IrModule coldModule = base;
+  {
+    primec::IrSsaSession session;
+    session.setMaxWorkers(4);
+    session.setCache(&cache);
+    bool changed = false;
+    std::string error;
+    REQUIRE_MESSAGE(session.run(coldModule, constFold, context, true, changed, error) ==
+                        primec::IrSsaSession::Outcome::Ran,
+                    error);
+    REQUIRE_MESSAGE(session.run(coldModule, peephole, context, true, changed, error) ==
+                        primec::IrSsaSession::Outcome::Ran,
+                    error);
+  }
+  const auto coldStats = cache.stats();
+  CHECK(coldStats.misses > 0);
+  CHECK(coldStats.stores > 0);
+
+  primec::IrModule warmModule = base;
+  {
+    primec::IrSsaSession session;
+    session.setMaxWorkers(4);
+    session.setCache(&cache);
+    bool changed = false;
+    std::string error;
+    REQUIRE_MESSAGE(session.run(warmModule, constFold, context, true, changed, error) ==
+                        primec::IrSsaSession::Outcome::Ran,
+                    error);
+    REQUIRE_MESSAGE(session.run(warmModule, peephole, context, true, changed, error) ==
+                        primec::IrSsaSession::Outcome::Ran,
+                    error);
+  }
+  const auto warmStats = cache.stats();
+  CHECK(warmStats.hits >= 24);
+  CHECK(listing(coldModule) == listing(warmModule));
+
+  // Verify bounded LRU eviction.
+  primec::SsaFunctionOptCache tinyCache(2);
+  primec::SsaFunction dummy;
+  dummy.name = "/dummy";
+  for (int i = 0; i < 5; ++i) {
+    const auto key = primec::makeSsaFunctionOptCacheKey(
+        "src-test", primec::IrValidationTarget::Vm, "peephole", "hash-" + std::to_string(i));
+    tinyCache.store(key, false, dummy);
+  }
+  CHECK(tinyCache.size() == 2);
+  CHECK(tinyCache.stats().evictions == 3);
+}
+
+TEST_CASE("SSA concurrent sessions sharing cache produce byte-identical output") {
+  const primec::IrModule base = buildParallelDeterminismModule(10);
+  const primec::IrPassContext context{primec::IrValidationTarget::Vm};
+  const std::vector<const char *> passNames = {"const-fold", "peephole", "dead-store"};
+  primec::SsaFunctionOptCache sharedCache(256);
+
+  constexpr size_t ThreadCount = 4;
+  std::vector<std::string> listings(ThreadCount);
+  std::vector<std::string> errors(ThreadCount);
+  std::vector<std::thread> threads;
+  threads.reserve(ThreadCount);
+  for (size_t t = 0; t < ThreadCount; ++t) {
+    threads.emplace_back([&, t]() {
+      primec::IrModule module = base;
+      primec::IrSsaSession session;
+      session.setMaxWorkers(4);
+      session.setCache(&sharedCache);
+      for (const char *passName : passNames) {
+        bool changed = false;
+        if (session.run(module, findBuiltInPass(passName), context, true, changed, errors[t]) !=
+            primec::IrSsaSession::Outcome::Ran) {
+          return;
+        }
+      }
+      listings[t] = listing(module);
+    });
+  }
+  for (std::thread &thread : threads) {
+    thread.join();
+  }
+  for (size_t t = 0; t < ThreadCount; ++t) {
+    REQUIRE_MESSAGE(errors[t].empty(), errors[t]);
+    CHECK(listings[t] == listings[0]);
+  }
+  CHECK(sharedCache.stats().hits > 0);
 }

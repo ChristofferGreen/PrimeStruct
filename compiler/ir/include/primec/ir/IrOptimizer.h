@@ -90,6 +90,10 @@ struct IrOptimizationPass {
                        bool &changed,
                        std::vector<size_t> &changedFunctions,
                        std::string &error) = nullptr;
+  // True when `runSsa` is a pure function of its `SsaFunction` argument and `context.target`,
+  // independent of its index or other functions in `module`, so results may be memoized in the
+  // content-addressed per-function optimization cache.
+  bool ssaCacheable = false;
 };
 
 struct IrOptimizationPassReport {

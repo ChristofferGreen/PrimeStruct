@@ -1,12 +1,47 @@
 #include "IrSsaSession.h"
 
+#include "SsaFunctionOptCache.h"
 #include "primec/ir/ssa/SsaFromPsir.h"
 #include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/ir/ssa/SsaVerifier.h"
+#include "primec/support/CompilerSourceId.h"
 
+#include <algorithm>
+#include <atomic>
+#include <thread>
 #include <vector>
 
 namespace primec {
+namespace {
+
+constexpr size_t ParallelMinFunctions = 8;
+constexpr uint64_t ParallelMinInstructions = 256;
+constexpr size_t MaxParallelWorkers = 4;
+
+size_t computeWorkerCount(size_t maxWorkers) {
+  if (maxWorkers <= 1) {
+    return 1;
+  }
+  const unsigned hw = std::thread::hardware_concurrency();
+  const size_t hardwareCount = hw == 0 ? 1u : static_cast<size_t>(hw);
+  return std::min({hardwareCount, MaxParallelWorkers, maxWorkers});
+}
+
+uint64_t countFunctionInstructions(const SsaFunction &function) {
+  uint64_t total = 0;
+  for (const SsaBlock &block : function.blocks) {
+    total += block.instructions.size();
+  }
+  return total;
+}
+
+struct PerFunctionPassResult {
+  bool ok = true;
+  bool changed = false;
+  std::string error;
+};
+
+} // namespace
 
 IrSsaSession::Outcome IrSsaSession::runOnActiveSsa(IrModule *module,
                                                    const IrOptimizationPass &pass,
@@ -15,6 +50,7 @@ IrSsaSession::Outcome IrSsaSession::runOnActiveSsa(IrModule *module,
                                                    bool &changed,
                                                    std::string &error) {
   changed = false;
+  lastPassRanInParallel_ = false;
   if (pass.runSsa == nullptr && pass.runSsaModule == nullptr) {
     return Outcome::Unsupported;
   }
@@ -30,17 +66,53 @@ IrSsaSession::Outcome IrSsaSession::runOnActiveSsa(IrModule *module,
       return Outcome::Ran;
     }
   } else {
+    std::vector<size_t> eligible;
+    eligible.reserve(ssa.functions.size());
+    uint64_t totalInstructions = 0;
     for (size_t index = 0; index < ssa.functions.size(); ++index) {
-      SsaFunction &function = ssa.functions[index];
+      const SsaFunction &function = ssa.functions[index];
       if (function.isImport || function.blocks.empty()) {
         continue;
       }
+      eligible.push_back(index);
+      totalInstructions += countFunctionInstructions(function);
+    }
+    if (eligible.empty()) {
+      return Outcome::Ran;
+    }
+
+    SsaFunctionOptCache *const activeCache =
+        useDefaultCache_ ? &globalSsaFunctionOptCache() : cache_;
+    const bool useCache = activeCache != nullptr && pass.ssaCacheable && !pass.info.name.empty();
+    const std::string &compilerSourceId = compilerSourceBuildId();
+
+    std::vector<PerFunctionPassResult> results(eligible.size());
+    auto runOne = [&](size_t pos) {
+      const size_t index = eligible[pos];
+      SsaFunction &function = ssa.functions[index];
+      PerFunctionPassResult &slot = results[pos];
+
       bool functionChanged = false;
-      if (!pass.runSsa(function, ssa, context, functionChanged, error)) {
-        // The function may be half rewritten: the copy is no longer worth keeping.
-        valid_ = false;
-        return Outcome::Failed;
+      bool cacheHit = false;
+      SsaFunctionOptCacheKey cacheKey;
+      if (useCache) {
+        cacheKey = makeSsaFunctionOptCacheKey(
+            compilerSourceId, context.target, pass.info.name, hashSsaFunctionForOptCache(function));
+        cacheHit = activeCache->lookup(cacheKey, functionChanged, function);
       }
+
+      if (!cacheHit) {
+        std::string functionError;
+        if (!pass.runSsa(function, ssa, context, functionChanged, functionError)) {
+          slot.ok = false;
+          slot.error = std::move(functionError);
+          return;
+        }
+        if (useCache) {
+          activeCache->store(cacheKey, functionChanged, function);
+        }
+      }
+
       if (module != nullptr && !functionChanged && pass.ssaCanonicalizes) {
         IrFunction emitted;
         std::string emitError;
@@ -48,8 +120,49 @@ IrSsaSession::Outcome IrSsaSession::runOnActiveSsa(IrModule *module,
             convertSsaFunctionToPsir(function, emitted, emitError) &&
             emitted.instructions.size() < module->functions[index].instructions.size();
       }
-      if (functionChanged) {
-        changedFunctions.push_back(index);
+      slot.changed = functionChanged;
+    };
+
+    const size_t workerCount = computeWorkerCount(maxWorkers_);
+    const bool runParallel = workerCount > 1 && eligible.size() >= ParallelMinFunctions &&
+                             totalInstructions >= ParallelMinInstructions;
+    if (runParallel) {
+      lastPassRanInParallel_ = true;
+      const size_t spawnedCount = std::min(workerCount, eligible.size()) - 1;
+      std::atomic<size_t> nextPos{0};
+      auto worker = [&]() {
+        for (;;) {
+          const size_t pos = nextPos.fetch_add(1, std::memory_order_relaxed);
+          if (pos >= eligible.size()) {
+            break;
+          }
+          runOne(pos);
+        }
+      };
+      std::vector<std::thread> threads;
+      threads.reserve(spawnedCount);
+      for (size_t i = 0; i < spawnedCount; ++i) {
+        threads.emplace_back(worker);
+      }
+      worker();
+      for (std::thread &thread : threads) {
+        thread.join();
+      }
+    } else {
+      for (size_t pos = 0; pos < eligible.size(); ++pos) {
+        runOne(pos);
+      }
+    }
+
+    // Deterministic reduction: report the lowest-index error and keep changedFunctions sorted.
+    for (size_t pos = 0; pos < eligible.size(); ++pos) {
+      if (!results[pos].ok) {
+        error = std::move(results[pos].error);
+        valid_ = false;
+        return Outcome::Failed;
+      }
+      if (results[pos].changed) {
+        changedFunctions.push_back(eligible[pos]);
       }
     }
   }

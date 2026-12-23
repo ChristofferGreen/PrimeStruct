@@ -9,6 +9,8 @@
 
 namespace primec {
 
+class SsaFunctionOptCache;
+
 // Runs the optimization passes written on the typed SSA form (primec/ir/ssa/SsaModule.h) over a PSIR module.
 //
 // The session converts the module to SSA the first time an SSA pass runs and keeps that copy for the passes that follow,
@@ -60,6 +62,23 @@ public:
     unsupported_ = false;
   }
 
+  // Controls parallel per-function worker cap (default: min(hardware_concurrency, 4)).
+  // Passing 1 forces serial execution.
+  void setMaxWorkers(size_t maxWorkers) {
+    maxWorkers_ = maxWorkers;
+  }
+
+  // Sets the content-addressed per-function optimization cache; pass nullptr to disable caching.
+  void setCache(SsaFunctionOptCache *cache) {
+    cache_ = cache;
+    useDefaultCache_ = false;
+  }
+
+  // Returns true when the last `run` executed per-function passes across multiple worker threads.
+  bool lastPassRanInParallel() const {
+    return lastPassRanInParallel_;
+  }
+
 private:
   Outcome runOnActiveSsa(IrModule *module,
                          const IrOptimizationPass &pass,
@@ -76,6 +95,10 @@ private:
   SsaModule *externalSsa_ = nullptr;
   bool valid_ = false;
   bool unsupported_ = false;
+  size_t maxWorkers_ = 4;
+  SsaFunctionOptCache *cache_ = nullptr;
+  bool useDefaultCache_ = true;
+  bool lastPassRanInParallel_ = false;
 };
 
 } // namespace primec
