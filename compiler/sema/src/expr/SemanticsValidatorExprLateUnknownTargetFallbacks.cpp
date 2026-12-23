@@ -95,7 +95,17 @@ bool TypeCheckerExprs::validateExprLateUnknownTargetFallbacks(
   } recursionGuard(lateUnknownTargetRewriteDepth_);
   const std::string resolvedTarget = nameResolver_.resolveExprConcreteCallPath(
       params, locals, expr, nameResolver_.resolveCalleePath(expr));
-  if (nameResolver_.hasDefinitionFamilyPath(resolvedTarget)) {
+  // Importing and calling a map helper (`m.at(k)` / `m.at_unsafe(k)`) puts
+  // `/std/collections/map/at(_unsafe)` in the definition family table, which
+  // would otherwise short-circuit unqualified method calls like `v.at(0)` on a
+  // non-map receiver before the vector/array/string/soa access rewrite below.
+  const bool mapAccessTargetForNonMapMethod =
+      expr.isMethodCall && expr.namespacePrefix().empty() &&
+      expr.name().find('/') == std::string::npos && !expr.args().empty() &&
+      (resolvedTarget == collection_helpers::kCanonicalMapAt ||
+       resolvedTarget == collection_helpers::kCanonicalMapAtUnsafe) &&
+      !(context.resolveMapTarget != nullptr && context.resolveMapTarget(expr.args().front()));
+  if (!mapAccessTargetForNonMapMethod && nameResolver_.hasDefinitionFamilyPath(resolvedTarget)) {
     return true;
   }
   if (!expr.isMethodCall && resolvedTarget == "/file_error/why") {

@@ -2241,4 +2241,62 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+TEST_CASE("vector.at resolves alongside map.at for scalar elements") {
+  program_matrix::ProgramCase program;
+  program.name = "vector_at_alongside_map_at_i32";
+  program.source = R"(import /std/collections/*
+[int effects(heap_alloc)]
+main() {
+  [map<i32, i32> mut] m{map<i32, i32>{}}
+  m.insert(1, 5)
+  [vector<i32> mut] v{vector<i32>{}}
+  v.push(3)
+  return(v.at(0) + m.at(1))
+}
+)";
+  program.exitCode = 8;
+  program.onlyConfigs = {"vm-step-O0", "vm-O0", "vm-O2", "optexe-O2"};
+  program_matrix::runProgramMatrix(program);
+}
+
+TEST_CASE("vector.at resolves alongside map.at for struct elements") {
+  program_matrix::ProgramCase program;
+  program.name = "vector_at_alongside_map_at_item";
+  program.source = R"(import /std/collections/*
+[struct]
+Item() {
+  [i32] id{0}
+}
+[int effects(heap_alloc)]
+main() {
+  [map<i32, Item> mut] m{map<i32, Item>{}}
+  m.insert(1, Item{5})
+  [vector<Item> mut] v{vector<Item>{}}
+  v.push(Item{3})
+  return(v.at(0).id + m.at(1).id)
+}
+)";
+  program.exitCode = 8;
+  program.onlyConfigs = {"vm-step-O0", "vm-O0", "vm-O2", "optexe-O2"};
+  program_matrix::runProgramMatrix(program);
+}
+
+TEST_CASE("vector.at_unsafe resolves alongside map.at_unsafe for scalar elements") {
+  program_matrix::ProgramCase program;
+  program.name = "vector_at_unsafe_alongside_map_at_unsafe_i32";
+  program.source = R"(import /std/collections/*
+[int effects(heap_alloc)]
+main() {
+  [map<i32, i32> mut] m{map<i32, i32>{}}
+  m.insert(1, 5)
+  [vector<i32> mut] v{vector<i32>{}}
+  v.push(3)
+  return(v.at_unsafe(0) + m.at_unsafe(1))
+}
+)";
+  program.exitCode = 8;
+  program.onlyConfigs = {"vm-step-O0", "vm-O0", "vm-O2", "optexe-O2"};
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();
