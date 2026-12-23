@@ -3589,3 +3589,217 @@ TEST_CASE("mem2reg + erase-proved-checks + cfg-simplify collapses to PushI32 5; 
   REQUIRE(outcome.ok);
   CHECK(outcome.result == 5);
 }
+
+TEST_CASE("inline splices multi-block callee with branch, trap, and early return") {
+  primec::IrModule module;
+  module.entryIndex = 0;
+
+  primec::IrFunction mainFn;
+  mainFn.name = "/main";
+  mainFn.instructions = assemble({"PushI32 7", "Call 1", "ReturnI32"});
+
+  primec::IrFunction helperFn;
+  helperFn.name = "/checked_double";
+  helperFn.parameterCount = 1;
+  helperFn.instructions = assemble({
+      "StoreLocal 0",
+      "LoadLocal 0",
+      "PushI32 0",
+      "CmpLtI32",
+      "JumpIfZero 6",
+      "Trap 1",
+      "LoadLocal 0",
+      "PushI32 10",
+      "CmpGtI32",
+      "JumpIfZero 12",
+      "PushI32 99",
+      "ReturnI32",
+      "LoadLocal 0",
+      "PushI32 2",
+      "MulI32",
+      "ReturnI32",
+  });
+  module.functions = {mainFn, helperFn};
+
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"inline"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+      error);
+  const std::string text = listing(module);
+  CHECK(text.find("Call 1") == std::string::npos);
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 14);
+}
+
+TEST_CASE("inline remaps callee locals to avoid colliding with caller locals") {
+  primec::IrModule module;
+  module.entryIndex = 0;
+
+  primec::IrFunction mainFn;
+  mainFn.name = "/main";
+  mainFn.instructions = assemble({
+      "PushI32 100",
+      "StoreLocal 0",
+      "PushI32 5",
+      "Call 1",
+      "LoadLocal 0",
+      "AddI32",
+      "ReturnI32",
+  });
+
+  primec::IrFunction helperFn;
+  helperFn.name = "/scratch";
+  helperFn.parameterCount = 1;
+  helperFn.instructions = assemble({
+      "StoreLocal 0",
+      "LoadLocal 0",
+      "PushI32 3",
+      "AddI32",
+      "StoreLocal 1",
+      "LoadLocal 1",
+      "ReturnI32",
+  });
+  module.functions = {mainFn, helperFn};
+
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"inline"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+      error);
+  CHECK(listing(module).find("Call 1") == std::string::npos);
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 108);
+}
+
+TEST_CASE("inline skips directly recursive callee") {
+  primec::IrModule module;
+  module.entryIndex = 0;
+
+  primec::IrFunction mainFn;
+  mainFn.name = "/main";
+  mainFn.instructions = assemble({"PushI32 3", "Call 1", "ReturnI32"});
+
+  primec::IrFunction recFn;
+  recFn.name = "/countdown";
+  recFn.parameterCount = 1;
+  recFn.instructions = assemble({
+      "StoreLocal 0",
+      "LoadLocal 0",
+      "JumpIfZero 8",
+      "LoadLocal 0",
+      "PushI32 1",
+      "SubI32",
+      "Call 1",
+      "ReturnI32",
+      "PushI32 42",
+      "ReturnI32",
+  });
+  module.functions = {mainFn, recFn};
+
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"inline"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+      error);
+  CHECK(module.functions[1].instructions.size() == recFn.instructions.size());
+  bool mainStillCallsRec = false;
+  for (const primec::IrInstruction &inst : module.functions[0].instructions) {
+    if (inst.op == primec::IrOpcode::Call && inst.imm == 1) {
+      mainStillCallsRec = true;
+    }
+  }
+  CHECK(mainStillCallsRec);
+  bool stillCallsSelf = false;
+  for (const primec::IrInstruction &inst : module.functions[1].instructions) {
+    if (inst.op == primec::IrOpcode::Call && inst.imm == 1) {
+      stillCallsSelf = true;
+    }
+  }
+  CHECK(stillCallsSelf);
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 42);
+}
+
+TEST_CASE("inline skips callee whose effect mask exceeds caller") {
+  primec::IrModule module;
+  module.entryIndex = 0;
+
+  primec::IrFunction mainFn;
+  mainFn.name = "/main";
+  mainFn.metadata.effectMask = 0u;
+  mainFn.metadata.capabilityMask = 0u;
+  mainFn.instructions = assemble({"PushI32 9", "Call 1", "ReturnI32"});
+
+  primec::IrFunction effectFn;
+  effectFn.name = "/effectful";
+  effectFn.parameterCount = 1;
+  effectFn.metadata.effectMask = 1u;
+  effectFn.metadata.capabilityMask = 1u;
+  effectFn.instructions = assemble({"StoreLocal 0", "LoadLocal 0", "ReturnI32"});
+  module.functions = {mainFn, effectFn};
+
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"inline"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+      error);
+  CHECK(listing(module).find("Call 1") != std::string::npos);
+}
+
+TEST_CASE("dce-funcs removes unreferenced helpers and remaps call and entry indices") {
+  primec::IrModule module;
+  module.entryIndex = 1;
+
+  primec::IrFunction deadFn;
+  deadFn.name = "/dead";
+  deadFn.instructions = assemble({"PushI32 1", "ReturnI32"});
+
+  primec::IrFunction mainFn;
+  mainFn.name = "/main";
+  mainFn.instructions = assemble({"PushI32 20", "Call 2", "ReturnI32"});
+
+  primec::IrFunction liveFn;
+  liveFn.name = "/live";
+  liveFn.parameterCount = 1;
+  liveFn.instructions =
+      assemble({"StoreLocal 0", "LoadLocal 0", "PushI32 22", "AddI32", "ReturnI32"});
+
+  primec::IrFunction anotherDeadFn;
+  anotherDeadFn.name = "/dead2";
+  anotherDeadFn.instructions = assemble({"PushI32 2", "ReturnI32"});
+
+  module.functions = {deadFn, mainFn, liveFn, anotherDeadFn};
+
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"dce-funcs"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+      error);
+  REQUIRE(module.functions.size() == 2);
+  CHECK(module.entryIndex == 0);
+  CHECK(module.functions[0].name == "/main");
+  CHECK(module.functions[1].name == "/live");
+  CHECK(listing(module).find("Call 1") != std::string::npos);
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 42);
+}

@@ -22,7 +22,9 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassSccp.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassGvn.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassCopyProp.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassDeadFunctions.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassDeadStore.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassInline.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassTailMerge.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassTailSelfLoop.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassEraseProvedChecks.cpp

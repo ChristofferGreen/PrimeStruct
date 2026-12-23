@@ -96,6 +96,20 @@ bool runGvnSsa(SsaFunction &function,
                bool &changed,
                std::string &error);
 
+// Module-level SSA pass: budgeted direct-call function inlining.
+bool runInlineSsaModule(SsaModule &module,
+                        const IrPassContext &context,
+                        bool &changed,
+                        std::vector<size_t> &changedFunctions,
+                        std::string &error);
+
+// Module-level SSA pass: interprocedural dead-function elimination from entryIndex.
+bool runDeadFunctionsSsaModule(SsaModule &module,
+                               const IrPassContext &context,
+                               bool &changed,
+                               std::vector<size_t> &changedFunctions,
+                               std::string &error);
+
 // Module-level SSA pass: runs Tier 1 SsaRangeAnalysis once across the module and erases proved
 // Bounds/Contract (including explicit zero-guard) branches into fault blocks.
 bool runEraseProvedChecksSsaModule(SsaModule &module,

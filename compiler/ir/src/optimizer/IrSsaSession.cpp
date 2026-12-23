@@ -67,10 +67,17 @@ IrSsaSession::Outcome IrSsaSession::runOnActiveSsa(IrModule *module,
     }
   }
   if (module != nullptr) {
-    for (const size_t index : changedFunctions) {
-      if (!convertSsaFunctionToPsir(ssa.functions[index], module->functions[index], error)) {
+    if (ssa.functions.size() != module->functions.size() || ssa.entryIndex != module->entryIndex) {
+      if (!convertSsaToPsir(ssa, *module, error)) {
         valid_ = false;
         return Outcome::Failed;
+      }
+    } else {
+      for (const size_t index : changedFunctions) {
+        if (!convertSsaFunctionToPsir(ssa.functions[index], module->functions[index], error)) {
+          valid_ = false;
+          return Outcome::Failed;
+        }
       }
     }
   }
