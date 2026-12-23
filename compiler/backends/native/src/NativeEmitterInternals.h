@@ -160,7 +160,7 @@ private:
 };
 
 class Arm64Emitter {
- public:
+public:
   static constexpr uint32_t MaxLdrStrOffsetBytes = 0xFFFu * 8u;
 
   void setValueStackCacheEnabled(bool enabled) {
@@ -425,9 +425,9 @@ class Arm64Emitter {
   struct HostCallSite {
     const std::vector<IrHostValueKind> *parameters = nullptr;
     IrHostValueKind returnKind = IrHostValueKind::Void;
-    uint64_t stringTableDelta = 0;          // the string table's offset from the string data
+    uint64_t stringTableDelta = 0; // the string table's offset from the string data
     std::vector<size_t> *stringTableFixups = nullptr;
-    size_t *slotFixup = nullptr;            // out: the word index of the slot load's ADRP
+    size_t *slotFixup = nullptr; // out: the word index of the slot load's ADRP
   };
   bool emitHostCall(const HostCallSite &site, std::string &error);
   // A C function of an `[extern(abi="c")]` declaration (CallForeign): see NativeEmitterInternalsArm64Foreign.h.
@@ -480,7 +480,8 @@ class Arm64Emitter {
   }
   // The register form does not resolve foreign region addresses: the templates do.
   bool refusesRegisterForm(IrOpcode op) const {
-    return foreignRegions_ && (op == IrOpcode::LoadU8 || op == IrOpcode::StoreU8 || op == IrOpcode::CallHost);
+    return foreignRegions_ &&
+           (op == IrOpcode::LoadU8 || op == IrOpcode::StoreU8 || op == IrOpcode::CallHost);
   }
   void emitZextU8() {
     emitPopReg(0);
@@ -497,7 +498,7 @@ class Arm64Emitter {
   void emitDivU();
   void emitDivisorCheck(uint8_t reg);
   void emitNeg();
-  void emitSextI32(); // low 32 bits of the top operand, sign-extended (SXTW)
+  void emitSextI32();            // low 32 bits of the top operand, sign-extended (SXTW)
   void emitBitwise(IrOpcode op); // AndI32 .. ShrU64: the two top operands combined
   void emitAddF32();
   void emitSubF32();
@@ -571,16 +572,28 @@ class Arm64Emitter {
   void emitTrap(int32_t code);
 
   void emitPrintSigned(uint32_t scratchOffset, uint32_t scratchBytes, bool newline, uint64_t fd);
-  void emitPrintSignedRegFromValue(uint32_t scratchOffset, uint32_t scratchBytes, bool newline, uint8_t fdReg);
+  void emitPrintSignedRegFromValue(uint32_t scratchOffset,
+                                   uint32_t scratchBytes,
+                                   bool newline,
+                                   uint8_t fdReg);
   void emitPrintUnsigned(uint32_t scratchOffset, uint32_t scratchBytes, bool newline, uint64_t fd);
-  void emitPrintUnsignedRegFromValue(uint32_t scratchOffset, uint32_t scratchBytes, bool newline, uint8_t fdReg);
-  size_t emitPrintStringPlaceholder(uint64_t lengthBytes, uint32_t scratchOffset, bool newline, uint64_t fd);
+  void emitPrintUnsignedRegFromValue(uint32_t scratchOffset,
+                                     uint32_t scratchBytes,
+                                     bool newline,
+                                     uint8_t fdReg);
+  size_t emitPrintStringPlaceholder(uint64_t lengthBytes,
+                                    uint32_t scratchOffset,
+                                    bool newline,
+                                    uint64_t fd);
   size_t emitPrintStringDynamicPlaceholder(uint64_t offsetTableDelta,
                                            uint64_t offsetTableSize,
                                            uint32_t scratchOffset,
                                            bool newline,
                                            uint64_t fd);
-  size_t emitPrintStringPlaceholderReg(uint64_t lengthBytes, uint32_t scratchOffset, bool newline, uint8_t fdReg);
+  size_t emitPrintStringPlaceholderReg(uint64_t lengthBytes,
+                                       uint32_t scratchOffset,
+                                       bool newline,
+                                       uint8_t fdReg);
   size_t emitFileOpenPlaceholder(uint64_t flags, uint64_t mode);
   size_t emitFileOpenDynamicPlaceholder(uint64_t offsetTableDelta, uint64_t flags, uint64_t mode);
   // `__pstext_literal`: pops a string index and pushes the address of its bytes in the string table.
@@ -729,51 +742,51 @@ class Arm64Emitter {
     counters_ = point.counters;
   }
 
- private:
-   enum class CondCode : uint8_t {
-     Eq = 0x0,
-     Ne = 0x1,
-     Hs = 0x2,
-     Lo = 0x3,
-     Mi = 0x4, // negative: a float "less than" that is false when unordered
-     Pl = 0x5,
-     Hi = 0x8,
-     Ls = 0x9,
-     Ge = 0xA,
-     Lt = 0xB,
-     Gt = 0xC,
-     Le = 0xD,
-   };
+private:
+  enum class CondCode : uint8_t {
+    Eq = 0x0,
+    Ne = 0x1,
+    Hs = 0x2,
+    Lo = 0x3,
+    Mi = 0x4, // negative: a float "less than" that is false when unordered
+    Pl = 0x5,
+    Hi = 0x8,
+    Ls = 0x9,
+    Ge = 0xA,
+    Lt = 0xB,
+    Gt = 0xC,
+    Le = 0xD,
+  };
 
-   static CondCode invertCond(CondCode cond) {
-     switch (cond) {
-     case CondCode::Eq:
-       return CondCode::Ne;
-     case CondCode::Ne:
-       return CondCode::Eq;
-     case CondCode::Hs:
-       return CondCode::Lo;
-     case CondCode::Lo:
-       return CondCode::Hs;
-     case CondCode::Mi:
-       return CondCode::Pl;
-     case CondCode::Pl:
-       return CondCode::Mi;
-     case CondCode::Hi:
-       return CondCode::Ls;
-     case CondCode::Ls:
-       return CondCode::Hi;
-     case CondCode::Ge:
-       return CondCode::Lt;
-     case CondCode::Lt:
-       return CondCode::Ge;
-     case CondCode::Gt:
-       return CondCode::Le;
-     case CondCode::Le:
-       return CondCode::Gt;
-     }
-     return CondCode::Ne;
-   }
+  static CondCode invertCond(CondCode cond) {
+    switch (cond) {
+    case CondCode::Eq:
+      return CondCode::Ne;
+    case CondCode::Ne:
+      return CondCode::Eq;
+    case CondCode::Hs:
+      return CondCode::Lo;
+    case CondCode::Lo:
+      return CondCode::Hs;
+    case CondCode::Mi:
+      return CondCode::Pl;
+    case CondCode::Pl:
+      return CondCode::Mi;
+    case CondCode::Hi:
+      return CondCode::Ls;
+    case CondCode::Ls:
+      return CondCode::Hi;
+    case CondCode::Ge:
+      return CondCode::Lt;
+    case CondCode::Lt:
+      return CondCode::Ge;
+    case CondCode::Gt:
+      return CondCode::Le;
+    case CondCode::Le:
+      return CondCode::Gt;
+    }
+    return CondCode::Ne;
+  }
 
   void emit(uint32_t word);
   void patchWord(size_t index, uint32_t word);
@@ -913,7 +926,19 @@ class Arm64Emitter {
   std::vector<size_t> heapStateFixups_;
   // The BL sites of the text allocation routines of the runtime blob (the block size with its guards, and the
   // statistics of a block made), patched with the heap sites by emitHeapRuntime.
-  enum class TextRoutine { Size, Count, Block, Free, Stat, Limit, ForeignResolve, ForeignTestRegion, ForeignTestRelease, ForeignView, ForeignRelease };
+  enum class TextRoutine {
+    Size,
+    Count,
+    Block,
+    Free,
+    Stat,
+    Limit,
+    ForeignResolve,
+    ForeignTestRegion,
+    ForeignTestRelease,
+    ForeignView,
+    ForeignRelease
+  };
   std::vector<std::pair<size_t, TextRoutine>> textCalls_;
   // The runtime blob a module without threads embeds (NativeEmitterInternalsArm64RuntimeBlob.h): the words it
   // patches once the data segment's address is known, and the slot loads of the stubs for the library functions
@@ -982,7 +1007,10 @@ class Arm64Emitter {
 #include "NativeEmitterInternalsArm64FloatRegisters.h"
 #include "NativeEmitterInternalsArm64RegAlloc.h"
 
-bool computeMaxStackDepth(const IrFunction &fn, const IrModule &module, int64_t &maxDepth, std::string &error);
+bool computeMaxStackDepth(const IrFunction &fn,
+                          const IrModule &module,
+                          int64_t &maxDepth,
+                          std::string &error);
 
 bool writeBinaryFile(const std::string &path, const std::vector<uint8_t> &data, std::string &error);
 
@@ -993,10 +1021,25 @@ bool writeBinaryFile(const std::string &path, const std::vector<uint8_t> &data, 
 // `dylibs` are further libraries the image loads (LC_LOAD_DYLIB paths, such as
 // "@executable_path/libps_ui_appkit.dylib"). With any, the imports bind by flat lookup, so each symbol is
 // taken from whichever loaded library has it (libSystem first).
+struct MachOSymbol {
+  std::string name;
+  uint64_t codeOffset = 0; // byte offset from start of __TEXT,__text
+  bool external = false;
+};
+
+struct MachODebugLineEntry {
+  uint64_t codeOffset = 0; // byte offset from start of __TEXT,__text
+  std::string file;
+  uint32_t line = 0;
+};
+
 struct MachOData {
   std::vector<std::string> imports; // C symbol names, without the leading underscore
   uint64_t stateBytes = 0;
   std::vector<std::string> dylibs;
+  std::vector<MachOSymbol> symbols;
+  std::vector<MachODebugLineEntry> debugLines;
+  uint64_t codeEndOffset = 0; // byte offset of the end of emitted functions
 };
 
 bool buildMachO(const std::vector<uint8_t> &code,

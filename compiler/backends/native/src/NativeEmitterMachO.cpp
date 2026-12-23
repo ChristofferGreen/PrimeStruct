@@ -10,6 +10,7 @@
 #include <Availability.h>
 #include <mach/machine.h>
 #include <mach-o/loader.h>
+#include <mach-o/nlist.h>
 #endif
 
 namespace primec::native_emitter {
@@ -18,7 +19,7 @@ namespace primec::native_emitter {
 namespace {
 
 class Sha256 {
- public:
+public:
   Sha256() {
     reset();
   }
@@ -90,24 +91,23 @@ class Sha256 {
     return digest;
   }
 
- private:
+private:
   static uint32_t rotr(uint32_t value, uint32_t bits) {
     return (value >> bits) | (value << (32 - bits));
   }
 
   void processBlock(const uint8_t *block) {
     static constexpr uint32_t k[64] = {
-        0x428a2f98u, 0x71374491u, 0xb5c0fbcfu, 0xe9b5dba5u, 0x3956c25bu, 0x59f111f1u,
-        0x923f82a4u, 0xab1c5ed5u, 0xd807aa98u, 0x12835b01u, 0x243185beu, 0x550c7dc3u,
-        0x72be5d74u, 0x80deb1feu, 0x9bdc06a7u, 0xc19bf174u, 0xe49b69c1u, 0xefbe4786u,
-        0x0fc19dc6u, 0x240ca1ccu, 0x2de92c6fu, 0x4a7484aau, 0x5cb0a9dcu, 0x76f988dau,
-        0x983e5152u, 0xa831c66du, 0xb00327c8u, 0xbf597fc7u, 0xc6e00bf3u, 0xd5a79147u,
-        0x06ca6351u, 0x14292967u, 0x27b70a85u, 0x2e1b2138u, 0x4d2c6dfcu, 0x53380d13u,
-        0x650a7354u, 0x766a0abbu, 0x81c2c92eu, 0x92722c85u, 0xa2bfe8a1u, 0xa81a664bu,
-        0xc24b8b70u, 0xc76c51a3u, 0xd192e819u, 0xd6990624u, 0xf40e3585u, 0x106aa070u,
-        0x19a4c116u, 0x1e376c08u, 0x2748774cu, 0x34b0bcb5u, 0x391c0cb3u, 0x4ed8aa4au,
-        0x5b9cca4fu, 0x682e6ff3u, 0x748f82eeu, 0x78a5636fu, 0x84c87814u, 0x8cc70208u,
-        0x90befffau, 0xa4506cebu, 0xbef9a3f7u, 0xc67178f2u};
+        0x428a2f98u, 0x71374491u, 0xb5c0fbcfu, 0xe9b5dba5u, 0x3956c25bu, 0x59f111f1u, 0x923f82a4u,
+        0xab1c5ed5u, 0xd807aa98u, 0x12835b01u, 0x243185beu, 0x550c7dc3u, 0x72be5d74u, 0x80deb1feu,
+        0x9bdc06a7u, 0xc19bf174u, 0xe49b69c1u, 0xefbe4786u, 0x0fc19dc6u, 0x240ca1ccu, 0x2de92c6fu,
+        0x4a7484aau, 0x5cb0a9dcu, 0x76f988dau, 0x983e5152u, 0xa831c66du, 0xb00327c8u, 0xbf597fc7u,
+        0xc6e00bf3u, 0xd5a79147u, 0x06ca6351u, 0x14292967u, 0x27b70a85u, 0x2e1b2138u, 0x4d2c6dfcu,
+        0x53380d13u, 0x650a7354u, 0x766a0abbu, 0x81c2c92eu, 0x92722c85u, 0xa2bfe8a1u, 0xa81a664bu,
+        0xc24b8b70u, 0xc76c51a3u, 0xd192e819u, 0xd6990624u, 0xf40e3585u, 0x106aa070u, 0x19a4c116u,
+        0x1e376c08u, 0x2748774cu, 0x34b0bcb5u, 0x391c0cb3u, 0x4ed8aa4au, 0x5b9cca4fu, 0x682e6ff3u,
+        0x748f82eeu, 0x78a5636fu, 0x84c87814u, 0x8cc70208u, 0x90befffau, 0xa4506cebu, 0xbef9a3f7u,
+        0xc67178f2u};
 
     uint32_t w[64];
     for (size_t i = 0; i < 16; ++i) {
@@ -199,7 +199,8 @@ bool buildCodeSignature(const std::vector<uint8_t> &image,
   const uint32_t identOffset = headerSize;
   const uint32_t identSize = static_cast<uint32_t>(identifier.size() + 1);
   const uint32_t hashOffset = identOffset + identSize;
-  const uint32_t nCodeSlots = static_cast<uint32_t>((codeLimit + (1u << pageSizeLog2) - 1) >> pageSizeLog2);
+  const uint32_t nCodeSlots =
+      static_cast<uint32_t>((codeLimit + (1u << pageSizeLog2) - 1) >> pageSizeLog2);
   const uint32_t length = hashOffset + nCodeSlots * hashSize;
 
   std::vector<uint8_t> codeDir;
@@ -215,16 +216,15 @@ bool buildCodeSignature(const std::vector<uint8_t> &image,
   appendU32BE(codeDir, codeLimit);
   uint32_t hashInfo = (static_cast<uint32_t>(hashSize) << 24) |
                       (static_cast<uint32_t>(hashType) << 16) |
-                      (static_cast<uint32_t>(platform) << 8) |
-                      static_cast<uint32_t>(pageSizeLog2);
+                      (static_cast<uint32_t>(platform) << 8) | static_cast<uint32_t>(pageSizeLog2);
   appendU32BE(codeDir, hashInfo);
-  appendU32BE(codeDir, 0); // spare2
-  appendU32BE(codeDir, 0); // scatterOffset
-  appendU32BE(codeDir, 0); // teamOffset
-  appendU32BE(codeDir, 0); // spare3
-  appendU64BE(codeDir, 0); // codeLimit64
-  appendU64BE(codeDir, 0); // execSegBase
-  appendU64BE(codeDir, 0); // execSegLimit
+  appendU32BE(codeDir, 0);                 // spare2
+  appendU32BE(codeDir, 0);                 // scatterOffset
+  appendU32BE(codeDir, 0);                 // teamOffset
+  appendU32BE(codeDir, 0);                 // spare3
+  appendU64BE(codeDir, 0);                 // codeLimit64
+  appendU64BE(codeDir, 0);                 // execSegBase
+  appendU64BE(codeDir, 0);                 // execSegLimit
   appendU64BE(codeDir, 0x400000000000ull); // execSegFlags
 
   codeDir.insert(codeDir.end(), identifier.begin(), identifier.end());
@@ -268,8 +268,8 @@ constexpr uint32_t machOVersion(uint32_t major, uint32_t minor, uint32_t patch) 
 }
 #if defined(__MAC_OS_X_VERSION_MAX_ALLOWED)
 constexpr uint32_t BuildSdkVersion = machOVersion(__MAC_OS_X_VERSION_MAX_ALLOWED / 10000,
-                                                 (__MAC_OS_X_VERSION_MAX_ALLOWED / 100) % 100,
-                                                 __MAC_OS_X_VERSION_MAX_ALLOWED % 100);
+                                                  (__MAC_OS_X_VERSION_MAX_ALLOWED / 100) % 100,
+                                                  __MAC_OS_X_VERSION_MAX_ALLOWED % 100);
 #else
 constexpr uint32_t BuildSdkVersion = machOVersion(11, 0, 0);
 #endif
@@ -277,6 +277,10 @@ constexpr uint32_t MinimumMacOsVersion = machOVersion(11, 0, 0); // the first ma
 
 bool machOHasData(const MachOData *data) {
   return data != nullptr && data->imports.size() * 8 + data->stateBytes != 0;
+}
+
+bool machOHasDwarf(const MachOData *data) {
+  return data != nullptr && !data->debugLines.empty();
 }
 
 uint32_t dylibCommandSize(const std::string &path) {
@@ -301,12 +305,14 @@ uint64_t machODataVmAddr(uint32_t codeOffset, uint64_t codeSize) {
 
 uint32_t computeMachOCodeOffset(const MachOData *data) {
   const bool withData = machOHasData(data);
+  const bool withDwarf = machOHasDwarf(data);
   const std::string dyldPath = "/usr/lib/dyld";
   const std::string libSystemPath = "/usr/lib/libSystem.B.dylib";
 
   const uint32_t headerSize = sizeof(mach_header_64);
   const uint32_t pageZeroCmdSize = sizeof(segment_command_64);
   const uint32_t dataCmdSize = withData ? sizeof(segment_command_64) + sizeof(section_64) : 0;
+  const uint32_t dwarfCmdSize = withDwarf ? sizeof(segment_command_64) + sizeof(section_64) : 0;
   const uint32_t textCmdSize = sizeof(segment_command_64) + sizeof(section_64);
   const uint32_t linkeditCmdSize = sizeof(segment_command_64);
   const uint32_t dylinkerCmdSize =
@@ -321,9 +327,10 @@ uint32_t computeMachOCodeOffset(const MachOData *data) {
   const uint32_t entryCmdSize = sizeof(entry_point_command);
   const uint32_t codeSigCmdSize = sizeof(linkedit_data_command);
   const uint32_t sizeofcmds =
-      pageZeroCmdSize + textCmdSize + dataCmdSize + linkeditCmdSize + dylinkerCmdSize + dylibCmdSize +
-      dyldInfoCmdSize + symtabCmdSize + dysymtabCmdSize + funcStartsCmdSize + dataInCodeCmdSize + entryCmdSize +
-      codeSigCmdSize + sizeof(build_version_command) + sizeof(uuid_command) + extraDylibCommandBytes(data);
+      pageZeroCmdSize + textCmdSize + dataCmdSize + dwarfCmdSize + linkeditCmdSize +
+      dylinkerCmdSize + dylibCmdSize + dyldInfoCmdSize + symtabCmdSize + dysymtabCmdSize +
+      funcStartsCmdSize + dataInCodeCmdSize + entryCmdSize + codeSigCmdSize +
+      sizeof(build_version_command) + sizeof(uuid_command) + extraDylibCommandBytes(data);
 
   return static_cast<uint32_t>(alignTo(headerSize + sizeofcmds, 16));
 }
@@ -341,14 +348,209 @@ void appendUleb128(std::vector<uint8_t> &out, uint64_t value) {
   } while (value != 0);
 }
 
+void appendSleb128(std::vector<uint8_t> &out, int64_t value) {
+  bool more = true;
+  while (more) {
+    uint8_t byte = static_cast<uint8_t>(value & 0x7F);
+    value >>= 7;
+    const bool signBit = (byte & 0x40) != 0;
+    if ((value == 0 && !signBit) || (value == -1 && signBit)) {
+      more = false;
+    } else {
+      byte |= 0x80u;
+    }
+    out.push_back(byte);
+  }
+}
+
+void appendU16LE(std::vector<uint8_t> &out, uint16_t value) {
+  out.push_back(static_cast<uint8_t>(value & 0xFFu));
+  out.push_back(static_cast<uint8_t>((value >> 8) & 0xFFu));
+}
+
+void appendU32LE(std::vector<uint8_t> &out, uint32_t value) {
+  for (int i = 0; i < 4; ++i) {
+    out.push_back(static_cast<uint8_t>((value >> (i * 8)) & 0xFFu));
+  }
+}
+
+void appendU64LE(std::vector<uint8_t> &out, uint64_t value) {
+  for (int i = 0; i < 8; ++i) {
+    out.push_back(static_cast<uint8_t>((value >> (i * 8)) & 0xFFu));
+  }
+}
+
+void buildSymtab(const std::vector<MachOSymbol> &symbols,
+                 uint64_t textBaseAddr,
+                 std::vector<nlist_64> &nlists,
+                 std::vector<uint8_t> &strtab,
+                 uint32_t &localCount,
+                 uint32_t &extCount) {
+  nlists.clear();
+  strtab.clear();
+  localCount = 0;
+  extCount = 0;
+  if (symbols.empty()) {
+    return;
+  }
+  strtab.push_back(0);
+  const auto addSymbol = [&](const MachOSymbol &sym) {
+    nlist_64 entry{};
+    entry.n_un.n_strx = static_cast<uint32_t>(strtab.size());
+    entry.n_type = static_cast<uint8_t>(sym.external ? (N_SECT | N_EXT) : N_SECT);
+    entry.n_sect = 1; // __TEXT,__text
+    entry.n_desc = 0;
+    entry.n_value = textBaseAddr + sym.codeOffset;
+    strtab.insert(strtab.end(), sym.name.begin(), sym.name.end());
+    strtab.push_back(0);
+    nlists.push_back(entry);
+  };
+  for (const MachOSymbol &sym : symbols) {
+    if (!sym.external && !sym.name.empty()) {
+      addSymbol(sym);
+      ++localCount;
+    }
+  }
+  for (const MachOSymbol &sym : symbols) {
+    if (sym.external && !sym.name.empty()) {
+      addSymbol(sym);
+      ++extCount;
+    }
+  }
+  while (strtab.size() % 8 != 0) {
+    strtab.push_back(0);
+  }
+}
+
+std::vector<uint8_t> buildDwarfDebugLine(const std::vector<MachODebugLineEntry> &rawEntries,
+                                         uint64_t textBaseAddr,
+                                         uint64_t codeEndOffset) {
+  struct Row {
+    uint64_t codeOffset = 0;
+    uint32_t fileIndex = 1;
+    uint32_t line = 1;
+  };
+  std::vector<std::string> files;
+  std::vector<Row> rows;
+  rows.reserve(rawEntries.size());
+  for (const MachODebugLineEntry &entry : rawEntries) {
+    if (entry.line == 0 || entry.file.empty()) {
+      continue;
+    }
+    uint32_t fileIndex = 0;
+    for (size_t i = 0; i < files.size(); ++i) {
+      if (files[i] == entry.file) {
+        fileIndex = static_cast<uint32_t>(i + 1);
+        break;
+      }
+    }
+    if (fileIndex == 0) {
+      files.push_back(entry.file);
+      fileIndex = static_cast<uint32_t>(files.size());
+    }
+    rows.push_back({entry.codeOffset, fileIndex, entry.line});
+  }
+  if (rows.empty() || files.empty()) {
+    return {};
+  }
+  std::stable_sort(rows.begin(), rows.end(), [](const Row &a, const Row &b) {
+    return a.codeOffset < b.codeOffset;
+  });
+  std::vector<Row> deduped;
+  deduped.reserve(rows.size());
+  for (const Row &row : rows) {
+    if (!deduped.empty() && deduped.back().codeOffset == row.codeOffset) {
+      deduped.back() = row;
+      continue;
+    }
+    if (!deduped.empty() && deduped.back().fileIndex == row.fileIndex &&
+        deduped.back().line == row.line) {
+      continue;
+    }
+    deduped.push_back(row);
+  }
+  std::vector<uint8_t> headerBody;
+  headerBody.push_back(4); // minimum_instruction_length (arm64 = 4 bytes)
+  headerBody.push_back(1); // maximum_operations_per_instruction (DWARF v4)
+  headerBody.push_back(1); // default_is_stmt
+  headerBody.push_back(static_cast<uint8_t>(static_cast<int8_t>(-5))); // line_base
+  headerBody.push_back(14);                                            // line_range
+  headerBody.push_back(13);                                            // opcode_base
+  constexpr uint8_t stdOpcodeLengths[12] = {0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 1};
+  headerBody.insert(headerBody.end(), stdOpcodeLengths, stdOpcodeLengths + 12);
+  headerBody.push_back(0); // include_directories terminator
+  for (const std::string &file : files) {
+    headerBody.insert(headerBody.end(), file.begin(), file.end());
+    headerBody.push_back(0);
+    appendUleb128(headerBody, 0); // directory_index
+    appendUleb128(headerBody, 0); // mtime
+    appendUleb128(headerBody, 0); // size
+  }
+  headerBody.push_back(0); // file_names terminator
+
+  std::vector<uint8_t> program;
+  uint64_t curAddr = 0;
+  uint32_t curFile = 1;
+  uint32_t curLine = 1;
+  bool first = true;
+  for (const Row &row : deduped) {
+    const uint64_t addr = textBaseAddr + row.codeOffset;
+    if (first) {
+      program.push_back(0); // DW_LNS_extended_op
+      appendUleb128(program, 9);
+      program.push_back(2); // DW_LNE_set_address
+      appendU64LE(program, addr);
+      curAddr = addr;
+      first = false;
+    } else if (addr > curAddr) {
+      program.push_back(2); // DW_LNS_advance_pc
+      appendUleb128(program, (addr - curAddr) / 4);
+      curAddr = addr;
+    }
+    if (row.fileIndex != curFile) {
+      program.push_back(4); // DW_LNS_set_file
+      appendUleb128(program, row.fileIndex);
+      curFile = row.fileIndex;
+    }
+    if (row.line != curLine) {
+      program.push_back(3); // DW_LNS_advance_line
+      appendSleb128(program, static_cast<int64_t>(row.line) - static_cast<int64_t>(curLine));
+      curLine = row.line;
+    }
+    program.push_back(1); // DW_LNS_copy
+  }
+  const uint64_t endAddr = textBaseAddr + codeEndOffset;
+  if (endAddr > curAddr) {
+    program.push_back(2); // DW_LNS_advance_pc
+    appendUleb128(program, (endAddr - curAddr) / 4);
+  }
+  program.push_back(0); // DW_LNS_extended_op
+  appendUleb128(program, 1);
+  program.push_back(1); // DW_LNE_end_sequence
+
+  const uint32_t headerLength = static_cast<uint32_t>(headerBody.size());
+  const uint32_t unitLength = static_cast<uint32_t>(2 + 4 + headerBody.size() + program.size());
+  std::vector<uint8_t> out;
+  out.reserve(4 + unitLength);
+  appendU32LE(out, unitLength);
+  appendU16LE(out, 4); // DWARF version 4
+  appendU32LE(out, headerLength);
+  out.insert(out.end(), headerBody.begin(), headerBody.end());
+  out.insert(out.end(), program.begin(), program.end());
+  return out;
+}
+
 // The dyld bind opcodes that fill the pointer slots at the start of segment `segmentIndex` with the
 // libSystem functions named by `imports`.
-std::vector<uint8_t> buildBindInfo(const std::vector<std::string> &imports, uint8_t segmentIndex, bool flatLookup) {
+std::vector<uint8_t>
+buildBindInfo(const std::vector<std::string> &imports, uint8_t segmentIndex, bool flatLookup) {
   std::vector<uint8_t> bind;
   if (flatLookup) {
-    bind.push_back(static_cast<uint8_t>(BIND_OPCODE_SET_DYLIB_SPECIAL_IMM | (BIND_SPECIAL_DYLIB_FLAT_LOOKUP & 0xF)));
+    bind.push_back(static_cast<uint8_t>(BIND_OPCODE_SET_DYLIB_SPECIAL_IMM |
+                                        (BIND_SPECIAL_DYLIB_FLAT_LOOKUP & 0xF)));
   } else {
-    bind.push_back(static_cast<uint8_t>(BIND_OPCODE_SET_DYLIB_ORDINAL_IMM | 1)); // libSystem: the first dylib
+    bind.push_back(
+        static_cast<uint8_t>(BIND_OPCODE_SET_DYLIB_ORDINAL_IMM | 1)); // libSystem: the first dylib
   }
   for (size_t i = 0; i < imports.size(); ++i) {
     bind.push_back(static_cast<uint8_t>(BIND_OPCODE_SET_SYMBOL_TRAILING_FLAGS_IMM | 0));
@@ -379,11 +581,12 @@ bool buildMachO(const std::vector<uint8_t> &code,
   }
   const uint64_t dataUsedBytes = data == nullptr ? 0 : data->imports.size() * 8 + data->stateBytes;
   const bool withData = dataUsedBytes != 0;
+  const bool withDwarf = machOHasDwarf(data);
   const std::vector<std::string> noDylibs;
   const std::vector<std::string> &extraDylibs = data == nullptr ? noDylibs : data->dylibs;
-  const std::vector<uint8_t> bindInfo =
-      withData && !data->imports.empty() ? buildBindInfo(data->imports, 2, !extraDylibs.empty())
-                                         : std::vector<uint8_t>();
+  const std::vector<uint8_t> bindInfo = withData && !data->imports.empty()
+                                            ? buildBindInfo(data->imports, 2, !extraDylibs.empty())
+                                            : std::vector<uint8_t>();
 
   constexpr uint8_t pageSizeLog2 = 14;
   constexpr uint32_t hashSize = 32;
@@ -394,6 +597,7 @@ bool buildMachO(const std::vector<uint8_t> &code,
   const uint32_t pageZeroCmdSize = sizeof(segment_command_64);
   const uint32_t textCmdSize = sizeof(segment_command_64) + sizeof(section_64);
   const uint32_t dataCmdSize = withData ? sizeof(segment_command_64) + sizeof(section_64) : 0;
+  const uint32_t dwarfCmdSize = withDwarf ? sizeof(segment_command_64) + sizeof(section_64) : 0;
   const uint32_t linkeditCmdSize = sizeof(segment_command_64);
   const uint32_t dylinkerCmdSize =
       static_cast<uint32_t>(alignTo(sizeof(dylinker_command) + dyldPath.size() + 1, 8));
@@ -407,33 +611,58 @@ bool buildMachO(const std::vector<uint8_t> &code,
   const uint32_t entryCmdSize = sizeof(entry_point_command);
   const uint32_t codeSigCmdSize = sizeof(linkedit_data_command);
   const uint32_t sizeofcmds =
-      pageZeroCmdSize + textCmdSize + dataCmdSize + linkeditCmdSize + dylinkerCmdSize + dylibCmdSize +
-      dyldInfoCmdSize + symtabCmdSize + dysymtabCmdSize + funcStartsCmdSize + dataInCodeCmdSize + entryCmdSize +
-      codeSigCmdSize + sizeof(build_version_command) + sizeof(uuid_command) + extraDylibCommandBytes(data);
+      pageZeroCmdSize + textCmdSize + dataCmdSize + dwarfCmdSize + linkeditCmdSize +
+      dylinkerCmdSize + dylibCmdSize + dyldInfoCmdSize + symtabCmdSize + dysymtabCmdSize +
+      funcStartsCmdSize + dataInCodeCmdSize + entryCmdSize + codeSigCmdSize +
+      sizeof(build_version_command) + sizeof(uuid_command) + extraDylibCommandBytes(data);
 
   const uint32_t codeOffset = computeMachOCodeOffset(data);
   const uint64_t codeSize = code.size();
   const uint64_t textFileSize = codeOffset + codeSize;
   const uint64_t textVmSize = alignTo(textFileSize, PageSize);
+  const uint64_t textBaseAddr = TextVmAddr + codeOffset;
 
-  // The data segment (when there is one) follows the text pages; LINKEDIT holds the bind opcodes and the
-  // code signature, which hashes everything before it.
+  std::vector<uint8_t> debugLine;
+  if (withDwarf) {
+    const uint64_t endOffset =
+        data->codeEndOffset > 0 ? data->codeEndOffset : static_cast<uint64_t>(code.size());
+    debugLine = buildDwarfDebugLine(data->debugLines, textBaseAddr, endOffset);
+  }
+  const bool emitDwarfSegment = !debugLine.empty();
+
+  std::vector<nlist_64> nlists;
+  std::vector<uint8_t> strtab;
+  uint32_t localSymCount = 0;
+  uint32_t extSymCount = 0;
+  if (data != nullptr && !data->symbols.empty()) {
+    buildSymtab(data->symbols, textBaseAddr, nlists, strtab, localSymCount, extSymCount);
+  }
+
+  // The data segment (when there is one) follows the text pages; __DWARF (when present) follows
+  // it; LINKEDIT holds bind opcodes, symbol table, string table, and the code signature.
   const uint64_t dataFileOff = alignTo(textFileSize, PageSize);
   const uint64_t dataVmAddr = TextVmAddr + textVmSize;
   const uint64_t dataSegmentSize = withData ? alignTo(dataUsedBytes, PageSize) : 0;
-  const uint64_t linkeditFileOff = dataFileOff + dataSegmentSize;
+  const uint64_t dwarfFileOff = dataFileOff + dataSegmentSize;
+  const uint64_t dwarfVmAddr = alignTo(dataVmAddr + dataSegmentSize, PageSize);
+  const uint64_t dwarfSegmentSize = emitDwarfSegment ? alignTo(debugLine.size(), PageSize) : 0;
+  const uint64_t linkeditFileOff = dwarfFileOff + dwarfSegmentSize;
   const uint64_t bindOffset = linkeditFileOff;
-  const uint64_t sigOffset = alignTo(linkeditFileOff + bindInfo.size(), 16);
+  const uint64_t symOffset = alignTo(bindOffset + bindInfo.size(), 8);
+  const uint64_t symBytes = static_cast<uint64_t>(nlists.size()) * sizeof(nlist_64);
+  const uint64_t strOffset = symOffset + symBytes;
+  const uint64_t sigOffset = alignTo(strOffset + strtab.size(), 16);
   const uint32_t codeLimit = static_cast<uint32_t>(sigOffset);
 
   const uint32_t codeDirHeaderSize = 88;
   const uint32_t identSize = static_cast<uint32_t>(identifier.size() + 1);
   const uint32_t hashOffset = codeDirHeaderSize + identSize;
-  const uint32_t nCodeSlots = static_cast<uint32_t>((codeLimit + (1u << pageSizeLog2) - 1) >> pageSizeLog2);
+  const uint32_t nCodeSlots =
+      static_cast<uint32_t>((codeLimit + (1u << pageSizeLog2) - 1) >> pageSizeLog2);
   const uint32_t codeDirLength = hashOffset + nCodeSlots * hashSize;
   const uint32_t sigSize = 12 + 8 + codeDirLength;
 
-  const uint64_t linkeditVmAddr = alignTo(dataVmAddr + dataSegmentSize, PageSize);
+  const uint64_t linkeditVmAddr = alignTo(dwarfVmAddr + dwarfSegmentSize, PageSize);
   const uint64_t linkeditFileSize = (sigOffset - linkeditFileOff) + sigSize;
   const uint64_t linkeditVmSize = alignTo(linkeditFileSize, PageSize);
   const uint64_t fileSize = sigOffset + sigSize;
@@ -445,7 +674,8 @@ bool buildMachO(const std::vector<uint8_t> &code,
   header.cputype = CPU_TYPE_ARM64;
   header.cpusubtype = CPU_SUBTYPE_ARM64_ALL;
   header.filetype = MH_EXECUTE;
-  header.ncmds = (withData ? 15 : 14) + static_cast<uint32_t>(extraDylibs.size());
+  header.ncmds =
+      (withData ? 15 : 14) + (withDwarf ? 1 : 0) + static_cast<uint32_t>(extraDylibs.size());
   header.sizeofcmds = sizeofcmds;
   header.flags = MH_NOUNDEFS | MH_DYLDLINK | MH_TWOLEVEL | MH_PIE;
 
@@ -530,6 +760,28 @@ bool buildMachO(const std::vector<uint8_t> &code,
     dataSection.flags = S_REGULAR;
   }
 
+  segment_command_64 dwarfSegment{};
+  section_64 dwarfLineSection{};
+  if (withDwarf) {
+    dwarfSegment.cmd = LC_SEGMENT_64;
+    dwarfSegment.cmdsize = dwarfCmdSize;
+    std::memcpy(dwarfSegment.segname, "__DWARF", sizeof("__DWARF") - 1);
+    dwarfSegment.vmaddr = dwarfVmAddr;
+    dwarfSegment.vmsize = dwarfSegmentSize;
+    dwarfSegment.fileoff = dwarfFileOff;
+    dwarfSegment.filesize = dwarfSegmentSize;
+    dwarfSegment.maxprot = VM_PROT_READ;
+    dwarfSegment.initprot = VM_PROT_READ;
+    dwarfSegment.nsects = 1;
+    std::memcpy(dwarfLineSection.sectname, "__debug_line", sizeof("__debug_line") - 1);
+    std::memcpy(dwarfLineSection.segname, "__DWARF", sizeof("__DWARF") - 1);
+    dwarfLineSection.addr = dwarfVmAddr;
+    dwarfLineSection.size = debugLine.size();
+    dwarfLineSection.offset = static_cast<uint32_t>(dwarfFileOff);
+    dwarfLineSection.align = 0;
+    dwarfLineSection.flags = S_ATTR_DEBUG;
+  }
+
   dyld_info_command dyldInfo{};
   dyldInfo.cmd = LC_DYLD_INFO_ONLY;
   dyldInfo.cmdsize = dyldInfoCmdSize;
@@ -541,10 +793,22 @@ bool buildMachO(const std::vector<uint8_t> &code,
   symtab_command symtab{};
   symtab.cmd = LC_SYMTAB;
   symtab.cmdsize = symtabCmdSize;
+  if (!nlists.empty()) {
+    symtab.symoff = static_cast<uint32_t>(symOffset);
+    symtab.nsyms = static_cast<uint32_t>(nlists.size());
+    symtab.stroff = static_cast<uint32_t>(strOffset);
+    symtab.strsize = static_cast<uint32_t>(strtab.size());
+  }
 
   dysymtab_command dysymtab{};
   dysymtab.cmd = LC_DYSYMTAB;
   dysymtab.cmdsize = dysymtabCmdSize;
+  dysymtab.ilocalsym = 0;
+  dysymtab.nlocalsym = localSymCount;
+  dysymtab.iextdefsym = localSymCount;
+  dysymtab.nextdefsym = extSymCount;
+  dysymtab.iundefsym = static_cast<uint32_t>(nlists.size());
+  dysymtab.nundefsym = 0;
 
   linkedit_data_command funcStarts{};
   funcStarts.cmd = LC_FUNCTION_STARTS;
@@ -568,6 +832,12 @@ bool buildMachO(const std::vector<uint8_t> &code,
     offset += sizeof(dataSegment);
     std::memcpy(image.data() + offset, &dataSection, sizeof(dataSection));
     offset += sizeof(dataSection);
+  }
+  if (withDwarf) {
+    std::memcpy(image.data() + offset, &dwarfSegment, sizeof(dwarfSegment));
+    offset += sizeof(dwarfSegment);
+    std::memcpy(image.data() + offset, &dwarfLineSection, sizeof(dwarfLineSection));
+    offset += sizeof(dwarfLineSection);
   }
   std::memcpy(image.data() + offset, &linkedit, sizeof(linkedit));
   offset += sizeof(linkedit);
@@ -650,8 +920,15 @@ bool buildMachO(const std::vector<uint8_t> &code,
   std::memcpy(image.data() + offset, &codeSig, sizeof(codeSig));
 
   std::memcpy(image.data() + codeOffset, code.data(), code.size());
+  if (!debugLine.empty()) {
+    std::memcpy(image.data() + dwarfFileOff, debugLine.data(), debugLine.size());
+  }
   if (!bindInfo.empty()) {
     std::memcpy(image.data() + bindOffset, bindInfo.data(), bindInfo.size());
+  }
+  if (!nlists.empty()) {
+    std::memcpy(image.data() + symOffset, nlists.data(), symBytes);
+    std::memcpy(image.data() + strOffset, strtab.data(), strtab.size());
   }
   std::vector<uint8_t> signature;
   if (!buildCodeSignature(image, codeLimit, signature, error)) {

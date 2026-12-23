@@ -1,6 +1,7 @@
 #include "IrToOptCppSsaFunction.h"
 
 #include "IrToOptCppPureExpressions.h"
+#include "primec/support/CStringLiteral.h"
 
 #include <algorithm>
 
@@ -26,7 +27,32 @@ std::string SsaFunctionEmitter::variable(SsaValueId id) const {
   return "v" + std::to_string(id);
 }
 
+void SsaFunctionEmitter::emitLineDirectiveIfNeeded() {
+  if (sourceMap_ == nullptr || activeDebugId_ == 0) {
+    return;
+  }
+  const auto it = sourceMap_->find(activeDebugId_);
+  if (it == sourceMap_->end()) {
+    return;
+  }
+  const IrInstructionSourceMapEntry *entry = it->second;
+  if (entry == nullptr || entry->line == 0 || entry->sourceUnit.empty()) {
+    return;
+  }
+  if (entry->line == lastSourceLine_ && entry->sourceUnit == lastSourceFile_) {
+    return;
+  }
+  lastSourceLine_ = entry->line;
+  lastSourceFile_ = entry->sourceUnit;
+  current_ += "#line ";
+  current_ += std::to_string(entry->line);
+  current_ += " ";
+  current_ += cStringLiteral(entry->sourceUnit);
+  current_ += "\n";
+}
+
 void SsaFunctionEmitter::line(const std::string &text) {
+  emitLineDirectiveIfNeeded();
   current_ += indent_;
   current_ += text;
   current_ += "\n";

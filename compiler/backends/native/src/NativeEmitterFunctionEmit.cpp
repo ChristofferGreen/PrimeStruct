@@ -30,7 +30,8 @@ bool emitNativeFunctions(const IrModule &module,
                          NativeEmitterHostImports &hostImports,
                          NativeEmitterInstrumentation *instrumentation,
                          const SsaModule *ssa,
-                         std::string &error) {
+                         std::string &error,
+                         std::vector<IrFunction> *opStreamsOut) {
   constexpr bool kIsArm64 = std::is_same_v<EmitterT, Arm64Emitter>;
   const bool moduleAllocatesHeap = allocatesHeap(module);
   // x86_64 keeps argc/argv in r12/r13 for the whole program, but only functions
@@ -161,13 +162,7 @@ bool emitNativeFunctions(const IrModule &module,
     }
     functionOffsets[functionIndex] = emitter.currentWordIndex();
     if constexpr (kIsArm64) {
-      // Save the caller's frame pointer (x27) into x21 before
-      // beginFunction overwrites x27 with this function's own frame base
-      // - later stashed into layout.framePointerLocalIndex below and
-      // restored from there at return time. x86_64 needs none of this:
-      // its call/ret plus push-rbp/pop-rbp already save/restore the
-      // caller's frame pointer and return address on the real stack (see
-      // X64Emitter's class-level design comment).
+      // Save caller's frame pointer (x27) into x21 before beginFunction overwrites it.
       emitter.emitMovRegPublic(21, 27);
     }
     if (!emitter.beginFunction(frameSize, isEntryFunction, error)) {
@@ -198,9 +193,7 @@ bool emitNativeFunctions(const IrModule &module,
         emitter.emitSyncInit();
       }
     } else {
-      // X64Emitter::emitCaptureEntryArgs() already placed argc/argv in
-      // r12/r13; framePointerLocalIndex/linkLocalIndex have no x86_64
-      // equivalent to store (see above).
+      // X64Emitter::emitCaptureEntryArgs() placed argc/argv in r12/r13.
       if (layout.needsArgc) {
         emitter.emitStoreLocalFromReg(layout.argcLocalIndex, 12);
       }
@@ -1156,6 +1149,11 @@ bool emitNativeFunctions(const IrModule &module,
       functionInstrumentation.reloadCount = countersAfter.reloadCount - countersBefore.reloadCount;
     }
   }
+  if constexpr (kIsArm64) {
+    if (opStreamsOut != nullptr) {
+      *opStreamsOut = std::move(opStreams);
+    }
+  }
   return true;
 }
 
@@ -1176,7 +1174,8 @@ template bool emitNativeFunctions<Arm64Emitter>(const IrModule &,
                                                 NativeEmitterHostImports &,
                                                 NativeEmitterInstrumentation *,
                                                 const SsaModule *,
-                                                std::string &);
+                                                std::string &,
+                                                std::vector<IrFunction> *);
 #elif defined(__linux__) && defined(__x86_64__)
 template bool emitNativeFunctions<X64Emitter>(const IrModule &,
                                               size_t,
@@ -1194,7 +1193,8 @@ template bool emitNativeFunctions<X64Emitter>(const IrModule &,
                                               NativeEmitterHostImports &,
                                               NativeEmitterInstrumentation *,
                                               const SsaModule *,
-                                              std::string &);
+                                              std::string &,
+                                              std::vector<IrFunction> *);
 #endif
 
 } // namespace primec::native_emitter

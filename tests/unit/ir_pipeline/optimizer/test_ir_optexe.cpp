@@ -184,14 +184,16 @@ TEST_CASE("optexe rejects modules it cannot compile with a precise diagnostic") 
     CHECK(contains(error, "/main"));
   }
   SUBCASE("host call to a function that returns a string view") {
-    primec::IrModule module = optimizer_test::moduleOf(optimizer_test::assemble({"CallHost 0", "Pop", "ReturnVoid"}));
+    primec::IrModule module =
+        optimizer_test::moduleOf(optimizer_test::assemble({"CallHost 0", "Pop", "ReturnVoid"}));
     module.hostImports.push_back({"host_name", {}, primec::IrHostValueKind::String});
     const std::string error = diagnosticFor(module);
     CHECK(contains(error, "host_name"));
     CHECK(contains(error, "returns a `string`"));
   }
   SUBCASE("host function whose name is not a C identifier") {
-    primec::IrModule module = optimizer_test::moduleOf(optimizer_test::assemble({"CallHost 0", "ReturnVoid"}));
+    primec::IrModule module =
+        optimizer_test::moduleOf(optimizer_test::assemble({"CallHost 0", "ReturnVoid"}));
     module.hostImports.push_back({"not-a-c-name", {}, primec::IrHostValueKind::Void});
     CHECK(contains(diagnosticFor(module), "not a C identifier"));
   }
@@ -450,10 +452,11 @@ primec::IrModule indirectCallsModule(std::vector<primec::IrInstruction> mainInst
                                                {IrOpcode::PushI32, 100},
                                                {IrOpcode::AddI32, 0},
                                                {IrOpcode::ReturnI32, 0}}));
-  module.functions.push_back(indirectFunction(
-      "/say",
-      0,
-      {{IrOpcode::PushI32, 7}, {IrOpcode::PrintI32, primec::PrintFlagNewline}, {IrOpcode::ReturnVoid, 0}}));
+  module.functions.push_back(indirectFunction("/say",
+                                              0,
+                                              {{IrOpcode::PushI32, 7},
+                                               {IrOpcode::PrintI32, primec::PrintFlagNewline},
+                                               {IrOpcode::ReturnVoid, 0}}));
   module.functions.push_back(
       indirectFunction("/nine", 0, {{IrOpcode::PushI32, 9}, {IrOpcode::ReturnI32, 0}}));
   return module;
@@ -662,4 +665,30 @@ TEST_CASE("optexe folding keeps reads before stores and the first fault first") 
           {"PushI64 8192", "LoadIndirect", "PushI64 4096", "LoadIndirect", "AddI64", "ReturnI32"})),
       "folded_first_fault_load",
       0);
+}
+
+TEST_CASE("optcpp emits source-mapped #line directives when debugId resolves") {
+  primec::IrModule module = optimizer_test::moduleOf(
+      optimizer_test::assemble({"PushI32 10", "StoreLocal 0", "LoadLocal 0", "ReturnI32"}));
+  REQUIRE(module.functions[0].instructions.size() == 4);
+  module.functions[0].instructions[0].debugId = 1;
+  module.functions[0].instructions[1].debugId = 1;
+  module.functions[0].instructions[2].debugId = 2;
+  module.functions[0].instructions[3].debugId = 2;
+  module.instructionSourceMap = {
+      {1, 12, 3, primec::IrSourceMapProvenance::CanonicalAst, "dir\\my\"file.prime"},
+      {2, 15, 5, primec::IrSourceMapProvenance::CanonicalAst, "dir\\my\"file.prime"},
+  };
+  std::string source;
+  std::string error;
+  REQUIRE_MESSAGE(primec::IrToOptCppEmitter().emitSource(module, source, error), error);
+  CHECK(source.find("#line 12 \"dir\\\\my\\\"file.prime\"\n") != std::string::npos);
+  CHECK(source.find("#line 15 \"dir\\\\my\\\"file.prime\"\n") != std::string::npos);
+
+  // Without source map entries, no #line directives are emitted.
+  primec::IrModule unmapped =
+      optimizer_test::moduleOf(optimizer_test::assemble({"PushI32 7", "ReturnI32"}));
+  std::string unmappedSource;
+  REQUIRE_MESSAGE(primec::IrToOptCppEmitter().emitSource(unmapped, unmappedSource, error), error);
+  CHECK(unmappedSource.find("#line ") == std::string::npos);
 }

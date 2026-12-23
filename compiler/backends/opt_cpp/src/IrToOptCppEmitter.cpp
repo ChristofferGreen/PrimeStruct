@@ -19,6 +19,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace primec {
@@ -71,11 +72,13 @@ void emitIndirectCallRuntime(std::ostringstream &source, const SsaModule &module
     source << cStringLiteral(function.name) << ", ";
   }
   source << "};\n[[noreturn]] void ps_indirect_call_fault(uint64_t address, uint64_t passed) {\n"
-         << "  if (address == 0) {\n    ps_fault(\"indirect call through a null function address\");\n  }\n"
+         << "  if (address == 0) {\n    ps_fault(\"indirect call through a null function "
+            "address\");\n  }\n"
          << "  if (address > " << module.functions.size()
          << ") {\n    ps_fault(\"indirect call through an invalid function address\");\n  }\n"
          << "  const size_t target = static_cast<size_t>(address - 1);\n"
-         << "  ps_fault(std::string(\"indirect call passes \") + std::to_string(passed) + \" parameters to \" +\n"
+         << "  ps_fault(std::string(\"indirect call passes \") + std::to_string(passed) + \" "
+            "parameters to \" +\n"
          << "           ps_function_names[target] + \", which takes \" +\n"
          << "           std::to_string(ps_function_parameters[target]));\n}\n";
   for (const uint64_t parameterCount : parameterCounts) {
@@ -217,10 +220,18 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
   optcpp::emitCallbackRuntime(source, module);
   // The address of local `index` of this frame (its first local follows the caller's last).
   source << "#define PS_L(index) ((psBase + UINT64_C(index)) * PsSlotBytes)\n\n";
+  std::unordered_map<uint32_t, const IrInstructionSourceMapEntry *> sourceMap;
+  sourceMap.reserve(module.instructionSourceMap.size());
+  for (const IrInstructionSourceMapEntry &entry : module.instructionSourceMap) {
+    if (entry.debugId != 0 && entry.line > 0 && !entry.sourceUnit.empty()) {
+      sourceMap[entry.debugId] = &entry;
+    }
+  }
+  const auto *sourceMapPtr = sourceMap.empty() ? nullptr : &sourceMap;
   bool definedFieldCopies = false;
   for (size_t i = 0; i < module.functions.size(); ++i) {
     std::ostringstream functionText;
-    optcpp::SsaFunctionEmitter emitter(module, i, usesTasks, functionText);
+    optcpp::SsaFunctionEmitter emitter(module, i, usesTasks, functionText, sourceMapPtr);
     if (!emitter.emit(error)) {
       return false;
     }

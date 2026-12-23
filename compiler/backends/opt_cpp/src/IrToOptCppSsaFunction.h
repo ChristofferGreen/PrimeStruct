@@ -8,6 +8,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace primec::optcpp {
@@ -61,10 +62,12 @@ widthStoreStatement(IrForeignValueKind kind, const std::string &address, const s
 
 class SsaFunctionEmitter {
 public:
-  SsaFunctionEmitter(const SsaModule &module,
-                     size_t index,
-                     bool usesTasks,
-                     std::ostringstream &out);
+  SsaFunctionEmitter(
+      const SsaModule &module,
+      size_t index,
+      bool usesTasks,
+      std::ostringstream &out,
+      const std::unordered_map<uint32_t, const IrInstructionSourceMapEntry *> *sourceMap = nullptr);
 
   bool emit(std::string &error);
 
@@ -84,6 +87,7 @@ private:
 
   // Values (IrToOptCppSsaValues.cpp).
   std::string variable(SsaValueId id) const;
+  void emitLineDirectiveIfNeeded();
   void line(const std::string &text);
   void bindLiteral(SsaValueId id, uint64_t value);
   void bindNamed(SsaValueId id, std::string text);
@@ -134,6 +138,10 @@ private:
   size_t index_;
   bool usesTasks_ = false;
   std::ostringstream &out_;
+  const std::unordered_map<uint32_t, const IrInstructionSourceMapEntry *> *sourceMap_ = nullptr;
+  uint32_t activeDebugId_ = 0;
+  std::string lastSourceFile_;
+  uint32_t lastSourceLine_ = 0;
 
   // The text of the block being written and its indentation, the block written after it and the labels named so far.
   std::string current_;

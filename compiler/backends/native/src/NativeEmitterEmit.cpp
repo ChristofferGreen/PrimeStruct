@@ -9,15 +9,17 @@
 #include <fcntl.h>
 #include <sstream>
 #include <string_view>
+#include <unordered_map>
 
 namespace primec {
 using namespace native_emitter;
 
-std::string formatNativeEmitterDebugDump(
-    const NativeEmitterInstrumentation &instrumentation,
-    const NativeEmitterOptimizationInstrumentation &optimization) {
+std::string
+formatNativeEmitterDebugDump(const NativeEmitterInstrumentation &instrumentation,
+                             const NativeEmitterOptimizationInstrumentation &optimization) {
   std::vector<NativeEmitterFunctionInstrumentation> orderedFunctions = instrumentation.perFunction;
-  std::stable_sort(orderedFunctions.begin(), orderedFunctions.end(),
+  std::stable_sort(orderedFunctions.begin(),
+                   orderedFunctions.end(),
                    [](const NativeEmitterFunctionInstrumentation &lhs,
                       const NativeEmitterFunctionInstrumentation &rhs) {
                      if (lhs.functionIndex != rhs.functionIndex) {
@@ -40,8 +42,10 @@ std::string formatNativeEmitterDebugDump(
     out << "function[" << i << "].index=" << functionStats.functionIndex << '\n';
     out << "function[" << i << "].name=" << functionStats.functionName << '\n';
     out << "function[" << i << "].instruction_total=" << functionStats.instructionTotal << '\n';
-    out << "function[" << i << "].value_stack_push_count=" << functionStats.valueStackPushCount << '\n';
-    out << "function[" << i << "].value_stack_pop_count=" << functionStats.valueStackPopCount << '\n';
+    out << "function[" << i << "].value_stack_push_count=" << functionStats.valueStackPushCount
+        << '\n';
+    out << "function[" << i << "].value_stack_pop_count=" << functionStats.valueStackPopCount
+        << '\n';
     out << "function[" << i << "].spill_count=" << functionStats.spillCount << '\n';
     out << "function[" << i << "].reload_count=" << functionStats.reloadCount << '\n';
   }
@@ -93,7 +97,9 @@ formatNativeRegisterAllocationReport(const NativeEmitterInstrumentation &instrum
   return out.str();
 }
 
-bool NativeEmitter::emitExecutable(const IrModule &module, const std::string &outputPath, std::string &error) const {
+bool NativeEmitter::emitExecutable(const IrModule &module,
+                                   const std::string &outputPath,
+                                   std::string &error) const {
   return emitExecutable(module, outputPath, error, nullptr, NativeEmitterOptions{});
 }
 
@@ -117,7 +123,7 @@ bool buildNativeImage(const IrModule &module,
   if (instrumentation != nullptr) {
     *instrumentation = NativeEmitterInstrumentation{};
   }
-#if !(defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))) && \
+#if !(defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))) &&                       \
     !(defined(__linux__) && defined(__x86_64__))
   (void)module;
   (void)options;
@@ -147,12 +153,12 @@ bool buildNativeImage(const IrModule &module,
           inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::AddressOfLocalBytes) {
         layout.localCount = std::max(layout.localCount, static_cast<size_t>(inst.imm) + 1);
       }
-      if (inst.op == IrOpcode::PrintI32 || inst.op == IrOpcode::PrintI64 || inst.op == IrOpcode::PrintU64 ||
-          inst.op == IrOpcode::PrintString || inst.op == IrOpcode::PrintStringDynamic ||
-          inst.op == IrOpcode::PrintArgv || inst.op == IrOpcode::PrintArgvUnsafe ||
-          inst.op == IrOpcode::FileWriteI32 || inst.op == IrOpcode::FileWriteI64 ||
-          inst.op == IrOpcode::FileWriteU64 || inst.op == IrOpcode::FileWriteStringDynamic ||
-          inst.op == IrOpcode::FileWriteByte ||
+      if (inst.op == IrOpcode::PrintI32 || inst.op == IrOpcode::PrintI64 ||
+          inst.op == IrOpcode::PrintU64 || inst.op == IrOpcode::PrintString ||
+          inst.op == IrOpcode::PrintStringDynamic || inst.op == IrOpcode::PrintArgv ||
+          inst.op == IrOpcode::PrintArgvUnsafe || inst.op == IrOpcode::FileWriteI32 ||
+          inst.op == IrOpcode::FileWriteI64 || inst.op == IrOpcode::FileWriteU64 ||
+          inst.op == IrOpcode::FileWriteStringDynamic || inst.op == IrOpcode::FileWriteByte ||
           inst.op == IrOpcode::FileWriteNewline) {
         layout.needsPrintScratch = true;
       }
@@ -165,7 +171,8 @@ bool buildNativeImage(const IrModule &module,
       }
       // The entry argument host function reads argc and argv from the function's locals.
       if (inst.op == IrOpcode::CallHost && inst.imm < module.hostImports.size() &&
-          nativeTextHost(module.hostImports[static_cast<size_t>(inst.imm)].name) == NativeTextHost::Argument) {
+          nativeTextHost(module.hostImports[static_cast<size_t>(inst.imm)].name) ==
+              NativeTextHost::Argument) {
         layout.needsArgc = true;
         layout.needsArgv = true;
       }
@@ -277,8 +284,10 @@ bool buildNativeImage(const IrModule &module,
   }
   const uint64_t stringDataPadding = alignTo(static_cast<uint64_t>(stringData.size()), 8) -
                                      static_cast<uint64_t>(stringData.size());
-  const uint64_t stringTableOffsetDelta = static_cast<uint64_t>(stringData.size()) + stringDataPadding;
-  const uint64_t stringOffsetTableSize = static_cast<uint64_t>(module.stringTable.size()) * sizeof(uint64_t);
+  const uint64_t stringTableOffsetDelta =
+      static_cast<uint64_t>(stringData.size()) + stringDataPadding;
+  const uint64_t stringOffsetTableSize =
+      static_cast<uint64_t>(module.stringTable.size()) * sizeof(uint64_t);
   std::vector<size_t> functionOffsets(module.functions.size(), 0);
   std::vector<std::vector<size_t>> instOffsets(module.functions.size());
   // Only the functions a call reaches from the entry are emitted: lowering inlines most calls
@@ -313,10 +322,12 @@ bool buildNativeImage(const IrModule &module,
       auto &functionInstrumentation = instrumentation->perFunction[functionIndex];
       functionInstrumentation.functionIndex = functionIndex;
       functionInstrumentation.functionName = module.functions[functionIndex].name;
-      functionInstrumentation.instructionTotal = module.functions[functionIndex].instructions.size();
+      functionInstrumentation.instructionTotal =
+          module.functions[functionIndex].instructions.size();
     }
   }
 
+  std::vector<IrFunction> emittedOpStreams;
   if (!emitNativeFunctions(module,
                            entryIndex,
                            layouts,
@@ -333,7 +344,8 @@ bool buildNativeImage(const IrModule &module,
                            hostImports,
                            instrumentation,
                            options.ssa,
-                           error)) {
+                           error,
+                           &emittedOpStreams)) {
     return false;
   }
 #if !(defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__)))
@@ -457,6 +469,72 @@ bool buildNativeImage(const IrModule &module,
   machOData.imports = hostImports.symbols;
   machOData.dylibs = options.dylibs;
   machOData.stateBytes = emitter.runtimeStateBytes();
+  machOData.symbols.reserve(emitOrder.size());
+  for (const size_t functionIndex : emitOrder) {
+    const bool isEntry = functionIndex == entryIndex;
+    std::string symbolName = "_main";
+    if (!isEntry) {
+      symbolName = "_ps_";
+      const std::string &raw = module.functions[functionIndex].name;
+      size_t start = 0;
+      while (start < raw.size() && raw[start] == '/') {
+        ++start;
+      }
+      if (start == raw.size()) {
+        symbolName += "fn" + std::to_string(functionIndex);
+      } else {
+        for (size_t c = start; c < raw.size(); ++c) {
+          const unsigned char ch = static_cast<unsigned char>(raw[c]);
+          const bool ok = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                          (ch >= '0' && ch <= '9') || ch == '_';
+          symbolName.push_back(ok ? static_cast<char>(ch) : '_');
+        }
+      }
+    }
+    machOData.symbols.push_back({std::move(symbolName),
+                                 static_cast<uint64_t>(functionOffsets[functionIndex]) * 4,
+                                 isEntry});
+  }
+  if (!module.instructionSourceMap.empty()) {
+    std::unordered_map<uint32_t, const IrInstructionSourceMapEntry *> sourceMap;
+    sourceMap.reserve(module.instructionSourceMap.size());
+    for (const IrInstructionSourceMapEntry &entry : module.instructionSourceMap) {
+      if (entry.debugId != 0 && entry.line > 0 && !entry.sourceUnit.empty()) {
+        sourceMap[entry.debugId] = &entry;
+      }
+    }
+    if (!sourceMap.empty()) {
+      for (const size_t functionIndex : emitOrder) {
+        const IrFunction &fn = (functionIndex < emittedOpStreams.size() &&
+                                !emittedOpStreams[functionIndex].instructions.empty())
+                                   ? emittedOpStreams[functionIndex]
+                                   : module.functions[functionIndex];
+        const std::vector<size_t> &offsets = instOffsets[functionIndex];
+        if (offsets.size() < fn.instructions.size()) {
+          continue;
+        }
+        const size_t fnStart = functionOffsets[functionIndex];
+        const size_t fnEnd =
+            offsets.size() > fn.instructions.size() ? offsets[fn.instructions.size()] : fnStart;
+        machOData.codeEndOffset =
+            std::max(machOData.codeEndOffset, static_cast<uint64_t>(fnEnd) * 4);
+        for (size_t i = 0; i < fn.instructions.size(); ++i) {
+          const uint32_t debugId = fn.instructions[i].debugId;
+          if (debugId == 0) {
+            continue;
+          }
+          const auto it = sourceMap.find(debugId);
+          if (it == sourceMap.end()) {
+            continue;
+          }
+          if (offsets[i] >= fnStart && (fnEnd == fnStart || offsets[i] < fnEnd)) {
+            machOData.debugLines.push_back(
+                {static_cast<uint64_t>(offsets[i]) * 4, it->second->sourceUnit, it->second->line});
+          }
+        }
+      }
+    }
+  }
   uint32_t codeBaseOffset = computeMachOCodeOffset(&machOData);
   emitter.setCodeBaseOffset(codeBaseOffset);
 #endif
@@ -484,7 +562,8 @@ bool buildNativeImage(const IrModule &module,
         error = "native backend encountered invalid string fixup";
         return false;
       }
-      int64_t targetOffset = static_cast<int64_t>(stringBaseOffset + stringOffsets[fixup.stringIndex]);
+      int64_t targetOffset =
+          static_cast<int64_t>(stringBaseOffset + stringOffsets[fixup.stringIndex]);
 #if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
       int64_t instrOffset = static_cast<int64_t>(fixup.codeIndex) * 4;
       int64_t instrAddr = static_cast<int64_t>(codeBaseOffset) + instrOffset;
@@ -598,14 +677,16 @@ bool buildNativeImage(const IrModule &module,
     for (const NativeEmitterHostFixup &fixup : hostImports.fixups) {
       const uint64_t slotAddr = dataVmAddr + fixup.slot * 8;
       const uint64_t pc = TextVmAddr + codeOffset + fixup.codeIndex * 4;
-      const int64_t pages = (static_cast<int64_t>(slotAddr & ~0xFFFull) - static_cast<int64_t>(pc & ~0xFFFull)) >> 12;
+      const int64_t pages =
+          (static_cast<int64_t>(slotAddr & ~0xFFFull) - static_cast<int64_t>(pc & ~0xFFFull)) >> 12;
       if (pages < AdrpMin || pages > AdrpMax) {
         error = "native backend host import out of range";
         return false;
       }
       const uint32_t adrp = readWord(fixup.codeIndex);
       writeWord(fixup.codeIndex,
-                (adrp & ~((3u << 29) | (0x7FFFFu << 5))) | ((static_cast<uint32_t>(pages) & 3u) << 29) |
+                (adrp & ~((3u << 29) | (0x7FFFFu << 5))) |
+                    ((static_cast<uint32_t>(pages) & 3u) << 29) |
                     (((static_cast<uint32_t>(pages) >> 2) & 0x7FFFFu) << 5));
       const uint32_t ldr = readWord(fixup.codeIndex + 1);
       writeWord(fixup.codeIndex + 1,

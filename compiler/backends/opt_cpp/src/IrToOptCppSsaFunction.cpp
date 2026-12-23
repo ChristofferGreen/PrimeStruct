@@ -49,12 +49,14 @@ std::vector<SsaBlockId> blocksInOrder(const SsaFunction &function) {
 
 } // namespace
 
-SsaFunctionEmitter::SsaFunctionEmitter(const SsaModule &module,
-                                       size_t index,
-                                       bool usesTasks,
-                                       std::ostringstream &out)
+SsaFunctionEmitter::SsaFunctionEmitter(
+    const SsaModule &module,
+    size_t index,
+    bool usesTasks,
+    std::ostringstream &out,
+    const std::unordered_map<uint32_t, const IrInstructionSourceMapEntry *> *sourceMap)
     : module_(module), function_(module.functions[index]), index_(index), usesTasks_(usesTasks),
-      out_(out) {
+      out_(out), sourceMap_(sourceMap) {
 }
 
 std::string SsaFunctionEmitter::frameArgs() const {
@@ -344,13 +346,16 @@ bool SsaFunctionEmitter::emit(std::string &error) {
     current_.clear();
     pending_.clear();
     for (const SsaInstruction &instruction : block.instructions) {
+      activeDebugId_ = instruction.debugId;
       if (!emitInstruction(instruction, error)) {
         return false;
       }
     }
+    activeDebugId_ = block.terminator.debugId;
     if (!emitTerminator(block, error)) {
       return false;
     }
+    activeDebugId_ = 0;
     texts[at] = std::move(current_);
     current_.clear();
   }

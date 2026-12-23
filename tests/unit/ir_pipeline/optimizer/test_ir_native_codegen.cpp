@@ -759,7 +759,7 @@ TEST_CASE("arm64 register allocation keeps floats live across calls and mixes ar
   const auto at = [&](const std::string &text) {
     return static_cast<size_t>(std::find(main.begin(), main.end(), text) - main.begin());
   };
-  const size_t call = at("bl");
+  const size_t call = at("bl _ps_scale");
   REQUIRE(call < main.size());
   size_t stores = 0;
   for (size_t i = 0; i < main.size(); ++i) {
@@ -992,13 +992,13 @@ TEST_CASE("arm64 register allocation emits a recursive function on registers") {
                                              "sub x21, x23, #0x1",
                                              "str x23, [x27, #0x1a8]",
                                              "mov x0, x21",
-                                             "bl",
+                                             "bl _ps_fib",
                                              "mov x22, x0",
                                              "ldr x23, [x27, #0x1a8]",
                                              "sub x23, x23, #0x2",
                                              "str x22, [x27, #0x198]",
                                              "mov x0, x23",
-                                             "bl",
+                                             "bl _ps_fib",
                                              "mov x21, x0",
                                              "ldr x22, [x27, #0x198]",
                                              "add x22, x22, x21",
@@ -1566,16 +1566,18 @@ TEST_CASE("a Mach-O image imports libSystem functions and keeps writable state")
     std::vector<uint8_t> image;
     std::string error;
     REQUIRE_MESSAGE(primec::testing::buildMachOImportProbe(symbol, image, error), error);
-    const std::filesystem::path binary = primec::testing::testScratchPath("native_codegen/import_probe_" + symbol);
+    const std::filesystem::path binary =
+        primec::testing::testScratchPath("native_codegen/import_probe_" + symbol);
     std::filesystem::create_directories(binary.parent_path());
     {
       std::ofstream out(binary, std::ios::binary);
-      out.write(reinterpret_cast<const char *>(image.data()), static_cast<std::streamsize>(image.size()));
+      out.write(reinterpret_cast<const char *>(image.data()),
+                static_cast<std::streamsize>(image.size()));
     }
-    std::filesystem::permissions(binary,
-                                 std::filesystem::perms::owner_all,
-                                 std::filesystem::perm_options::replace);
-    const int verify = std::system(("codesign --verify '" + binary.string() + "' > /dev/null 2>&1").c_str());
+    std::filesystem::permissions(
+        binary, std::filesystem::perms::owner_all, std::filesystem::perm_options::replace);
+    const int verify =
+        std::system(("codesign --verify '" + binary.string() + "' > /dev/null 2>&1").c_str());
     signatureStatus = WIFEXITED(verify) ? WEXITSTATUS(verify) : -1;
     const int status = std::system(("'" + binary.string() + "' > /dev/null 2>&1").c_str());
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
@@ -1915,5 +1917,82 @@ TEST_CASE("arm64 native text alloc traps cleanly on unsigned wraparound sizes") 
     CHECK(run.out == "0\n");
   }
 }
+
+#if defined(PRIMESTRUCT_NATIVE_CODEGEN_ARM64)
+TEST_CASE("arm64 native Mach-O emits LC_SYMTAB symbols and DWARF v4 __debug_line") {
+  primec::IrModule module;
+  module.entryIndex = 0;
+  module.functions.push_back(optimizer_test::functionOf(
+      "/main",
+      optimizer_test::assemble({"PushI32 10", "Call 1", "PrintI32 1", "PushI32 0", "ReturnI32"})));
+  module.functions[0].metadata.effectMask = primec::EffectIoOut;
+  primec::IrFunction helper = optimizer_test::functionOf(
+      "/math/add_one",
+      optimizer_test::assemble(
+          {"StoreLocal 0", "LoadLocal 0", "PushI32 1", "AddI32", "ReturnI32"}));
+  helper.parameterCount = 1;
+  module.functions.push_back(std::move(helper));
+  module.functions[0].instructions[0].debugId = 1;
+  module.functions[0].instructions[1].debugId = 1;
+  module.functions[0].instructions[2].debugId = 2;
+  module.functions[0].instructions[3].debugId = 3;
+  module.functions[0].instructions[4].debugId = 3;
+  module.functions[1].instructions[0].debugId = 4;
+  module.functions[1].instructions[1].debugId = 4;
+  module.functions[1].instructions[2].debugId = 5;
+  module.functions[1].instructions[3].debugId = 5;
+  module.functions[1].instructions[4].debugId = 5;
+  module.instructionSourceMap = {
+      {1, 10, 1, primec::IrSourceMapProvenance::CanonicalAst, "main.prime"},
+      {2, 11, 1, primec::IrSourceMapProvenance::CanonicalAst, "main.prime"},
+      {3, 12, 1, primec::IrSourceMapProvenance::CanonicalAst, "main.prime"},
+      {4, 20, 1, primec::IrSourceMapProvenance::CanonicalAst, "helper.prime"},
+      {5, 21, 1, primec::IrSourceMapProvenance::CanonicalAst, "helper.prime"},
+  };
+  for (const bool optimized : {false, true}) {
+    CAPTURE(optimized);
+    const std::filesystem::path binary = primec::testing::testScratchPath(
+        std::string("native_codegen/macho_dwarf") + (optimized ? ".opt" : ".plain"));
+    primec::NativeEmitterOptions options;
+    options.registerAllocation = optimized;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::NativeEmitter().emitExecutable(module, binary.string(), error, nullptr, options),
+        error);
+
+    const std::string outPath = binary.string() + ".stdout";
+    const int runStatus =
+        std::system(("'" + binary.string() + "' > '" + outPath + "' 2>/dev/null").c_str());
+    CHECK((WIFEXITED(runStatus) ? WEXITSTATUS(runStatus) : -1) == 0);
+    std::ifstream outFile(outPath, std::ios::binary);
+    std::stringstream outBuf;
+    outBuf << outFile.rdbuf();
+    CHECK(outBuf.str() == "11\n");
+
+    const std::string nmPath = binary.string() + ".nm";
+    REQUIRE(std::system(("nm '" + binary.string() + "' > '" + nmPath + "' 2>&1").c_str()) == 0);
+    std::ifstream nmFile(nmPath, std::ios::binary);
+    std::stringstream nmBuf;
+    nmBuf << nmFile.rdbuf();
+    const std::string nmOut = nmBuf.str();
+    CHECK(nmOut.find(" _main") != std::string::npos);
+    CHECK(nmOut.find(" _ps_math_add_one") != std::string::npos);
+
+    const std::string dwarfPath = binary.string() + ".dwarf";
+    REQUIRE(std::system(("xcrun llvm-dwarfdump --debug-line '" + binary.string() + "' > '" +
+                         dwarfPath + "' 2>&1")
+                            .c_str()) == 0);
+    std::ifstream dwarfFile(dwarfPath, std::ios::binary);
+    std::stringstream dwarfBuf;
+    dwarfBuf << dwarfFile.rdbuf();
+    const std::string dwarfOut = dwarfBuf.str();
+    CHECK(dwarfOut.find("version: 4") != std::string::npos);
+    CHECK(dwarfOut.find("main.prime") != std::string::npos);
+    CHECK(dwarfOut.find("helper.prime") != std::string::npos);
+
+    CHECK(std::system(("codesign --verify '" + binary.string() + "' 2>/dev/null").c_str()) == 0);
+  }
+}
+#endif
 
 #endif
