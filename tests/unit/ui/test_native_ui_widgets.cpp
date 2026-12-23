@@ -473,6 +473,26 @@ TEST_CASE("headless progress event bridge posts from background threads and trac
   ps_ui_quit();
 }
 
+TEST_CASE("headless ps_ui_wake delivers PS_UI_EVENT_WAKE from worker threads") {
+  headless::reset();
+  // Safe no-op before init.
+  ps_ui_wake();
+
+  REQUIRE(ps_ui_init("WakeTest"));
+  std::thread worker([] { ps_ui_wake(); });
+  worker.join();
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_WAKE);
+  CHECK(ps_ui_event_window() == 0);
+  CHECK(ps_ui_event_widget() == 0);
+  CHECK(ps_ui_event_command() == 0);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+
+  ps_ui_quit();
+  // Safe no-op after quit.
+  ps_ui_wake();
+}
+
 TEST_CASE(
     "headless date picker validates ISO dates, tracks graphical mode, and emits control changed") {
   headless::reset();

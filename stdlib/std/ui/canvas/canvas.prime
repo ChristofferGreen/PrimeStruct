@@ -299,6 +299,7 @@ UiEventKind {
   mediaFound
   mediaDone
   http
+  wake
   other
 }
 
@@ -355,6 +356,9 @@ ui_event_kind([i32] code) {
   }
   if(code == 42) {
     kind = UiEventKind.http
+  }
+  if(code == 44) {
+    kind = UiEventKind.wake
   }
   return(kind)
 }

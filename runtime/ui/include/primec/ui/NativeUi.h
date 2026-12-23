@@ -161,7 +161,9 @@ enum {
   /* LSP textDocument/definition response: widget = lsp, command = requestId, text = 0x1F-delimited `<absPath>\t<line>\t<col>`. */
   PS_UI_EVENT_LSP_DEFINITION = 35,
   /* LSP textDocument/hover response: widget = lsp, command = requestId, text = hover text ("" when none). */
-  PS_UI_EVENT_LSP_HOVER = 36
+  PS_UI_EVENT_LSP_HOVER = 36,
+  /* Wakes ps_ui_wait_event() from any thread via ps_ui_wake() (values 34-43 are also used in NativeUiCanvas.h). */
+  PS_UI_EVENT_WAKE = 44
 };
 
 /* ps_ui_supports() features. */
@@ -322,6 +324,9 @@ bool ps_ui_event_progress_ok(void);
 
 /* Posts a PS_UI_EVENT_PROGRESS event from any thread (including worker threads) to the main event loop. */
 bool ps_ui_post_progress(uint64_t opId, int32_t stepIndex, int32_t percent, const char *detail, bool done, bool ok);
+/* Wakes ps_ui_wait_event() from any thread by posting PS_UI_EVENT_WAKE to the main event loop.
+ * Safe to call from any thread (including worker threads). No-op before ps_ui_init() or after ps_ui_quit(). */
+void ps_ui_wake(void);
 bool ps_ui_progress_reset_cancel(uint64_t opId);
 bool ps_ui_progress_request_cancel(uint64_t opId);
 bool ps_ui_progress_is_cancelled(uint64_t opId);

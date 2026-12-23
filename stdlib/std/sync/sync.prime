@@ -20,11 +20,12 @@
 // calls need the `lock` effect. It is built from the lock and condition opcodes, as `Channel<T>` is.
 //
 // `Channel<T>{[capacity] 4i32}` is a bounded queue of a sendable type between tasks: `send(value)` moves the value
-// in and waits while the channel is full, `receive()` gives a `Maybe<T>` and waits while the channel is empty and
-// open, `close()` ends it. A Channel is a handle too: copies share the queue, and the last one destroyed destroys
-// what is still queued. The three operations need the `channel` effect. The queue is a ring of `capacity` items
-// behind a lock; the `__pscondition_*` functions lower to the ConditionWait and ConditionNotify IR opcodes
-// (docs/spec/vm-design.md, Conditions).
+// in and waits while the channel is full, `trySend(value)` moves it in without waiting and returns false when full,
+// `receive()` gives a `Maybe<T>` and waits while the channel is empty and open, `tryReceive()` gives `none`
+// immediately when empty, `close()` ends it. A Channel is a handle too: copies share the queue, and the last one
+// destroyed destroys what is still queued. These operations need the `channel` effect. The queue is a ring of
+// `capacity` items behind a lock; the `__pscondition_*` functions lower to the ConditionWait and ConditionNotify IR
+// opcodes (docs/spec/vm-design.md, Conditions).
 
 import /std/maybe/*
 
@@ -507,6 +508,36 @@ namespace std {
         __pscondition_wait(channelField(this.cell, 2i32), this.cell)
         __psmutex_lock(this.cell)
       }
+      if(channelGet(this.cell, 5i32) == 0i64) {
+        return(none<T>())
+      }
+      [Maybe<T>] item{[some] channelTake<T>(this.cell, this.items)}
+      __pscondition_notify(channelField(this.cell, 3i32))
+      return(item)
+    }
+
+    // Moves `value` into the channel if space is available and returns true.
+    // Returns false without waiting when the channel is full; faults when it is closed.
+    [effects(channel), return<bool>]
+    trySend([T move] value) {
+      __psmutex_lock(this.cell)
+      [MutexHold] hold{MutexHold{this.cell}}
+      if(channelGet(this.cell, 6i32) != 0i64) {
+        __pschannel_send_closed()
+      }
+      if(channelGet(this.cell, 5i32) == channelGet(this.cell, 7i32)) {
+        return(false)
+      }
+      channelPut<T>(this.cell, this.items, value)
+      __pscondition_notify(channelField(this.cell, 2i32))
+      return(true)
+    }
+
+    // The oldest item if one is queued; `none` immediately when the channel is empty (open or closed).
+    [effects(channel), return<Maybe<T>>]
+    tryReceive() {
+      __psmutex_lock(this.cell)
+      [MutexHold] hold{MutexHold{this.cell}}
       if(channelGet(this.cell, 5i32) == 0i64) {
         return(none<T>())
       }

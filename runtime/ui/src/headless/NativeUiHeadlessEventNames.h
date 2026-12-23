@@ -82,6 +82,8 @@ inline const char *eventName(int32_t kind) {
     return "lsp_definition";
   case PS_UI_EVENT_LSP_HOVER:
     return "lsp_hover";
+  case PS_UI_EVENT_WAKE:
+    return "wake";
   default:
     return "none";
   }

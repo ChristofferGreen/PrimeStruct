@@ -596,6 +596,7 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
           [](uint64_t opId, int32_t stepIndex, int32_t percent, embed::HostTextView detail, bool done, bool ok) {
             return ps_ui_post_progress(opId, stepIndex, percent, text(detail).c_str(), done, ok);
           });
+  bindOne("ps_ui_wake", [] { ps_ui_wake(); });
   bindOne("ps_ui_event_progress_percent", [] { return ps_ui_event_progress_percent(); });
   bindOne("ps_ui_event_progress_done", [] { return ps_ui_event_progress_done(); });
   bindOne("ps_ui_event_progress_ok", [] { return ps_ui_event_progress_ok(); });
@@ -968,8 +969,9 @@ const char *typeName(embed::HostType type) {
 }
 
 bool isThreadSafeNativeUiFunction(std::string_view name) {
-  return name == "ps_ui_post_progress" || name == "ps_ui_progress_reset_cancel" ||
-         name == "ps_ui_progress_request_cancel" || name == "ps_ui_progress_is_cancelled";
+  return name == "ps_ui_post_progress" || name == "ps_ui_wake" ||
+         name == "ps_ui_progress_reset_cancel" || name == "ps_ui_progress_request_cancel" ||
+         name == "ps_ui_progress_is_cancelled";
 }
 
 } // namespace

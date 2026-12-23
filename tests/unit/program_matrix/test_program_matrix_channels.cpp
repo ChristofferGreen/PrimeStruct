@@ -729,4 +729,85 @@ main() {
   runChannelProgram(program);
 }
 
+TEST_CASE("channel_try_send_receive") {
+  program_matrix::ProgramCase program;
+  program.name = "channel_try_send_receive";
+  program.source = R"(
+import /std/sync/*
+
+[effects(channel, heap_alloc, io_out), return<int>]
+main() {
+  jobs{Channel<i64>{[capacity] 2i32}}
+  pick(jobs.tryReceive()) {
+    none {
+      print_line(1i32)
+    }
+    some(v) {
+      print_line(0i32)
+    }
+  }
+  print_line(jobs.trySend(10i64))
+  print_line(jobs.trySend(20i64))
+  print_line(jobs.trySend(30i64))
+  pick(jobs.tryReceive()) {
+    none {
+      print_line(0i64)
+    }
+    some(v) {
+      print_line(v)
+    }
+  }
+  print_line(jobs.trySend(40i64))
+  jobs.close()
+  pick(jobs.tryReceive()) {
+    none {
+      print_line(0i64)
+    }
+    some(v) {
+      print_line(v)
+    }
+  }
+  pick(jobs.tryReceive()) {
+    none {
+      print_line(0i64)
+    }
+    some(v) {
+      print_line(v)
+    }
+  }
+  pick(jobs.tryReceive()) {
+    none {
+      print_line(9i32)
+    }
+    some(v) {
+      print_line(0i32)
+    }
+  }
+  return(0i32)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "1\n1\n1\n0\n10\n1\n20\n40\n9\n";
+  runChannelProgram(program);
+}
+
+TEST_CASE("channel_try_send_closed") {
+  program_matrix::ProgramCase program;
+  program.name = "channel_try_send_closed";
+  program.source = R"(
+import /std/sync/*
+
+[effects(channel, heap_alloc, io_out), return<int>]
+main() {
+  jobs{Channel<i64>{[capacity] 2i32}}
+  jobs.close()
+  print_line(jobs.trySend(1i64))
+  return(0i32)
+}
+)";
+  program.exitCode = 3;
+  program.vmStderr = "send on a closed channel\n";
+  runChannelProgram(program);
+}
+
 TEST_SUITE_END();

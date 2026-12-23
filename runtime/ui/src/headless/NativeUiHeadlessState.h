@@ -305,7 +305,8 @@ struct Action {
     Canvas, // a canvas, timer, player or request event, or a `snap` of the canvas script (NativeUiHeadlessCanvas.cpp)
     LspDiagnostics,
     LspDefinition,
-    LspHover
+    LspHover,
+    Wake
   } kind = Kind::Quit;
   int32_t command =
       0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
@@ -1068,6 +1069,9 @@ inline bool deliverNextEvent() {
       s.eventProgressPercent = action.progressPercent;
       s.eventProgressDone = action.progressDone;
       s.eventProgressOk = action.progressOk;
+      return true;
+    case Action::Kind::Wake:
+      setEvent(PS_UI_EVENT_WAKE);
       return true;
     case Action::Kind::DatePickerChange: {
       Control *picker = control(action.handle);

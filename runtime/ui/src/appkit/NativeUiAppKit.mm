@@ -580,6 +580,25 @@ bool ps_ui_post_progress(uint64_t opId,
   return true;
 }
 
+void ps_ui_wake(void) {
+  State &s = state();
+  if (!s.initialized.load(std::memory_order_acquire) ||
+      s.quitting.load(std::memory_order_acquire)) {
+    return;
+  }
+  dispatch_async(dispatch_get_main_queue(), ^{
+    State &mainState = state();
+    if (!usable() || mainState.quitting.load(std::memory_order_relaxed)) {
+      return;
+    }
+    PendingEvent event;
+    event.kind = PS_UI_EVENT_WAKE;
+    mainState.pending.push_back(std::move(event));
+    wakeEventLoop();
+  });
+  wakeEventLoop();
+}
+
 bool ps_ui_progress_reset_cancel(uint64_t opId) {
   State &s = state();
   if (!s.initialized.load(std::memory_order_acquire) || opId == 0) {

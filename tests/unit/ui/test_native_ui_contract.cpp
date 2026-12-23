@@ -92,6 +92,7 @@ TEST_CASE("contract: the ABI is version 0 and ps_ui_init starts the app once") {
   CHECK(ps_ui_window_create("Early", 100, 100) == 0);
   CHECK(ps_ui_text_view_create() == 0);
   CHECK_FALSE(ps_ui_post_progress(1, 0, 10, "early", false, true));
+  ps_ui_wake();
   CHECK_FALSE(ps_ui_progress_reset_cancel(1));
   CHECK_FALSE(ps_ui_progress_request_cancel(1));
   CHECK_FALSE(ps_ui_progress_is_cancelled(1));
@@ -686,6 +687,7 @@ TEST_CASE("contract: progress bridge and cancellation enforce opId and thread ru
     requestOffThread = ps_ui_progress_request_cancel(11);
     cancelledOffThread = ps_ui_progress_is_cancelled(11);
     postedOffThread = ps_ui_post_progress(11, 1, 40, "worker", false, true);
+    ps_ui_wake();
   }).empty());
   CHECK(resetOffThread);
   CHECK(requestOffThread);

@@ -137,6 +137,22 @@ bool ps_ui_post_progress(uint64_t opId,
   return true;
 }
 
+void ps_ui_wake(void) {
+  ProgressBridge &bridge = progressBridge();
+  if (!bridge.initialized.load(std::memory_order_acquire) ||
+      bridge.quitting.load(std::memory_order_acquire)) {
+    return;
+  }
+  Action action;
+  action.kind = Action::Kind::Wake;
+  std::lock_guard<std::mutex> lock(bridge.mutex);
+  if (!bridge.initialized.load(std::memory_order_relaxed) ||
+      bridge.quitting.load(std::memory_order_relaxed)) {
+    return;
+  }
+  state().actions.push_back(std::move(action));
+}
+
 bool ps_ui_progress_reset_cancel(uint64_t opId) {
   ProgressBridge &bridge = progressBridge();
   if (!bridge.initialized.load(std::memory_order_acquire) || opId == 0) {

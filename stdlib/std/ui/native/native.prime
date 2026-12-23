@@ -961,6 +961,10 @@ ps_ui_date_picker_set_date([u64] picker, [/std/text/String] isoDate) {
 ps_ui_post_progress([u64] opId, [i32] stepIndex, [i32] percent, [/std/text/String] detail, [bool] done, [bool] ok) {
 }
 
+[host return<void>]
+ps_ui_wake() {
+}
+
 [host return<i32>]
 ps_ui_event_progress_percent() {
 }
