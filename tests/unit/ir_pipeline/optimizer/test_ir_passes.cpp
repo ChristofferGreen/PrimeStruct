@@ -2241,3 +2241,211 @@ TEST_CASE("tail-self-loop leaves non-tail recursion and local-address functions 
   REQUIRE_FALSE(report.runs.empty());
   CHECK_FALSE(report.runs[0].changed);
 }
+
+TEST_CASE("sccp propagates constants across branches and block parameters") {
+  // Always takes the true arm, passes constant 42 into the join, folds the branch and arithmetic away.
+  expectGolden("sccp",
+               {"constant condition folds CondBr and removes unreachable arm",
+                assemble({"PushI32 1",
+                          "JumpIfZero 4",
+                          "PushI32 42",
+                          "Jump 5",
+                          "LoadLocal 0",
+                          "PushI32 1",
+                          "AddI32",
+                          "ReturnI32"}),
+                assemble({"PushI32 43", "ReturnI32"}),
+                0});
+
+  // When a join receives a constant along the only executable edge, it propagates through
+  // arithmetic at the join too.
+  primec::IrModule module = moduleOf(assemble({"PushI32 0",
+                                               "JumpIfZero 4",
+                                               "LoadLocal 0",
+                                               "Jump 5",
+                                               "PushI32 10",
+                                               "PushI32 5",
+                                               "AddI32",
+                                               "ReturnI32"}),
+                                     0);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"sccp"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  const std::string text = listing(module);
+  CHECK(text.find("AddI32") == std::string::npos);
+  CHECK(text.find("JumpIfZero") == std::string::npos);
+  CHECK(text.find("LoadLocal") == std::string::npos);
+  CHECK(text.find("PushI32 15") != std::string::npos);
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 15);
+}
+
+TEST_CASE("sccp does not let dead edges poison joins") {
+  // Dead edge passes a non-constant (parameter 0); live edge passes constant 7.
+  // Because the false edge is never executable, the join parameter stays constant 7.
+  primec::IrModule module = moduleOf(assemble({"PushI32 1",
+                                               "JumpIfZero 4",
+                                               "PushI32 7",
+                                               "Jump 5",
+                                               "LoadLocal 0",
+                                               "PushI32 3",
+                                               "AddI32",
+                                               "ReturnI32"}),
+                                     0);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"sccp"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  const std::string text = listing(module);
+  CHECK(text.find("JumpIfZero") == std::string::npos);
+  CHECK(text.find("AddI32") == std::string::npos);
+  CHECK(text.find("PushI32 10") != std::string::npos);
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 10);
+}
+
+TEST_CASE("sccp folds constant-initialized locals into entry guards and exit flags") {
+  // Pattern matching float_series / aggregate / json_scan / vector_sum:
+  //   local 0 = 20000000;
+  //   if (local 0 < 0) return 1;
+  //   local 1 = 1;
+  //   if (local 1 != 0) return 7;
+  //   return 9;
+  primec::IrModule module = moduleOf(assemble({"PushI32 20000000",
+                                               "StoreLocal 0",
+                                               "LoadLocal 0",
+                                               "PushI32 0",
+                                               "CmpLtI32",
+                                               "JumpIfZero 8",
+                                               "PushI32 1",
+                                               "ReturnI32",
+                                               "PushI32 1",
+                                               "StoreLocal 1",
+                                               "LoadLocal 1",
+                                               "JumpIfZero 14",
+                                               "PushI32 7",
+                                               "ReturnI32",
+                                               "PushI32 9",
+                                               "ReturnI32"}),
+                                     0);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"sccp"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  const std::string text = listing(module);
+  CHECK(text.find("CmpLtI32") == std::string::npos);
+  CHECK(text.find("JumpIfZero") == std::string::npos);
+  CHECK(text.find("LoadLocal") == std::string::npos);
+  CHECK(text.find("PushI32 7") != std::string::npos);
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 7);
+}
+
+TEST_CASE("sccp keeps loop-invariant constant local and widens loop-modified local") {
+  // local 0 = 5 (loop-invariant constant)
+  // local 1 = 0 (loop counter, modified each iteration -> must be Overdefined)
+  // while (local 1 < local 0) { local 1 = local 1 + 1; }
+  // return local 1;
+  primec::IrModule module = moduleOf(assemble({"PushI32 5",
+                                               "StoreLocal 0",
+                                               "PushI32 0",
+                                               "StoreLocal 1",
+                                               "LoadLocal 1",
+                                               "LoadLocal 0",
+                                               "CmpLtI32",
+                                               "JumpIfZero 12",
+                                               "LoadLocal 1",
+                                               "PushI32 1",
+                                               "AddI32",
+                                               "StoreLocal 1",
+                                               "Jump 4",
+                                               "LoadLocal 1",
+                                               "ReturnI32"}),
+                                     0);
+  // Fix JumpIfZero target: index 13 is LoadLocal 1 (return).
+  module.functions[0].instructions[7].imm = 13;
+
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"sccp"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  // Loop-invariant LoadLocal local 0 must be folded to PushI32 5.
+  CHECK(text.find("LoadLocal local 0") == std::string::npos);
+  // Loop-modified local 1 must remain live (not falsely folded to 0 or 1).
+  CHECK(text.find("LoadLocal local 1") != std::string::npos);
+  CHECK(text.find("CmpLtI32") != std::string::npos);
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 5);
+}
+
+TEST_CASE("sccp does not fold division by zero") {
+  primec::IrModule module =
+      moduleOf(assemble({"PushI32 10", "PushI32 0", "DivI32", "ReturnI32"}), 0);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"sccp"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  const std::string text = listing(module);
+  CHECK(text.find("DivI32") != std::string::npos);
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  CHECK_FALSE(outcome.ok);
+}
+
+TEST_CASE("sccp folds entry guard on float_series and aggregate shaped IR") {
+  // Entry guard with i64 count (like float_series 20000000 / aggregate 5000000).
+  for (const char *pushCount : {"PushI64 20000000", "PushI64 5000000"}) {
+    CAPTURE(pushCount);
+    primec::IrModule module = moduleOf(assemble({pushCount,
+                                                 "StoreLocal 0",
+                                                 "LoadLocal 0",
+                                                 "PushI64 0",
+                                                 "CmpLtI64",
+                                                 "JumpIfZero 8",
+                                                 "PushI32 1",
+                                                 "ReturnI32",
+                                                 "PushI32 0",
+                                                 "ReturnI32"}),
+                                       0);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"sccp"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+        error);
+    const std::string text = listing(module);
+    CHECK(text.find("CmpLtI64") == std::string::npos);
+    CHECK(text.find("JumpIfZero") == std::string::npos);
+    const optimizer_test::Outcome outcome = optimizer_test::run(module);
+    REQUIRE(outcome.ok);
+    CHECK(outcome.result == 0);
+  }
+}

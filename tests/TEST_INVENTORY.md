@@ -6363,6 +6363,12 @@ Total: 13049 test cases across 778 files.
 - the optimizer hands over no SSA form when no pass ran
 - optimizeSsaModule optimizes a pre-built SsaModule identically to optimizeIrModule
 - optimizeSsaModuleWithPasses verify-each catches malformed SSA
+- sccp propagates constants across branches and block parameters
+- sccp does not let dead edges poison joins
+- sccp folds constant-initialized locals into entry guards and exit flags
+- sccp keeps loop-invariant constant local and widens loop-modified local
+- sccp does not fold division by zero
+- sccp folds entry guard on float_series and aggregate shaped IR
 
 ### test_ir_pure_semantics.cpp
 

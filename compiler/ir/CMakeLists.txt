@@ -17,6 +17,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassIfConvert.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassLoopRotate.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassLocalSroa.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassSccp.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassCopyProp.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassDeadStore.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassTailMerge.cpp
