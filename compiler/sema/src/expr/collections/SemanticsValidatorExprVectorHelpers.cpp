@@ -9,48 +9,42 @@
 namespace primec::semantics {
 namespace {
 
-bool isStdNamespacedVectorCompatibilityHelperCallPath(
-    const std::string &resolved,
-    const std::string &namespacedCollection,
-    const std::string &namespacedHelper) {
+bool isStdNamespacedVectorCompatibilityHelperCallPath(const std::string &resolved,
+                                                      const std::string &namespacedCollection,
+                                                      const std::string &namespacedHelper) {
   return namespacedCollection == "vector" &&
          isStdNamespacedVectorCompatibilityHelperPath(resolved, namespacedHelper);
 }
 
-bool isStdNamespacedVectorCompatibilityDirectCall(
-    const Expr &expr,
-    const std::string &resolved,
-    const std::string &namespacedCollection,
-    const std::string &namespacedHelper) {
-  return !expr.isMethodCall &&
-         isStdNamespacedVectorCompatibilityHelperCallPath(
-             resolved, namespacedCollection, namespacedHelper);
+bool isStdNamespacedVectorCompatibilityDirectCall(const Expr &expr,
+                                                  const std::string &resolved,
+                                                  const std::string &namespacedCollection,
+                                                  const std::string &namespacedHelper) {
+  return !expr.isMethodCall && isStdNamespacedVectorCompatibilityHelperCallPath(
+                                   resolved, namespacedCollection, namespacedHelper);
 }
 
-bool isStdNamespacedVectorCompatibilityMethodCallSite(
-    const Expr &expr,
-    const std::string &resolved,
-    const std::string &namespacedCollection,
-    const std::string &namespacedHelper) {
-  return expr.isMethodCall &&
-         isStdNamespacedVectorCompatibilityHelperCallPath(
-             resolved, namespacedCollection, namespacedHelper);
+bool isStdNamespacedVectorCompatibilityMethodCallSite(const Expr &expr,
+                                                      const std::string &resolved,
+                                                      const std::string &namespacedCollection,
+                                                      const std::string &namespacedHelper) {
+  return expr.isMethodCall && isStdNamespacedVectorCompatibilityHelperCallPath(
+                                  resolved, namespacedCollection, namespacedHelper);
 }
 
-bool isStdNamespacedVectorDirectCallReceiverCompatible(
-    const std::string &receiverFamily,
-    bool hasReceiverCompatibleVisibleDefinition,
-    bool isCountCapacityNamedArgException) {
+bool isStdNamespacedVectorDirectCallReceiverCompatible(const std::string &receiverFamily,
+                                                       bool hasReceiverCompatibleVisibleDefinition,
+                                                       bool isCountCapacityNamedArgException) {
   return receiverFamily == "vector" ||
          receiverFamily == legacyExperimentalVectorCompatibilityFamilyName() ||
-         hasReceiverCompatibleVisibleDefinition ||
-         isCountCapacityNamedArgException;
+         hasReceiverCompatibleVisibleDefinition || isCountCapacityNamedArgException;
 }
 
-bool isVectorHelperReceiverName(const Expr &candidate,
-                                const std::vector<ParameterInfo> &params,
-                                const std::unordered_map<std::string, BindingInfo> &locals,
-                                const std::function<bool(const BindingInfo &)> &isCollectionTraitBinding);
+bool isVectorHelperReceiverName(
+    const Expr &candidate,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const std::function<bool(const BindingInfo &)> &isCollectionTraitBinding);
 
 bool shouldProbePositionalReorderedVectorHelperReceiver(
     const Expr &expr,
@@ -70,10 +64,11 @@ bool shouldProbePositionalReorderedVectorHelperReceiver(
                expr.args().front(), params, locals, isCollectionTraitBinding)));
 }
 
-bool isVectorHelperReceiverName(const Expr &candidate,
-                                const std::vector<ParameterInfo> &params,
-                                const std::unordered_map<std::string, BindingInfo> &locals,
-                                const std::function<bool(const BindingInfo &)> &isCollectionTraitBinding) {
+bool isVectorHelperReceiverName(
+    const Expr &candidate,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const std::function<bool(const BindingInfo &)> &isCollectionTraitBinding) {
   if (candidate.kind() != Expr::Kind::Name) {
     return false;
   }
@@ -119,9 +114,9 @@ bool NameResolver::isUnqualifiedCollectionBuiltinName(const Expr &candidate,
   if (!candidate.isMethodCall && hasImportedDefinitionPath(resolved)) {
     return true;
   }
-  return resolved.empty() || (!hasDefinitionPath(resolved) &&
-                              !hasDeclaredDefinitionPath(resolved) &&
-                              !hasImportedDefinitionPath(resolved));
+  return resolved.empty() ||
+         (!hasDefinitionPath(resolved) && !hasDeclaredDefinitionPath(resolved) &&
+          !hasImportedDefinitionPath(resolved));
 }
 
 bool NameResolver::resolveVectorHelperMethodTarget(
@@ -140,15 +135,13 @@ bool NameResolver::resolveVectorHelperMethodTarget(
     normalizedHelperName.erase(specializationSuffix);
   }
   std::string canonicalVectorHelperName;
-  if (resolveCanonicalVectorHelperNameFromResolvedPath(
-          "/" + normalizedHelperName, canonicalVectorHelperName)) {
+  if (resolveCanonicalVectorHelperNameFromResolvedPath("/" + normalizedHelperName,
+                                                       canonicalVectorHelperName)) {
     normalizedHelperName = canonicalVectorHelperName;
   } else if (isUnrootedVectorHelperPath(normalizedHelperName)) {
     normalizedHelperName.erase(0, unrootedVectorHelperPrefix().size());
   } else if (std::string soaHelperName;
-             splitSoaSurfaceHelperPath(normalizedHelperName,
-                                       &soaHelperName,
-                                       nullptr)) {
+             splitSoaSurfaceHelperPath(normalizedHelperName, &soaHelperName, nullptr)) {
     normalizedHelperName = soaHelperName;
   } else if (const std::string keyValueHelperName =
                  metadataBackedKeyValueHelperMethodName(normalizedHelperName);
@@ -172,7 +165,8 @@ bool NameResolver::resolveVectorHelperMethodTarget(
     return prefix + "/" + callExpr.name();
   };
   auto isRootKeyValueAliasPath = [](const std::string &path) {
-    return collection_helpers::isCollectionFamilyRoot(path, collection_helpers::CollectionFamily::Map) ||
+    return collection_helpers::isCollectionFamilyRoot(path,
+                                                      collection_helpers::CollectionFamily::Map) ||
            path.rfind(collection_helpers::kRootedMapSpecialized, 0) == 0;
   };
   auto isLocalRootKeyValueAliasCall = [&](const Expr &candidate) {
@@ -185,11 +179,10 @@ bool NameResolver::resolveVectorHelperMethodTarget(
   auto bindingHasCollectionTrait = [&](const BindingInfo &binding,
                                        const std::string &namespacePrefix,
                                        std::string_view traitName) {
-    return typeHasCollectionCategoryTrait(binding.typeName, namespacePrefix,
-                                          traitName);
+    return typeHasCollectionCategoryTrait(binding.typeName, namespacePrefix, traitName);
   };
   auto resolveCollectionVectorReceiver = [&](const Expr &candidate,
-                                               std::string &elemTypeOut) -> bool {
+                                             std::string &elemTypeOut) -> bool {
     BindingInfo inferredBinding;
     if (candidate.kind() == Expr::Kind::Name) {
       if (const BindingInfo *paramBinding = findParamBinding(params, candidate.name())) {
@@ -203,9 +196,11 @@ bool NameResolver::resolveVectorHelperMethodTarget(
     if (candidate.kind() == Expr::Kind::Call) {
       std::string collectionTypePath;
       if (resolveCallCollectionTypePath(candidate, params, locals, collectionTypePath) &&
-          (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector) ||
+          (collection_helpers::isCollectionFamilyRoot(
+               collectionTypePath, collection_helpers::CollectionFamily::Vector) ||
            isInternalSoaCollectionTypePath(collectionTypePath) ||
-           collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Map))) {
+           collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                      collection_helpers::CollectionFamily::Map))) {
         return false;
       }
       auto defIt = state_.defMap.find(resolveCalleePath(candidate));
@@ -253,9 +248,11 @@ bool NameResolver::resolveVectorHelperMethodTarget(
     if (candidate.kind() == Expr::Kind::Call) {
       std::string collectionTypePath;
       if (resolveCallCollectionTypePath(candidate, params, locals, collectionTypePath) &&
-          (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector) ||
+          (collection_helpers::isCollectionFamilyRoot(
+               collectionTypePath, collection_helpers::CollectionFamily::Vector) ||
            isInternalSoaCollectionTypePath(collectionTypePath) ||
-           collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Map))) {
+           collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                      collection_helpers::CollectionFamily::Map))) {
         return false;
       }
       auto defIt = state_.defMap.find(resolveCalleePath(candidate));
@@ -288,8 +285,7 @@ bool NameResolver::resolveVectorHelperMethodTarget(
     }
     return false;
   };
-  auto resolveBorrowedSoaVectorReceiver = [&](const Expr &candidate,
-                                              std::string &elemTypeOut) {
+  auto resolveBorrowedSoaVectorReceiver = [&](const Expr &candidate, std::string &elemTypeOut) {
     auto bindingTypeText = [](const BindingInfo &binding) {
       if (binding.typeTemplateArg.empty()) {
         return binding.typeName;
@@ -299,12 +295,11 @@ bool NameResolver::resolveVectorHelperMethodTarget(
     BindingInfo inferredBinding;
     if (candidate.kind() == Expr::Kind::Name) {
       if (const BindingInfo *paramBinding = findParamBinding(params, candidate.name())) {
-        return resolveExperimentalBorrowedSoaTypeText(bindingTypeText(*paramBinding),
-                                                      elemTypeOut);
+        return resolveExperimentalBorrowedSoaTypeText(bindingTypeText(*paramBinding), elemTypeOut);
       }
       if (auto localIt = locals.find(candidate.name()); localIt != locals.end()) {
-        return resolveExperimentalBorrowedSoaTypeText(
-            bindingTypeText(localIt->second), elemTypeOut);
+        return resolveExperimentalBorrowedSoaTypeText(bindingTypeText(localIt->second),
+                                                      elemTypeOut);
       }
     }
     if (candidate.kind() == Expr::Kind::Call) {
@@ -338,31 +333,29 @@ bool NameResolver::resolveVectorHelperMethodTarget(
       helperName = collection_helpers::kGetRef;
     } else if (helperName == "ref") {
       helperName = collection_helpers::kRefRef;
-    } else if (helperName == "to_aos") {
+    } else if (helperName == collection_helpers::kToAos) {
       helperName = collection_helpers::kToAosRef;
     }
-    return preferredSoaHelperTargetForCollectionType(
-        helperName, internalSoaCollectionTypePath(true));
+    return preferredSoaHelperTargetForCollectionType(helperName,
+                                                     internalSoaCollectionTypePath(true));
   };
-  auto tryResolveVectorReceiverSamePathSoaHelper =
-      [&](std::string_view helperName) -> bool {
+  auto tryResolveVectorReceiverSamePathSoaHelper = [&](std::string_view helperName) -> bool {
     if (!isSupportedCompatibilitySoaHelperName(helperName)) {
       return false;
     }
-    if (!usesSamePathSoaHelperTargetForCollectionType(helperName, collection_helpers::kRootedVector)) {
+    if (!usesSamePathSoaHelperTargetForCollectionType(helperName,
+                                                      collection_helpers::kRootedVector)) {
       return false;
     }
-    resolvedOut = preferredSoaHelperTargetForCollectionType(helperName,
-                                                            collection_helpers::kRootedVector);
+    resolvedOut =
+        preferredSoaHelperTargetForCollectionType(helperName, collection_helpers::kRootedVector);
     return true;
   };
-  auto tryResolvePublishedVectorAccessHelper =
-      [&](std::string_view helperName) -> bool {
+  auto tryResolvePublishedVectorAccessHelper = [&](std::string_view helperName) -> bool {
     if (!(helperName == "at" || helperName == "at_unsafe")) {
       return false;
     }
-    const std::string preferredHelperTarget =
-        preferredBareVectorHelperTarget(helperName);
+    const std::string preferredHelperTarget = preferredBareVectorHelperTarget(helperName);
     if (!hasDeclaredDefinitionPath(preferredHelperTarget) &&
         !hasImportedDefinitionPath(preferredHelperTarget)) {
       return false;
@@ -375,8 +368,7 @@ bool NameResolver::resolveVectorHelperMethodTarget(
     if (tryResolvePublishedVectorAccessHelper(normalizedHelperName)) {
       return true;
     }
-    resolvedOut = categoryCollectionVectorHelperTarget(normalizedHelperName,
-                                                       experimentalElemType);
+    resolvedOut = categoryCollectionVectorHelperTarget(normalizedHelperName, experimentalElemType);
     return true;
   }
   std::string experimentalSoaElemType;
@@ -390,11 +382,10 @@ bool NameResolver::resolveVectorHelperMethodTarget(
   }
   if (resolveExperimentalSoaVectorReceiver(receiver, experimentalSoaElemType) &&
       (normalizedHelperName == "get" || normalizedHelperName == "ref" ||
-       normalizedHelperName == "to_aos" ||
-       normalizedHelperName == "push" || normalizedHelperName == "reserve")) {
-    resolvedOut =
-        preferredSoaHelperTargetForCollectionType(normalizedHelperName,
-                                                  internalSoaCollectionTypePath(true));
+       normalizedHelperName == collection_helpers::kToAos || normalizedHelperName == "push" ||
+       normalizedHelperName == "reserve")) {
+    resolvedOut = preferredSoaHelperTargetForCollectionType(normalizedHelperName,
+                                                            internalSoaCollectionTypePath(true));
     return true;
   }
   if (receiver.kind() == Expr::Kind::Call &&
@@ -402,11 +393,12 @@ bool NameResolver::resolveVectorHelperMethodTarget(
        normalizedHelperName == "capacity" || normalizedHelperName == "at" ||
        normalizedHelperName == "at_unsafe" || normalizedHelperName == "insert" ||
        normalizedHelperName == "get" || normalizedHelperName == "ref" ||
-       normalizedHelperName == "to_aos" || normalizedHelperName == "push" ||
+       normalizedHelperName == collection_helpers::kToAos || normalizedHelperName == "push" ||
        normalizedHelperName == "reserve")) {
     std::string collectionTypePath;
     if (resolveCallCollectionTypePath(receiver, params, locals, collectionTypePath)) {
-      if (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector)) {
+      if (collection_helpers::isCollectionFamilyRoot(
+              collectionTypePath, collection_helpers::CollectionFamily::Vector)) {
         if (tryResolveVectorReceiverSamePathSoaHelper(normalizedHelperName)) {
           return true;
         }
@@ -416,14 +408,14 @@ bool NameResolver::resolveVectorHelperMethodTarget(
       if (isInternalSoaCollectionTypePath(collectionTypePath) &&
           (collection_helpers::isCountHelperName(normalizedHelperName) ||
            normalizedHelperName == "get" || normalizedHelperName == "ref" ||
-           normalizedHelperName == "to_aos" ||
-           normalizedHelperName == "push" || normalizedHelperName == "reserve")) {
-        resolvedOut =
-            preferredSoaHelperTargetForCollectionType(normalizedHelperName,
-                                                      internalSoaCollectionTypePath(true));
+           normalizedHelperName == collection_helpers::kToAos || normalizedHelperName == "push" ||
+           normalizedHelperName == "reserve")) {
+        resolvedOut = preferredSoaHelperTargetForCollectionType(
+            normalizedHelperName, internalSoaCollectionTypePath(true));
         return true;
       }
-      if (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Map) &&
+      if (collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                     collection_helpers::CollectionFamily::Map) &&
           !isLocalRootKeyValueAliasCall(receiver) &&
           (collection_helpers::isContainsHelperName(normalizedHelperName) ||
            collection_helpers::isTryAtHelperName(normalizedHelperName) ||
@@ -447,7 +439,8 @@ bool NameResolver::resolveVectorHelperMethodTarget(
     if (state_.structNames.count(resolvedType) == 0 && state_.defMap.count(resolvedType) == 0) {
       // A type declared in an enclosing namespace or at the root (a method of a generic struct runs in the
       // specialization's own namespace), or an imported one.
-      const std::string enclosingType = resolveMethodTargetStructTypePath(typeName, namespacePrefix);
+      const std::string enclosingType =
+          resolveMethodTargetStructTypePath(typeName, namespacePrefix);
       if (!enclosingType.empty()) {
         resolvedType = enclosingType;
       }
@@ -456,18 +449,15 @@ bool NameResolver::resolveVectorHelperMethodTarget(
   };
   auto tryResolveConcreteExperimentalSoaWrapperHelper =
       [&](const std::string &resolvedType) -> bool {
-    const std::string normalizedResolvedType =
-        std::string(trimLeadingSlash(resolvedType));
+    const std::string normalizedResolvedType = std::string(trimLeadingSlash(resolvedType));
     const bool isExperimentalSoaWrapperType =
         isExperimentalSoaVectorTypePath(normalizedResolvedType) ||
         isExperimentalSoaVectorSpecializedTypePath(resolvedType);
-    if (!isExperimentalSoaWrapperType ||
-        !hasVisibleSoaHelperTargetForCurrentImports(helperName)) {
+    if (!isExperimentalSoaWrapperType || !hasVisibleSoaHelperTargetForCurrentImports(helperName)) {
       return false;
     }
     resolvedOut =
-        preferredSoaHelperTargetForCollectionType(
-            helperName, internalSoaCollectionTypePath(true));
+        preferredSoaHelperTargetForCollectionType(helperName, internalSoaCollectionTypePath(true));
     return true;
   };
   if (receiver.kind() == Expr::Kind::Name) {
@@ -487,9 +477,8 @@ bool NameResolver::resolveVectorHelperMethodTarget(
       return false;
     }
     const std::string normalizedTypeName = normalizeBindingTypeName(typeName);
-    const std::string collectionTypePath =
-        inferMethodCollectionTypePathFromTypeText(receiverTypeText.empty() ? typeName
-                                                                          : receiverTypeText);
+    const std::string collectionTypePath = inferMethodCollectionTypePathFromTypeText(
+        receiverTypeText.empty() ? typeName : receiverTypeText);
     const std::string resolvedType =
         !collectionTypePath.empty() ? collectionTypePath
                                     : resolveReceiverTypePath(typeName, receiver.namespacePrefix());
@@ -498,11 +487,14 @@ bool NameResolver::resolveVectorHelperMethodTarget(
     }
     const bool receiverHasKeyValueTrait =
         typeHasCollectionCategoryTrait(typeName, receiver.namespacePrefix(), "KeyValue");
-    if (collection_helpers::isCollectionFamilyRoot(resolvedType, collection_helpers::CollectionFamily::Vector) &&
+    if (collection_helpers::isCollectionFamilyRoot(resolvedType,
+                                                   collection_helpers::CollectionFamily::Vector) &&
         tryResolveVectorReceiverSamePathSoaHelper(normalizedHelperName)) {
       return true;
     }
-    if ((collection_helpers::isCollectionFamilyRoot(resolvedType, collection_helpers::CollectionFamily::Map) || receiverHasKeyValueTrait) &&
+    if ((collection_helpers::isCollectionFamilyRoot(resolvedType,
+                                                    collection_helpers::CollectionFamily::Map) ||
+         receiverHasKeyValueTrait) &&
         (collection_helpers::isCountHelperName(normalizedHelperName) ||
          normalizedHelperName == "size" ||
          collection_helpers::isContainsHelperName(normalizedHelperName) ||
@@ -513,7 +505,8 @@ bool NameResolver::resolveVectorHelperMethodTarget(
       resolvedOut = preferredBareKeyValueHelperTarget(normalizedHelperName);
       return true;
     }
-    if (collection_helpers::isCollectionFamilyRoot(resolvedType, collection_helpers::CollectionFamily::Vector) &&
+    if (collection_helpers::isCollectionFamilyRoot(resolvedType,
+                                                   collection_helpers::CollectionFamily::Vector) &&
         isVectorCompatibilityHelperName(normalizedHelperName)) {
       resolvedOut = preferredBareVectorHelperTarget(normalizedHelperName);
       return true;
@@ -525,9 +518,8 @@ bool NameResolver::resolveVectorHelperMethodTarget(
          collection_helpers::isRefHelperName(normalizedHelperName) ||
          collection_helpers::isToAosHelperName(normalizedHelperName) ||
          normalizedHelperName == "push" || normalizedHelperName == "reserve")) {
-      resolvedOut =
-          preferredSoaHelperTargetForCollectionType(normalizedHelperName,
-                                                    internalSoaCollectionTypePath(true));
+      resolvedOut = preferredSoaHelperTargetForCollectionType(normalizedHelperName,
+                                                              internalSoaCollectionTypePath(true));
       return true;
     }
     if (tryResolveConcreteExperimentalSoaWrapperHelper(resolvedType)) {
@@ -539,12 +531,12 @@ bool NameResolver::resolveVectorHelperMethodTarget(
     // IR lowerer then misread bare count(soaValues) as a struct slot-count.
     // preferredSoaHelperTargetForCurrentImports keeps a genuine user
     // same-path /soa/<helper> shadow first and canonicalizes to the public
-    // /std/collections/soa/<helper> surface otherwise.
-    if ((collection_helpers::isCollectionFamilyRoot(resolvedType, collection_helpers::CollectionFamily::Soa) || normalizedTypeName == "soa" ||
-         normalizedTypeName.rfind("soa<", 0) == 0) &&
+    // canonical columnar helper surface otherwise.
+    if ((collection_helpers::isCollectionFamilyRoot(resolvedType,
+                                                    collection_helpers::CollectionFamily::Soa) ||
+         normalizedTypeName == "soa" || normalizedTypeName.rfind("soa<", 0) == 0) &&
         isSupportedCompatibilitySoaHelperName(normalizedHelperName)) {
-      resolvedOut =
-          preferredSoaHelperTargetForCurrentImports(normalizedHelperName);
+      resolvedOut = preferredSoaHelperTargetForCurrentImports(normalizedHelperName);
       return true;
     }
     if (state_.sumNames.count(resolvedType) > 0) {
@@ -565,9 +557,8 @@ bool NameResolver::resolveVectorHelperMethodTarget(
            collection_helpers::isRefHelperName(normalizedHelperName) ||
            collection_helpers::isToAosHelperName(normalizedHelperName) ||
            normalizedHelperName == "push" || normalizedHelperName == "reserve")) {
-        resolvedOut =
-            preferredSoaHelperTargetForCollectionType(normalizedHelperName,
-                                                      internalSoaCollectionTypePath(true));
+        resolvedOut = preferredSoaHelperTargetForCollectionType(
+            normalizedHelperName, internalSoaCollectionTypePath(true));
         return true;
       }
       if (isVectorCompatibilityHelperName(normalizedHelperName)) {
@@ -579,8 +570,8 @@ bool NameResolver::resolveVectorHelperMethodTarget(
           if (tryResolvePublishedVectorAccessHelper(normalizedHelperName)) {
             return true;
           }
-          resolvedOut = categoryCollectionVectorHelperTarget(normalizedHelperName,
-                                                             experimentalElemType);
+          resolvedOut =
+              categoryCollectionVectorHelperTarget(normalizedHelperName, experimentalElemType);
           return true;
         }
       }
@@ -590,10 +581,10 @@ bool NameResolver::resolveVectorHelperMethodTarget(
       // Same public-soa gap as the Name-receiver branch above: a call
       // returning soa<T> otherwise falls into the generic fallback and
       // fabricates a definition-less "/soa/<helper>" path.
-      if (collection_helpers::isCollectionFamilyRoot(resolvedType, collection_helpers::CollectionFamily::Soa) &&
+      if (collection_helpers::isCollectionFamilyRoot(resolvedType,
+                                                     collection_helpers::CollectionFamily::Soa) &&
           isSupportedCompatibilitySoaHelperName(normalizedHelperName)) {
-        resolvedOut =
-            preferredSoaHelperTargetForCurrentImports(normalizedHelperName);
+        resolvedOut = preferredSoaHelperTargetForCurrentImports(normalizedHelperName);
         return true;
       }
       resolvedOut = resolvedType + "/" + normalizedHelperName;
@@ -644,8 +635,7 @@ bool NameResolver::resolveExprVectorHelperCall(
         path == resolveCalleePath(expr)) {
       return state_.defMap.count(path) > 0 || state_.paramsByDef.count(path) > 0;
     }
-    if (hasImportedDefinitionPath(path) ||
-        hasDeclaredDefinitionPath(path)) {
+    if (hasImportedDefinitionPath(path) || hasDeclaredDefinitionPath(path)) {
       return true;
     }
     if (!hasDefinitionFamilyPath(path)) {
@@ -655,7 +645,8 @@ bool NameResolver::resolveExprVectorHelperCall(
       auto paramsIt = state_.paramsByDef.find(path);
       if (paramsIt != state_.paramsByDef.end() && !paramsIt->second.empty()) {
         std::string experimentalElemType;
-        if (extractCollectionVectorElementType(paramsIt->second.front().binding, experimentalElemType)) {
+        if (extractCollectionVectorElementType(paramsIt->second.front().binding,
+                                               experimentalElemType)) {
           return false;
         }
       }
@@ -711,14 +702,14 @@ bool NameResolver::resolveExprVectorHelperCall(
       return "map";
     }
     const std::string normalizedBase = normalizeBindingTypeName(receiverBinding.typeName);
-    if (normalizedBase == "vector" ||
-        isInternalSoaCollectionTypeName(normalizedBase) ||
+    if (normalizedBase == "vector" || isInternalSoaCollectionTypeName(normalizedBase) ||
         normalizedBase == "array" || normalizedBase == "string") {
       return normalizedBase;
     }
     return {};
   };
-  auto hasReceiverCompatibleVisibleDefinitionPath = [&](const std::string &path, const Expr &receiverExpr) {
+  auto hasReceiverCompatibleVisibleDefinitionPath = [&](const std::string &path,
+                                                        const Expr &receiverExpr) {
     if (!hasVisibleDefinitionPath(path)) {
       return false;
     }
@@ -735,8 +726,7 @@ bool NameResolver::resolveExprVectorHelperCall(
     std::string keyType;
     std::string valueType;
     if (extractCollectionVectorElementType(binding, elemType)) {
-      return receiverFamily ==
-             legacyExperimentalVectorCompatibilityFamilyName();
+      return receiverFamily == legacyExperimentalVectorCompatibilityFamilyName();
     }
     if (extractKeyValueCollectionTypes(binding, keyType, valueType)) {
       return receiverFamily == "map";
@@ -784,17 +774,14 @@ bool NameResolver::resolveExprVectorHelperCall(
     if ((targetsStdNamespacedVectorCount || targetsStdNamespacedVectorCapacity) &&
         expr.args().size() != 1) {
       if (hasNamedArgs) {
-        return failVectorHelperDiagnostic(
-            "named arguments not supported for builtin calls");
+        return failVectorHelperDiagnostic("named arguments not supported for builtin calls");
       }
-      return failVectorHelperDiagnostic(
-          "argument count mismatch for builtin " + vectorHelper);
+      return failVectorHelperDiagnostic("argument count mismatch for builtin " + vectorHelper);
     }
   }
   const bool isStdNamespacedVectorCountCapacityNamedArgException =
       isStdNamespacedVectorCompatibilityDirectCallSite &&
-      (namespacedHelper == "count" || namespacedHelper == "capacity") &&
-      hasNamedArgs;
+      (namespacedHelper == "count" || namespacedHelper == "capacity") && hasNamedArgs;
   auto isBareVectorMutatorExpressionReceiver = [&](const Expr &receiverCandidate) {
     return !expr.isMethodCall && expr.namespacePrefix().empty() && expr.name() == vectorHelper &&
            classifyReceiverFamily(receiverCandidate) == "vector";
@@ -836,8 +823,7 @@ bool NameResolver::resolveExprVectorHelperCall(
                : canonicalVectorCompatibilityHelperPathOrFallback(vectorHelper)));
     }
   }
-  if (isStdNamespacedVectorCompatibilityDirectCallSite &&
-      !hasVisibleDefinitionPath(resolved) &&
+  if (isStdNamespacedVectorCompatibilityDirectCallSite && !hasVisibleDefinitionPath(resolved) &&
       !isStdNamespacedVectorCountCapacityNamedArgException) {
     return failVectorHelperDiagnostic("unknown call target: " + diagnosticCallTarget());
   }
@@ -849,8 +835,7 @@ bool NameResolver::resolveExprVectorHelperCall(
       explicitMethodPath = expr.namespacePrefix() + "/" + explicitMethodPath;
     }
     if (!hasVisibleDefinitionPath(explicitMethodPath)) {
-      return failVectorHelperDiagnostic("unknown method: " +
-                                        diagnosticCallTarget());
+      return failVectorHelperDiagnostic("unknown method: " + diagnosticCallTarget());
     }
     hasResolutionOut = true;
     resolvedPathOut = explicitMethodPath;
@@ -870,8 +855,7 @@ bool NameResolver::resolveExprVectorHelperCall(
     }
   }
 
-  bool resolvedVectorHelperDefinitionMissing =
-      !hasVisibleDefinitionPath(resolved);
+  bool resolvedVectorHelperDefinitionMissing = !hasVisibleDefinitionPath(resolved);
   size_t namedValuesReceiverIndex = expr.args().size();
   const bool hasNamedValuesReceiver = [&]() {
     if (!hasNamedArgs) {
@@ -899,11 +883,11 @@ bool NameResolver::resolveExprVectorHelperCall(
       const Expr &receiverCandidate = expr.args()[receiverIndex];
       if (isBareVectorMutatorExpressionReceiver(receiverCandidate) && !allowStatementOnlyMutator) {
         failedReceiverProbe = true;
-        return failVectorHelperDiagnostic(
-            vectorHelper + " is only supported as a statement");
+        return failVectorHelperDiagnostic(vectorHelper + " is only supported as a statement");
       }
       std::string methodTarget;
-      if (resolveVectorHelperMethodTarget(params, locals, receiverCandidate, vectorHelper, methodTarget)) {
+      if (resolveVectorHelperMethodTarget(
+              params, locals, receiverCandidate, vectorHelper, methodTarget)) {
         if (!expr.isMethodCall) {
           methodTarget = preferVectorStdlibHelperPath(methodTarget);
         }
@@ -912,8 +896,7 @@ bool NameResolver::resolveExprVectorHelperCall(
         return false;
       }
       resolved = methodTarget;
-      resolvedVectorHelperDefinitionMissing =
-          !hasVisibleDefinitionPath(resolved);
+      resolvedVectorHelperDefinitionMissing = !hasVisibleDefinitionPath(resolved);
       resolvedReceiverIndex = receiverIndex;
       return true;
     };
@@ -937,8 +920,7 @@ bool NameResolver::resolveExprVectorHelperCall(
       if (!hasNamedValuesReceiver) {
         return false;
       }
-      return markResolvedReceiver(
-          tryResolveReceiverIndex(namedValuesReceiverIndex));
+      return markResolvedReceiver(tryResolveReceiverIndex(namedValuesReceiverIndex));
     };
     auto tryResolveNamedFallbackReceivers = [&]() {
       if (hasNamedValuesReceiver || resolvedReceiver) {
@@ -953,9 +935,7 @@ bool NameResolver::resolveExprVectorHelperCall(
       tryResolveNamedValuesReceiver();
       return tryResolveNamedFallbackReceivers();
     };
-    auto tryResolvePositionalInitialReceiver = [&]() {
-      return tryResolvePrimaryReceiver();
-    };
+    auto tryResolvePositionalInitialReceiver = [&]() { return tryResolvePrimaryReceiver(); };
     auto tryResolveInitialReceiverForCallShape = [&]() {
       if (hasNamedArgs) {
         return tryResolveNamedInitialReceivers();
@@ -968,8 +948,12 @@ bool NameResolver::resolveExprVectorHelperCall(
         return false;
       }
       if (!shouldProbePositionalReorderedVectorHelperReceiver(
-              expr, isStdNamespacedVectorCompatibilityDirectCallSite,
-              hasNamedArgs, params, locals, isCollectionTraitBinding)) {
+              expr,
+              isStdNamespacedVectorCompatibilityDirectCallSite,
+              hasNamedArgs,
+              params,
+              locals,
+              isCollectionTraitBinding)) {
         return false;
       }
       return tryResolveRemainingReceivers(1);
@@ -1024,8 +1008,7 @@ bool NameResolver::resolveExprVectorHelperCall(
     return true;
   }
 
-  if (expr.isMethodCall &&
-      (vectorHelper == "at" || vectorHelper == "at_unsafe")) {
+  if (expr.isMethodCall && (vectorHelper == "at" || vectorHelper == "at_unsafe")) {
     std::string explicitMethodPath = expr.name();
     if (!expr.namespacePrefix().empty() &&
         (explicitMethodPath.empty() || explicitMethodPath.front() != '/')) {

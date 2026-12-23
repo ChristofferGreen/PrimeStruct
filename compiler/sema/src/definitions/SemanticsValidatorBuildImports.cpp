@@ -16,12 +16,12 @@ namespace {
 
 int stdlibSurfaceImportAliasPriority(const StdlibSurfaceMetadata &metadata) {
   switch (metadata.shape) {
-    case StdlibSurfaceShape::ConstructorFamily:
-      return 30;
-    case StdlibSurfaceShape::ErrorFamily:
-      return 20;
-    case StdlibSurfaceShape::HelperFamily:
-      return 10;
+  case StdlibSurfaceShape::ConstructorFamily:
+    return 30;
+  case StdlibSurfaceShape::ErrorFamily:
+    return 20;
+  case StdlibSurfaceShape::HelperFamily:
+    return 10;
   }
   return 0;
 }
@@ -29,19 +29,21 @@ int stdlibSurfaceImportAliasPriority(const StdlibSurfaceMetadata &metadata) {
 bool stdlibSurfaceMatchesImportAliasPath(const StdlibSurfaceMetadata &metadata,
                                          const std::string_view importPath) {
   return metadata.canonicalPath == importPath ||
-         std::find(metadata.importAliasSpellings.begin(), metadata.importAliasSpellings.end(), importPath) !=
-             metadata.importAliasSpellings.end();
+         std::find(metadata.importAliasSpellings.begin(),
+                   metadata.importAliasSpellings.end(),
+                   importPath) != metadata.importAliasSpellings.end();
 }
 
 bool stdlibSurfaceMatchesWildcardRoot(const StdlibSurfaceMetadata &metadata,
                                       const std::string_view importRoot) {
-  return metadata.canonicalImportRoot == importRoot ||
-         metadata.canonicalPath == importRoot ||
-         std::find(metadata.importAliasSpellings.begin(), metadata.importAliasSpellings.end(), importRoot) !=
-             metadata.importAliasSpellings.end();
+  return metadata.canonicalImportRoot == importRoot || metadata.canonicalPath == importRoot ||
+         std::find(metadata.importAliasSpellings.begin(),
+                   metadata.importAliasSpellings.end(),
+                   importRoot) != metadata.importAliasSpellings.end();
 }
 
-const StdlibSurfaceMetadata *findStdlibSurfaceImportAliasMetadata(const std::string_view importPath) {
+const StdlibSurfaceMetadata *
+findStdlibSurfaceImportAliasMetadata(const std::string_view importPath) {
   const StdlibSurfaceMetadata *bestMatch = nullptr;
   int bestPriority = -1;
   for (const StdlibSurfaceMetadata &metadata : stdlibSurfaceRegistry()) {
@@ -79,8 +81,7 @@ std::string genericTypeFamilyNameForInternalName(std::string_view name) {
   }
   size_t cursor = arityMarker + std::string_view("__arity").size();
   const size_t firstDigit = cursor;
-  while (cursor < name.size() &&
-         std::isdigit(static_cast<unsigned char>(name[cursor]))) {
+  while (cursor < name.size() && std::isdigit(static_cast<unsigned char>(name[cursor]))) {
     ++cursor;
   }
   if (cursor == firstDigit) {
@@ -89,14 +90,12 @@ std::string genericTypeFamilyNameForInternalName(std::string_view name) {
   if (cursor == name.size()) {
     return std::string(name.substr(0, arityMarker));
   }
-  if (cursor + 3 >= name.size() ||
-      name.compare(cursor, 3, "__t") != 0) {
+  if (cursor + 3 >= name.size() || name.compare(cursor, 3, "__t") != 0) {
     return {};
   }
   cursor += 3;
   const size_t firstHexDigit = cursor;
-  while (cursor < name.size() &&
-         std::isxdigit(static_cast<unsigned char>(name[cursor]))) {
+  while (cursor < name.size() && std::isxdigit(static_cast<unsigned char>(name[cursor]))) {
     ++cursor;
   }
   if (cursor != name.size() || cursor == firstHexDigit) {
@@ -105,8 +104,9 @@ std::string genericTypeFamilyNameForInternalName(std::string_view name) {
   return std::string(name.substr(0, arityMarker));
 }
 
-const StdlibSurfaceMetadata *findStdlibSurfaceWildcardAliasMetadata(const std::string_view importRoot,
-                                                                    const std::string_view aliasName) {
+const StdlibSurfaceMetadata *
+findStdlibSurfaceWildcardAliasMetadata(const std::string_view importRoot,
+                                       const std::string_view aliasName) {
   const StdlibSurfaceMetadata *bestMatch = nullptr;
   int bestPriority = -1;
   for (const StdlibSurfaceMetadata &metadata : stdlibSurfaceRegistry()) {
@@ -248,7 +248,8 @@ bool NameResolver::buildImportAliases() {
     return diagnostics_.failInContext(nullptr, relatedDef, std::move(message));
   };
 
-  auto addImportDiagnostic = [&](const std::string &message, const Definition *relatedDef = nullptr) {
+  auto addImportDiagnostic = [&](const std::string &message,
+                                 const Definition *relatedDef = nullptr) {
     if (!collectImportDiagnostics) {
       return failImportDiagnostic(message, relatedDef);
     }
@@ -309,8 +310,7 @@ bool NameResolver::buildImportAliases() {
       if (targetPrefix == otherPrefix) {
         return true;
       }
-      if (targetPrefix.size() > otherPrefix.size() &&
-          targetPrefix.rfind(otherPrefix, 0) == 0 &&
+      if (targetPrefix.size() > otherPrefix.size() && targetPrefix.rfind(otherPrefix, 0) == 0 &&
           targetPrefix[otherPrefix.size()] == '/') {
         return true;
       }
@@ -319,75 +319,79 @@ bool NameResolver::buildImportAliases() {
   };
 
   auto registerStdlibSurfaceWildcardAliases =
-      [&](const std::string &prefix,
-          std::unordered_map<std::string, std::string> &targetAliases) {
-    bool sawAlias = false;
-    for (const StdlibSurfaceMetadata &metadata : stdlibSurfaceRegistry()) {
-      if (!stdlibSurfaceMatchesWildcardRoot(metadata, prefix)) {
-        continue;
-      }
-      if (metadata.canonicalImportRoot == prefix) {
-        for (const std::string_view spelling : metadata.importAliasSpellings) {
-          if (spelling.empty() || spelling.front() == '/') {
+      [&](const std::string &prefix, std::unordered_map<std::string, std::string> &targetAliases) {
+        bool sawAlias = false;
+        for (const StdlibSurfaceMetadata &metadata : stdlibSurfaceRegistry()) {
+          if (!stdlibSurfaceMatchesWildcardRoot(metadata, prefix)) {
             continue;
           }
-          const StdlibSurfaceMetadata *preferred =
-              findStdlibSurfaceWildcardAliasMetadata(prefix, spelling);
-          if (preferred != &metadata) {
+          if (metadata.canonicalImportRoot == prefix) {
+            for (const std::string_view spelling : metadata.importAliasSpellings) {
+              if (spelling.empty() || spelling.front() == '/') {
+                continue;
+              }
+              const StdlibSurfaceMetadata *preferred =
+                  findStdlibSurfaceWildcardAliasMetadata(prefix, spelling);
+              if (preferred != &metadata) {
+                continue;
+              }
+              const std::string aliasName(spelling);
+              const std::string aliasPath(preferred->canonicalPath);
+              targetAliases[aliasName] = aliasPath;
+              importAliases_[aliasName] = aliasPath;
+              sawAlias = true;
+            }
             continue;
           }
-          const std::string aliasName(spelling);
-          const std::string aliasPath(preferred->canonicalPath);
-          targetAliases[aliasName] = aliasPath;
-          importAliases_[aliasName] = aliasPath;
           sawAlias = true;
         }
-        continue;
-      }
-      sawAlias = true;
-    }
-    return sawAlias;
-  };
+        return sawAlias;
+      };
   auto registerCanonicalSoaVectorWildcardAliases =
       [&](const std::string &prefix, std::unordered_map<std::string, std::string> &targetAliases) {
         if (prefix != collection_paths::moduleRoot(collection_paths::kSoaFolder)) {
           return false;
         }
         bool sawAlias = false;
-        const std::string soaVectorPath = collection_paths::memberPath(
+        const std::string soaTypePath = collection_paths::memberPath(
             collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName);
-        const std::string soaVectorTypeName(collection_paths::kSoaVectorTypeName);
-        const std::string soaVectorPrefix = soaVectorPath + "__";
-        auto defIt = state_.defMap.find(soaVectorPath);
+        const std::string soaTypeName(collection_paths::kSoaVectorTypeName);
+        const std::string soaTypePrefix = soaTypePath + "__";
+        auto defIt = state_.defMap.find(soaTypePath);
         if (defIt == state_.defMap.end() || defIt->second == nullptr) {
           for (const auto &[path, defPtr] : state_.defMap) {
-            if (defPtr != nullptr && path.rfind(soaVectorPrefix, 0) == 0) {
+            if (defPtr != nullptr && path.rfind(soaTypePrefix, 0) == 0) {
               defIt = state_.defMap.find(path);
               break;
             }
           }
         }
         if (defIt != state_.defMap.end() && defIt->second != nullptr) {
-          targetAliases[soaVectorTypeName] = soaVectorPath;
-          importAliases_[soaVectorTypeName] = soaVectorPath;
+          targetAliases[soaTypeName] = soaTypePath;
+          importAliases_[soaTypeName] = soaTypePath;
           sawAlias = true;
         }
-        static const std::array<std::string_view, 10> kHelpers = {
-            "count", "get", "ref", collection_helpers::kCountRef, collection_helpers::kGetRef,
-            collection_helpers::kRefRef, "reserve", "push", "to_aos", collection_helpers::kToAosRef};
+        static const std::array<std::string_view, 10> kHelpers = {"count",
+                                                                  "get",
+                                                                  "ref",
+                                                                  collection_helpers::kCountRef,
+                                                                  collection_helpers::kGetRef,
+                                                                  collection_helpers::kRefRef,
+                                                                  "reserve",
+                                                                  "push",
+                                                                  collection_helpers::kToAos,
+                                                                  collection_helpers::kToAosRef};
         for ([[maybe_unused]] const std::string_view helperName : kHelpers) {
           sawAlias = true;
         }
         return sawAlias;
       };
   auto registerInternalVectorWildcardAliases =
-      [&](const std::string &prefix,
-          std::unordered_map<std::string, std::string> &targetAliases) {
+      [&](const std::string &prefix, std::unordered_map<std::string, std::string> &targetAliases) {
         if (prefix != collection_paths::moduleRoot(collection_paths::kVectorFolder)) {
           return false;
         }
-        const std::string vectorPath =
-            canonicalVectorTypeIdentityPrefix() + "Vector";
+        const std::string vectorPath = canonicalVectorTypeIdentityPrefix() + "Vector";
         auto defIt = state_.defMap.find(vectorPath);
         if (defIt == state_.defMap.end() || defIt->second == nullptr ||
             state_.publicDefinitions.count(vectorPath) == 0) {
@@ -402,17 +406,15 @@ bool NameResolver::buildImportAliases() {
     return !(targetPath.rfind(collection_helpers::kCanonicalSoaPrefix, 0) == 0 &&
              isCanonicalSoaVectorHelperAliasName(aliasName));
   };
-  auto isMetadataBackedWildcardAliasDefinition =
-      [&](const std::string &prefix,
-          const std::string &aliasName,
-          const std::string &existingAliasPath,
-          const std::string &candidatePath) {
-        const StdlibSurfaceMetadata *preferred =
-            findStdlibSurfaceWildcardAliasMetadata(prefix, aliasName);
-        return preferred != nullptr &&
-               existingAliasPath == preferred->canonicalPath &&
-               stdlibSurfaceMatchesImportAliasPath(*preferred, candidatePath);
-      };
+  auto isMetadataBackedWildcardAliasDefinition = [&](const std::string &prefix,
+                                                     const std::string &aliasName,
+                                                     const std::string &existingAliasPath,
+                                                     const std::string &candidatePath) {
+    const StdlibSurfaceMetadata *preferred =
+        findStdlibSurfaceWildcardAliasMetadata(prefix, aliasName);
+    return preferred != nullptr && existingAliasPath == preferred->canonicalPath &&
+           stdlibSurfaceMatchesImportAliasPath(*preferred, candidatePath);
+  };
 
   // Two imported modules that export the same bare name are not an
   // error at the import; the name is dropped from the alias maps and an
@@ -462,7 +464,8 @@ bool NameResolver::buildImportAliases() {
       continue;
     }
     if (importPath == "/std/math") {
-      if (!addImportDiagnostic("import /std/math is not supported; use import /std/math/* or /std/math/<name>")) {
+      if (!addImportDiagnostic(
+              "import /std/math is not supported; use import /std/math/* or /std/math/<name>")) {
         return false;
       }
       continue;
@@ -490,9 +493,9 @@ bool NameResolver::buildImportAliases() {
       bool sawInternalVectorWildcardAliases =
           registerInternalVectorWildcardAliases(prefix, directImportAliases_);
       const std::string scopedPrefix = prefix + "/";
-      bool sawImmediateDefinition =
-          sawStdlibSurfaceWildcardAliases || sawCanonicalSoaVectorWildcardAliases ||
-          sawInternalVectorWildcardAliases;
+      bool sawImmediateDefinition = sawStdlibSurfaceWildcardAliases ||
+                                    sawCanonicalSoaVectorWildcardAliases ||
+                                    sawInternalVectorWildcardAliases;
       bool importError = false;
       std::vector<std::string> matchingPaths;
       matchingPaths.reserve(state_.defMap.size());
@@ -518,15 +521,13 @@ bool NameResolver::buildImportAliases() {
         }
         sawImmediateDefinition = true;
         if (isGeneratedTemplateSpecializationName(remainder)) {
-          const std::string familyName =
-              genericTypeFamilyNameForInternalName(remainder);
+          const std::string familyName = genericTypeFamilyNameForInternalName(remainder);
           if (!familyName.empty()) {
             importAliases_.emplace(familyName, scopedPrefix + familyName);
           }
           continue;
         }
-        if (const std::string familyName =
-                genericTypeFamilyNameForInternalName(remainder);
+        if (const std::string familyName = genericTypeFamilyNameForInternalName(remainder);
             !familyName.empty()) {
           importAliases_.emplace(familyName, scopedPrefix + familyName);
           continue;
@@ -559,8 +560,7 @@ bool NameResolver::buildImportAliases() {
         }
         auto [it, inserted] = directImportAliases_.emplace(remainder, path);
         if (!inserted && it->second != path) {
-          if (isMetadataBackedWildcardAliasDefinition(
-                  prefix, remainder, it->second, path)) {
+          if (isMetadataBackedWildcardAliasDefinition(prefix, remainder, it->second, path)) {
             continue;
           }
           markAmbiguous(remainder, it->second, path);
@@ -644,7 +644,8 @@ bool NameResolver::buildImportAliases() {
       continue;
     }
     if (state_.publicDefinitions.count(aliasTargetPath) == 0) {
-      if (!addImportDiagnostic("import path refers to private definition: " + importPath, defIt->second)) {
+      if (!addImportDiagnostic("import path refers to private definition: " + importPath,
+                               defIt->second)) {
         return false;
       }
       continue;
@@ -730,15 +731,13 @@ bool NameResolver::buildImportAliases() {
             continue;
           }
           if (isGeneratedTemplateSpecializationName(remainder)) {
-            const std::string familyName =
-                genericTypeFamilyNameForInternalName(remainder);
+            const std::string familyName = genericTypeFamilyNameForInternalName(remainder);
             if (!familyName.empty()) {
               importAliases_.emplace(familyName, scopedPrefix + familyName);
             }
             continue;
           }
-          if (const std::string familyName =
-                  genericTypeFamilyNameForInternalName(remainder);
+          if (const std::string familyName = genericTypeFamilyNameForInternalName(remainder);
               !familyName.empty()) {
             importAliases_.emplace(familyName, scopedPrefix + familyName);
             continue;

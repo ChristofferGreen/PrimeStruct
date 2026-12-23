@@ -54,16 +54,16 @@ namespace {
 
 // TODO-5317: `[auto] values{soa<T>(...)}` spells the public soa constructor
 // by its short imported name, which extractParsedOrExperimentalSoaBindingInfo
-// (keyed on the fully-qualified /std/collections/soa/soa path) leaves as a
+// (keyed on the fully-qualified canonical constructor path) leaves as a
 // plain `auto` binding. Treat it exactly like the explicit `[soa<T>]` local
 // it constructs, so `values.push(...)`/`values.reserve(...)` desugar to the
 // public soa helpers the same way the fully-qualified constructor spelling
 // does. Only applies when the public soa surface is visible and no
 // user-declared `soa` definition shadows the short constructor name.
-std::optional<semantics::BindingInfo> extractSamePathSoaMethodReceiverBinding(
-    const Expr &expr,
-    const std::unordered_set<std::string> &structPaths,
-    bool shortSoaConstructorVisible) {
+std::optional<semantics::BindingInfo>
+extractSamePathSoaMethodReceiverBinding(const Expr &expr,
+                                        const std::unordered_set<std::string> &structPaths,
+                                        bool shortSoaConstructorVisible) {
   auto binding = extractParsedOrExperimentalSoaBindingInfo(expr, &structPaths);
   if (!binding.has_value() || !shortSoaConstructorVisible || !expr.isBinding ||
       expr.args().size() != 1 || semantics::normalizeBindingTypeName(binding->typeName) != "auto") {
@@ -92,8 +92,7 @@ bool hasUserSoaConstructorShadow(const Program &program) {
       path.erase(templateStart);
     }
     const size_t leafStart = path.find_last_of('/');
-    std::string leaf =
-        path.substr(leafStart == std::string::npos ? 0 : leafStart + 1);
+    std::string leaf = path.substr(leafStart == std::string::npos ? 0 : leafStart + 1);
     const size_t generatedSuffix = leaf.find("__");
     if (generatedSuffix != std::string::npos) {
       leaf.erase(generatedSuffix);
@@ -149,7 +148,7 @@ void rewriteExperimentalSoaSamePathHelperMethodExpr(Expr &expr,
   // TODO-5319: a rooted direct call (`/soa/<helper>(values, ...)`) is the
   // non-method twin of the slash-method form (`values./soa/<helper>(...)`)
   // and routes the same way: to a user `/soa/<helper>` shadow when one is
-  // visible, otherwise to the canonical /std/collections/soa/<helper>
+  // visible, otherwise to the canonical columnar helper
   // wrapper. Without the soa surface in scope the no-import helper rule
   // rejects it instead, so leave it untouched here.
   if (!expr.isMethodCall) {
@@ -170,22 +169,22 @@ void rewriteExperimentalSoaSamePathHelperMethodExpr(Expr &expr,
   if (!helperName.empty() && helperName.front() == '/') {
     helperName.erase(helperName.begin());
   }
-  if (helperName.rfind("std/collections/soa/", 0) == 0) {
-    helperName = helperName.substr(std::string("std/collections/soa/").size());
+  if (helperName.rfind(collection_helpers::kCanonicalSoaPrefixBare, 0) == 0) {
+    helperName =
+        helperName.substr(std::string_view(collection_helpers::kCanonicalSoaPrefixBare).size());
   } else if (helperName.rfind("soa/", 0) == 0) {
     helperName = helperName.substr(std::string("soa/").size());
   }
   if (!collection_helpers::isCountHelperName(helperName) &&
       !collection_helpers::isGetHelperName(helperName) &&
-      !collection_helpers::isRefHelperName(helperName) &&
-      helperName != "push" && helperName != "reserve" &&
-      !collection_helpers::isToAosHelperName(helperName)) {
+      !collection_helpers::isRefHelperName(helperName) && helperName != "push" &&
+      helperName != "reserve" && !collection_helpers::isToAosHelperName(helperName)) {
     return;
   }
   const std::string helperPath = collection_helpers::kRootedSoaPrefix + helperName;
   const bool hasVisibleSamePathHelper = scope.visibleSoaHelpers.count(helperPath) > 0;
   // When a user program shadows the canonical
-  // /std/collections/soa/<helper> path with additional concrete
+  // columnar helper path with additional concrete
   // overloads, the desugared direct call cannot type the rewritten
   // call receiver for overload selection ("arg0 type=unknown"), so the
   // family reports a spurious ambiguity. Unless a same-path /soa
@@ -199,8 +198,7 @@ void rewriteExperimentalSoaSamePathHelperMethodExpr(Expr &expr,
   std::optional<Expr> canonicalReceiverExpr;
   const Expr &receiver = expr.args().front();
   auto isPublicSoaSurfaceBinding = [](const semantics::BindingInfo &binding) {
-    const std::string normalizedType =
-        semantics::normalizeBindingTypeName(binding.typeName);
+    const std::string normalizedType = semantics::normalizeBindingTypeName(binding.typeName);
     return (normalizedType == "soa" || normalizedType.rfind("soa<", 0) == 0) &&
            !binding.typeTemplateArg.empty();
   };
@@ -234,12 +232,13 @@ void rewriteExperimentalSoaSamePathHelperMethodExpr(Expr &expr,
 
   expr.isMethodCall = false;
   expr.isFieldAccess = false;
-  // A visible root `/to_aos` shadow wins over the canonical helper, like the
+  // A visible root conversion helper shadow wins over the canonical helper, like the
   // /soa/<helper> same-path shadows do for their siblings.
-  const bool hasVisibleRootToAosShadow = helperName == "to_aos" && !hasVisibleSamePathHelper &&
-                                         scope.visibleSoaHelpers.count("/to_aos") > 0;
+  const bool hasVisibleRootToAosShadow =
+      helperName == collection_helpers::kToAos && !hasVisibleSamePathHelper &&
+      scope.visibleSoaHelpers.count(collection_helpers::kRootedToAos) > 0;
   expr.setName(hasVisibleSamePathHelper    ? helperPath
-               : hasVisibleRootToAosShadow ? std::string("/to_aos")
+               : hasVisibleRootToAosShadow ? std::string(collection_helpers::kRootedToAos)
                                            : collection_helpers::kCanonicalSoaPrefix + helperName);
   expr.mutableNamespacePrefix().clear();
   if (canonicalReceiverExpr.has_value()) {
@@ -265,26 +264,25 @@ bool rewriteExperimentalSoaSamePathHelperMethods(Program &program, std::string &
       structPaths.insert(def.fullPath);
     }
   }
-  for (std::string_view helperName : {
-           std::string_view("count"),
-           std::string_view(collection_helpers::kCountRef),
-           std::string_view("get"),
-           std::string_view(collection_helpers::kGetRef),
-           std::string_view("ref"),
-           std::string_view(collection_helpers::kRefRef),
-           std::string_view("push"),
-           std::string_view("reserve"),
-           std::string_view("to_aos"),
-           std::string_view(collection_helpers::kToAosRef)}) {
+  for (std::string_view helperName : {std::string_view("count"),
+                                      std::string_view(collection_helpers::kCountRef),
+                                      std::string_view("get"),
+                                      std::string_view(collection_helpers::kGetRef),
+                                      std::string_view("ref"),
+                                      std::string_view(collection_helpers::kRefRef),
+                                      std::string_view("push"),
+                                      std::string_view("reserve"),
+                                      std::string_view(collection_helpers::kToAos),
+                                      std::string_view(collection_helpers::kToAosRef)}) {
     if (hasVisibleExperimentalSoaSamePathHelper(program, helperName)) {
       visibleSoaHelpers.insert(collection_helpers::kRootedSoaPrefix + std::string(helperName));
     }
   }
-  if (hasVisibleRootExperimentalSoaHelper(program, "to_aos")) {
-    visibleSoaHelpers.insert("/to_aos");
+  if (hasVisibleRootExperimentalSoaHelper(program, collection_helpers::kToAos)) {
+    visibleSoaHelpers.insert(collection_helpers::kRootedToAos);
   }
   // Public soa<T> name receivers are rewritten to the canonical
-  // /std/collections/soa/<helper> spelling only when that surface is
+  // columnar helper spelling only when that surface is
   // actually reachable - either the module was merged into the program or
   // an import covers it. Without this gate the rewrite turns valid
   // retired-binding programs (no soa import at all) into dead-path errors.
@@ -307,7 +305,7 @@ bool rewriteExperimentalSoaSamePathHelperMethods(Program &program, std::string &
   }
   const bool shortSoaConstructorVisible =
       publicSoaSurfaceVisible && !hasUserSoaConstructorShadow(program);
-  // Helpers whose canonical /std/collections/soa/<helper> path carries
+  // Helpers whose canonical columnar helper path carries
   // more than one definition (the stdlib template plus user
   // type-differentiated shadows) - see the skip in
   // rewriteExperimentalSoaSamePathHelperMethodExpr.
@@ -320,8 +318,7 @@ bool rewriteExperimentalSoaSamePathHelperMethods(Program &program, std::string &
         continue;
       }
       std::string helper = def.fullPath.substr(kCanonicalPrefix.size());
-      if (const size_t generatedSuffix = helper.find("__");
-          generatedSuffix != std::string::npos) {
+      if (const size_t generatedSuffix = helper.find("__"); generatedSuffix != std::string::npos) {
         continue;
       }
       if (helper.find('/') != std::string::npos) {
@@ -339,7 +336,9 @@ bool rewriteExperimentalSoaSamePathHelperMethods(Program &program, std::string &
   for (Definition &def : program.definitions) {
     if (collection_helpers::isRootedSoaPath(def.fullPath) ||
         def.fullPath.rfind(collection_helpers::kCanonicalSoaPrefix, 0) == 0 ||
-        def.fullPath.rfind(collection_paths::modulePrefix(collection_paths::kExperimentalSoaVectorFolder), 0) == 0) {
+        def.fullPath.rfind(
+            collection_paths::modulePrefix(collection_paths::kExperimentalSoaVectorFolder), 0) ==
+            0) {
       continue;
     }
     std::string definitionNamespace;
@@ -392,14 +391,13 @@ void rewriteExperimentalSoaToAosMethodStatements(
     bool hasVisibleRootToAosHelper,
     bool hasVisibleCanonicalToAosHelper) {
   for (Expr &stmt : statements) {
-    rewriteExperimentalSoaToAosMethodExpr(
-        stmt,
-        bindings,
-        soaCollectionReturnDefinitions,
-        structPaths,
-        definitionNamespace,
-        hasVisibleRootToAosHelper,
-        hasVisibleCanonicalToAosHelper);
+    rewriteExperimentalSoaToAosMethodExpr(stmt,
+                                          bindings,
+                                          soaCollectionReturnDefinitions,
+                                          structPaths,
+                                          definitionNamespace,
+                                          hasVisibleRootToAosHelper,
+                                          hasVisibleCanonicalToAosHelper);
     if (!stmt.bodyArguments().empty()) {
       auto bodyBindings = bindings;
       rewriteExperimentalSoaToAosMethodStatements(stmt.mutableBodyArguments(),
@@ -411,7 +409,8 @@ void rewriteExperimentalSoaToAosMethodStatements(
                                                   hasVisibleCanonicalToAosHelper);
     }
     if (stmt.isBinding) {
-      if (auto binding = extractParsedOrExperimentalSoaBindingInfo(stmt, &structPaths); binding.has_value()) {
+      if (auto binding = extractParsedOrExperimentalSoaBindingInfo(stmt, &structPaths);
+          binding.has_value()) {
         bindings[stmt.name()] = *binding;
       }
     }
@@ -427,14 +426,13 @@ void rewriteExperimentalSoaToAosMethodExpr(
     bool hasVisibleRootToAosHelper,
     bool hasVisibleCanonicalToAosHelper) {
   for (Expr &arg : expr.mutableArgsSpan()) {
-    rewriteExperimentalSoaToAosMethodExpr(
-        arg,
-        bindings,
-        soaCollectionReturnDefinitions,
-        structPaths,
-        definitionNamespace,
-        hasVisibleRootToAosHelper,
-        hasVisibleCanonicalToAosHelper);
+    rewriteExperimentalSoaToAosMethodExpr(arg,
+                                          bindings,
+                                          soaCollectionReturnDefinitions,
+                                          structPaths,
+                                          definitionNamespace,
+                                          hasVisibleRootToAosHelper,
+                                          hasVisibleCanonicalToAosHelper);
     // TODO-5321: walk call-argument body envelopes (then/else/do bodies).
     if (!arg.bodyArguments().empty()) {
       rewriteExperimentalSoaToAosMethodStatements(arg.mutableBodyArguments(),
@@ -450,7 +448,7 @@ void rewriteExperimentalSoaToAosMethodExpr(
       expr.args().front().kind() == Expr::Kind::Literal) {
     return;
   }
-  if (builtinSoaConversionMethodName(expr.name()) != "to_aos") {
+  if (builtinSoaConversionMethodName(expr.name()) != collection_helpers::kToAos) {
     return;
   }
 
@@ -499,7 +497,7 @@ void rewriteExperimentalSoaToAosMethodExpr(
     }
     expr.isMethodCall = false;
     expr.isFieldAccess = false;
-    expr.setName("/to_aos");
+    expr.setName(collection_helpers::kRootedToAos);
     expr.mutableNamespacePrefix().clear();
     if (canonicalReceiverExpr.has_value()) {
       expr.mutableArgs().front() = *canonicalReceiverExpr;
@@ -509,7 +507,7 @@ void rewriteExperimentalSoaToAosMethodExpr(
   if (hasVisibleRootToAosHelper) {
     expr.isMethodCall = false;
     expr.isFieldAccess = false;
-    expr.setName("/to_aos");
+    expr.setName(collection_helpers::kRootedToAos);
     expr.mutableNamespacePrefix().clear();
     if (canonicalReceiverExpr.has_value()) {
       expr.mutableArgs().front() = *canonicalReceiverExpr;
@@ -519,7 +517,8 @@ void rewriteExperimentalSoaToAosMethodExpr(
   if (hasVisibleCanonicalToAosHelper) {
     expr.isMethodCall = false;
     expr.isFieldAccess = false;
-    expr.setName(findCompatibilitySpelling(StdlibSurfaceId::CollectionsColumnarHelpers, "to_aos"));
+    expr.setName(findCompatibilitySpelling(StdlibSurfaceId::CollectionsColumnarHelpers,
+                                           collection_helpers::kToAos));
     expr.mutableNamespacePrefix().clear();
     if (canonicalReceiverExpr.has_value()) {
       expr.mutableArgs().front() = *canonicalReceiverExpr;
@@ -529,7 +528,7 @@ void rewriteExperimentalSoaToAosMethodExpr(
 
   expr.isMethodCall = false;
   expr.isFieldAccess = false;
-  expr.setName(semantics::compatibilitySoaHelperTargetPath("to_aos"));
+  expr.setName(semantics::compatibilitySoaHelperTargetPath(collection_helpers::kToAos));
   expr.mutableNamespacePrefix().clear();
   if (canonicalReceiverExpr.has_value()) {
     expr.mutableArgs().front() = *canonicalReceiverExpr;
@@ -541,7 +540,7 @@ bool rewriteExperimentalSoaToAosMethods(Program &program, std::string &error) {
   std::unordered_map<std::string, semantics::BindingInfo> soaCollectionReturnDefinitions;
   std::unordered_set<std::string> structPaths;
   const bool hasVisibleRootToAosHelper =
-      hasVisibleRootExperimentalSoaHelper(program, "to_aos");
+      hasVisibleRootExperimentalSoaHelper(program, collection_helpers::kToAos);
   bool hasVisibleCanonicalToAosHelper = false;
   auto canonicalizeSoaToAosDefinitionPath = [](std::string path) {
     const size_t specializationSuffix = path.find("__");
@@ -551,10 +550,9 @@ bool rewriteExperimentalSoaToAosMethods(Program &program, std::string &error) {
     return path;
   };
   auto isCanonicalSoaToAosDefinitionPath = [&](std::string_view path) {
-    const std::string canonicalPath =
-        canonicalizeSoaToAosDefinitionPath(std::string(path));
+    const std::string canonicalPath = canonicalizeSoaToAosDefinitionPath(std::string(path));
     return canonicalPath.rfind(collection_helpers::kCanonicalSoaPrefix, 0) == 0 &&
-           semantics::isLegacyOrCanonicalSoaHelperPath(canonicalPath, "to_aos");
+           semantics::isLegacyOrCanonicalSoaHelperPath(canonicalPath, collection_helpers::kToAos);
   };
   for (const Definition &def : program.definitions) {
     if (auto binding = extractExperimentalSoaVectorOrBorrowedReturnBinding(def);
@@ -572,11 +570,10 @@ bool rewriteExperimentalSoaToAosMethods(Program &program, std::string &error) {
       hasVisibleCanonicalToAosHelper = true;
     }
   }
-  const auto &importPaths =
-      program.sourceImports.empty() ? program.imports : program.sourceImports;
+  const auto &importPaths = program.sourceImports.empty() ? program.imports : program.sourceImports;
   for (const auto &importPath : importPaths) {
     const std::string canonicalToAosImportTarget =
-        semantics::compatibilitySoaHelperTargetPath("to_aos");
+        semantics::compatibilitySoaHelperTargetPath(collection_helpers::kToAos);
     if (isCanonicalSoaToAosDefinitionPath(canonicalToAosImportTarget) &&
         localImportPathCoversTarget(importPath, canonicalToAosImportTarget)) {
       hasVisibleCanonicalToAosHelper = true;
@@ -586,14 +583,15 @@ bool rewriteExperimentalSoaToAosMethods(Program &program, std::string &error) {
     }
   }
   for (Definition &def : program.definitions) {
-    if (def.fullPath == "/to_aos" ||
-        def.fullPath.rfind("/to_aos__", 0) == 0 ||
+    if (def.fullPath == collection_helpers::kRootedToAos ||
+        def.fullPath.rfind(std::string(collection_helpers::kRootedToAos) + "__", 0) == 0 ||
         isCanonicalSoaToAosDefinitionPath(def.fullPath)) {
       continue;
     }
     std::unordered_map<std::string, semantics::BindingInfo> bindings;
     for (const Expr &param : def.parameters) {
-      if (auto binding = extractParsedOrExperimentalSoaBindingInfo(param, &structPaths); binding.has_value()) {
+      if (auto binding = extractParsedOrExperimentalSoaBindingInfo(param, &structPaths);
+          binding.has_value()) {
         bindings[param.name()] = *binding;
       }
     }
@@ -602,29 +600,28 @@ bool rewriteExperimentalSoaToAosMethods(Program &program, std::string &error) {
     if (slash != std::string::npos && slash > 0) {
       definitionNamespace = def.fullPath.substr(0, slash);
     }
-    rewriteExperimentalSoaToAosMethodStatements(
-        def.statements,
-        bindings,
-        soaCollectionReturnDefinitions,
-        structPaths,
-        definitionNamespace,
-        hasVisibleRootToAosHelper,
-        hasVisibleCanonicalToAosHelper);
+    rewriteExperimentalSoaToAosMethodStatements(def.statements,
+                                                bindings,
+                                                soaCollectionReturnDefinitions,
+                                                structPaths,
+                                                definitionNamespace,
+                                                hasVisibleRootToAosHelper,
+                                                hasVisibleCanonicalToAosHelper);
     if (def.returnExpr.has_value()) {
       auto returnBindings = bindings;
       for (const Expr &stmt : def.statements) {
-        if (auto binding = extractParsedOrExperimentalSoaBindingInfo(stmt, &structPaths); binding.has_value()) {
+        if (auto binding = extractParsedOrExperimentalSoaBindingInfo(stmt, &structPaths);
+            binding.has_value()) {
           returnBindings[stmt.name()] = *binding;
         }
       }
-      rewriteExperimentalSoaToAosMethodExpr(
-          *def.returnExpr,
-          returnBindings,
-          soaCollectionReturnDefinitions,
-          structPaths,
-          definitionNamespace,
-          hasVisibleRootToAosHelper,
-          hasVisibleCanonicalToAosHelper);
+      rewriteExperimentalSoaToAosMethodExpr(*def.returnExpr,
+                                            returnBindings,
+                                            soaCollectionReturnDefinitions,
+                                            structPaths,
+                                            definitionNamespace,
+                                            hasVisibleRootToAosHelper,
+                                            hasVisibleCanonicalToAosHelper);
     }
   }
   return true;

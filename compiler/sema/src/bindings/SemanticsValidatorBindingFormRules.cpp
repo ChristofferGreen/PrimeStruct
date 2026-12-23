@@ -445,18 +445,19 @@ PhaseStatus TypeCheckerStatements::parseBindingTypeAndInitializer(BindingContext
         nameResolver_.resolveExprConcreteCallPath(params, locals, initializer, resolvedCallPath));
     const bool isRootToAosHelper =
         isSoaConversionSurfaceSpelling(normalizedCallPrefix, normalizedCallName) ||
-        isLegacyOrCanonicalSoaHelperPath(resolvedCallPath, "to_aos") ||
+        isLegacyOrCanonicalSoaHelperPath(resolvedCallPath, collection_helpers::kToAos) ||
         isLegacyOrCanonicalSoaHelperPath(resolvedCallPath, collection_helpers::kToAosRef);
     if (!isRootToAosHelper) {
       return false;
     }
     const bool isBorrowedToAosHelper =
         isLegacyOrCanonicalSoaHelperPath(resolvedCallPath, collection_helpers::kToAosRef);
-    const std::string helperPath = isBorrowedToAosHelper ? "/to_aos_ref" : "/to_aos";
+    const std::string helperPath = isBorrowedToAosHelper ? collection_helpers::kRootedToAosRef
+                                                         : collection_helpers::kRootedToAos;
     const std::string canonicalHelperPath =
         isBorrowedToAosHelper ? compatibilitySoaHelperTargetPath(collection_helpers::kToAosRef)
-                              : compatibilitySoaHelperTargetPath("to_aos");
-    const std::string publicHelperPath = publicSoaHelperTargetPath("to_aos");
+                              : compatibilitySoaHelperTargetPath(collection_helpers::kToAos);
+    const std::string publicHelperPath = publicSoaHelperTargetPath(collection_helpers::kToAos);
     auto hasExplicitSourceImportPath = [&](const std::string &path) {
       for (const auto &importPath : state_.program.sourceImports) {
         if (importPath == path) {

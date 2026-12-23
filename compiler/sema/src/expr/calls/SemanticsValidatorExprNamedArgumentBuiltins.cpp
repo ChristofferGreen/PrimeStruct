@@ -11,8 +11,7 @@ namespace primec::semantics {
 namespace {
 
 bool isCanonicalKeyValueAccessHelperResolvedPath(std::string_view resolvedPath) {
-  const auto *metadata =
-      keyValueHelperSurfaceMetadataLocal();
+  const auto *metadata = keyValueHelperSurfaceMetadataLocal();
   if (metadata == nullptr) {
     return false;
   }
@@ -20,8 +19,7 @@ bool isCanonicalKeyValueAccessHelperResolvedPath(std::string_view resolvedPath) 
   if (resolvedMetadata == nullptr || resolvedMetadata->id != metadata->id) {
     return false;
   }
-  const std::string_view helperName =
-      resolveStdlibSurfaceMemberName(*metadata, resolvedPath);
+  const std::string_view helperName = resolveStdlibSurfaceMemberName(*metadata, resolvedPath);
   return helperName == "at" || helperName == "at_unsafe";
 }
 
@@ -38,17 +36,14 @@ bool TypeCheckerExprs::validateExprNamedArguments(
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   if (hasNamedArguments(expr.argNames())) {
-    auto resolveVectorMutatorName = [&](const std::string &name,
-                                        std::string &helperOut) -> bool {
+    auto resolveVectorMutatorName = [&](const std::string &name, std::string &helperOut) -> bool {
       std::string normalized = name;
       if (!normalized.empty() && normalized.front() == '/') {
         normalized.erase(normalized.begin());
       }
       if (normalized.rfind("array/", 0) == 0) {
-        const std::string helperName =
-            normalized.substr(std::string("array/").size());
-        const std::string canonicalPath =
-            canonicalVectorCompatibilityHelperPath(helperName);
+        const std::string helperName = normalized.substr(std::string("array/").size());
+        const std::string canonicalPath = canonicalVectorCompatibilityHelperPath(helperName);
         if (!canonicalPath.empty() && (nameResolver_.hasDefinitionPath(canonicalPath) ||
                                        nameResolver_.hasImportedDefinitionPath(canonicalPath))) {
           return false;
@@ -56,14 +51,12 @@ bool TypeCheckerExprs::validateExprNamedArguments(
         normalized = helperName;
       } else {
         std::string helperName;
-        if (resolveCanonicalVectorHelperNameFromResolvedPath(
-                "/" + normalized, helperName)) {
+        if (resolveCanonicalVectorHelperNameFromResolvedPath("/" + normalized, helperName)) {
           normalized = helperName;
         }
       }
-      if (normalized == "push" || normalized == "pop" ||
-          normalized == "reserve" || normalized == "clear" ||
-          normalized == "remove_at" || normalized == "remove_swap") {
+      if (normalized == "push" || normalized == "pop" || normalized == "reserve" ||
+          normalized == "clear" || normalized == "remove_at" || normalized == "remove_swap") {
         helperOut = normalized;
         return true;
       }
@@ -83,8 +76,7 @@ bool TypeCheckerExprs::validateExprNamedArguments(
     return false;
   }
   std::string resolvedWithoutSpecialization = resolved;
-  if (const size_t suffix = resolvedWithoutSpecialization.find("__");
-      suffix != std::string::npos) {
+  if (const size_t suffix = resolvedWithoutSpecialization.find("__"); suffix != std::string::npos) {
     resolvedWithoutSpecialization.erase(suffix);
   }
   const std::string resolvedSoaGetCanonical =
@@ -101,17 +93,14 @@ bool TypeCheckerExprs::validateExprNamedArguments(
       isExperimentalSoaRefLikeHelperPath(resolvedWithoutSpecialization);
   const bool resolvedIsSoaConversion =
       resolvedWithoutSpecialization == "/to_soa" ||
-      isLegacyOrCanonicalSoaHelperPath(resolvedSoaToAosCanonical,
-                                       "to_aos") ||
-      isLegacyOrCanonicalSoaHelperPath(resolvedSoaToAosCanonical,
-                                       collection_helpers::kToAosRef) ||
+      isLegacyOrCanonicalSoaHelperPath(resolvedSoaToAosCanonical, collection_helpers::kToAos) ||
+      isLegacyOrCanonicalSoaHelperPath(resolvedSoaToAosCanonical, collection_helpers::kToAosRef) ||
       isExperimentalSoaVectorConversionFamilyPath(resolvedWithoutSpecialization);
   const bool shouldValidateDirectSoaSurface =
       ((isSimpleCallName(expr, "get") || isSimpleCallName(expr, collection_helpers::kGetRef) ||
         isSimpleCallName(expr, "ref") || isSimpleCallName(expr, collection_helpers::kRefRef)) &&
        resolvedIsSoaAccess) ||
-      ((isSimpleCallName(expr, "to_soa") ||
-        isSimpleCallName(expr, "to_aos") ||
+      ((isSimpleCallName(expr, "to_soa") || isSimpleCallName(expr, collection_helpers::kToAos) ||
         isSimpleCallName(expr, collection_helpers::kToAosRef)) &&
        resolvedIsSoaConversion);
   if (state_.defMap.find(resolved) == state_.defMap.end() || resolvedMethod ||
@@ -150,8 +139,7 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
 
   std::string builtinName;
   std::string resolvedWithoutSpecialization = resolved;
-  if (const size_t suffix = resolvedWithoutSpecialization.find("__");
-      suffix != std::string::npos) {
+  if (const size_t suffix = resolvedWithoutSpecialization.find("__"); suffix != std::string::npos) {
     resolvedWithoutSpecialization.erase(suffix);
   }
   const std::string resolvedSoaGetCanonical =
@@ -234,15 +222,11 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
     }
     return state_.defMap.find(resolved) == state_.defMap.end();
   };
-  auto isLegacyCountBuiltinCall = [&]() {
-    return isLegacyCountLikeBuiltinCall("count");
-  };
+  auto isLegacyCountBuiltinCall = [&]() { return isLegacyCountLikeBuiltinCall("count"); };
   auto isLegacyCountRefBuiltinCall = [&]() {
     return isLegacyCountLikeBuiltinCall(collection_helpers::kCountRef);
   };
-  auto isLegacyCapacityBuiltinCall = [&]() {
-    return isLegacyCountLikeBuiltinCall("capacity");
-  };
+  auto isLegacyCapacityBuiltinCall = [&]() { return isLegacyCountLikeBuiltinCall("capacity"); };
   auto isLegacySoaAccessBuiltinCall = [&]() {
     if (!(collection_helpers::isGetHelperName(expr.name()) ||
           collection_helpers::isRefHelperName(expr.name()))) {
@@ -333,15 +317,13 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
       normalized = normalized.substr(std::string("array/").size());
     } else {
       std::string helperName;
-      if (!resolveCanonicalVectorHelperNameFromResolvedPath(
-              "/" + normalized, helperName)) {
+      if (!resolveCanonicalVectorHelperNameFromResolvedPath("/" + normalized, helperName)) {
         return false;
       }
       normalized = helperName;
     }
     if (normalized == "push" || normalized == "pop" || normalized == "reserve" ||
-        normalized == "clear" || normalized == "remove_at" ||
-        normalized == "remove_swap") {
+        normalized == "clear" || normalized == "remove_at" || normalized == "remove_swap") {
       nameOut = normalized;
       return true;
     }
@@ -372,8 +354,7 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
   };
   const bool isLegacyVectorHelperBuiltin = isLegacyVectorHelperBuiltinCall();
   std::string vectorHelperName;
-  if (isLegacyVectorHelperBuiltin &&
-      resolveLegacyVectorHelperName(vectorHelperName)) {
+  if (isLegacyVectorHelperBuiltin && resolveLegacyVectorHelperName(vectorHelperName)) {
     return failNamedArgumentDiagnostic(vectorHelperName + " is only supported as a statement");
   }
 
@@ -393,10 +374,11 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
       expr.name() == "File" || expr.name() == "try" || isLegacyCountRefBuiltinCall() ||
       isLegacyCapacityBuiltinCall() || isLegacySoaAccessBuiltinCall() ||
       isLegacyVectorHelperBuiltin || isSimpleCallName(expr, "to_soa") ||
-      isSimpleCallName(expr, "to_aos") || isSimpleCallName(expr, collection_helpers::kToAosRef) ||
-      isSimpleCallName(expr, "dispatch") || isSimpleCallName(expr, "buffer") ||
-      isSimpleCallName(expr, "upload") || isSimpleCallName(expr, "readback") ||
-      isSimpleCallName(expr, "buffer_load") || isSimpleCallName(expr, "buffer_store")) {
+      isSimpleCallName(expr, collection_helpers::kToAos) ||
+      isSimpleCallName(expr, collection_helpers::kToAosRef) || isSimpleCallName(expr, "dispatch") ||
+      isSimpleCallName(expr, "buffer") || isSimpleCallName(expr, "upload") ||
+      isSimpleCallName(expr, "readback") || isSimpleCallName(expr, "buffer_load") ||
+      isSimpleCallName(expr, "buffer_store")) {
     isBuiltin = true;
   }
 

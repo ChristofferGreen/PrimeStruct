@@ -16,18 +16,23 @@ namespace {
 
 bool isVectorStructPath(const std::string &structPath) {
   const std::string vectorTypePath = experimentalCollectionTypePath("vector", "Vector");
-  return collection_helpers::isCollectionFamilyRoot(structPath, collection_helpers::CollectionFamily::Vector) || structPath == vectorTypePath ||
-         structPath.rfind(vectorTypePath + "__", 0) == 0;
+  return collection_helpers::isCollectionFamilyRoot(structPath,
+                                                    collection_helpers::CollectionFamily::Vector) ||
+         structPath == vectorTypePath || structPath.rfind(vectorTypePath + "__", 0) == 0;
 }
 
 bool isSoaVectorStructPath(const std::string &structPath) {
-  return collection_helpers::isCollectionFamilyRoot(structPath, collection_helpers::CollectionFamily::Soa) ||
-         structPath == "std/collections/soa" ||
+  return collection_helpers::isCollectionFamilyRoot(structPath,
+                                                    collection_helpers::CollectionFamily::Soa) ||
+         structPath == collection_helpers::kCanonicalSoaBare ||
          structPath == collection_helpers::kCanonicalSoa ||
-         structPath == "SoaVector" ||
-         structPath == "/SoaVector" ||
-         structPath == collection_paths::memberPath(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-         structPath.rfind(collection_paths::specializedTypePrefix(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0;
+         structPath == collection_paths::kSoaVectorTypeName ||
+         structPath == collection_helpers::kRootedSoaVectorType ||
+         structPath == collection_paths::memberPath(collection_paths::kSoaFolder,
+                                                    collection_paths::kSoaVectorTypeName) ||
+         structPath.rfind(collection_paths::specializedTypePrefix(
+                              collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName),
+                          0) == 0;
 }
 
 std::string stripGeneratedStructSuffix(std::string structPath) {
@@ -54,7 +59,8 @@ std::string normalizedInternalSoaStorageLeaf(std::string structPath) {
   if (!structPath.empty() && structPath.front() == '/') {
     structPath.erase(structPath.begin());
   }
-  const std::string Prefix = collection_paths::modulePrefixBare(collection_paths::kInternalSoaStorageFolder);
+  const std::string Prefix =
+      collection_paths::modulePrefixBare(collection_paths::kInternalSoaStorageFolder);
   if (structPath.rfind(Prefix, 0) == 0) {
     structPath.erase(0, Prefix.size());
   }
@@ -355,7 +361,8 @@ bool emitInlineStructDefinitionArguments(
     nextLocal += layout.totalSlots;
   }
   if (requireValue) {
-    emitInstruction(IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1)));
+    emitInstruction(IrOpcode::PushI32,
+                    static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1)));
     emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
   }
 
@@ -425,7 +432,8 @@ bool emitInlineStructDefinitionArguments(
 
     if (field.structPath.empty()) {
       LocalInfo::ValueKind argKind = inferExprKind(*arg, argLocals);
-      if (argKind == LocalInfo::ValueKind::Unknown && field.valueKind != LocalInfo::ValueKind::Unknown) {
+      if (argKind == LocalInfo::ValueKind::Unknown &&
+          field.valueKind != LocalInfo::ValueKind::Unknown) {
         argKind = field.valueKind;
       }
       if (argKind == LocalInfo::ValueKind::Unknown) {
@@ -434,8 +442,7 @@ bool emitInlineStructDefinitionArguments(
       }
       bool emittedFieldValue = false;
       if (argKind != field.valueKind) {
-        if (isVectorStructPath(calleePath) &&
-            field.valueKind == LocalInfo::ValueKind::Int32 &&
+        if (isVectorStructPath(calleePath) && field.valueKind == LocalInfo::ValueKind::Int32 &&
             (field.name == "fieldCount" || field.name == "fieldCapacity") &&
             argKind == LocalInfo::ValueKind::Bool) {
           emitInstruction(IrOpcode::PushI32, 0);
@@ -457,9 +464,9 @@ bool emitInlineStructDefinitionArguments(
           // A pointer local passed for a pointer field: its kind is the pointee's, the slot is the address.
         } else {
           error = "struct field type mismatch: expected " +
-                  std::to_string(static_cast<int>(field.valueKind)) +
-                  ", got " + std::to_string(static_cast<int>(argKind)) +
-                  " in " + calleePath + "::" + field.name;
+                  std::to_string(static_cast<int>(field.valueKind)) + ", got " +
+                  std::to_string(static_cast<int>(argKind)) + " in " + calleePath +
+                  "::" + field.name;
           return false;
         }
       }
@@ -493,15 +500,15 @@ bool emitInlineStructDefinitionArguments(
     const bool isDefaultUninitializedStructStorage =
         usesDefaultInitializer &&
         isExpectedUninitializedStructStorageField(param, field.structPath);
-    if (argStruct.empty() && (isUninitializedStructStorage || isDefaultUninitializedStructStorage)) {
+    if (argStruct.empty() &&
+        (isUninitializedStructStorage || isDefaultUninitializedStructStorage)) {
       argStruct = field.structPath;
     }
     bool isImplicitSingleScalarFieldWrap = false;
     if (argStruct.empty() && !field.structPath.empty()) {
       StructSlotLayoutInfo targetLayout;
       if (resolveStructSlotLayout(field.structPath, targetLayout) &&
-          targetLayout.fields.size() == 1 &&
-          targetLayout.fields.front().structPath.empty()) {
+          targetLayout.fields.size() == 1 && targetLayout.fields.front().structPath.empty()) {
         const LocalInfo::ValueKind wrappedFieldKind = targetLayout.fields.front().valueKind;
         LocalInfo::ValueKind argKind = inferExprKind(*arg, argLocals);
         if (argKind == wrappedFieldKind && argKind != LocalInfo::ValueKind::Unknown) {
@@ -510,15 +517,15 @@ bool emitInlineStructDefinitionArguments(
         }
       }
     }
-    if (argStruct.empty() ||
-        !isCompatibleInlineStructFieldPath(field.structPath, argStruct)) {
+    if (argStruct.empty() || !isCompatibleInlineStructFieldPath(field.structPath, argStruct)) {
       error = "struct field type mismatch: expected " + field.structPath + ", got " +
-              (argStruct.empty() ? std::string("<unknown>") : argStruct) +
-              " in " + calleePath + "::" + field.name;
+              (argStruct.empty() ? std::string("<unknown>") : argStruct) + " in " + calleePath +
+              "::" + field.name;
       return false;
     }
     if (isUninitializedStructStorage || isDefaultUninitializedStructStorage) {
-      emitInstruction(IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(field.slotCount - 1)));
+      emitInstruction(IrOpcode::PushI32,
+                      static_cast<uint64_t>(static_cast<int32_t>(field.slotCount - 1)));
       emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + field.slotOffset));
       LocalInfo fieldInfo;
       if (!inferFieldLocalInfo(param, structLocals, fieldInfo, error)) {

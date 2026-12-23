@@ -2,39 +2,12 @@
 #   <path> <marker>[,<marker>...]   markers: vector, soa, map, collection, map-vector-compiler-knowledge
 # `collection` exempts the file from every audit. Splitting an exempt file adds a row, not a comment.
 
-compiler/support/include/primec/support/SoaPathHelpers.h soa
 compiler/support/include/primec/support/StdlibCollectionPaths.h collection,soa
 compiler/support/include/primec/support/CollectionHelperNames.h collection,map,soa,vector
-compiler/ir/lowerer/collections/IrLowererCollectionTypeNames.cpp soa
-compiler/ir/lowerer/core/IrLowererBuiltinNameHelpers.cpp collection,soa
-compiler/ir/lowerer/inline/IrLowererInlineNativeCallDispatch.cpp collection,soa
-compiler/ir/lowerer/inline/IrLowererInlineParamHelpers.cpp soa
-compiler/ir/lowerer/inline/IrLowererInlineStructArgHelpers.cpp collection,soa
-compiler/ir/lowerer/pipeline/IrLowererLowerStatementsExprHelpers.cpp collection,soa
-compiler/ir/lowerer/emit/IrLowererNativeTailDispatch.cpp collection,soa
-compiler/ir/lowerer/inference/IrLowererSetupTypeCollectionHelpers.cpp collection,soa
-compiler/ir/lowerer/statements/IrLowererStatementCallEmission.cpp collection,soa
-compiler/ir/lowerer/structs/IrLowererStructSlotLayoutHelpers.cpp collection,soa
-compiler/sema/src/helpers/SemanticsBuiltinPathHelpersRewrites.cpp soa
-compiler/sema/src/helpers/SemanticsBuiltinPathHelpersSoa.cpp soa
-compiler/sema/src/soa/SemanticsValidateBuiltinSoaMetadata.cpp soa
-compiler/sema/src/soa/SemanticsValidateBuiltinSoaRewrites.cpp soa
-compiler/sema/src/soa/SemanticsValidateExperimentalSoaMethodRewrites.cpp soa
-compiler/sema/src/soa/SemanticsValidateExperimentalSoaMethodRewritesBorrowedHelpers.cpp soa
-compiler/sema/src/definitions/SemanticsValidatorBuildImports.cpp soa
-compiler/sema/src/expr/calls/SemanticsValidatorExprCallResolution.cpp soa
-compiler/sema/src/expr/collections/SemanticsValidatorExprMapSoaBuiltins.cpp soa
-compiler/sema/src/expr/calls/SemanticsValidatorExprNamedArgumentBuiltins.cpp soa
-compiler/sema/src/expr/collections/SemanticsValidatorExprVectorHelpers.cpp soa
-compiler/sema/src/inference/collections/SemanticsValidatorInferCollectionReturnInferenceQuery.cpp soa
-compiler/sema/src/inference/collections/SemanticsValidatorInferCollections.cpp soa
-compiler/sema/src/inference/SemanticsValidatorInferMethodResolution.cpp soa
-compiler/sema/src/inference/method_targets/SemanticsValidatorMethodTargetVectorResolvers.cpp collection
-compiler/sema/src/product/SemanticsValidatorSnapshotHelpers.h soa
-compiler/sema/src/bindings/SemanticsValidatorBindingFormRules.cpp soa
-compiler/support/src/BuiltinArrayAccessNameClassifier.cpp collection
 compiler/support/src/CollectionSpellingClassifier.cpp collection
 compiler/support/src/StdlibSurfaceRegistry.cpp collection
-compiler/ir/lowerer/inline/IrLowererInlineTargetClassifier.cpp collection,soa
 compiler/ir/lowerer/access/IrLowererAccessLoadHelpersFileLocal.h collection
-compiler/sema/src/expr/calls/SemanticsValidatorExprCallResolveRules.cpp soa
+compiler/ir/lowerer/core/IrLowererBuiltinNameHelpers.cpp collection
+compiler/ir/lowerer/inference/IrLowererSetupTypeCollectionHelpers.cpp collection
+compiler/ir/lowerer/inline/IrLowererInlineStructArgHelpers.cpp collection
+compiler/ir/lowerer/structs/IrLowererStructSlotLayoutHelpers.cpp collection

@@ -13,15 +13,13 @@ namespace primec::semantics {
 
 namespace {
 
-bool isCanonicalKeyValueHelperResolvedPath(const std::string &path,
-                                           std::string_view helperName) {
+bool isCanonicalKeyValueHelperResolvedPath(const std::string &path, std::string_view helperName) {
   const StdlibSurfaceMetadata *metadata = keyValueHelperSurfaceMetadataLocal();
   if (metadata == nullptr) {
     return false;
   }
   std::string resolvedHelperName;
-  return resolvePublishedCollectionHelperResolvedPath(
-             path, metadata->id, resolvedHelperName) &&
+  return resolvePublishedCollectionHelperResolvedPath(path, metadata->id, resolvedHelperName) &&
          resolvedHelperName == helperName;
 }
 
@@ -42,38 +40,35 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
   if (resolvedTemplateSuffix != std::string::npos) {
     resolvedNoTemplate.erase(resolvedTemplateSuffix);
   }
-  const std::string resolvedSoaCanonical =
-      canonicalizeLegacySoaGetHelperPath(resolvedNoTemplate);
-  const auto isExplicitOldSurfaceSoaAccessCall =
-      [&](std::string_view helperName) {
-        const std::string helper(helperName);
-        const std::string samePath = collection_helpers::kRootedSoaPrefix + helper;
-        if (!expr.isMethodCall) {
-          if (expr.name() == samePath || expr.name() == "soa/" + helper) {
-            return true;
-          }
-          return (collection_helpers::isCollectionFamilyRoot(
-                      expr.namespacePrefix(), collection_helpers::CollectionFamily::Soa) ||
-                  expr.namespacePrefix() == "soa") &&
-                 expr.name() == helper;
-        }
-        return (collection_helpers::isCollectionFamilyRoot(
-                    expr.namespacePrefix(), collection_helpers::CollectionFamily::Soa) ||
-                expr.namespacePrefix() == "soa") &&
-               expr.name() == helper;
-      };
-  const auto isExplicitOldSurfaceSoaConversionCall =
-      [&](std::string_view helperName) {
-        const std::string helper(helperName);
-        const std::string samePath = "/" + helper;
-        if (!expr.isMethodCall) {
-          if (expr.name() == samePath) {
-            return true;
-          }
-          return expr.namespacePrefix() == "/" && expr.name() == helper;
-        }
-        return expr.name() == samePath || (expr.namespacePrefix() == "/" && expr.name() == helper);
-      };
+  const std::string resolvedSoaCanonical = canonicalizeLegacySoaGetHelperPath(resolvedNoTemplate);
+  const auto isExplicitOldSurfaceSoaAccessCall = [&](std::string_view helperName) {
+    const std::string helper(helperName);
+    const std::string samePath = collection_helpers::kRootedSoaPrefix + helper;
+    if (!expr.isMethodCall) {
+      if (expr.name() == samePath || expr.name() == "soa/" + helper) {
+        return true;
+      }
+      return (collection_helpers::isCollectionFamilyRoot(
+                  expr.namespacePrefix(), collection_helpers::CollectionFamily::Soa) ||
+              expr.namespacePrefix() == "soa") &&
+             expr.name() == helper;
+    }
+    return (collection_helpers::isCollectionFamilyRoot(expr.namespacePrefix(),
+                                                       collection_helpers::CollectionFamily::Soa) ||
+            expr.namespacePrefix() == "soa") &&
+           expr.name() == helper;
+  };
+  const auto isExplicitOldSurfaceSoaConversionCall = [&](std::string_view helperName) {
+    const std::string helper(helperName);
+    const std::string samePath = "/" + helper;
+    if (!expr.isMethodCall) {
+      if (expr.name() == samePath) {
+        return true;
+      }
+      return expr.namespacePrefix() == "/" && expr.name() == helper;
+    }
+    return expr.name() == samePath || (expr.namespacePrefix() == "/" && expr.name() == helper);
+  };
   auto failKeyValueSoaBuiltinDiagnostic = [&](std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
@@ -91,8 +86,7 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
   };
   if (splitSoaFieldViewHelperPath(resolved)) {
     handledOut = true;
-    return failKeyValueSoaBuiltinDiagnostic(
-        soaUnavailableMethodDiagnostic(resolved));
+    return failKeyValueSoaBuiltinDiagnostic(soaUnavailableMethodDiagnostic(resolved));
   }
   auto returnKindForBinding = [](const BindingInfo &binding) -> ReturnKind {
     if (binding.typeName == "Reference") {
@@ -159,8 +153,7 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
         expr.templateArgs().size() != 1 ||
         normalizeBindingTypeName(expr.templateArgs().front()) !=
             normalizeBindingTypeName(elemType)) {
-      return failKeyValueSoaBuiltinDiagnostic(helperName +
-                                        " does not accept template arguments");
+      return failKeyValueSoaBuiltinDiagnostic(helperName + " does not accept template arguments");
     }
     return true;
   };
@@ -180,15 +173,12 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
     if (keyKind == ReturnKind::Unknown) {
       return true;
     }
-    if (context.resolveStringTarget != nullptr &&
-        context.resolveStringTarget(keyExpr)) {
-      return failKeyValueSoaBuiltinDiagnostic("contains requires map key type " +
-                                        keyValueKeyType);
+    if (context.resolveStringTarget != nullptr && context.resolveStringTarget(keyExpr)) {
+      return failKeyValueSoaBuiltinDiagnostic("contains requires map key type " + keyValueKeyType);
     }
     ReturnKind candidateKind = inference_.inferExprReturnKind(keyExpr, params, locals);
     if (candidateKind != ReturnKind::Unknown && candidateKind != keyKind) {
-      return failKeyValueSoaBuiltinDiagnostic("contains requires map key type " +
-                                        keyValueKeyType);
+      return failKeyValueSoaBuiltinDiagnostic("contains requires map key type " + keyValueKeyType);
     }
     return true;
   };
@@ -202,87 +192,80 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
     }
     return nullptr;
   };
-  auto failBorrowedBindingDiagnostic =
-      [&](const std::string &borrowRoot, const std::string &sinkName) -> bool {
-        const std::string sink = sinkName.empty() ? borrowRoot : sinkName;
-        return failKeyValueSoaBuiltinDiagnostic("borrowed binding: " + borrowRoot +
-                                          " (root: " + borrowRoot +
-                                          ", sink: " + sink + ")");
-      };
-  auto resolveStandaloneSoaBorrowRoot =
-      [&](const Expr &receiverExpr,
-          std::string &borrowRootOut,
-          std::string &ignoreBorrowNameOut) -> bool {
-        borrowRootOut.clear();
-        ignoreBorrowNameOut.clear();
-        if (receiverExpr.kind() == Expr::Kind::Name) {
-          const BindingInfo *binding = resolveNamedBinding(receiverExpr.name());
-          if (binding == nullptr) {
+  auto failBorrowedBindingDiagnostic = [&](const std::string &borrowRoot,
+                                           const std::string &sinkName) -> bool {
+    const std::string sink = sinkName.empty() ? borrowRoot : sinkName;
+    return failKeyValueSoaBuiltinDiagnostic("borrowed binding: " + borrowRoot +
+                                            " (root: " + borrowRoot + ", sink: " + sink + ")");
+  };
+  auto resolveStandaloneSoaBorrowRoot = [&](const Expr &receiverExpr,
+                                            std::string &borrowRootOut,
+                                            std::string &ignoreBorrowNameOut) -> bool {
+    borrowRootOut.clear();
+    ignoreBorrowNameOut.clear();
+    if (receiverExpr.kind() == Expr::Kind::Name) {
+      const BindingInfo *binding = resolveNamedBinding(receiverExpr.name());
+      if (binding == nullptr) {
+        return false;
+      }
+      if (binding->typeName == "soa") {
+        borrowRootOut = receiverExpr.name();
+        return true;
+      }
+      const std::string normalizedType = normalizeBindingTypeName(binding->typeName);
+      if ((normalizedType == "Reference" || normalizedType == "Pointer") &&
+          !binding->typeTemplateArg.empty()) {
+        std::string base;
+        std::string arg;
+        const std::string normalizedTarget = normalizeBindingTypeName(binding->typeTemplateArg);
+        if (splitTemplateTypeName(normalizedTarget, base, arg)) {
+          if (normalizeBindingTypeName(base) != "soa") {
             return false;
           }
-          if (binding->typeName == "soa") {
-            borrowRootOut = receiverExpr.name();
-            return true;
-          }
-          const std::string normalizedType =
-              normalizeBindingTypeName(binding->typeName);
-          if ((normalizedType == "Reference" || normalizedType == "Pointer") &&
-              !binding->typeTemplateArg.empty()) {
-            std::string base;
-            std::string arg;
-            const std::string normalizedTarget =
-                normalizeBindingTypeName(binding->typeTemplateArg);
-            if (splitTemplateTypeName(normalizedTarget, base, arg)) {
-              if (normalizeBindingTypeName(base) != "soa") {
-                return false;
-              }
-            } else if (normalizedTarget != "soa") {
-              return false;
-            }
-            ignoreBorrowNameOut = receiverExpr.name();
-            if (!binding->referenceRoot.empty()) {
-              borrowRootOut = binding->referenceRoot;
-            } else {
-              borrowRootOut = receiverExpr.name();
-            }
-            return true;
-          }
+        } else if (normalizedTarget != "soa") {
           return false;
         }
-        if (receiverExpr.kind() != Expr::Kind::Call) {
+        ignoreBorrowNameOut = receiverExpr.name();
+        if (!binding->referenceRoot.empty()) {
+          borrowRootOut = binding->referenceRoot;
+        } else {
+          borrowRootOut = receiverExpr.name();
+        }
+        return true;
+      }
+      return false;
+    }
+    if (receiverExpr.kind() != Expr::Kind::Call) {
+      return false;
+    }
+    std::string builtinName;
+    if (getBuiltinPointerName(receiverExpr, builtinName) && builtinName == "dereference" &&
+        receiverExpr.args().size() == 1) {
+      const Expr &pointerExpr = receiverExpr.args().front();
+      if (pointerExpr.kind() == Expr::Kind::Name) {
+        const BindingInfo *binding = resolveNamedBinding(pointerExpr.name());
+        if (binding == nullptr || binding->referenceRoot.empty()) {
           return false;
         }
-        std::string builtinName;
-        if (getBuiltinPointerName(receiverExpr, builtinName) && builtinName == "dereference" &&
-            receiverExpr.args().size() == 1) {
-          const Expr &pointerExpr = receiverExpr.args().front();
-          if (pointerExpr.kind() == Expr::Kind::Name) {
-            const BindingInfo *binding = resolveNamedBinding(pointerExpr.name());
-            if (binding == nullptr || binding->referenceRoot.empty()) {
-              return false;
-            }
-            ignoreBorrowNameOut = pointerExpr.name();
-            borrowRootOut = binding->referenceRoot;
-            return true;
-          }
-          if (getBuiltinPointerName(pointerExpr, builtinName) && builtinName == "location" &&
-              pointerExpr.args().size() == 1 &&
-              pointerExpr.args().front().kind() == Expr::Kind::Name) {
-            borrowRootOut = pointerExpr.args().front().name();
-            return true;
-          }
-        }
-        return false;
-      };
+        ignoreBorrowNameOut = pointerExpr.name();
+        borrowRootOut = binding->referenceRoot;
+        return true;
+      }
+      if (getBuiltinPointerName(pointerExpr, builtinName) && builtinName == "location" &&
+          pointerExpr.args().size() == 1 && pointerExpr.args().front().kind() == Expr::Kind::Name) {
+        borrowRootOut = pointerExpr.args().front().name();
+        return true;
+      }
+    }
+    return false;
+  };
 
   auto validateContainsBuiltin = [&](const std::string &helperName) -> bool {
     if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
-      return failKeyValueSoaBuiltinDiagnostic(helperName +
-                                        " does not accept block arguments");
+      return failKeyValueSoaBuiltinDiagnostic(helperName + " does not accept block arguments");
     }
     if (expr.args().size() != 2) {
-      return failKeyValueSoaBuiltinDiagnostic("argument count mismatch for builtin " +
-                                        helperName);
+      return failKeyValueSoaBuiltinDiagnostic("argument count mismatch for builtin " + helperName);
     }
     size_t receiverIndex = 0;
     size_t keyIndex = 1;
@@ -330,73 +313,64 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
             : "contains");
   }
 
-  const std::string resolvedSoaToAosCanonical =
-      canonicalizeLegacySoaToAosHelperPath(resolved);
+  const std::string resolvedSoaToAosCanonical = canonicalizeLegacySoaToAosHelperPath(resolved);
   const bool hasVisibleSamePathToAosHelper =
-      nameResolver_.hasVisibleDefinitionPathForCurrentImports("/to_aos");
+      nameResolver_.hasVisibleDefinitionPathForCurrentImports(collection_helpers::kRootedToAos);
   const bool hasVisibleSamePathToAosRefHelper =
-      nameResolver_.hasVisibleDefinitionPathForCurrentImports("/to_aos_ref");
+      nameResolver_.hasVisibleDefinitionPathForCurrentImports(collection_helpers::kRootedToAosRef);
   const bool rejectExplicitOldSurfaceToAosCall =
-      isExplicitOldSurfaceSoaConversionCall("to_aos") &&
+      isExplicitOldSurfaceSoaConversionCall(collection_helpers::kToAos) &&
       !hasVisibleSamePathToAosHelper;
   const bool rejectExplicitOldSurfaceToAosRefCall =
       isExplicitOldSurfaceSoaConversionCall(collection_helpers::kToAosRef) &&
       !hasVisibleSamePathToAosRefHelper;
   const bool matchesSoaToAosResolved =
-      resolved != "/to_aos" &&
-      isLegacyOrCanonicalSoaHelperPath(
-          resolvedSoaToAosCanonical, "to_aos");
+      resolved != collection_helpers::kRootedToAos &&
+      isLegacyOrCanonicalSoaHelperPath(resolvedSoaToAosCanonical, collection_helpers::kToAos);
   const bool matchesBorrowedSoaToAosResolved =
-      resolved != "/to_aos_ref" &&
-      isLegacyOrCanonicalSoaHelperPath(
-          resolvedSoaToAosCanonical, collection_helpers::kToAosRef);
+      resolved != collection_helpers::kRootedToAosRef &&
+      isLegacyOrCanonicalSoaHelperPath(resolvedSoaToAosCanonical, collection_helpers::kToAosRef);
 
-  if (rejectExplicitOldSurfaceToAosCall ||
-      rejectExplicitOldSurfaceToAosRefCall) {
+  if (rejectExplicitOldSurfaceToAosCall || rejectExplicitOldSurfaceToAosRefCall) {
     handledOut = true;
     return failKeyValueSoaBuiltinDiagnostic(soaUnavailableMethodDiagnostic(
-        rejectExplicitOldSurfaceToAosCall ? "/to_aos" : "/to_aos_ref"));
+        rejectExplicitOldSurfaceToAosCall ? collection_helpers::kRootedToAos
+                                          : collection_helpers::kRootedToAosRef));
   }
 
   if ((!resolvedMethod &&
-       (isSimpleCallName(expr, "to_soa") || isSimpleCallName(expr, "to_aos") ||
+       (isSimpleCallName(expr, "to_soa") || isSimpleCallName(expr, collection_helpers::kToAos) ||
         isSimpleCallName(expr, collection_helpers::kToAosRef)) &&
        resolvedMissing) ||
       (resolvedMethod &&
        (resolved == "/to_soa" ||
-        (resolved == "/to_aos" && hasVisibleSamePathToAosHelper) ||
-        (resolved == "/to_aos_ref" && hasVisibleSamePathToAosRefHelper) ||
+        (resolved == collection_helpers::kRootedToAos && hasVisibleSamePathToAosHelper) ||
+        (resolved == collection_helpers::kRootedToAosRef && hasVisibleSamePathToAosRefHelper) ||
         matchesBorrowedSoaToAosResolved || matchesSoaToAosResolved)) ||
-      (!resolvedMethod &&
-       (matchesBorrowedSoaToAosResolved || matchesSoaToAosResolved))) {
+      (!resolvedMethod && (matchesBorrowedSoaToAosResolved || matchesSoaToAosResolved))) {
     handledOut = true;
     if (hasNamedArguments(expr.argNames()) &&
         !(context.isNamedArgsPackMethodAccessCall != nullptr &&
           context.isNamedArgsPackMethodAccessCall(expr)) &&
         !(context.isNamedArgsPackWrappedFileBuiltinAccessCall != nullptr &&
           context.isNamedArgsPackWrappedFileBuiltinAccessCall(expr))) {
-      return failKeyValueSoaBuiltinDiagnostic(
-          "named arguments not supported for builtin calls");
+      return failKeyValueSoaBuiltinDiagnostic("named arguments not supported for builtin calls");
     }
-    const bool isBorrowedToAosHelper =
-        isSimpleCallName(expr, collection_helpers::kToAosRef) ||
-        resolved == "/to_aos_ref" ||
-        matchesBorrowedSoaToAosResolved;
+    const bool isBorrowedToAosHelper = isSimpleCallName(expr, collection_helpers::kToAosRef) ||
+                                       resolved == collection_helpers::kRootedToAosRef ||
+                                       matchesBorrowedSoaToAosResolved;
     const std::string helperName =
         (isSimpleCallName(expr, "to_soa") || resolved == "/to_soa")
             ? "to_soa"
-            : (isBorrowedToAosHelper ? collection_helpers::kToAosRef : "to_aos");
+            : (isBorrowedToAosHelper ? collection_helpers::kToAosRef : collection_helpers::kToAos);
     if (!expr.templateArgs().empty()) {
-      return failKeyValueSoaBuiltinDiagnostic(helperName +
-                                        " does not accept template arguments");
+      return failKeyValueSoaBuiltinDiagnostic(helperName + " does not accept template arguments");
     }
     if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
-      return failKeyValueSoaBuiltinDiagnostic(helperName +
-                                        " does not accept block arguments");
+      return failKeyValueSoaBuiltinDiagnostic(helperName + " does not accept block arguments");
     }
     if (expr.args().size() != 1) {
-      return failKeyValueSoaBuiltinDiagnostic("argument count mismatch for builtin " +
-                                        helperName);
+      return failKeyValueSoaBuiltinDiagnostic("argument count mismatch for builtin " + helperName);
     }
     std::string elemType;
     const bool targetValid =
@@ -406,27 +380,28 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
             : nameResolver_.resolveSoaVectorOrExperimentalBorrowedReceiver(
                   expr.args().front(), params, locals, context.resolveSoaVectorTarget, elemType);
     if (!targetValid) {
-      if (helperName == "to_aos" && matchesSoaToAosResolved) {
-        return failKeyValueSoaBuiltinDiagnostic(
-            "argument type mismatch for /std/collections/soa/to_aos parameter values");
-      } else if (helperName == collection_helpers::kToAosRef &&
-                 matchesBorrowedSoaToAosResolved) {
-        return failKeyValueSoaBuiltinDiagnostic(
-            "argument type mismatch for /std/collections/soa/to_aos_ref parameter values");
+      if (helperName == collection_helpers::kToAos && matchesSoaToAosResolved) {
+        return failKeyValueSoaBuiltinDiagnostic(std::string("argument type mismatch for ") +
+                                                collection_helpers::kCanonicalSoaToAos +
+                                                " parameter values");
+      } else if (helperName == collection_helpers::kToAosRef && matchesBorrowedSoaToAosResolved) {
+        return failKeyValueSoaBuiltinDiagnostic(std::string("argument type mismatch for ") +
+                                                collection_helpers::kCanonicalSoaToAosRef +
+                                                " parameter values");
       } else {
-        return failKeyValueSoaBuiltinDiagnostic(
-            helperName == "to_soa" ? "to_soa requires vector target"
-                                   : "to_aos requires soa target");
+        return failKeyValueSoaBuiltinDiagnostic(helperName == "to_soa"
+                                                    ? "to_soa requires vector target"
+                                                    : std::string(collection_helpers::kToAos) +
+                                                          " requires soa target");
       }
     }
-    if (helperName == "to_aos") {
+    if (helperName == collection_helpers::kToAos) {
       std::string borrowRoot;
       std::string ignoreBorrowName;
       if (resolveStandaloneSoaBorrowRoot(expr.args().front(), borrowRoot, ignoreBorrowName) &&
           borrowChecker_.hasActiveBorrowForRoot(
               params, locals, borrowRoot, ignoreBorrowName, borrowReadContext())) {
-        const std::string borrowSink =
-            !ignoreBorrowName.empty() ? ignoreBorrowName : borrowRoot;
+        const std::string borrowSink = !ignoreBorrowName.empty() ? ignoreBorrowName : borrowRoot;
         return failBorrowedBindingDiagnostic(borrowRoot, borrowSink);
       }
     }
@@ -443,8 +418,7 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
        collection_helpers::isCollectionFamilyRoot(expr.namespacePrefix(),
                                                   collection_helpers::CollectionFamily::Soa) ||
        expr.namespacePrefix() == "soa");
-  if ((resolvedMethod || resolvedMissing ||
-       hasExplicitSoaAccessSpelling ||
+  if ((resolvedMethod || resolvedMissing || hasExplicitSoaAccessSpelling ||
        isLegacyOrCanonicalSoaHelperPath(resolvedSoaCanonical, "get") ||
        isLegacyOrCanonicalSoaHelperPath(resolvedSoaCanonical, collection_helpers::kGetRef) ||
        isCanonicalSoaRefLikeHelperPath(resolvedSoaCanonical) ||
@@ -467,8 +441,7 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
          (isSimpleCallName(expr, collection_helpers::kRefRef) ||
           (expr.isMethodCall && expr.name() == collection_helpers::kRefRef) ||
           isLegacyOrCanonicalSoaHelperPath(resolvedSoaCanonical, collection_helpers::kRefRef)));
-    const bool explicitOldSurfaceAccessCall =
-        isExplicitOldSurfaceSoaAccessCall(helperName);
+    const bool explicitOldSurfaceAccessCall = isExplicitOldSurfaceSoaAccessCall(helperName);
     const bool hasVisibleSamePathHelper = nameResolver_.hasVisibleDefinitionPathForCurrentImports(
         collection_helpers::kRootedSoaPrefix + helperName);
     if (oldSurfaceCallShape && hasVisibleSamePathHelper) {
@@ -484,24 +457,19 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
         return failKeyValueSoaBuiltinDiagnostic(
             soaUnavailableMethodDiagnostic(collection_helpers::kRootedSoaPrefix + helperName));
       }
-      return failKeyValueSoaBuiltinDiagnostic(
-          "named arguments not supported for builtin calls");
+      return failKeyValueSoaBuiltinDiagnostic("named arguments not supported for builtin calls");
     }
     if (expr.args().size() != 2) {
-      return failKeyValueSoaBuiltinDiagnostic("argument count mismatch for builtin " +
-                                        helperName);
+      return failKeyValueSoaBuiltinDiagnostic("argument count mismatch for builtin " + helperName);
     }
     if (!isIntegerExpr(expr.args()[1])) {
-      return failKeyValueSoaBuiltinDiagnostic(helperName +
-                                        " requires integer index");
+      return failKeyValueSoaBuiltinDiagnostic(helperName + " requires integer index");
     }
     if (!expr.templateArgs().empty()) {
-      return failKeyValueSoaBuiltinDiagnostic(helperName +
-                                        " does not accept template arguments");
+      return failKeyValueSoaBuiltinDiagnostic(helperName + " does not accept template arguments");
     }
     if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
-      return failKeyValueSoaBuiltinDiagnostic(helperName +
-                                        " does not accept block arguments");
+      return failKeyValueSoaBuiltinDiagnostic(helperName + " does not accept block arguments");
     }
     std::string elemType;
     if (explicitOldSurfaceAccessCall && nameResolver_.hasVisibleDefinitionPathForCurrentImports(
@@ -516,8 +484,7 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
         handledOut = false;
         return true;
       }
-      return failKeyValueSoaBuiltinDiagnostic(helperName +
-                                        " requires soa target");
+      return failKeyValueSoaBuiltinDiagnostic(helperName + " requires soa target");
     }
     if (!validateSoaHelperReturnTemplateArgs(expr.args().front(), elemType, helperName)) {
       return false;

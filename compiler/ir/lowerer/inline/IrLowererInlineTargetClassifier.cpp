@@ -26,8 +26,10 @@ namespace primec::ir_lowerer {
 using namespace inline_native_call_dispatch_file_local;
 
 bool isPublicOrCompatibilitySoaToAosCall(const HirExprView &expr) {
-  return isCanonicalCollectionHelperCall(expr, "std/collections/soa", "to_aos", 1) ||
-         isCanonicalCollectionHelperCall(expr, "std/collections/soa", "to_aos", 1);
+  return isCanonicalCollectionHelperCall(
+             expr, collection_helpers::kCanonicalSoaBare, collection_helpers::kToAos, 1) ||
+         isCanonicalCollectionHelperCall(
+             expr, collection_helpers::kCanonicalSoaBare, collection_helpers::kToAos, 1);
 }
 
 bool isVectorTarget(const HirExprView &expr, const LocalMap &localsIn) {
@@ -296,19 +298,19 @@ bool InlineTargetClassifier::isInlineRawBuiltinSoaVectorTypeText(SymbolId typeTe
       return normalizedArg == "soa" ||
              collection_helpers::isCollectionFamilyRoot(
                  normalizedArg, collection_helpers::CollectionFamily::Soa) ||
-             normalizedArg == "std/collections/soa" ||
+             normalizedArg == collection_helpers::kCanonicalSoaBare ||
              normalizedArg == collection_helpers::kCanonicalSoa;
     }
     return normalizedBase == "soa" ||
            collection_helpers::isCollectionFamilyRoot(normalizedBase,
                                                       collection_helpers::CollectionFamily::Soa) ||
-           normalizedBase == "std/collections/soa" ||
+           normalizedBase == collection_helpers::kCanonicalSoaBare ||
            normalizedBase == collection_helpers::kCanonicalSoa;
   }
   return normalizedTypeText == "soa" ||
          collection_helpers::isCollectionFamilyRoot(normalizedTypeText,
                                                     collection_helpers::CollectionFamily::Soa) ||
-         normalizedTypeText == "std/collections/soa" ||
+         normalizedTypeText == collection_helpers::kCanonicalSoaBare ||
          normalizedTypeText == collection_helpers::kCanonicalSoa;
 }
 

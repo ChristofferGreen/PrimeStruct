@@ -29,8 +29,7 @@ inline std::string soaBackingTypeName() {
   return value;
 }
 
-inline std::string collectionPath(std::string_view folder,
-                                  std::string_view helperName = {}) {
+inline std::string collectionPath(std::string_view folder, std::string_view helperName = {}) {
   // TODO-5243: this is called ~1.16M times for a `mini_vec.prime`-sized
   // program that never touches SoA (6.89% of total instructions in that
   // profile), from every call/method-resolution candidate check across the
@@ -42,8 +41,7 @@ inline std::string collectionPath(std::string_view folder,
   // allocation instead of several, with byte-identical output.
   static constexpr std::string_view kPrefix = "/std/collections/";
   std::string path;
-  path.reserve(kPrefix.size() + folder.size() +
-               (helperName.empty() ? 0 : helperName.size() + 1));
+  path.reserve(kPrefix.size() + folder.size() + (helperName.empty() ? 0 : helperName.size() + 1));
   path.append(kPrefix);
   path.append(folder);
   if (!helperName.empty()) {
@@ -103,8 +101,7 @@ inline std::string canonicalizeLegacySoaGetHelperPath(std::string_view path) {
   return canonicalPath;
 }
 
-inline bool isLegacyOrCanonicalSoaHelperPath(std::string_view path,
-                                             std::string_view helperName) {
+inline bool isLegacyOrCanonicalSoaHelperPath(std::string_view path, std::string_view helperName) {
   // TODO-5243: these three prefixes are compile-time constants (they never
   // depend on anything per-call or per-compile), but this function is
   // called from ~200 call sites throughout call/method resolution for
@@ -146,8 +143,7 @@ inline bool isCanonicalSoaRefLikeHelperPath(std::string_view path) {
   static const std::string publicRef = collectionPath(publicSoaFolder(), "ref");
   static const std::string publicRefRef =
       collectionPath(publicSoaFolder(), collection_helpers::kRefRef);
-  return path == legacyRef || path == legacyRefRef || path == publicRef ||
-         path == publicRefRef;
+  return path == legacyRef || path == legacyRefRef || path == publicRef || path == publicRefRef;
 }
 
 inline bool isExperimentalSoaRefLikeHelperPath(std::string_view path) {
@@ -156,13 +152,13 @@ inline bool isExperimentalSoaRefLikeHelperPath(std::string_view path) {
   // three comparison targets are compile-time constants, precompute once
   // instead of rebuilding them (two collectionPath() concatenations plus a
   // memberPath() concatenation) on every single call.
-  static const std::string soaVectorRefPath =
-      collectionPath(experimentalSoaFolder(), "soaVectorRef");
-  static const std::string soaVectorRefRefPath =
-      collectionPath(experimentalSoaFolder(), "soaVectorRefRef");
+  static const std::string refPath =
+      collectionPath(experimentalSoaFolder(), collection_helpers::kSoaVectorRef);
+  static const std::string refRefPath =
+      collectionPath(experimentalSoaFolder(), collection_helpers::kSoaVectorRefRef);
   static const std::string soaColumnRefPath =
       collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "soaColumnRef");
-  return canonicalPath == soaVectorRefPath || canonicalPath == soaVectorRefRefPath ||
+  return canonicalPath == refPath || canonicalPath == refRefPath ||
          canonicalPath == soaColumnRefPath;
 }
 
@@ -177,8 +173,7 @@ inline bool isExperimentalColumnarVectorSpecializedTypePath(std::string_view pat
       collectionPath(publicSoaFolder(), soaBackingTypeName() + "__");
   static const std::string specializedPrefixNoSlash = specializedPrefix.substr(1);
   static const std::string specializedPrefixBare = soaBackingTypeName() + "__";
-  return path.starts_with(specializedPrefix) ||
-         path.starts_with(specializedPrefixNoSlash) ||
+  return path.starts_with(specializedPrefix) || path.starts_with(specializedPrefixNoSlash) ||
          path.starts_with(specializedPrefixBare);
 }
 
@@ -195,13 +190,15 @@ inline bool isExperimentalColumnarVectorTypePath(std::string_view path) {
   static const std::string typePrefixSpecializedPrefix = typePrefix + "__";
   static const std::string typePrefixWithSlashTemplatePrefix = typePrefixWithSlash + "<";
   static const std::string typePrefixWithSlashSpecializedPrefix = typePrefixWithSlash + "__";
-  const bool matchesBackingType = path == soaBackingTypeName() ||
+  const bool matchesBackingType =
+      path == soaBackingTypeName() ||
       path.rfind(std::string_view(backingTypeTemplatePrefix), 0) == 0 ||
       path.rfind(std::string_view(backingTypeSpecializedPrefix), 0) == 0;
   const bool matchesTypePrefix = path == typePrefix ||
-      path.rfind(std::string_view(typePrefixTemplatePrefix), 0) == 0 ||
-      path.rfind(std::string_view(typePrefixSpecializedPrefix), 0) == 0;
-  const bool matchesTypePrefixWithSlash = path == typePrefixWithSlash ||
+                                 path.rfind(std::string_view(typePrefixTemplatePrefix), 0) == 0 ||
+                                 path.rfind(std::string_view(typePrefixSpecializedPrefix), 0) == 0;
+  const bool matchesTypePrefixWithSlash =
+      path == typePrefixWithSlash ||
       path.rfind(std::string_view(typePrefixWithSlashTemplatePrefix), 0) == 0 ||
       path.rfind(std::string_view(typePrefixWithSlashSpecializedPrefix), 0) == 0;
   return matchesBackingType || matchesTypePrefix || matchesTypePrefixWithSlash ||

@@ -26,16 +26,25 @@ bool isBuiltinVectorTypeName(const std::string &typeName) {
 }
 
 bool isBuiltinSoaVectorTypeName(const std::string &typeName) {
-  return typeName == "soa" || collection_helpers::isCollectionFamilyRoot(typeName, collection_helpers::CollectionFamily::Soa) ||
-         typeName == "std/collections/soa" || typeName == collection_helpers::kCanonicalSoa;
+  return typeName == "soa" ||
+         collection_helpers::isCollectionFamilyRoot(typeName,
+                                                    collection_helpers::CollectionFamily::Soa) ||
+         typeName == collection_helpers::kCanonicalSoaBare ||
+         typeName == collection_helpers::kCanonicalSoa;
 }
 
 bool isExperimentalSoaVectorTypeName(const std::string &typeName) {
-  return typeName == "SoaVector" ||
-         typeName == collection_paths::memberPathBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-         typeName == collection_paths::memberPath(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-         typeName.rfind(collection_paths::specializedTypePrefixBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0 ||
-         typeName.rfind(collection_paths::specializedTypePrefix(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0;
+  return typeName == collection_paths::kSoaVectorTypeName ||
+         typeName == collection_paths::memberPathBare(collection_paths::kSoaFolder,
+                                                      collection_paths::kSoaVectorTypeName) ||
+         typeName == collection_paths::memberPath(collection_paths::kSoaFolder,
+                                                  collection_paths::kSoaVectorTypeName) ||
+         typeName.rfind(collection_paths::specializedTypePrefixBare(
+                            collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName),
+                        0) == 0 ||
+         typeName.rfind(collection_paths::specializedTypePrefix(
+                            collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName),
+                        0) == 0;
 }
 
 bool isInternalSoaColumnTypeName(const std::string &typeName) {
@@ -47,7 +56,7 @@ bool isInternalSoaColumnTypeName(const std::string &typeName) {
 }
 
 bool isMapValueTypeName(const std::string &typeName) {
-  // Matches /std/collections/map/MapValue and specialized forms MapValue__t<hash>
+  // Matches MapValue and specialized forms MapValue__t<hash>
   return typeName.find("/MapValue") != std::string::npos ||
          typeName == collection_paths::memberPath(collection_paths::kMapFolder, "MapValue") ||
          typeName.rfind(collection_paths::memberPath(collection_paths::kMapFolder, "MapValue") + "__", 0) == 0;
@@ -94,7 +103,7 @@ std::string normalizeInternalSoaColumnStructPath(const std::string &structPath) 
 }
 
 std::string normalizeExperimentalSoaVectorStructPath(const std::string &structPath) {
-  if (structPath == "SoaVector") {
+  if (structPath == collection_paths::kSoaVectorTypeName) {
     return collection_paths::memberPath(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName);
   }
   return structPath.front() == '/' ? structPath : "/" + structPath;

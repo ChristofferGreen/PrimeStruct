@@ -21,30 +21,32 @@ std::string stripGeneratedSuffixLocal(std::string value) {
   return value;
 }
 
-}  // namespace
+} // namespace
 
-std::optional<std::string> classifyAccessAliasToken(std::string memberName, AccessAliasSpellingMode mode) {
-  memberName = stripGeneratedSuffixLocal(stripTemplateSpecializationSuffixLocal(std::move(memberName)));
+std::optional<std::string> classifyAccessAliasToken(std::string memberName,
+                                                    AccessAliasSpellingMode mode) {
+  memberName =
+      stripGeneratedSuffixLocal(stripTemplateSpecializationSuffixLocal(std::move(memberName)));
   const bool bareAt = collection_helpers::isAtHelperName(memberName);
   const bool bareAtUnsafe = collection_helpers::isAtUnsafeHelperName(memberName);
-  const bool concatAt = memberName == "vectorAt";
-  const bool concatAtUnsafe = memberName == "vectorAtUnsafe";
+  const bool concatAt = memberName == collection_helpers::kVectorAt;
+  const bool concatAtUnsafe = memberName == collection_helpers::kVectorAtUnsafe;
 
   bool matchesAt = false;
   bool matchesAtUnsafe = false;
   switch (mode) {
-    case AccessAliasSpellingMode::kBareOnly:
-      matchesAt = bareAt;
-      matchesAtUnsafe = bareAtUnsafe;
-      break;
-    case AccessAliasSpellingMode::kConcatenatedOnly:
-      matchesAt = concatAt;
-      matchesAtUnsafe = concatAtUnsafe;
-      break;
-    case AccessAliasSpellingMode::kFull:
-      matchesAt = bareAt || concatAt;
-      matchesAtUnsafe = bareAtUnsafe || concatAtUnsafe;
-      break;
+  case AccessAliasSpellingMode::kBareOnly:
+    matchesAt = bareAt;
+    matchesAtUnsafe = bareAtUnsafe;
+    break;
+  case AccessAliasSpellingMode::kConcatenatedOnly:
+    matchesAt = concatAt;
+    matchesAtUnsafe = concatAtUnsafe;
+    break;
+  case AccessAliasSpellingMode::kFull:
+    matchesAt = bareAt || concatAt;
+    matchesAtUnsafe = bareAtUnsafe || concatAtUnsafe;
+    break;
   }
   if (matchesAt) {
     return std::string("at");
@@ -55,9 +57,12 @@ std::optional<std::string> classifyAccessAliasToken(std::string memberName, Acce
   return std::nullopt;
 }
 
-BuiltinArrayAccessAliasResult matchBuiltinArrayAccessAliasUnderPrefix(
-    std::string_view name, std::string_view prefix, std::string_view receiverBase,
-    AccessAliasSpellingMode mode, bool rejectOnRawResidualSlash) {
+BuiltinArrayAccessAliasResult
+matchBuiltinArrayAccessAliasUnderPrefix(std::string_view name,
+                                        std::string_view prefix,
+                                        std::string_view receiverBase,
+                                        AccessAliasSpellingMode mode,
+                                        bool rejectOnRawResidualSlash) {
   BuiltinArrayAccessAliasResult result;
   if (name.substr(0, prefix.size()) != prefix) {
     result.outcome = BuiltinArrayAccessAliasOutcome::kNoMatch;
@@ -109,10 +114,14 @@ BuiltinArrayAccessAliasResult matchBuiltinArrayAccessAliasUnderPrefix(
 }
 
 bool classifyBuiltinArrayAccessNameForSemantics(
-    const std::string &name, const std::string &rawName, const std::string &stdCollectionsPrefix,
-    const std::string &experimentalVectorPrefix, const std::string &experimentalMapPrefix,
+    const std::string &name,
+    const std::string &rawName,
+    const std::string &stdCollectionsPrefix,
+    const std::string &experimentalVectorPrefix,
+    const std::string &experimentalMapPrefix,
     const std::string &stdVectorRootPrefix,
-    const BuiltinArrayAccessKeyValueLookup &resolveKeyValueHelper, std::string &out) {
+    const BuiltinArrayAccessKeyValueLookup &resolveKeyValueHelper,
+    std::string &out) {
   out.clear();
   if (rawName.empty()) {
     return false;
@@ -132,8 +141,12 @@ bool classifyBuiltinArrayAccessNameForSemantics(
     return true;
   }
 
-  const BuiltinArrayAccessAliasResult stdVectorResult = matchBuiltinArrayAccessAliasUnderPrefix(
-      name, stdVectorRootPrefix, {}, AccessAliasSpellingMode::kFull, /*rejectOnRawResidualSlash=*/false);
+  const BuiltinArrayAccessAliasResult stdVectorResult =
+      matchBuiltinArrayAccessAliasUnderPrefix(name,
+                                              stdVectorRootPrefix,
+                                              {},
+                                              AccessAliasSpellingMode::kFull,
+                                              /*rejectOnRawResidualSlash=*/false);
   if (stdVectorResult.outcome != BuiltinArrayAccessAliasOutcome::kNoMatch) {
     // Hard stop: `name` is under the std vector root, so the verdict is
     // decided here regardless of whether it classified, exactly like
@@ -162,7 +175,8 @@ bool classifyBuiltinArrayAccessNameForSemantics(
     if (rawName.find('/') != std::string::npos) {
       return false;
     }
-    std::optional<std::string> token = classifyAccessAliasToken(rawName, AccessAliasSpellingMode::kFull);
+    std::optional<std::string> token =
+        classifyAccessAliasToken(rawName, AccessAliasSpellingMode::kFull);
     if (token) {
       out = *token;
       return true;
@@ -179,21 +193,30 @@ bool classifyBuiltinArrayAccessNameForSemantics(
 }
 
 bool classifyBuiltinArrayAccessNameForIrLowerer(
-    const std::string &scopedName, const std::string &rawName, const std::string &stdCollectionsPrefix,
-    const std::string &stdVectorRootPrefix, const std::string &experimentalVectorRootPrefix,
-    const std::string &legacyVectorFolderPrefix, const std::string &internalSoaStorageFolderPrefix,
-    const std::string &vectorHelperPathAtName, const std::string &vectorHelperPathAtUnsafeName,
+    const std::string &scopedName,
+    const std::string &rawName,
+    const std::string &stdCollectionsPrefix,
+    const std::string &stdVectorRootPrefix,
+    const std::string &experimentalVectorRootPrefix,
+    const std::string &legacyVectorFolderPrefix,
+    const std::string &internalSoaStorageFolderPrefix,
+    const std::string &vectorHelperPathAtName,
+    const std::string &vectorHelperPathAtUnsafeName,
     const BuiltinArrayAccessKeyValueLookup &resolveKeyValueHelper,
-    const std::function<std::optional<std::string>(const std::string &)> &resolveInternalSoaStorageFallbackAlias,
+    const std::function<std::optional<std::string>(const std::string &)>
+        &resolveInternalSoaStorageFallbackAlias,
     std::string &out) {
   out.clear();
 
   const std::string scopedNameWithoutSuffix = stripGeneratedSuffixLocal(scopedName);
-  if (scopedNameWithoutSuffix == vectorHelperPathAtName || scopedNameWithoutSuffix == vectorHelperPathAtUnsafeName) {
+  if (scopedNameWithoutSuffix == vectorHelperPathAtName ||
+      scopedNameWithoutSuffix == vectorHelperPathAtUnsafeName) {
     return false;
   }
 
-  auto tryAccept = [&](const std::string &prefix, const std::string &receiverBase, AccessAliasSpellingMode mode) -> bool {
+  auto tryAccept = [&](const std::string &prefix,
+                       const std::string &receiverBase,
+                       AccessAliasSpellingMode mode) -> bool {
     BuiltinArrayAccessAliasResult result =
         matchBuiltinArrayAccessAliasUnderPrefix(scopedName, prefix, receiverBase, mode);
     if (result.outcome == BuiltinArrayAccessAliasOutcome::kAccept) {
@@ -254,7 +277,7 @@ bool classifyBuiltinArrayAccessNameForIrLowerer(
   if (scopedName.rfind("array/", 0) == 0) {
     return false;
   }
-  if (scopedName.rfind("vector/", 0) == 0) {
+  if (scopedName.rfind(collection_helpers::kRootedVectorPrefixBare, 0) == 0) {
     return false;
   }
 
@@ -282,4 +305,4 @@ bool classifyBuiltinArrayAccessNameForIrLowerer(
   return false;
 }
 
-}  // namespace primec
+} // namespace primec

@@ -88,12 +88,11 @@ const SemanticProgramQueryFact *findSourceQueryFact(const HirExprView &expr) {
     return best < hirQueryFacts().size() ? &hirQueryFacts()[best] : nullptr;
   }
   for (const auto &queryFact : hirQueryFacts()) {
-    const bool sameSourcePosition =
-        std::any_of(sourcePositions.begin(), sourcePositions.end(),
-                    [&](const auto &sourcePosition) {
-                      return queryFact.sourceLine == sourcePosition.first &&
-                             queryFact.sourceColumn == sourcePosition.second;
-                    });
+    const bool sameSourcePosition = std::any_of(
+        sourcePositions.begin(), sourcePositions.end(), [&](const auto &sourcePosition) {
+          return queryFact.sourceLine == sourcePosition.first &&
+                 queryFact.sourceColumn == sourcePosition.second;
+        });
     if (sameSourcePosition && matchesCallName(queryFact)) {
       return &queryFact;
     }
@@ -108,9 +107,7 @@ bool resolvePublishedNativeTailHelperName(const HirExprView &expr,
     return true;
   }
   if (resolvePublishedStdlibSurfaceMemberName(
-          resolveNativeTailCallPathWithoutFallbackProbes(expr),
-          surfaceId,
-          helperNameOut)) {
+          resolveNativeTailCallPathWithoutFallbackProbes(expr), surfaceId, helperNameOut)) {
     return true;
   }
   const SemanticProgramQueryFact *queryFact = findSourceQueryFact(expr);
@@ -145,14 +142,12 @@ std::string nativeTailKeyValueHelperPath(std::string_view helperName) {
 
 bool isCanonicalPublishedNativeTailVectorHelperPath(std::string_view path) {
   const auto *metadata = nativeTailVectorHelperMetadata();
-  return metadata != nullptr &&
-         isCanonicalPublishedStdlibSurfaceHelperPath(path, metadata->id);
+  return metadata != nullptr && isCanonicalPublishedStdlibSurfaceHelperPath(path, metadata->id);
 }
 
 bool isCanonicalPublishedNativeTailKeyValueHelperPath(std::string_view path) {
   const auto *metadata = nativeTailKeyValueHelperMetadata();
-  return metadata != nullptr &&
-         isCanonicalPublishedStdlibSurfaceHelperPath(path, metadata->id);
+  return metadata != nullptr && isCanonicalPublishedStdlibSurfaceHelperPath(path, metadata->id);
 }
 
 bool hasCanonicalNativeTailKeyValueHelperPrefix(std::string_view text) {
@@ -161,8 +156,7 @@ bool hasCanonicalNativeTailKeyValueHelperPrefix(std::string_view text) {
     return false;
   }
   auto hasPrefix = [&](std::string_view root) {
-    return text.size() > root.size() && text.rfind(root, 0) == 0 &&
-           text[root.size()] == '/';
+    return text.size() > root.size() && text.rfind(root, 0) == 0 && text[root.size()] == '/';
   };
   if (hasPrefix(metadata->canonicalPath)) {
     return true;
@@ -202,8 +196,7 @@ bool importPathCoversNativeTailTarget(const std::string &importPath,
   if (importPath == targetPath) {
     return true;
   }
-  if (importPath.size() >= 2 &&
-      importPath.compare(importPath.size() - 2, 2, "/*") == 0) {
+  if (importPath.size() >= 2 && importPath.compare(importPath.size() - 2, 2, "/*") == 0) {
     const std::string prefix = importPath.substr(0, importPath.size() - 2);
     return targetPath == prefix || targetPath.rfind(prefix + "/", 0) == 0;
   }
@@ -226,8 +219,7 @@ bool isNamedArgumentVectorTemporary(const HirExprView &expr) {
     return false;
   }
   std::string collectionName;
-  return getBuiltinCollectionName(expr, collectionName) &&
-         collectionName == "vector";
+  return getBuiltinCollectionName(expr, collectionName) && collectionName == "vector";
 }
 
 bool isExplicitDirectSoaAccessCall(const HirExprView &expr) {
@@ -243,14 +235,13 @@ bool isExplicitDirectSoaAccessCall(const HirExprView &expr) {
          rawPath == collection_helpers::kCanonicalSoaGetRef;
 }
 
-bool hasSemanticKeyValueAccessHelperDefinition(
-    std::string_view accessName) {
+bool hasSemanticKeyValueAccessHelperDefinition(std::string_view accessName) {
   if (!hasHirPublishedFacts() || (accessName != "at" && accessName != "at_unsafe")) {
     return false;
   }
   const std::string canonicalPath = nativeTailKeyValueHelperPath(accessName);
-  const std::string canonicalRefPath = nativeTailKeyValueHelperPath(
-      std::string(accessName) + "_ref");
+  const std::string canonicalRefPath =
+      nativeTailKeyValueHelperPath(std::string(accessName) + "_ref");
   if (canonicalPath.empty() || canonicalRefPath.empty()) {
     return false;
   }
@@ -328,8 +319,12 @@ bool isStringReturningKeyValueAccessAlias(const HirExprView &expr) {
       trimTemplateTypeText(std::string(queryFact->bindingTypeTextId != InvalidSymbolId
                                            ? hirString(queryFact->bindingTypeTextId)
                                            : std::string_view(queryFact->bindingTypeText)));
-  return queryType == "string" || collection_helpers::isCollectionFamilyRoot(queryType, collection_helpers::CollectionFamily::String) ||
-         bindingType == "string" || collection_helpers::isCollectionFamilyRoot(bindingType, collection_helpers::CollectionFamily::String);
+  return queryType == "string" ||
+         collection_helpers::isCollectionFamilyRoot(queryType,
+                                                    collection_helpers::CollectionFamily::String) ||
+         bindingType == "string" ||
+         collection_helpers::isCollectionFamilyRoot(bindingType,
+                                                    collection_helpers::CollectionFamily::String);
 }
 
 bool hasExplicitStdKeyValueSourceSpelling(const HirExprView &expr) {
@@ -363,8 +358,7 @@ std::optional<bool> classifyNativeTailVectorTargetType(std::string typeText) {
   std::string base;
   std::string argText;
   if (!splitTemplateTypeName(typeText, base, argText)) {
-    const std::string normalizedType =
-        normalizeCollectionBindingTypeName(typeText);
+    const std::string normalizedType = normalizeCollectionBindingTypeName(typeText);
     if (normalizedType == "vector") {
       return true;
     }
@@ -400,8 +394,7 @@ std::optional<bool> classifyNativeTailSemanticVectorTarget(const HirExprView &ta
     const auto classifyQueryType = [&](SymbolId typeId, const std::string &typeText) {
       return classifyNativeTailVectorTargetType(resolveNativeTailSemanticText(typeId, typeText));
     };
-    if (auto classified =
-            classifyQueryType(queryFact->queryTypeTextId, queryFact->queryTypeText);
+    if (auto classified = classifyQueryType(queryFact->queryTypeTextId, queryFact->queryTypeText);
         classified.has_value()) {
       return classified;
     }
@@ -454,19 +447,16 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnosticImpl(
     return std::string("<expr>");
   };
   std::string publishedVectorHelperName;
-  const std::string directHelperPath =
-      resolveNativeTailCallPathWithoutFallbackProbes(expr);
+  const std::string directHelperPath = resolveNativeTailCallPathWithoutFallbackProbes(expr);
   const auto isRemovedCollectionMetadataAlias = [&](std::string_view helperName) {
     if (expr.kind() != HirExprKind::Call || expr.isMethodCall) {
       return false;
     }
     auto matchesCollectionRoot = [&](std::string_view collectionName) {
-      const std::string unrooted =
-          std::string(collectionName) + "/" + std::string(helperName);
+      const std::string unrooted = std::string(collectionName) + "/" + std::string(helperName);
       return directHelperPath == unrooted || directHelperPath == "/" + unrooted;
     };
-    return matchesCollectionRoot("vector") ||
-           matchesCollectionRoot("array") ||
+    return matchesCollectionRoot("vector") || matchesCollectionRoot("array") ||
            matchesCollectionRoot("soa");
   };
   const bool hasPublishedVectorMetadataPath =
@@ -476,17 +466,16 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnosticImpl(
        semanticDirectCallMatchesVectorHelperSurface(expr));
   const bool isPublishedVectorMetadataCall =
       hasHirPublishedFacts() && hasPublishedVectorMetadataPath;
-  if (isPublishedVectorMetadataCall &&
-      publishedVectorHelperName == "count") {
+  if (isPublishedVectorMetadataCall && publishedVectorHelperName == "count") {
     if (isDiagnosticPublishedVectorMetadataTarget(expr.args().front())) {
       return UnsupportedNativeCallResult::NotHandled;
     }
-    error = "count requires array, vector, map, or string target (target=" +
-            diagnosticTargetName() + ")";
+    error =
+        "count requires array, vector, map, or string target (target=" + diagnosticTargetName() +
+        ")";
     return UnsupportedNativeCallResult::Error;
   }
-  if (isPublishedVectorMetadataCall &&
-      publishedVectorHelperName == "capacity") {
+  if (isPublishedVectorMetadataCall && publishedVectorHelperName == "capacity") {
     if (isDiagnosticPublishedVectorMetadataTarget(expr.args().front())) {
       return UnsupportedNativeCallResult::NotHandled;
     }
@@ -494,12 +483,10 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnosticImpl(
     return UnsupportedNativeCallResult::Error;
   }
   if (hasPublishedVectorMetadataPath &&
-      (publishedVectorHelperName == "count" ||
-       publishedVectorHelperName == "capacity")) {
+      (publishedVectorHelperName == "count" || publishedVectorHelperName == "capacity")) {
     return UnsupportedNativeCallResult::NotHandled;
   }
-  if (isRemovedCollectionMetadataAlias("count") ||
-      isRemovedCollectionMetadataAlias("capacity")) {
+  if (isRemovedCollectionMetadataAlias("count") || isRemovedCollectionMetadataAlias("capacity")) {
     return UnsupportedNativeCallResult::NotHandled;
   }
   if (isBareSimpleCountLikeCall("count") && !isDiagnosticVectorTarget(expr.args().front())) {
@@ -520,8 +507,9 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnosticImpl(
         !isDiagnosticVectorTarget(expr.args().front())) {
       return UnsupportedNativeCallResult::NotHandled;
     }
-    error = "count requires array, vector, map, or string target (target=" +
-            diagnosticTargetName() + ")";
+    error =
+        "count requires array, vector, map, or string target (target=" + diagnosticTargetName() +
+        ")";
     return UnsupportedNativeCallResult::Error;
   }
   if (!expr.isMethodCall &&
@@ -613,17 +601,16 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
     }
   }
   if (!expr.isMethodCall && expr.args().size() == 1) {
-    const std::string directHelperPath =
-        resolveNativeTailCallPathWithoutFallbackProbes(expr);
+    const std::string directHelperPath = resolveNativeTailCallPathWithoutFallbackProbes(expr);
     const bool isExplicitVectorMetadataCall =
         directHelperPath == collection_helpers::kCanonicalVectorCount ||
-        directHelperPath == "std/collections/vector/count" ||
+        directHelperPath == collection_helpers::kCanonicalVectorCountBare ||
         directHelperPath == collection_helpers::kCanonicalVectorCapacity ||
-        directHelperPath == "std/collections/vector/capacity" ||
+        directHelperPath == collection_helpers::kCanonicalVectorCapacityBare ||
         directHelperPath == collection_helpers::kRootedVectorCount ||
-        directHelperPath == "vector/count" ||
+        directHelperPath == collection_helpers::kRootedVectorCountBare ||
         directHelperPath == collection_helpers::kRootedVectorCapacity ||
-        directHelperPath == "vector/capacity";
+        directHelperPath == collection_helpers::kRootedVectorCapacityBare;
     if (isExplicitVectorMetadataCall &&
         (expr.args().front().kind() == HirExprKind::Call ||
          ([&]() {
@@ -724,8 +711,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
           .isKeyValueTarget) {
     return NativeCallTailDispatchResult::NotHandled;
   }
-  const bool hasBuiltinArrayAccessName =
-      getBuiltinArrayAccessName(expr, accessName);
+  const bool hasBuiltinArrayAccessName = getBuiltinArrayAccessName(expr, accessName);
   // TODO-5302 round 10: a bare `at`/`at_unsafe` call on a raw primitive
   // array/vector local (`LocalInfo::Kind::Array`/`Kind::Vector`, not a
   // struct-boxed collection value) this deep in native tail dispatch needs
@@ -751,15 +737,13 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
       !resolveCallArrayVectorAccessTargetInfo && !expr.args().empty() &&
       expr.args().front().kind() == HirExprKind::Name) {
     const auto receiverIt = localsIn.find(expr.args().front().name());
-    if (receiverIt != localsIn.end() &&
-        (receiverIt->second.kind == LocalInfo::Kind::Array ||
-         receiverIt->second.kind == LocalInfo::Kind::Vector)) {
+    if (receiverIt != localsIn.end() && (receiverIt->second.kind == LocalInfo::Kind::Array ||
+                                         receiverIt->second.kind == LocalInfo::Kind::Vector)) {
       return NativeCallTailDispatchResult::NotHandled;
     }
   }
   std::string publishedVectorAccessName;
-  const std::string directHelperPath =
-      resolveNativeTailCallPathWithoutFallbackProbes(expr);
+  const std::string directHelperPath = resolveNativeTailCallPathWithoutFallbackProbes(expr);
   const bool hasPublishedVectorAccessName =
       !expr.isMethodCall &&
       resolvePublishedNativeTailVectorHelperName(expr, publishedVectorAccessName) &&
@@ -770,9 +754,8 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
     accessName = publishedVectorAccessName;
   }
   if (hasBuiltinArrayAccessName || hasPublishedVectorAccessName) {
-    const bool isCollectionPairAccessName =
-        collection_helpers::isAtHelperName(accessName) ||
-        collection_helpers::isAtUnsafeHelperName(accessName);
+    const bool isCollectionPairAccessName = collection_helpers::isAtHelperName(accessName) ||
+                                            collection_helpers::isAtUnsafeHelperName(accessName);
     if (expr.isMethodCall && isCollectionPairAccessName && !expr.args().empty() &&
         accessName != "at" && accessName != "at_unsafe" &&
         ([&]() {
@@ -812,8 +795,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
         !isCanonicalPublishedNativeTailVectorHelperPath(directHelperPath) &&
         !semanticDirectCallMatchesVectorHelperSurface(expr);
     const bool isDirectExperimentalVectorAtUnsafeImplementationCall =
-        !expr.isMethodCall &&
-        accessName == "at_unsafe" &&
+        !expr.isMethodCall && accessName == "at_unsafe" &&
         (directHelperPath.rfind(vectorBackingMemberRoot(), 0) == 0 ||
          directHelperPath.rfind(vectorBackingMemberRoot(false), 0) == 0);
     if (((isExplicitVectorAccessCall && explicitHelperName == "at_unsafe") ||
@@ -823,8 +805,7 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
       return NativeCallTailDispatchResult::NotHandled;
     }
     if ((isExplicitDirectSoaAccessCall(expr) ||
-         (expr.isMethodCall &&
-          (collection_helpers::isGetHelperName(accessName)))) &&
+         (expr.isMethodCall && (collection_helpers::isGetHelperName(accessName)))) &&
         arrayVectorTargetInfo.isSoaVector) {
       return NativeCallTailDispatchResult::NotHandled;
     }
@@ -858,11 +839,9 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
               candidate, localsIn, resolveCallArrayVectorAccessTargetInfo);
         })();
         return accessTargetInfo.isArgsPackTarget &&
-               (accessTargetInfo.isKeyValueTarget ||
-                accessTargetInfo.isWrappedKeyValueTarget);
+               (accessTargetInfo.isKeyValueTarget || accessTargetInfo.isWrappedKeyValueTarget);
       };
-      return isKeyValueArgsPackAccessReceiverImpl(receiver,
-                                                  isKeyValueArgsPackAccessReceiverImpl);
+      return isKeyValueArgsPackAccessReceiverImpl(receiver, isKeyValueArgsPackAccessReceiverImpl);
     };
     if (isExplicitKeyValueAccessCall && !expr.args().empty() &&
         expr.args().front().kind() == HirExprKind::Call) {
@@ -951,10 +930,8 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
         return NativeCallTailDispatchResult::Emitted;
       }
     }
-    if (expr.isMethodCall &&
-        (accessName == "at" || accessName == "at_unsafe") &&
-        arrayVectorTargetInfo.isVectorTarget &&
-        !arrayVectorTargetInfo.isSoaVector &&
+    if (expr.isMethodCall && (accessName == "at" || accessName == "at_unsafe") &&
+        arrayVectorTargetInfo.isVectorTarget && !arrayVectorTargetInfo.isSoaVector &&
         !arrayVectorTargetInfo.isKeyValueTarget) {
       // A record-boxed receiver (a struct `Value` local, not a raw
       // primitive `Kind::Vector` local) can never be lowered through the
@@ -975,16 +952,14 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
       }
     }
     // A same-path user definition overriding the canonical
-    // /std/collections/vector/at(_unsafe) direct-call helper must win over
+    // vector at(_unsafe) direct-call helper must win over
     // the builtin raw array/vector access below, exactly like the
     // method-call form just above - otherwise a struct-returning
     // override's call sites get the builtin scalar-element access pattern
     // instead of the user's own body, corrupting the IR for any
     // subsequent struct handling (see TODO-4804).
-    if (!expr.isMethodCall &&
-        (accessName == "at" || accessName == "at_unsafe") &&
-        arrayVectorTargetInfo.isVectorTarget &&
-        !arrayVectorTargetInfo.isSoaVector &&
+    if (!expr.isMethodCall && (accessName == "at" || accessName == "at_unsafe") &&
+        arrayVectorTargetInfo.isVectorTarget && !arrayVectorTargetInfo.isSoaVector &&
         !arrayVectorTargetInfo.isKeyValueTarget) {
       const std::string directResolvedPath = findHirDirectCallTarget(expr);
       if (!directResolvedPath.empty() &&

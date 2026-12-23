@@ -23,14 +23,12 @@ using namespace builtinPathHelpers;
 
 bool isExperimentalSoaFieldViewHelperPath(std::string_view path) {
   const std::string experimentalSoaFieldViewPrefix =
-      experimentalSoaHelperPathLocal("soaVectorFieldView");
+      experimentalSoaHelperPathLocal(collection_helpers::kSoaVectorFieldView);
   const std::string canonicalSoaFieldViewPrefix =
-      compatibilitySoaHelperTargetPath("soaVectorFieldView");
-  const std::string publicSoaFieldViewPath =
-      publicSoaHelperTargetPath("field_view");
-  const std::string kExperimentalSoaColumnFieldViewUnsafePrefix =
-      collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
-                                   "soaColumnFieldViewUnsafe");
+      compatibilitySoaHelperTargetPath(collection_helpers::kSoaVectorFieldView);
+  const std::string publicSoaFieldViewPath = publicSoaHelperTargetPath("field_view");
+  const std::string kExperimentalSoaColumnFieldViewUnsafePrefix = collection_paths::memberPath(
+      collection_paths::kInternalSoaStorageFolder, "soaColumnFieldViewUnsafe");
   std::string canonicalPath(path);
   const size_t specializationSuffix = canonicalPath.find("__");
   if (specializationSuffix != std::string::npos) {
@@ -48,10 +46,9 @@ bool isExperimentalSoaFieldViewReadHelperPath(std::string_view path) {
   if (specializationSuffix != std::string::npos) {
     canonicalPath.erase(specializationSuffix);
   }
-  return canonicalPath.rfind(
-             collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
-                                          "soaFieldViewRead"),
-             0) == 0;
+  return canonicalPath.rfind(collection_paths::memberPath(
+                                 collection_paths::kInternalSoaStorageFolder, "soaFieldViewRead"),
+                             0) == 0;
 }
 
 bool isExperimentalSoaFieldViewRefHelperPath(std::string_view path) {
@@ -60,8 +57,8 @@ bool isExperimentalSoaFieldViewRefHelperPath(std::string_view path) {
   if (specializationSuffix != std::string::npos) {
     canonicalPath.erase(specializationSuffix);
   }
-  return canonicalPath == collection_paths::memberPath(
-                              collection_paths::kInternalSoaStorageFolder, "soaFieldViewRef");
+  return canonicalPath == collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
+                                                       "soaFieldViewRef");
 }
 
 bool isExperimentalSoaColumnSlotHelperPath(std::string_view path) {
@@ -82,10 +79,9 @@ bool isExperimentalSoaColumnFieldSchemaHelperPath(std::string_view path) {
   if (specializationSuffix != std::string::npos) {
     canonicalPath.erase(specializationSuffix);
   }
-  return canonicalPath.rfind(
-             collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
-                                          "soaColumnField"),
-             0) == 0;
+  return canonicalPath.rfind(collection_paths::memberPath(
+                                 collection_paths::kInternalSoaStorageFolder, "soaColumnField"),
+                             0) == 0;
 }
 
 bool isExperimentalSoaMethodRefLikeHelperPath(std::string_view path) {
@@ -109,10 +105,10 @@ bool isExperimentalSoaRefLikeHelperPath(std::string_view path) {
   if (specializationSuffix != std::string::npos) {
     canonicalPath.erase(specializationSuffix);
   }
-  return canonicalPath == experimentalSoaHelperPathLocal("soaVectorRef") ||
-         canonicalPath == experimentalSoaHelperPathLocal("soaVectorRefRef") ||
-         canonicalPath == collection_paths::memberPath(
-                              collection_paths::kInternalSoaStorageFolder, "soaColumnRef");
+  return canonicalPath == experimentalSoaHelperPathLocal(collection_helpers::kSoaVectorRef) ||
+         canonicalPath == experimentalSoaHelperPathLocal(collection_helpers::kSoaVectorRefRef) ||
+         canonicalPath == collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
+                                                       "soaColumnRef");
 }
 
 bool isExperimentalSoaVectorHelperFamilyPath(std::string_view path) {
@@ -137,9 +133,7 @@ bool isExperimentalSoaVectorSpecializedTypePath(std::string_view path) {
 
 bool isExperimentalSoaVectorConversionFamilyPath(std::string_view path) {
   const std::string experimentalSoaConversionsPrefix =
-      soa_paths::collectionPath(
-          soa_paths::experimentalSoaFolder() + "_conversions") +
-      "/";
+      soa_paths::collectionPath(soa_paths::experimentalSoaFolder() + "_conversions") + "/";
   std::string canonicalPath(path);
   const size_t specializationSuffix = canonicalPath.find("__");
   if (specializationSuffix != std::string::npos) {
@@ -150,8 +144,8 @@ bool isExperimentalSoaVectorConversionFamilyPath(std::string_view path) {
   }
   const std::string_view helperName =
       std::string_view(canonicalPath).substr(experimentalSoaConversionsPrefix.size());
-  return helperName == "soaVectorToAos" ||
-         helperName == "soaVectorToAosRef";
+  return helperName == collection_helpers::kSoaVectorToAos ||
+         helperName == collection_helpers::kSoaVectorToAosRef;
 }
 
 namespace {
@@ -180,8 +174,8 @@ std::string canonicalSoaPendingHelperPath(std::string_view resolvedPath) {
     return canonicalSoaGetPath;
   }
   // TODO-5319: `/soa/count` and `/soa/count_ref` used to be reported under
-  // the retired /std/collections/soa_vector/* family here. They now stay
-  // on their own `/soa/<helper>` spelling like to_aos/push/reserve.
+  // the retired legacy columnar family here. They now stay
+  // on their own `/soa/<helper>` spelling like the other helpers.
   return std::string(resolvedPath);
 }
 
@@ -209,12 +203,13 @@ primec::BuiltinArrayAccessAliasResult semanticsKeyValueLookup(std::string_view n
   std::optional<std::string> token =
       primec::classifyAccessAliasToken(keyValueHelperName, primec::AccessAliasSpellingMode::kFull);
   if (token) {
-    return primec::BuiltinArrayAccessAliasResult{primec::BuiltinArrayAccessAliasOutcome::kAccept, *token};
+    return primec::BuiltinArrayAccessAliasResult{primec::BuiltinArrayAccessAliasOutcome::kAccept,
+                                                 *token};
   }
   return primec::BuiltinArrayAccessAliasResult{primec::BuiltinArrayAccessAliasOutcome::kReject, {}};
 }
 
-}  // namespace
+} // namespace
 
 // TODO-5293 Step (6): migrated onto the shared
 // primec::BuiltinArrayAccessNameClassifier module (classifyBuiltinArray-
@@ -244,9 +239,14 @@ static bool getBuiltinArrayAccessNameUncached(const Expr &expr, std::string &out
     rawName.erase(0, 1);
   }
   return primec::classifyBuiltinArrayAccessNameForSemantics(
-      name, rawName, "std/collections/", experimentalCollectionMemberRootLocal("vector"),
-      experimentalCollectionMemberRootLocal("map"), collectionMemberRootLocal("vector"),
-      semanticsKeyValueLookup, out);
+      name,
+      rawName,
+      "std/collections/",
+      experimentalCollectionMemberRootLocal("vector"),
+      experimentalCollectionMemberRootLocal("map"),
+      collectionMemberRootLocal("vector"),
+      semanticsKeyValueLookup,
+      out);
 }
 
 bool getBuiltinArrayAccessName(const Expr &expr, std::string &out) {
@@ -273,7 +273,9 @@ bool getBuiltinArrayAccessName(const Expr &expr, std::string &out) {
   return result;
 }
 
-bool getNamespacedCollectionHelperName(const Expr &expr, std::string &collectionOut, std::string &helperOut) {
+bool getNamespacedCollectionHelperName(const Expr &expr,
+                                       std::string &collectionOut,
+                                       std::string &helperOut) {
   collectionOut.clear();
   helperOut.clear();
   if (expr.name().empty()) {
@@ -319,9 +321,10 @@ bool getNamespacedCollectionHelperName(const Expr &expr, std::string &collection
     return true;
   }
   if (extractHelper("array/", "vector")) {
-    if (helperOut == "count" || helperOut == "capacity" || helperOut == "at" || helperOut == "at_unsafe" ||
-        helperOut == "push" || helperOut == "pop" || helperOut == "reserve" || helperOut == "clear" ||
-        helperOut == "remove_at" || helperOut == "remove_swap") {
+    if (helperOut == "count" || helperOut == "capacity" || helperOut == "at" ||
+        helperOut == "at_unsafe" || helperOut == "push" || helperOut == "pop" ||
+        helperOut == "reserve" || helperOut == "clear" || helperOut == "remove_at" ||
+        helperOut == "remove_swap") {
       collectionOut.clear();
       helperOut.clear();
       return false;

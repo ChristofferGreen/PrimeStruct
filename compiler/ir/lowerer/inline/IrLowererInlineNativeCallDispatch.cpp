@@ -172,8 +172,9 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
          normalizedDirectCallPath ==
              collection_helpers::kCanonicalExperimentalSoaConversionsSoaVectorToAosRef) &&
         isSoaVectorReceiverExpr(expr.args().front())) {
-      error = "struct parameter type mismatch: direct experimental soa conversion "
-              "helpers require SoaVector receiver";
+      error = std::string("struct parameter type mismatch: direct experimental soa conversion "
+                          "helpers require ") +
+              std::string(collection_paths::kSoaVectorTypeName) + " receiver";
       return InlineCallDispatchResult::Error;
     }
     if (directCallee != nullptr) {
@@ -201,7 +202,7 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
     // emitters. `count_ref` must not: neither the builtin count emitter
     // (IrLowererCountAccessHelpers.cpp) nor the statement-expression
     // key-value count path recognizes it, so deferring it left an explicit
-    // `/std/collections/map/count_ref<K, V>(location(values))` call with no
+    // an explicit borrowed count_ref<K, V>(location(values)) call with no
     // emitter at all. It inline-emits its stdlib definition
     // below, like its `contains_ref`/`tryAt_ref` siblings.
     if (isSamePathKeyValueCountLikeCall && samePathKeyValueHelperName == "count") {

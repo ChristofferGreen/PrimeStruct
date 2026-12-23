@@ -30,9 +30,29 @@ inline constexpr char kFromAos[] = "from_aos";
 inline constexpr char kTryAtRef[] = "tryAt_ref";
 inline constexpr char kMapSingleName[] = "mapSingle";
 inline constexpr char kMapPairName[] = "mapPair";
+inline constexpr char kSoaVectorPrefix[] = "soaVector";
+inline constexpr char kSoaVectorCount[] = "soaVectorCount";
+inline constexpr char kSoaVectorCountRef[] = "soaVectorCountRef";
 inline constexpr char kSoaVectorFieldView[] = "soaVectorFieldView";
+inline constexpr char kSoaVectorFromAos[] = "soaVectorFromAos";
 inline constexpr char kSoaVectorGet[] = "soaVectorGet";
+inline constexpr char kSoaVectorGetRef[] = "soaVectorGetRef";
+inline constexpr char kSoaVectorNew[] = "soaVectorNew";
+inline constexpr char kSoaVectorPush[] = "soaVectorPush";
 inline constexpr char kSoaVectorRef[] = "soaVectorRef";
+inline constexpr char kSoaVectorRefRef[] = "soaVectorRefRef";
+inline constexpr char kSoaVectorReserve[] = "soaVectorReserve";
+inline constexpr char kSoaVectorSingle[] = "soaVectorSingle";
+inline constexpr char kSoaVectorToAos[] = "soaVectorToAos";
+inline constexpr char kSoaVectorToAosRef[] = "soaVectorToAosRef";
+inline constexpr char kVectorAt[] = "vectorAt";
+inline constexpr char kVectorAtUnsafe[] = "vectorAtUnsafe";
+inline constexpr char kVectorClear[] = "vectorClear";
+inline constexpr char kVectorPop[] = "vectorPop";
+inline constexpr char kVectorPush[] = "vectorPush";
+inline constexpr char kVectorRemoveAt[] = "vectorRemoveAt";
+inline constexpr char kVectorRemoveSwap[] = "vectorRemoveSwap";
+inline constexpr char kVectorReserve[] = "vectorReserve";
 
 // --- Rooted same-namespace paths and prefixes ---
 inline constexpr char kRootedArray[] = "/array";
@@ -66,8 +86,11 @@ inline constexpr char kRootedStringAtUnsafe[] = "/string/at_unsafe";
 inline constexpr char kRootedStringCount[] = "/string/count";
 inline constexpr char kRootedVector[] = "/vector";
 inline constexpr char kRootedVectorPrefix[] = "/vector/";
+inline constexpr char kRootedVectorPrefixBare[] = "vector/";
 inline constexpr char kRootedVectorCapacity[] = "/vector/capacity";
+inline constexpr char kRootedVectorCapacityBare[] = "vector/capacity";
 inline constexpr char kRootedVectorCount[] = "/vector/count";
+inline constexpr char kRootedVectorCountBare[] = "vector/count";
 inline constexpr char kRootedVectorRemoveAt[] = "/vector/remove_at";
 
 // --- Type-text spellings of a vector type, as a debugger reads a local's type ---
@@ -157,7 +180,9 @@ inline constexpr char kCanonicalVectorAtUnsafe[] = "/std/collections/vector/at_u
 inline constexpr char kCanonicalVectorAtRef[] = "/std/collections/vector/vectorAtRef";
 inline constexpr char kCanonicalVectorAtUnsafeRef[] = "/std/collections/vector/vectorAtUnsafeRef";
 inline constexpr char kCanonicalVectorCapacity[] = "/std/collections/vector/capacity";
+inline constexpr char kCanonicalVectorCapacityBare[] = "std/collections/vector/capacity";
 inline constexpr char kCanonicalVectorCount[] = "/std/collections/vector/count";
+inline constexpr char kCanonicalVectorCountBare[] = "std/collections/vector/count";
 inline constexpr char kCanonicalVectorRemoveAt[] = "/std/collections/vector/remove_at";
 inline constexpr char kCanonicalVectorVector[] = "/std/collections/vector/vector";
 

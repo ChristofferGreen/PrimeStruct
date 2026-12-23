@@ -15,6 +15,7 @@
 
 #include <optional>
 #include <string_view>
+#include "primec/support/CollectionHelperNames.h"
 #include "primec/support/StdlibCollectionPaths.h"
 
 namespace primec::ir_lowerer {
@@ -28,12 +29,18 @@ bool isCollectionVectorRecordTypePath(std::string_view path) {
 
 std::string resolveVectorSurfaceImplementationPath(std::string_view memberName) {
   const std::string root = collectionMemberRoot("vector");
-  if (memberName == "push") return root + "vectorPush";
-  if (memberName == "pop") return root + "vectorPop";
-  if (memberName == "reserve") return root + "vectorReserve";
-  if (memberName == "clear") return root + "vectorClear";
-  if (memberName == "remove_at") return root + "vectorRemoveAt";
-  if (memberName == "remove_swap") return root + "vectorRemoveSwap";
+  if (memberName == "push")
+    return root + collection_helpers::kVectorPush;
+  if (memberName == "pop")
+    return root + collection_helpers::kVectorPop;
+  if (memberName == "reserve")
+    return root + collection_helpers::kVectorReserve;
+  if (memberName == "clear")
+    return root + collection_helpers::kVectorClear;
+  if (memberName == "remove_at")
+    return root + collection_helpers::kVectorRemoveAt;
+  if (memberName == "remove_swap")
+    return root + collection_helpers::kVectorRemoveSwap;
   return {};
 }
 
@@ -101,17 +108,14 @@ static bool resolveStatementSoaVectorReceiverFromSemanticFacts(const HirExprView
         collectionFact != nullptr) {
       hasSemanticSoaVectorFactOut = true;
       const std::string collectionFamily = resolveStatementCallSemanticTypeText(
-          collectionFact->collectionFamilyId,
-          collectionFact->collectionFamily);
+          collectionFact->collectionFamilyId, collectionFact->collectionFamily);
       return normalizeCollectionBindingTypeName(collectionFamily) == "soa";
     }
 
     if (const auto *queryFact = findHirQueryFact(receiverExpr); queryFact != nullptr) {
       hasSemanticSoaVectorFactOut = true;
-      return tryResolveSemanticTypeText(queryFact->bindingTypeTextId,
-                                        queryFact->bindingTypeText) ||
-             tryResolveSemanticTypeText(queryFact->queryTypeTextId,
-                                        queryFact->queryTypeText) ||
+      return tryResolveSemanticTypeText(queryFact->bindingTypeTextId, queryFact->bindingTypeText) ||
+             tryResolveSemanticTypeText(queryFact->queryTypeTextId, queryFact->queryTypeText) ||
              tryResolveSemanticTypeText(queryFact->receiverBindingTypeTextId,
                                         queryFact->receiverBindingTypeText);
     }
@@ -139,8 +143,7 @@ static bool resolveStatementSoaVectorReceiverFromSemanticFacts(const HirExprView
 
 static bool isSoaVectorTargetExpr(const HirExprView &expr, const LocalMap &localsIn) {
   bool hasSemanticSoaVectorFact = false;
-  if (resolveStatementSoaVectorReceiverFromSemanticFacts(expr,
-                                                         hasSemanticSoaVectorFact)) {
+  if (resolveStatementSoaVectorReceiverFromSemanticFacts(expr, hasSemanticSoaVectorFact)) {
     return true;
   }
   if (hasSemanticSoaVectorFact) {
@@ -157,9 +160,8 @@ static bool isSoaVectorTargetExpr(const HirExprView &expr, const LocalMap &local
   return false;
 }
 
-static std::optional<LocalInfo::ValueKind> resolveBufferElementKindFromTypeText(
-    const std::string &typeText,
-    bool allowWrappedBuffer) {
+static std::optional<LocalInfo::ValueKind>
+resolveBufferElementKindFromTypeText(const std::string &typeText, bool allowWrappedBuffer) {
   std::string base;
   std::string argText;
   if (!splitTemplateTypeName(trimTemplateTypeText(typeText), base, argText)) {
@@ -179,11 +181,11 @@ static std::optional<LocalInfo::ValueKind> resolveBufferElementKindFromTypeText(
     return resolveBufferElementKindFromTypeText(args.front(), true);
   }
 
-  const bool isBufferBase =
-      normalizedBase == "Buffer" || normalizedBase == "/Buffer" ||
-      normalizedBase == "std/gfx/Buffer" || normalizedBase == "/std/gfx/Buffer" ||
-      normalizedBase == "std/gfx/experimental/Buffer" ||
-      normalizedBase == "/std/gfx/experimental/Buffer";
+  const bool isBufferBase = normalizedBase == "Buffer" || normalizedBase == "/Buffer" ||
+                            normalizedBase == "std/gfx/Buffer" ||
+                            normalizedBase == "/std/gfx/Buffer" ||
+                            normalizedBase == "std/gfx/experimental/Buffer" ||
+                            normalizedBase == "/std/gfx/experimental/Buffer";
   if (!isBufferBase) {
     return std::nullopt;
   }
@@ -291,8 +293,10 @@ resolveBufferTargetElementKind(const HirExprView &bufferExpr, const LocalMap &lo
         targetExpr.args().front().kind() == HirExprKind::Name) {
       auto it = localsIn.find(targetExpr.args().front().name());
       if (it != localsIn.end() && it->second.isArgsPack &&
-          ((it->second.argsPackElementKind == LocalInfo::Kind::Reference && it->second.referenceToBuffer) ||
-           (it->second.argsPackElementKind == LocalInfo::Kind::Pointer && it->second.pointerToBuffer))) {
+          ((it->second.argsPackElementKind == LocalInfo::Kind::Reference &&
+            it->second.referenceToBuffer) ||
+           (it->second.argsPackElementKind == LocalInfo::Kind::Pointer &&
+            it->second.pointerToBuffer))) {
         return it->second.valueKind;
       }
     }
@@ -302,7 +306,8 @@ resolveBufferTargetElementKind(const HirExprView &bufferExpr, const LocalMap &lo
   if (bufferExpr.kind() == HirExprKind::Call && getBuiltinArrayAccessName(bufferExpr, accessName) &&
       bufferExpr.args().size() == 2 && bufferExpr.args().front().kind() == HirExprKind::Name) {
     auto it = localsIn.find(bufferExpr.args().front().name());
-    if (it != localsIn.end() && it->second.isArgsPack && it->second.argsPackElementKind == LocalInfo::Kind::Buffer) {
+    if (it != localsIn.end() && it->second.isArgsPack &&
+        it->second.argsPackElementKind == LocalInfo::Kind::Buffer) {
       return it->second.valueKind;
     }
   }
@@ -640,11 +645,9 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
                                            const std::string &basePath,
                                            const char *marker,
                                            size_t markerSize) {
-    return !basePath.empty() &&
-           candidatePath.rfind(basePath, 0) == 0 &&
+    return !basePath.empty() && candidatePath.rfind(basePath, 0) == 0 &&
            candidatePath.compare(basePath.size(), markerSize, marker) == 0 &&
-           candidatePath.find('/', basePath.size() + markerSize) ==
-               std::string::npos;
+           candidatePath.find('/', basePath.size() + markerSize) == std::string::npos;
   };
   auto resolveGeneratedDefinitionPath = [&](const HirExprView &callExpr,
                                             const std::string &basePath) -> HirDefinitionPtr {
@@ -677,8 +680,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
         callee != nullptr) {
       return callee;
     }
-    const std::string rawPath =
-        resolveStatementCallPathWithoutFallbackProbes(callExpr);
+    const std::string rawPath = resolveStatementCallPathWithoutFallbackProbes(callExpr);
     if (HirDefinitionPtr callee = resolveGeneratedDefinitionPath(callExpr, rawPath);
         callee != nullptr) {
       return callee;
@@ -690,8 +692,8 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
         return callee;
       }
     }
-    // For canonical vector surface helper paths (e.g. /std/collections/vector/push),
-    // the implementation function has a different name (e.g. vectorPush). Try that.
+    // For canonical collection surface helper paths (e.g. push),
+    // the implementation function has a different name. Try that.
     {
       std::string memberName;
       if (isCanonicalPublishedStdlibSurfaceHelperPath(
@@ -756,9 +758,12 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   };
   auto isInternalSoaMetadataSetterCallee = [](const HirDefinitionView &callee) {
     return callee.fullPath.rfind(
-               collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, collection_paths::kSoaColumnTypeName), 0) == 0 ||
-           callee.fullPath.rfind(
-               collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "SoaFieldView"), 0) == 0;
+               collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
+                                            collection_paths::kSoaColumnTypeName),
+               0) == 0 ||
+           callee.fullPath.rfind(collection_paths::memberPath(
+                                     collection_paths::kInternalSoaStorageFolder, "SoaFieldView"),
+                                 0) == 0;
   };
   auto isInternalVectorMetadataSetterCallee = [](const HirDefinitionView &callee) {
     return isCollectionVectorRecordTypePath(callee.fullPath);
@@ -772,16 +777,13 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     return false;
   };
   auto isNonEntryKeyValueConstructorCallee = [](const HirDefinitionView &callee) {
-    const auto *metadata =
-        keyValueConstructorSurfaceMetadata();
+    const auto *metadata = keyValueConstructorSurfaceMetadata();
     if (metadata == nullptr) {
       return false;
     }
     std::string constructorName;
     return resolvePublishedStdlibSurfaceConstructorMemberName(
-               callee.fullPath,
-               metadata->id,
-               constructorName) &&
+               callee.fullPath, metadata->id, constructorName) &&
            constructorName != "entry";
   };
   auto metadataCountSlotOffset = [&](const HirDefinitionView & /*callee*/) { return 1; };
@@ -820,8 +822,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
           return DirectCallStatementEmitResult::Error;
         }
       } else {
-        if (!emitVectorHeaderFieldLoad(receiver, countSlotOffset) ||
-            !emitExpr(value, localsIn)) {
+        if (!emitVectorHeaderFieldLoad(receiver, countSlotOffset) || !emitExpr(value, localsIn)) {
           return DirectCallStatementEmitResult::Error;
         }
         instructions.push_back({IrOpcode::CmpGtI32, 0});
@@ -864,16 +865,15 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   }
 
   if (directStmt.isMethodCall) {
-    const bool isBuiltinCountLikeMethod =
-        isArrayCountCall(directStmt, localsIn) || isStringCountCall(directStmt, localsIn) ||
-        isVectorCapacityCall(directStmt, localsIn);
+    const bool isBuiltinCountLikeMethod = isArrayCountCall(directStmt, localsIn) ||
+                                          isStringCountCall(directStmt, localsIn) ||
+                                          isVectorCapacityCall(directStmt, localsIn);
     const bool isVectorMetadataSetterMethod =
         directStmt.args().size() == 2 && (isSimpleCallName(directStmt, "set_field_count") ||
                                           isSimpleCallName(directStmt, "set_field_capacity"));
     const std::string priorError = error;
     HirDefinitionPtr callee = resolveMethodStatementDefinition(directStmt);
-    if (callee != nullptr && isVectorMetadataSetterMethod &&
-        isStructDefinitionCallee(*callee) &&
+    if (callee != nullptr && isVectorMetadataSetterMethod && isStructDefinitionCallee(*callee) &&
         !isInternalVectorMetadataSetterCallee(*callee) &&
         !isInternalSoaMetadataSetterCallee(*callee)) {
       error = priorError;
@@ -924,8 +924,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
           return DirectCallStatementEmitResult::Emitted;
         }
 
-        if (!emitVectorHeaderFieldLoad(receiver, countSlotOffset) ||
-            !emitExpr(value, localsIn)) {
+        if (!emitVectorHeaderFieldLoad(receiver, countSlotOffset) || !emitExpr(value, localsIn)) {
           return DirectCallStatementEmitResult::Error;
         }
         instructions.push_back({IrOpcode::CmpGtI32, 0});

@@ -19,10 +19,9 @@ namespace {
 
 bool matchesRegistrySpellingSet(std::span<const std::string_view> spellings,
                                 std::string_view spelling) {
-  return std::any_of(
-      spellings.begin(), spellings.end(), [&](std::string_view candidate) {
-        return candidate == spelling;
-      });
+  return std::any_of(spellings.begin(), spellings.end(), [&](std::string_view candidate) {
+    return candidate == spelling;
+  });
 }
 
 std::string normalizePublishedCollectionPath(std::string path) {
@@ -58,20 +57,19 @@ const StdlibSurfaceMetadata *findPublishedStdlibSurfaceMetadata(std::string_view
   return nullptr;
 }
 
-const StdlibSurfaceMetadata *findCollectionSurfaceMetadataByCanonicalPath(
-    std::string_view canonicalPath,
-    StdlibSurfaceShape expectedShape) {
+const StdlibSurfaceMetadata *
+findCollectionSurfaceMetadataByCanonicalPath(std::string_view canonicalPath,
+                                             StdlibSurfaceShape expectedShape) {
   const auto *metadata = findStdlibSurfaceMetadataByCanonicalPath(canonicalPath);
-  if (metadata == nullptr ||
-      metadata->domain != StdlibSurfaceDomain::Collections ||
+  if (metadata == nullptr || metadata->domain != StdlibSurfaceDomain::Collections ||
       metadata->shape != expectedShape) {
     return nullptr;
   }
   return metadata;
 }
 
-const StdlibSurfaceMetadata *findCollectionConstructorSurfaceMetadataForHelper(
-    const StdlibSurfaceMetadata &helperMetadata) {
+const StdlibSurfaceMetadata *
+findCollectionConstructorSurfaceMetadataForHelper(const StdlibSurfaceMetadata &helperMetadata) {
   if (helperMetadata.domain != StdlibSurfaceDomain::Collections ||
       helperMetadata.shape != StdlibSurfaceShape::HelperFamily ||
       helperMetadata.canonicalPath.empty()) {
@@ -82,8 +80,7 @@ const StdlibSurfaceMetadata *findCollectionConstructorSurfaceMetadataForHelper(
         metadata.shape != StdlibSurfaceShape::ConstructorFamily) {
       continue;
     }
-    if (matchesRegistrySpellingSet(metadata.importAliasSpellings,
-                                   helperMetadata.canonicalPath)) {
+    if (matchesRegistrySpellingSet(metadata.importAliasSpellings, helperMetadata.canonicalPath)) {
       return &metadata;
     }
   }
@@ -94,8 +91,8 @@ bool matchesResolvedRootedPublishedCollectionMemberPath(
     std::string_view path,
     std::string_view rootPath,
     std::span<const std::string_view> memberNames) {
-  if (rootPath.empty() || path.size() <= rootPath.size() ||
-      path.rfind(rootPath, 0) != 0 || path[rootPath.size()] != '/') {
+  if (rootPath.empty() || path.size() <= rootPath.size() || path.rfind(rootPath, 0) != 0 ||
+      path[rootPath.size()] != '/') {
     return false;
   }
   const std::string memberPath =
@@ -121,8 +118,7 @@ std::string rebuildScopedCollectionHelperPath(const HirExprView &expr) {
 }
 
 std::optional<StdlibSurfaceId> keyValueHelperSurfaceId() {
-  const auto *metadata =
-      keyValueHelperSurfaceMetadata();
+  const auto *metadata = keyValueHelperSurfaceMetadata();
   if (metadata == nullptr) {
     return std::nullopt;
   }
@@ -130,8 +126,7 @@ std::optional<StdlibSurfaceId> keyValueHelperSurfaceId() {
 }
 
 std::optional<StdlibSurfaceId> keyValueConstructorSurfaceId() {
-  const auto *metadata =
-      keyValueConstructorSurfaceMetadata();
+  const auto *metadata = keyValueConstructorSurfaceMetadata();
   if (metadata == nullptr) {
     return std::nullopt;
   }
@@ -143,12 +138,10 @@ bool isKeyValueHelperSurfaceId(StdlibSurfaceId surfaceId) {
   return keyValueSurfaceId.has_value() && surfaceId == *keyValueSurfaceId;
 }
 
-bool resolveKeyValueSurfaceMemberToken(std::string_view memberToken,
-                                       std::string &memberNameOut) {
+bool resolveKeyValueSurfaceMemberToken(std::string_view memberToken, std::string &memberNameOut) {
   const std::optional<StdlibSurfaceId> surfaceId = keyValueHelperSurfaceId();
   return surfaceId.has_value() &&
-         resolvePublishedStdlibSurfaceMemberToken(
-             memberToken, *surfaceId, memberNameOut);
+         resolvePublishedStdlibSurfaceMemberToken(memberToken, *surfaceId, memberNameOut);
 }
 
 bool isBorrowedKeyValueHelperSurface(const HirExprView &expr) {
@@ -160,47 +153,40 @@ bool isBorrowedKeyValueHelperSurface(const HirExprView &expr) {
     return false;
   }
   std::string helperName;
-  return resolvePublishedStdlibSurfaceExprMemberName(expr, *surfaceId,
-                                                     helperName) &&
+  return resolvePublishedStdlibSurfaceExprMemberName(expr, *surfaceId, helperName) &&
          helperName.ends_with("_ref");
 }
 
 std::optional<StdlibSurfaceId> vectorHelperSurfaceId() {
-  const auto *metadata =
-      vectorHelperSurfaceMetadata();
+  const auto *metadata = vectorHelperSurfaceMetadata();
   if (metadata == nullptr) {
     return std::nullopt;
   }
   return metadata->id;
 }
 
-bool resolveVectorSurfaceMemberToken(std::string_view memberToken,
-                                     std::string &memberNameOut) {
+bool resolveVectorSurfaceMemberToken(std::string_view memberToken, std::string &memberNameOut) {
   const std::optional<StdlibSurfaceId> surfaceId = vectorHelperSurfaceId();
   return surfaceId.has_value() &&
-         resolvePublishedStdlibSurfaceMemberToken(
-             memberToken, *surfaceId, memberNameOut);
+         resolvePublishedStdlibSurfaceMemberToken(memberToken, *surfaceId, memberNameOut);
 }
 
 bool resolveVectorSurfaceExprMemberName(const HirExprView &expr, std::string &memberNameOut) {
   const std::optional<StdlibSurfaceId> surfaceId = vectorHelperSurfaceId();
   return surfaceId.has_value() &&
-         resolvePublishedStdlibSurfaceExprMemberName(
-             expr, *surfaceId, memberNameOut);
+         resolvePublishedStdlibSurfaceExprMemberName(expr, *surfaceId, memberNameOut);
 }
 
 } // namespace
 
 const StdlibSurfaceMetadata *vectorHelperSurfaceMetadata() {
-  return findCollectionSurfaceMetadataByCanonicalPath(
-      collectionTypePath("vector"),
-      StdlibSurfaceShape::HelperFamily);
+  return findCollectionSurfaceMetadataByCanonicalPath(collectionTypePath("vector"),
+                                                      StdlibSurfaceShape::HelperFamily);
 }
 
 const StdlibSurfaceMetadata *keyValueHelperSurfaceMetadata() {
-  return findCollectionSurfaceMetadataByCanonicalPath(
-      collectionTypePath("map"),
-      StdlibSurfaceShape::HelperFamily);
+  return findCollectionSurfaceMetadataByCanonicalPath(collectionTypePath("map"),
+                                                      StdlibSurfaceShape::HelperFamily);
 }
 
 const StdlibSurfaceMetadata *keyValueConstructorSurfaceMetadata() {
@@ -213,7 +199,9 @@ const StdlibSurfaceMetadata *keyValueConstructorSurfaceMetadata() {
 std::string
 preferredFileErrorHelperTarget(std::string_view helperName,
                                const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
-  auto hasPath = [&](std::string_view path) { return defMap.find(std::string(path)) != defMap.end(); };
+  auto hasPath = [&](std::string_view path) {
+    return defMap.find(std::string(path)) != defMap.end();
+  };
   if (helperName == "why") {
     if (hasPath("/std/file/FileError/why")) {
       return "/std/file/FileError/why";
@@ -271,7 +259,9 @@ preferredFileErrorHelperTarget(std::string_view helperName,
 std::string
 preferredImageErrorHelperTarget(std::string_view helperName,
                                 const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
-  auto hasPath = [&](std::string_view path) { return defMap.find(std::string(path)) != defMap.end(); };
+  auto hasPath = [&](std::string_view path) {
+    return defMap.find(std::string(path)) != defMap.end();
+  };
   if (helperName == "why") {
     if (hasPath("/std/image/ImageError/why")) {
       return "/std/image/ImageError/why";
@@ -310,7 +300,9 @@ preferredImageErrorHelperTarget(std::string_view helperName,
 
 std::string preferredContainerErrorHelperTarget(
     std::string_view helperName, const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
-  auto hasPath = [&](std::string_view path) { return defMap.find(std::string(path)) != defMap.end(); };
+  auto hasPath = [&](std::string_view path) {
+    return defMap.find(std::string(path)) != defMap.end();
+  };
   if (helperName == "why") {
     if (hasPath(collection_helpers::kCanonicalContainerErrorTypeWhy)) {
       return collection_helpers::kCanonicalContainerErrorTypeWhy;
@@ -392,11 +384,12 @@ bool resolveVectorHelperAliasName(const HirExprView &expr, std::string &helperNa
   }
   const std::string arrayPrefix = "array/";
   const std::string stdVectorPrefix = collectionMemberRoot("vector", false);
-  const std::string stdSoaVectorPrefix = "std/collections/soa/";
-  const std::string internalSoaVectorPrefix = collection_paths::modulePrefixBare(collection_paths::kInternalSoaVectorFolder);
-  const std::string experimentalSoaVectorPrefix = collection_paths::modulePrefixBare(collection_paths::kExperimentalSoaVectorFolder);
-  const std::string experimentalVectorPrefix =
-      experimentalCollectionMemberRoot("vector", false);
+  const std::string stdSoaVectorPrefix = collection_helpers::kCanonicalSoaPrefixBare;
+  const std::string internalSoaVectorPrefix =
+      collection_paths::modulePrefixBare(collection_paths::kInternalSoaVectorFolder);
+  const std::string experimentalSoaVectorPrefix =
+      collection_paths::modulePrefixBare(collection_paths::kExperimentalSoaVectorFolder);
+  const std::string experimentalVectorPrefix = experimentalCollectionMemberRoot("vector", false);
   if (normalized.rfind(arrayPrefix, 0) == 0) {
     helperNameOut = classifierStripGeneratedHelperSuffix(normalized.substr(arrayPrefix.size()));
     if (classifierRemovedVectorCompatibilityHelper(helperNameOut)) {
@@ -417,9 +410,9 @@ bool resolveVectorHelperAliasName(const HirExprView &expr, std::string &helperNa
   if (normalized.rfind(stdSoaVectorPrefix, 0) == 0) {
     helperNameOut =
         classifierStripGeneratedHelperSuffix(normalized.substr(stdSoaVectorPrefix.size()));
-    if (helperNameOut == "soaVectorCount") {
+    if (helperNameOut == collection_helpers::kSoaVectorCount) {
       helperNameOut = "count";
-    } else if (helperNameOut == "soaVectorCountRef") {
+    } else if (helperNameOut == collection_helpers::kSoaVectorCountRef) {
       helperNameOut = collection_helpers::kCountRef;
     }
     return collection_helpers::isCountHelperName(helperNameOut) ||
@@ -429,11 +422,11 @@ bool resolveVectorHelperAliasName(const HirExprView &expr, std::string &helperNa
   if (normalized.rfind(experimentalSoaVectorPrefix, 0) == 0) {
     helperNameOut =
         classifierStripGeneratedHelperSuffix(normalized.substr(experimentalSoaVectorPrefix.size()));
-    if (helperNameOut == "soaVectorCount") {
+    if (helperNameOut == collection_helpers::kSoaVectorCount) {
       helperNameOut = "count";
       return true;
     }
-    if (helperNameOut == "soaVectorCountRef") {
+    if (helperNameOut == collection_helpers::kSoaVectorCountRef) {
       helperNameOut = collection_helpers::kCountRef;
       return true;
     }
@@ -442,11 +435,11 @@ bool resolveVectorHelperAliasName(const HirExprView &expr, std::string &helperNa
   if (normalized.rfind(internalSoaVectorPrefix, 0) == 0) {
     helperNameOut =
         classifierStripGeneratedHelperSuffix(normalized.substr(internalSoaVectorPrefix.size()));
-    if (helperNameOut == "soaVectorCount") {
+    if (helperNameOut == collection_helpers::kSoaVectorCount) {
       helperNameOut = "count";
       return true;
     }
-    if (helperNameOut == "soaVectorCountRef") {
+    if (helperNameOut == collection_helpers::kSoaVectorCountRef) {
       helperNameOut = collection_helpers::kCountRef;
       return true;
     }
@@ -487,27 +480,22 @@ std::string stdCollectionsRoot(bool leadingSlash) {
   return leadingSlash ? "/std/collections" : "std/collections";
 }
 
-std::string collectionTypePath(std::string_view collectionName,
-                               bool leadingSlash) {
+std::string collectionTypePath(std::string_view collectionName, bool leadingSlash) {
   return stdCollectionsRoot(leadingSlash) + "/" + std::string(collectionName);
 }
 
-std::string collectionMemberRoot(std::string_view collectionName,
-                                 bool leadingSlash) {
+std::string collectionMemberRoot(std::string_view collectionName, bool leadingSlash) {
   return collectionTypePath(collectionName, leadingSlash) + "/";
 }
 
 std::string collectionMemberPath(std::string_view collectionName,
                                  std::string_view memberName,
                                  bool leadingSlash) {
-  return collectionMemberRoot(collectionName, leadingSlash) +
-         std::string(memberName);
+  return collectionMemberRoot(collectionName, leadingSlash) + std::string(memberName);
 }
 
-std::string canonicalKeyValueHelperPath(std::string_view memberName,
-                                        bool leadingSlash) {
-  const auto *metadata =
-      keyValueHelperSurfaceMetadata();
+std::string canonicalKeyValueHelperPath(std::string_view memberName, bool leadingSlash) {
+  const auto *metadata = keyValueHelperSurfaceMetadata();
   std::string path = metadata == nullptr ? collection_helpers::kCanonicalMap
                                          : std::string(metadata->canonicalPath);
   path += "/";
@@ -519,8 +507,7 @@ std::string canonicalKeyValueHelperPath(std::string_view memberName,
 }
 
 std::string canonicalKeyValueConstructorPath(bool leadingSlash) {
-  const auto *metadata =
-      keyValueConstructorSurfaceMetadata();
+  const auto *metadata = keyValueConstructorSurfaceMetadata();
   std::string path = metadata == nullptr ? collection_helpers::kCanonicalMapMap
                                          : std::string(metadata->canonicalPath);
   if (!leadingSlash && !path.empty() && path.front() == '/') {
@@ -529,8 +516,7 @@ std::string canonicalKeyValueConstructorPath(bool leadingSlash) {
   return path;
 }
 
-std::string experimentalCollectionMemberRoot(std::string_view collectionName,
-                                             bool leadingSlash) {
+std::string experimentalCollectionMemberRoot(std::string_view collectionName, bool leadingSlash) {
   return stdCollectionsRoot(leadingSlash) + "/" +
          collection_paths::experimentalFolder(collectionName) + "/";
 }
@@ -539,12 +525,10 @@ std::string experimentalCollectionTypePath(std::string_view collectionName,
                                            std::string_view typeName,
                                            bool leadingSlash) {
   return stdCollectionsRoot(leadingSlash) + "/" +
-         collection_paths::typeIdentityFolder(collectionName) + "/" +
-         std::string(typeName);
+         collection_paths::typeIdentityFolder(collectionName) + "/" + std::string(typeName);
 }
 
-std::string collectionWrapperAlias(std::string_view collectionName,
-                                   std::string_view suffix) {
+std::string collectionWrapperAlias(std::string_view collectionName, std::string_view suffix) {
   return std::string(collectionName) + std::string(suffix);
 }
 
@@ -552,8 +536,7 @@ std::string keyValueCollectionAliasRoot(bool leadingSlash) {
   const auto *metadata = keyValueConstructorSurfaceMetadata();
   if (metadata != nullptr) {
     for (std::string_view alias : metadata->importAliasSpellings) {
-      if (!alias.empty() && alias.front() != '/' &&
-          alias.find('/') == std::string_view::npos) {
+      if (!alias.empty() && alias.front() != '/' && alias.find('/') == std::string_view::npos) {
         return leadingSlash ? "/" + std::string(alias) : std::string(alias);
       }
     }
@@ -561,16 +544,14 @@ std::string keyValueCollectionAliasRoot(bool leadingSlash) {
   return leadingSlash ? "/" + std::string("map") : std::string("map");
 }
 
-bool isBuiltinCollectionTypeName(std::string_view typeName,
-                                 std::string_view collectionName) {
+bool isBuiltinCollectionTypeName(std::string_view typeName, std::string_view collectionName) {
   const std::string normalized(typeName);
   const std::string raw(collectionName);
   const std::string rooted = "/" + raw;
   const std::string canonical = collectionTypePath(collectionName, false);
   const std::string rootedCanonical = collectionTypePath(collectionName);
-  return normalized == raw || normalized == rooted ||
-         normalized == canonical || normalized == rootedCanonical ||
-         normalized.rfind(raw + "<", 0) == 0 ||
+  return normalized == raw || normalized == rooted || normalized == canonical ||
+         normalized == rootedCanonical || normalized.rfind(raw + "<", 0) == 0 ||
          normalized.rfind(canonical + "<", 0) == 0 ||
          normalized.rfind(rootedCanonical + "<", 0) == 0;
 }
@@ -580,26 +561,20 @@ bool isExperimentalCollectionTypeName(std::string_view typeName,
                                       std::string_view experimentalTypeName) {
   const std::string normalized(typeName);
   const std::string raw(experimentalTypeName);
-  const std::string bareRoot = experimentalCollectionTypePath(
-      collectionName, experimentalTypeName, false);
-  const std::string rooted = experimentalCollectionTypePath(
-      collectionName, experimentalTypeName);
+  const std::string bareRoot =
+      experimentalCollectionTypePath(collectionName, experimentalTypeName, false);
+  const std::string rooted = experimentalCollectionTypePath(collectionName, experimentalTypeName);
   // A bare `Map` is a user/public wrapper type, not backing storage.
   const bool matchesBare = !(collectionName == "map" && raw == "Map") &&
-                           (normalized == raw ||
-                            normalized.rfind(raw + "<", 0) == 0);
-  return matchesBare ||
-         normalized == bareRoot || normalized == rooted ||
-         normalized.rfind(bareRoot + "<", 0) == 0 ||
-         normalized.rfind(rooted + "<", 0) == 0 ||
-         normalized.rfind(bareRoot + "__", 0) == 0 ||
-         normalized.rfind(rooted + "__", 0) == 0;
+                           (normalized == raw || normalized.rfind(raw + "<", 0) == 0);
+  return matchesBare || normalized == bareRoot || normalized == rooted ||
+         normalized.rfind(bareRoot + "<", 0) == 0 || normalized.rfind(rooted + "<", 0) == 0 ||
+         normalized.rfind(bareRoot + "__", 0) == 0 || normalized.rfind(rooted + "__", 0) == 0;
 }
 
 std::string keyValueStorageStructRootPath(bool leadingSlash) {
   const auto *metadata = keyValueHelperSurfaceMetadata();
-  std::string path =
-      metadata == nullptr ? std::string{} : stdlibSurfaceBackingTypePath(*metadata);
+  std::string path = metadata == nullptr ? std::string{} : stdlibSurfaceBackingTypePath(*metadata);
   if (!leadingSlash && !path.empty() && path.front() == '/') {
     path.erase(path.begin());
   }
@@ -608,12 +583,10 @@ std::string keyValueStorageStructRootPath(bool leadingSlash) {
 
 bool isKeyValueStorageStructPath(std::string_view path) {
   const std::string storageRoot = keyValueStorageStructRootPath();
-  const std::string experimentalStorageRoot =
-      experimentalCollectionTypePath("map", "Map");
+  const std::string experimentalStorageRoot = experimentalCollectionTypePath("map", "Map");
   return !storageRoot.empty() &&
          (path == storageRoot || path.rfind(storageRoot + "__", 0) == 0 ||
-          path == experimentalStorageRoot ||
-          path.rfind(experimentalStorageRoot + "__", 0) == 0);
+          path == experimentalStorageRoot || path.rfind(experimentalStorageRoot + "__", 0) == 0);
 }
 
 std::string normalizeBuiltinCollectionStructPath(std::string_view collectionName) {
@@ -647,10 +620,9 @@ std::string normalizeCollectionHelperPath(const std::string &path) {
       normalizedPath.insert(normalizedPath.begin(), '/');
     }
   }
-  const size_t leafStart =
-      normalizedPath.find_last_of('/') == std::string::npos
-          ? 0
-          : normalizedPath.find_last_of('/') + 1;
+  const size_t leafStart = normalizedPath.find_last_of('/') == std::string::npos
+                               ? 0
+                               : normalizedPath.find_last_of('/') + 1;
   const size_t generatedSuffix = normalizedPath.find("__", leafStart);
   if (generatedSuffix != std::string::npos) {
     normalizedPath.erase(generatedSuffix);
@@ -668,8 +640,7 @@ bool isExplicitRemovedVectorMethodAliasPath(const std::string &methodName) {
   }
   const std::string arrayPrefix = "array/";
   const std::string stdVectorPrefix = collectionMemberRoot("vector", false);
-  const std::string experimentalVectorPrefix =
-      experimentalCollectionMemberRoot("vector", false);
+  const std::string experimentalVectorPrefix = experimentalCollectionMemberRoot("vector", false);
   if (normalized.rfind(arrayPrefix, 0) == 0) {
     return classifierRemovedVectorCompatibilityHelper(
         classifierStripGeneratedHelperSuffix(normalized.substr(arrayPrefix.size())));
@@ -680,8 +651,8 @@ bool isExplicitRemovedVectorMethodAliasPath(const std::string &methodName) {
   }
   if (normalized.rfind(experimentalVectorPrefix, 0) == 0) {
     std::string helperName;
-    return resolveVectorSurfaceMemberToken(
-        normalized.substr(experimentalVectorPrefix.size()), helperName);
+    return resolveVectorSurfaceMemberToken(normalized.substr(experimentalVectorPrefix.size()),
+                                           helperName);
   }
   return false;
 }
@@ -694,22 +665,19 @@ bool isExplicitKeyValueMethodAliasPath(const std::string &methodName) {
   if (!normalized.empty() && normalized.front() == '/') {
     normalized.erase(normalized.begin());
   }
-  const std::string mapPrefix =
-      keyValueCollectionAliasRoot(false) + "/";
+  const std::string mapPrefix = keyValueCollectionAliasRoot(false) + "/";
   const std::string stdMapPrefix = collectionMemberRoot("map", false);
   if (normalized.rfind(mapPrefix, 0) == 0) {
     std::string helperName;
-    return resolveKeyValueSurfaceMemberToken(
-               normalized.substr(mapPrefix.size()), helperName) &&
-           (helperName == "count" || helperName == "at" ||
-            helperName == "at_unsafe" || helperName == "insert");
+    return resolveKeyValueSurfaceMemberToken(normalized.substr(mapPrefix.size()), helperName) &&
+           (helperName == "count" || helperName == "at" || helperName == "at_unsafe" ||
+            helperName == "insert");
   }
   if (normalized.rfind(stdMapPrefix, 0) == 0) {
     std::string helperName;
-    return resolveKeyValueSurfaceMemberToken(
-               normalized.substr(stdMapPrefix.size()), helperName) &&
-           (helperName == "count" || helperName == "at" ||
-            helperName == "at_unsafe" || helperName == "insert");
+    return resolveKeyValueSurfaceMemberToken(normalized.substr(stdMapPrefix.size()), helperName) &&
+           (helperName == "count" || helperName == "at" || helperName == "at_unsafe" ||
+            helperName == "insert");
   }
   return false;
 }
@@ -722,19 +690,16 @@ bool isExplicitKeyValueContainsOrTryAtMethodPath(const std::string &methodName) 
   if (!normalized.empty() && normalized.front() == '/') {
     normalized.erase(normalized.begin());
   }
-  const std::string mapPrefix =
-      keyValueCollectionAliasRoot(false) + "/";
+  const std::string mapPrefix = keyValueCollectionAliasRoot(false) + "/";
   const std::string stdMapPrefix = collectionMemberRoot("map", false);
   if (normalized.rfind(mapPrefix, 0) == 0) {
     std::string helperName;
-    return resolveKeyValueSurfaceMemberToken(
-               normalized.substr(mapPrefix.size()), helperName) &&
+    return resolveKeyValueSurfaceMemberToken(normalized.substr(mapPrefix.size()), helperName) &&
            (helperName == "contains" || helperName == "tryAt");
   }
   if (normalized.rfind(stdMapPrefix, 0) == 0) {
     std::string helperName;
-    return resolveKeyValueSurfaceMemberToken(
-               normalized.substr(stdMapPrefix.size()), helperName) &&
+    return resolveKeyValueSurfaceMemberToken(normalized.substr(stdMapPrefix.size()), helperName) &&
            (helperName == "contains" || helperName == "tryAt");
   }
   return false;
@@ -759,9 +724,8 @@ bool isExplicitKeyValueHelperFallbackPath(const HirExprView &expr) {
   }
   std::string helperName;
   return resolveKeyValueHelperAliasName(expr, helperName) &&
-         (helperName == "count" || helperName == "contains" ||
-          helperName == "tryAt" || helperName == "at" ||
-          helperName == "at_unsafe" || helperName == "insert");
+         (helperName == "count" || helperName == "contains" || helperName == "tryAt" ||
+          helperName == "at" || helperName == "at_unsafe" || helperName == "insert");
 }
 
 bool isExplicitKeyValueReceiverProbeHelperExpr(const HirExprView &expr) {
@@ -770,9 +734,8 @@ bool isExplicitKeyValueReceiverProbeHelperExpr(const HirExprView &expr) {
   }
   std::string helperName;
   return resolveKeyValueHelperAliasName(expr, helperName) &&
-         (helperName == "count" || helperName == "contains" ||
-          helperName == "at" || helperName == "at_unsafe" ||
-          helperName == "tryAt" || helperName == "insert");
+         (helperName == "count" || helperName == "contains" || helperName == "at" ||
+          helperName == "at_unsafe" || helperName == "tryAt" || helperName == "insert");
 }
 
 bool isExplicitVectorAccessHelperPath(const std::string &path) {
@@ -800,8 +763,8 @@ bool isExplicitVectorReceiverProbeHelperExpr(const HirExprView &expr) {
   }
   std::string helperName;
   return resolveVectorSurfaceExprMemberName(expr, helperName) &&
-         (helperName == "at" || helperName == "at_unsafe" ||
-          helperName == "count" || helperName == "capacity");
+         (helperName == "at" || helperName == "at_unsafe" || helperName == "count" ||
+          helperName == "capacity");
 }
 
 bool blocksExplicitVectorReceiverProbeKindFallbackExpr(const HirExprView &expr) {
@@ -825,28 +788,32 @@ bool blocksExplicitVectorReceiverProbeKindFallbackExpr(const HirExprView &expr) 
   return isExplicitRemovedVectorMethodAliasPath(expr.name());
 }
 
-bool isAllowedResolvedMapDirectCallPath(const std::string &callPath, const std::string &resolvedPath) {
+bool isAllowedResolvedMapDirectCallPath(const std::string &callPath,
+                                        const std::string &resolvedPath) {
   if (!isExplicitKeyValueMethodAliasPath(callPath)) {
     return true;
   }
 
   auto allowedCandidates = collectionHelperPathCandidates(callPath);
   const std::string normalizedResolvedPath = normalizeCollectionHelperPath(resolvedPath);
-  return std::any_of(allowedCandidates.begin(), allowedCandidates.end(), [&](const std::string &candidate) {
-    return candidate == normalizedResolvedPath;
-  });
+  return std::any_of(
+      allowedCandidates.begin(), allowedCandidates.end(), [&](const std::string &candidate) {
+        return candidate == normalizedResolvedPath;
+      });
 }
 
-bool isAllowedResolvedVectorDirectCallPath(const std::string &callPath, const std::string &resolvedPath) {
+bool isAllowedResolvedVectorDirectCallPath(const std::string &callPath,
+                                           const std::string &resolvedPath) {
   const std::string normalizedCallPath = normalizeCollectionHelperPath(callPath);
   if (normalizedCallPath.rfind(collectionMemberRoot("vector"), 0) != 0) {
     return true;
   }
   auto allowedCandidates = collectionHelperPathCandidates(callPath);
   const std::string normalizedResolvedPath = normalizeCollectionHelperPath(resolvedPath);
-  return std::any_of(allowedCandidates.begin(), allowedCandidates.end(), [&](const std::string &candidate) {
-    return candidate == normalizedResolvedPath;
-  });
+  return std::any_of(
+      allowedCandidates.begin(), allowedCandidates.end(), [&](const std::string &candidate) {
+        return candidate == normalizedResolvedPath;
+      });
 }
 
 bool resolvePublishedStdlibSurfaceMemberToken(std::string_view memberToken,
@@ -859,8 +826,7 @@ bool resolvePublishedStdlibSurfaceMemberToken(std::string_view memberToken,
   }
   const std::string normalizedToken =
       classifierStripGeneratedHelperSuffix(std::string(memberToken));
-  const std::string_view memberName =
-      resolveStdlibSurfaceMemberName(*metadata, normalizedToken);
+  const std::string_view memberName = resolveStdlibSurfaceMemberName(*metadata, normalizedToken);
   if (memberName.empty()) {
     return false;
   }
@@ -880,8 +846,7 @@ bool resolvePublishedStdlibSurfaceExprMemberName(const HirExprView &expr,
   }
 
   const std::string normalizedPath = rebuildScopedCollectionHelperPath(expr);
-  if (resolvePublishedStdlibSurfaceMemberName(
-          normalizedPath, surfaceId, memberNameOut)) {
+  if (resolvePublishedStdlibSurfaceMemberName(normalizedPath, surfaceId, memberNameOut)) {
     return true;
   }
 
@@ -901,19 +866,15 @@ bool resolvePublishedStdlibSurfaceConstructorMemberName(std::string_view path,
                                                         std::string &memberNameOut) {
   memberNameOut.clear();
   const auto *metadata = findStdlibSurfaceMetadata(surfaceId);
-  if (metadata == nullptr ||
-      metadata->shape != StdlibSurfaceShape::ConstructorFamily) {
+  if (metadata == nullptr || metadata->shape != StdlibSurfaceShape::ConstructorFamily) {
     return false;
   }
 
   const std::string normalizedPath =
-      stripCollectionConstructorPathSuffix(
-          normalizePublishedCollectionPath(std::string(path)));
+      stripCollectionConstructorPathSuffix(normalizePublishedCollectionPath(std::string(path)));
   const auto matchesRootedMemberPath = [&](std::string_view rootPath) {
     return matchesResolvedRootedPublishedCollectionMemberPath(
-        normalizedPath,
-        rootPath,
-        metadata->memberNames);
+        normalizedPath, rootPath, metadata->memberNames);
   };
 
   if (!stdlibSurfaceMatchesSpelling(*metadata, normalizedPath) &&
@@ -930,8 +891,7 @@ bool resolvePublishedStdlibSurfaceConstructorMemberName(std::string_view path,
     }
   }
 
-  const std::string_view memberName =
-      resolveStdlibSurfaceMemberName(*metadata, normalizedPath);
+  const std::string_view memberName = resolveStdlibSurfaceMemberName(*metadata, normalizedPath);
   if (memberName.empty()) {
     return false;
   }
@@ -948,9 +908,7 @@ bool resolvePublishedStdlibSurfaceConstructorExprMemberName(const HirExprView &e
   }
 
   if (resolvePublishedStdlibSurfaceConstructorMemberName(
-          rebuildScopedCollectionHelperPath(expr),
-          surfaceId,
-          memberNameOut)) {
+          rebuildScopedCollectionHelperPath(expr), surfaceId, memberNameOut)) {
     return true;
   }
 
@@ -975,15 +933,13 @@ bool isResolvedCanonicalPublishedStdlibSurfaceConstructorPath(std::string_view p
     return false;
   }
   const std::string normalizedPath =
-      stripCollectionConstructorPathSuffix(
-          normalizePublishedCollectionPath(std::string(path)));
+      stripCollectionConstructorPathSuffix(normalizePublishedCollectionPath(std::string(path)));
   return !matchesRegistrySpellingSet(metadata->compatibilitySpellings, normalizedPath);
 }
 
 bool isPublishedStdlibSurfaceConstructorExpr(const HirExprView &expr, StdlibSurfaceId surfaceId) {
   std::string memberName;
-  return resolvePublishedStdlibSurfaceConstructorExprMemberName(
-      expr, surfaceId, memberName);
+  return resolvePublishedStdlibSurfaceConstructorExprMemberName(expr, surfaceId, memberName);
 }
 
 std::string inferPublishedKeyValueStorageStructPathFromConstructorPath(std::string_view path) {
@@ -992,16 +948,12 @@ std::string inferPublishedKeyValueStorageStructPathFromConstructorPath(std::stri
   if (!surfaceId.has_value()) {
     return "";
   }
-  if (!resolvePublishedStdlibSurfaceConstructorMemberName(
-          path,
-          *surfaceId,
-          memberName) ||
+  if (!resolvePublishedStdlibSurfaceConstructorMemberName(path, *surfaceId, memberName) ||
       memberName == "map") {
     return "";
   }
 
-  const std::string normalizedPath =
-      normalizePublishedCollectionPath(std::string(path));
+  const std::string normalizedPath = normalizePublishedCollectionPath(std::string(path));
   const size_t slash = normalizedPath.find_last_of('/');
   const std::string leaf =
       slash == std::string::npos ? normalizedPath : normalizedPath.substr(slash + 1);
@@ -1013,8 +965,7 @@ std::string inferPublishedKeyValueStorageStructPathFromConstructorPath(std::stri
   if (storageRoot.empty()) {
     return "";
   }
-  return storageRoot + "__" +
-         leaf.substr(memberPrefix.size());
+  return storageRoot + "__" + leaf.substr(memberPrefix.size());
 }
 
 bool resolvePublishedSemanticStdlibSurfaceMemberName(const HirExprView &expr,
@@ -1031,10 +982,8 @@ bool resolvePublishedSemanticStdlibSurfaceMemberName(const HirExprView &expr,
       return false;
     }
     return (!resolvedPath.empty() &&
-            resolvePublishedStdlibSurfaceMemberName(
-                resolvedPath, surfaceId, memberNameOut)) ||
-           resolvePublishedStdlibSurfaceExprMemberName(
-               expr, surfaceId, memberNameOut);
+            resolvePublishedStdlibSurfaceMemberName(resolvedPath, surfaceId, memberNameOut)) ||
+           resolvePublishedStdlibSurfaceExprMemberName(expr, surfaceId, memberNameOut);
   };
 
   return trySemanticSurface(findHirBridgePathChoiceStdlibSurfaceId(expr),
@@ -1060,15 +1009,12 @@ bool resolvePublishedStdlibSurfaceMemberName(std::string_view path,
   return true;
 }
 
-bool isPublishedStdlibSurfaceLoweringPath(std::string_view path,
-                                          StdlibSurfaceId surfaceId) {
+bool isPublishedStdlibSurfaceLoweringPath(std::string_view path, StdlibSurfaceId surfaceId) {
   const auto *metadata = findPublishedStdlibSurfaceMetadata(path, surfaceId);
-  return metadata != nullptr &&
-         matchesRegistrySpellingSet(metadata->loweringSpellings, path);
+  return metadata != nullptr && matchesRegistrySpellingSet(metadata->loweringSpellings, path);
 }
 
-bool isCanonicalPublishedStdlibSurfaceHelperPath(std::string_view path,
-                                                 StdlibSurfaceId surfaceId) {
+bool isCanonicalPublishedStdlibSurfaceHelperPath(std::string_view path, StdlibSurfaceId surfaceId) {
   const auto *metadata = findPublishedStdlibSurfaceMetadata(path, surfaceId);
   if (metadata == nullptr || metadata->canonicalImportRoot.empty()) {
     return false;
@@ -1099,7 +1045,8 @@ std::vector<std::string> collectionHelperPathCandidates(const std::string &path)
   appendUnique(path);
   appendUnique(normalizedPath);
   if (collection_helpers::isRootedArrayPath(normalizedPath)) {
-    const std::string suffix = normalizedPath.substr(std::string(collection_helpers::kRootedArrayPrefix).size());
+    const std::string suffix =
+        normalizedPath.substr(std::string(collection_helpers::kRootedArrayPrefix).size());
     if (classifierArrayVectorCompatibilitySuffixAllowed(suffix)) {
       const std::string vectorCandidate =
           stdlibSurfaceCanonicalHelperPath(StdlibSurfaceId::CollectionsManifestSurface0, suffix);

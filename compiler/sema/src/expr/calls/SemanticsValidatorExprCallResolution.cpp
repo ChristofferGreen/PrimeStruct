@@ -20,9 +20,8 @@ std::string NameResolver::resolveExprConcreteCallPath(
   const Definition *activeDefinition = diagnostics_.currentDefinition();
   const Execution *activeExecution = diagnostics_.currentExecution();
   const bool hasScopedOwner = activeDefinition != nullptr || activeExecution != nullptr;
-  if (hasScopedOwner &&
-      (callTargetResolutionScratch_.definitionOwner != activeDefinition ||
-       callTargetResolutionScratch_.executionOwner != activeExecution)) {
+  if (hasScopedOwner && (callTargetResolutionScratch_.definitionOwner != activeDefinition ||
+                         callTargetResolutionScratch_.executionOwner != activeExecution)) {
     callTargetResolutionScratch_.resetArena();
     callTargetResolutionScratch_.definitionOwner = activeDefinition;
     callTargetResolutionScratch_.executionOwner = activeExecution;
@@ -97,25 +96,27 @@ std::string NameResolver::resolveExprConcreteCallPath(
     if (basePathKey == InvalidSymbolId) {
       return basePath + "__t";
     }
-    if (const auto cacheIt = callTargetResolutionScratch_.specializationPrefixCache.find(basePathKey);
+    if (const auto cacheIt =
+            callTargetResolutionScratch_.specializationPrefixCache.find(basePathKey);
         cacheIt != callTargetResolutionScratch_.specializationPrefixCache.end()) {
       return cacheIt->second;
     }
-    auto [insertIt, inserted] =
-        callTargetResolutionScratch_.specializationPrefixCache.emplace(basePathKey, basePath + "__t");
+    auto [insertIt, inserted] = callTargetResolutionScratch_.specializationPrefixCache.emplace(
+        basePathKey, basePath + "__t");
     (void)inserted;
     return insertIt->second;
   };
   auto overloadCandidatePath = [&](const std::string &path, size_t parameterCount) {
-    if (!hasScopedOwner || parameterCount > static_cast<size_t>(std::numeric_limits<uint32_t>::max())) {
+    if (!hasScopedOwner ||
+        parameterCount > static_cast<size_t>(std::numeric_limits<uint32_t>::max())) {
       return overloadFamilyPrefix(path) + std::to_string(parameterCount);
     }
     const SymbolId pathKey = callTargetResolutionScratch_.keyInterner.intern(path);
     if (pathKey == InvalidSymbolId) {
       return overloadFamilyPrefix(path) + std::to_string(parameterCount);
     }
-    const CallTargetResolutionScratch::SymbolIndexKey key{
-        pathKey, static_cast<uint32_t>(parameterCount)};
+    const CallTargetResolutionScratch::SymbolIndexKey key{pathKey,
+                                                          static_cast<uint32_t>(parameterCount)};
     if (const auto cacheIt = callTargetResolutionScratch_.overloadCandidatePathCache.find(key);
         cacheIt != callTargetResolutionScratch_.overloadCandidatePathCache.end()) {
       return cacheIt->second;
@@ -298,41 +299,36 @@ std::string NameResolver::resolveExprConcreteCallPath(
   auto stripSamePathSoaSpecializationSuffix = [](std::string path) {
     const size_t lastSlash = path.find_last_of('/');
     const size_t specializationSuffix = path.find("__t");
-    if (specializationSuffix != std::string::npos &&
-        lastSlash != std::string::npos &&
+    if (specializationSuffix != std::string::npos && lastSlash != std::string::npos &&
         specializationSuffix > lastSlash) {
       path.erase(specializationSuffix);
     }
     return path;
   };
   auto canonicalSamePathSoaHelperBase = [&](std::string_view path) -> std::string {
-    const std::string strippedPath =
-        stripSamePathSoaSpecializationSuffix(std::string(path));
+    const std::string strippedPath = stripSamePathSoaSpecializationSuffix(std::string(path));
     if (isExperimentalSoaVectorSpecializedTypePath(strippedPath)) {
       const size_t lastSlash = strippedPath.find_last_of('/');
       const std::string helperName =
           lastSlash == std::string::npos ? std::string{} : strippedPath.substr(lastSlash + 1);
       if (isSupportedCompatibilitySoaHelperName(helperName)) {
-        return preferredSoaHelperTargetForCollectionType(
-            helperName, internalSoaCollectionTypePath(true));
+        return preferredSoaHelperTargetForCollectionType(helperName,
+                                                         internalSoaCollectionTypePath(true));
       }
     }
-    const std::string canonicalToAosPath =
-        canonicalizeLegacySoaToAosHelperPath(strippedPath);
-    if (isCanonicalStdlibSoaHelperPath(canonicalToAosPath, "to_aos") ||
+    const std::string canonicalToAosPath = canonicalizeLegacySoaToAosHelperPath(strippedPath);
+    if (isCanonicalStdlibSoaHelperPath(canonicalToAosPath, collection_helpers::kToAos) ||
         isCanonicalStdlibSoaHelperPath(canonicalToAosPath, collection_helpers::kToAosRef)) {
       return canonicalToAosPath;
     }
-    const std::string canonicalGetPath =
-        canonicalizeLegacySoaGetHelperPath(strippedPath);
+    const std::string canonicalGetPath = canonicalizeLegacySoaGetHelperPath(strippedPath);
     if (isCanonicalStdlibSoaHelperPath(canonicalGetPath, "count") ||
         isCanonicalStdlibSoaHelperPath(canonicalGetPath, collection_helpers::kCountRef) ||
         isCanonicalStdlibSoaHelperPath(canonicalGetPath, "get") ||
         isCanonicalStdlibSoaHelperPath(canonicalGetPath, collection_helpers::kGetRef)) {
       return canonicalGetPath;
     }
-    const std::string canonicalRefPath =
-        canonicalizeLegacySoaRefHelperPath(strippedPath);
+    const std::string canonicalRefPath = canonicalizeLegacySoaRefHelperPath(strippedPath);
     if (isCanonicalSoaRefLikeHelperPath(canonicalRefPath)) {
       return canonicalRefPath;
     }
@@ -372,12 +368,10 @@ std::string NameResolver::resolveExprConcreteCallPath(
       if (binding == nullptr || !binding->typeTemplateArg.empty()) {
         return {};
       }
-      const std::string normalizedType =
-          normalizeBindingTypeName(binding->typeName);
-      if (normalizedType == "i32" || normalizedType == "i64" ||
-          normalizedType == "u64" || normalizedType == "u8" || normalizedType == "bool" ||
-          normalizedType == "f32" || normalizedType == "f64" ||
-          normalizedType == "integer" || normalizedType == "decimal" ||
+      const std::string normalizedType = normalizeBindingTypeName(binding->typeName);
+      if (normalizedType == "i32" || normalizedType == "i64" || normalizedType == "u64" ||
+          normalizedType == "u8" || normalizedType == "bool" || normalizedType == "f32" ||
+          normalizedType == "f64" || normalizedType == "integer" || normalizedType == "decimal" ||
           normalizedType == "complex") {
         return normalizedType;
       }
@@ -430,8 +424,7 @@ std::string NameResolver::resolveExprConcreteCallPath(
       return {};
     }
     const std::string canonicalPath(metadata->canonicalPath);
-    if (candidatePath == canonicalPath ||
-        candidatePath.rfind(canonicalPath + "__ov", 0) == 0) {
+    if (candidatePath == canonicalPath || candidatePath.rfind(canonicalPath + "__ov", 0) == 0) {
       return canonicalPath;
     }
     for (std::string_view alias : metadata->importAliasSpellings) {
@@ -439,8 +432,7 @@ std::string NameResolver::resolveExprConcreteCallPath(
         continue;
       }
       const std::string rootedAlias = "/" + std::string(alias);
-      if (candidatePath == rootedAlias ||
-          candidatePath.rfind(rootedAlias + "__ov", 0) == 0) {
+      if (candidatePath == rootedAlias || candidatePath.rfind(rootedAlias + "__ov", 0) == 0) {
         return canonicalPath;
       }
     }
@@ -460,8 +452,7 @@ std::string NameResolver::resolveExprConcreteCallPath(
       (hasDeclaredDefinitionPath(keyValueConstructorBasePath) ||
        hasImportedDefinitionPath(keyValueConstructorBasePath));
   const bool preferDirectKeyValueConstructorCandidate =
-      hasVisibleKeyValueConstructorHelper &&
-      !expr.isMethodCall &&
+      hasVisibleKeyValueConstructorHelper && !expr.isMethodCall &&
       (usesFlatKeyValueConstructorArgs || usesEntryKeyValueConstructorArgs);
   auto buildBaseCandidates = [&](auto &baseCandidates) {
     baseCandidates.clear();
@@ -523,8 +514,7 @@ std::string NameResolver::resolveExprConcreteCallPath(
           hasDefinitionFamilyPath(samePathSoaHelperTargetPath(collection_helpers::kCountRef))) {
         return samePathSoaHelperTargetPath(collection_helpers::kCountRef);
       }
-      const std::string canonicalGetPath =
-          canonicalizeLegacySoaGetHelperPath(candidatePath);
+      const std::string canonicalGetPath = canonicalizeLegacySoaGetHelperPath(candidatePath);
       if (isCanonicalStdlibSoaHelperPath(canonicalGetPath, "get") &&
           hasDefinitionFamilyPath(samePathSoaHelperTargetPath("get"))) {
         return samePathSoaHelperTargetPath("get");
@@ -533,8 +523,7 @@ std::string NameResolver::resolveExprConcreteCallPath(
           hasDefinitionFamilyPath(samePathSoaHelperTargetPath(collection_helpers::kGetRef))) {
         return samePathSoaHelperTargetPath(collection_helpers::kGetRef);
       }
-      const std::string canonicalRefPath =
-          canonicalizeLegacySoaRefHelperPath(candidatePath);
+      const std::string canonicalRefPath = canonicalizeLegacySoaRefHelperPath(candidatePath);
       if (isCanonicalStdlibSoaHelperPath(canonicalRefPath, "ref") &&
           hasDefinitionFamilyPath(samePathSoaHelperTargetPath("ref"))) {
         return samePathSoaHelperTargetPath("ref");
@@ -543,15 +532,14 @@ std::string NameResolver::resolveExprConcreteCallPath(
           hasDefinitionFamilyPath(samePathSoaHelperTargetPath(collection_helpers::kRefRef))) {
         return samePathSoaHelperTargetPath(collection_helpers::kRefRef);
       }
-      const std::string canonicalToAosPath =
-          canonicalizeLegacySoaToAosHelperPath(candidatePath);
-      if (isCanonicalStdlibSoaHelperPath(canonicalToAosPath, "to_aos") &&
-          hasDefinitionFamilyPath("/to_aos")) {
-        return "/to_aos";
+      const std::string canonicalToAosPath = canonicalizeLegacySoaToAosHelperPath(candidatePath);
+      if (isCanonicalStdlibSoaHelperPath(canonicalToAosPath, collection_helpers::kToAos) &&
+          hasDefinitionFamilyPath(collection_helpers::kRootedToAos)) {
+        return collection_helpers::kRootedToAos;
       }
       if (isCanonicalStdlibSoaHelperPath(canonicalToAosPath, collection_helpers::kToAosRef) &&
-          hasDefinitionFamilyPath("/to_aos_ref")) {
-        return "/to_aos_ref";
+          hasDefinitionFamilyPath(collection_helpers::kRootedToAosRef)) {
+        return collection_helpers::kRootedToAosRef;
       }
       if (isCanonicalStdlibSoaHelperPath(candidatePath, "push") &&
           hasDefinitionFamilyPath(samePathSoaHelperTargetPath("push"))) {
@@ -570,7 +558,8 @@ std::string NameResolver::resolveExprConcreteCallPath(
       if (expr.isMethodCall || !expr.templateArgs().empty()) {
         return {};
       }
-      if ((candidatePath == "/to_aos" || candidatePath == "/to_aos_ref") &&
+      if ((candidatePath == collection_helpers::kRootedToAos ||
+           candidatePath == collection_helpers::kRootedToAosRef) &&
           hasDefinitionFamilyPath(candidatePath)) {
         return candidatePath;
       }
@@ -579,8 +568,7 @@ std::string NameResolver::resolveExprConcreteCallPath(
     if (!preferredDirectToAosSamePathHelperCandidate.empty()) {
       return preferredDirectToAosSamePathHelperCandidate;
     }
-    const std::string samePathSoaCandidateBase =
-        canonicalSamePathSoaHelperBase(candidatePath);
+    const std::string samePathSoaCandidateBase = canonicalSamePathSoaHelperBase(candidatePath);
     // A call already named by its specialization (`get__t<hash>` of one soa element type) is that definition: the
     // shared base would answer for every element type.
     if (!samePathSoaCandidateBase.empty() && samePathSoaCandidateBase != candidatePath &&
@@ -588,15 +576,13 @@ std::string NameResolver::resolveExprConcreteCallPath(
         pathExists(candidatePath)) {
       return candidatePath;
     }
-    if (!samePathSoaCandidateBase.empty() &&
-        hasDefinitionFamilyPath(samePathSoaCandidateBase)) {
+    if (!samePathSoaCandidateBase.empty() && hasDefinitionFamilyPath(samePathSoaCandidateBase)) {
       if (!expr.isMethodCall) {
         const size_t lastSlash = samePathSoaCandidateBase.rfind('/');
         if (lastSlash != std::string::npos) {
           const std::string helperName = samePathSoaCandidateBase.substr(lastSlash + 1);
           const std::string userSamePathOverride = samePathSoaHelperTargetPath(helperName);
-          if (!userSamePathOverride.empty() &&
-              userSamePathOverride != samePathSoaCandidateBase &&
+          if (!userSamePathOverride.empty() && userSamePathOverride != samePathSoaCandidateBase &&
               hasDefinitionFamilyPath(userSamePathOverride)) {
             return userSamePathOverride;
           }
@@ -605,10 +591,8 @@ std::string NameResolver::resolveExprConcreteCallPath(
       return samePathSoaCandidateBase;
     }
     for (const auto &basePath : baseCandidates) {
-      const std::string samePathSoaHelperBase =
-          canonicalSamePathSoaHelperBase(basePath);
-      if (!samePathSoaHelperBase.empty() &&
-          hasDefinitionFamilyPath(samePathSoaHelperBase)) {
+      const std::string samePathSoaHelperBase = canonicalSamePathSoaHelperBase(basePath);
+      if (!samePathSoaHelperBase.empty() && hasDefinitionFamilyPath(samePathSoaHelperBase)) {
         return samePathSoaHelperBase;
       }
       if (const std::string specializedPath = specializedPathForBase(basePath);

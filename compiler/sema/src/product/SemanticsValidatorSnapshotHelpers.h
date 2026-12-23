@@ -21,7 +21,7 @@
 namespace primec::semantics::snapshot_detail {
 
 inline bool isSemanticCollectorEnabled(const SemanticProductBuildConfig *buildConfig,
-                                std::string_view collectorFamily) {
+                                       std::string_view collectorFamily) {
   if (buildConfig == nullptr) {
     return true;
   }
@@ -37,7 +37,7 @@ inline bool isSemanticCollectorEnabled(const SemanticProductBuildConfig *buildCo
 }
 
 inline std::string fallbackSnapshotBindingResolvedPath(std::string_view scopePath,
-                                                std::string_view bindingName) {
+                                                       std::string_view bindingName) {
   if (scopePath.empty() || bindingName.empty()) {
     return {};
   }
@@ -140,17 +140,16 @@ bool pruneReplacedEntriesBySnapshotKey(std::vector<Entry> &entries,
   }
 
   const auto oldSize = entries.size();
-  entries.erase(
-      std::remove_if(entries.begin(),
-                     entries.end(),
-                     [&](const Entry &entry) {
-                       const std::string identityKey = identityKeyForEntry(entry);
-                       if (freshIdentities.count(identityKey) == 0) {
-                         return false;
-                       }
-                       return freshSnapshotKeys.count(snapshotKeyForEntry(entry)) == 0;
-                     }),
-      entries.end());
+  entries.erase(std::remove_if(entries.begin(),
+                               entries.end(),
+                               [&](const Entry &entry) {
+                                 const std::string identityKey = identityKeyForEntry(entry);
+                                 if (freshIdentities.count(identityKey) == 0) {
+                                   return false;
+                                 }
+                                 return freshSnapshotKeys.count(snapshotKeyForEntry(entry)) == 0;
+                               }),
+                entries.end());
   return entries.size() != oldSize;
 }
 
@@ -177,16 +176,15 @@ bool pruneEntriesAbsentFromFresh(std::vector<Entry> &entries,
 }
 
 inline std::string snapshotKey(std::string_view first,
-                        std::string_view second,
-                        int sourceLine,
-                        int sourceColumn,
-                        std::string_view third = {},
-                        std::string_view fourth = {},
-                        std::string_view fifth = {}) {
-  return std::string(first) + "\x1f" + std::string(second) + "\x1f" +
-         std::to_string(sourceLine) + "\x1f" + std::to_string(sourceColumn) +
-         "\x1f" + std::string(third) + "\x1f" + std::string(fourth) +
-         "\x1f" + std::string(fifth);
+                               std::string_view second,
+                               int sourceLine,
+                               int sourceColumn,
+                               std::string_view third = {},
+                               std::string_view fourth = {},
+                               std::string_view fifth = {}) {
+  return std::string(first) + "\x1f" + std::string(second) + "\x1f" + std::to_string(sourceLine) +
+         "\x1f" + std::to_string(sourceColumn) + "\x1f" + std::string(third) + "\x1f" +
+         std::string(fourth) + "\x1f" + std::string(fifth);
 }
 
 struct SnapshotArrayExtentShape {
@@ -195,7 +193,7 @@ struct SnapshotArrayExtentShape {
 };
 
 inline bool classifySnapshotArrayExtentBinding(const BindingInfo &binding,
-                                        SnapshotArrayExtentShape &shapeOut) {
+                                               SnapshotArrayExtentShape &shapeOut) {
   shapeOut = {};
   std::string typeText = normalizeBindingTypeName(snapshotBindingTypeText(binding));
   auto normalizeArrayExtentBase = [](std::string base) {
@@ -267,7 +265,8 @@ inline std::string snapshotExtentExprText(const Expr &expr) {
 inline std::optional<std::size_t> staticArrayExtentForBindingInitializer(
     [[maybe_unused]] const std::string &scopePath,
     const Expr &bindingExpr,
-    [[maybe_unused]] const std::unordered_map<std::string, std::size_t> &staticExtentsByResolvedPath,
+    [[maybe_unused]] const std::unordered_map<std::string, std::size_t>
+        &staticExtentsByResolvedPath,
     std::string &extentExpressionOut) {
   extentExpressionOut.clear();
   if (bindingExpr.args().size() != 1) {
@@ -275,8 +274,7 @@ inline std::optional<std::size_t> staticArrayExtentForBindingInitializer(
   }
   const Expr &initializer = bindingExpr.args().front();
   std::string collectionName;
-  if (getBuiltinCollectionName(initializer, collectionName) &&
-      collectionName == "array") {
+  if (getBuiltinCollectionName(initializer, collectionName) && collectionName == "array") {
     return initializer.args().size();
   }
   return std::nullopt;
@@ -290,9 +288,8 @@ inline void collectStaticArrayExtentsForBindings(
   for (const Expr &expr : exprs) {
     if (expr.isBinding) {
       std::string extentExpression;
-      const std::optional<std::size_t> extent =
-          staticArrayExtentForBindingInitializer(
-              scopePath, expr, staticExtentsByResolvedPath, extentExpression);
+      const std::optional<std::size_t> extent = staticArrayExtentForBindingInitializer(
+          scopePath, expr, staticExtentsByResolvedPath, extentExpression);
       if (extent.has_value() || !extentExpression.empty()) {
         const std::string resolvedPath =
             fallbackSnapshotBindingResolvedPath(scopePath, expr.name());
@@ -300,8 +297,8 @@ inline void collectStaticArrayExtentsForBindings(
           staticExtentsByResolvedPath.insert_or_assign(resolvedPath, *extent);
         }
         if (!extentExpression.empty()) {
-          extentExpressionsByResolvedPath.insert_or_assign(
-              resolvedPath, std::move(extentExpression));
+          extentExpressionsByResolvedPath.insert_or_assign(resolvedPath,
+                                                           std::move(extentExpression));
         }
       }
     }
@@ -315,14 +312,13 @@ inline void collectStaticArrayExtentsForBindings(
 }
 
 inline bool matchesStdlibSurfaceMetadata(const StdlibSurfaceMetadata &metadata,
-                                  const StdlibSurfaceMetadata *expectedMetadata) {
+                                         const StdlibSurfaceMetadata *expectedMetadata) {
   return expectedMetadata != nullptr && &metadata == expectedMetadata;
 }
 
 inline bool isMapCollectionSurfaceMetadata(const StdlibSurfaceMetadata &metadata) {
   return matchesStdlibSurfaceMetadata(metadata, keyValueHelperSurfaceMetadataLocal()) ||
-         matchesStdlibSurfaceMetadata(metadata,
-                                      keyValueConstructorSurfaceMetadataLocal());
+         matchesStdlibSurfaceMetadata(metadata, keyValueConstructorSurfaceMetadataLocal());
 }
 
 inline std::optional<std::pair<std::string, std::string>>
@@ -336,8 +332,7 @@ collectionBridgeChoiceFromResolvedPath(const std::string &resolvedPath) {
     }
     return path.substr(0, marker);
   };
-  const std::string_view normalizedResolvedPath =
-      stripSpecializationSuffix(resolvedPath);
+  const std::string_view normalizedResolvedPath = stripSpecializationSuffix(resolvedPath);
   if (isInternalSoaCollectionTypePath(normalizedResolvedPath)) {
     const std::string family = internalSoaCollectionTypeName();
     return std::pair<std::string, std::string>(family, family);
@@ -357,8 +352,7 @@ collectionBridgeChoiceFromResolvedPath(const std::string &resolvedPath) {
         }
         return {};
       };
-      if (const std::string_view helperName =
-              matchCanonicalPrefix(samePathSoaHelperTargetPath(""));
+      if (const std::string_view helperName = matchCanonicalPrefix(samePathSoaHelperTargetPath(""));
           !helperName.empty()) {
         return helperName;
       }
@@ -367,46 +361,44 @@ collectionBridgeChoiceFromResolvedPath(const std::string &resolvedPath) {
           !helperName.empty()) {
         return helperName;
       }
-      const std::string experimentalSoaPrefix =
-          experimentalSoaStorageTypePath(true) + "/";
+      const std::string experimentalSoaPrefix = experimentalSoaStorageTypePath(true) + "/";
       if (normalizedPath.starts_with(experimentalSoaPrefix)) {
-        const std::string_view helperName = normalizedPath.substr(
-            experimentalSoaPrefix.size());
-        if (helperName == "soaVectorCount") {
+        const std::string_view helperName = normalizedPath.substr(experimentalSoaPrefix.size());
+        if (helperName == collection_helpers::kSoaVectorCount) {
           return "count";
         }
-        if (helperName == "soaVectorCountRef") {
+        if (helperName == collection_helpers::kSoaVectorCountRef) {
           return collection_helpers::kCountRef;
         }
-        if (helperName == "soaVectorGet") {
+        if (helperName == collection_helpers::kSoaVectorGet) {
           return "get";
         }
-        if (helperName == "soaVectorGetRef") {
+        if (helperName == collection_helpers::kSoaVectorGetRef) {
           return collection_helpers::kGetRef;
         }
-        if (helperName == "soaVectorRef") {
+        if (helperName == collection_helpers::kSoaVectorRef) {
           return "ref";
         }
-        if (helperName == "soaVectorRefRef") {
+        if (helperName == collection_helpers::kSoaVectorRefRef) {
           return collection_helpers::kRefRef;
         }
-        if (helperName == "soaVectorPush") {
+        if (helperName == collection_helpers::kSoaVectorPush) {
           return "push";
         }
-        if (helperName == "soaVectorReserve") {
+        if (helperName == collection_helpers::kSoaVectorReserve) {
           return "reserve";
         }
       }
-      const std::string experimentalSoaConversionsPrefix =
-          "/std/collections/" + std::string("experimental") + "_" +
-          "soa" + "_" + "vector" + "_conversions/";
+      const std::string experimentalSoaConversionsPrefix = "/std/collections/" +
+                                                           std::string("experimental") + "_" +
+                                                           "soa" + "_" + "vector" + "_conversions/";
       if (normalizedPath.starts_with(experimentalSoaConversionsPrefix)) {
-        const std::string_view helperName = normalizedPath.substr(
-            experimentalSoaConversionsPrefix.size());
-        if (helperName == "soaVectorToAos") {
-          return "to_aos";
+        const std::string_view helperName =
+            normalizedPath.substr(experimentalSoaConversionsPrefix.size());
+        if (helperName == collection_helpers::kSoaVectorToAos) {
+          return collection_helpers::kToAos;
         }
-        if (helperName == "soaVectorToAosRef") {
+        if (helperName == collection_helpers::kSoaVectorToAosRef) {
           return collection_helpers::kToAosRef;
         }
       }
@@ -415,26 +407,25 @@ collectionBridgeChoiceFromResolvedPath(const std::string &resolvedPath) {
 
     if (const std::string_view helperName = resolveSoaHelperName(resolvedPath);
         !helperName.empty()) {
-      return std::pair<std::string, std::string>(
-          internalSoaCollectionTypeName(), std::string(helperName));
+      return std::pair<std::string, std::string>(internalSoaCollectionTypeName(),
+                                                 std::string(helperName));
     }
     return std::nullopt;
   }
 
   std::string collectionFamily;
-  if (metadata == vectorHelperSurfaceMetadata() ||
-      metadata == vectorConstructorSurfaceMetadata()) {
+  if (metadata == vectorHelperSurfaceMetadata() || metadata == vectorConstructorSurfaceMetadata()) {
     collectionFamily = "vector";
   } else if (isMapCollectionSurfaceMetadata(*metadata)) {
     collectionFamily = "map";
   } else {
     switch (metadata->id) {
-      case StdlibSurfaceId::CollectionsColumnarHelpers:
-      case StdlibSurfaceId::CollectionsColumnarConstructors:
-        collectionFamily = internalSoaCollectionTypeName();
-        break;
-      default:
-        return std::nullopt;
+    case StdlibSurfaceId::CollectionsColumnarHelpers:
+    case StdlibSurfaceId::CollectionsColumnarConstructors:
+      collectionFamily = internalSoaCollectionTypeName();
+      break;
+    default:
+      return std::nullopt;
     }
   }
 
@@ -443,8 +434,7 @@ collectionBridgeChoiceFromResolvedPath(const std::string &resolvedPath) {
     return std::nullopt;
   }
 
-  return std::pair<std::string, std::string>(std::move(collectionFamily),
-                                             std::string(helperName));
+  return std::pair<std::string, std::string>(std::move(collectionFamily), std::string(helperName));
 }
 
 template <typename ResolveFn, typename VisitorFn>
@@ -537,7 +527,8 @@ inline bool parsePositiveIntSnapshotArg(const std::string &text, uint32_t &value
   return valueOut > 0;
 }
 
-inline bool explicitAlignmentBytesForSnapshot(const std::vector<Transform> &transforms, uint32_t &alignmentOut) {
+inline bool explicitAlignmentBytesForSnapshot(const std::vector<Transform> &transforms,
+                                              uint32_t &alignmentOut) {
   alignmentOut = 0;
   for (const auto &transform : transforms) {
     if (transform.name != "align_bytes" && transform.name != "align_kbytes") {
@@ -579,7 +570,8 @@ inline bool isImplicitStructDefinitionSnapshot(const Definition &def) {
   if (hasStructTransform) {
     return true;
   }
-  if (hasReturnTransform || !def.parameters.empty() || def.hasReturnStatement || def.returnExpr.has_value()) {
+  if (hasReturnTransform || !def.parameters.empty() || def.hasReturnStatement ||
+      def.returnExpr.has_value()) {
     return false;
   }
   for (const auto &stmt : def.statements) {
@@ -620,6 +612,5 @@ inline std::string typeMetadataCategoryForSnapshot(const Definition &def) {
   }
   return {};
 }
-
 
 } // namespace primec::semantics::snapshot_detail

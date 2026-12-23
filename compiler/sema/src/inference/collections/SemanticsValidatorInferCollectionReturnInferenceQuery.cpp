@@ -55,25 +55,24 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       return false;
     }
     const std::string resolvedCandidate = nameResolver_.resolveCalleePath(candidate);
-    const bool isBareToAosCall =
-        isSimpleCallName(candidate, "to_aos") ||
-        isSimpleCallName(candidate, collection_helpers::kToAosRef);
-    const bool isRootToAosDirectCall =
-        resolvedCandidate == "/to_aos" ||
-        resolvedCandidate == "/to_aos_ref";
+    const bool isBareToAosCall = isSimpleCallName(candidate, collection_helpers::kToAos) ||
+                                 isSimpleCallName(candidate, collection_helpers::kToAosRef);
+    const bool isRootToAosDirectCall = resolvedCandidate == collection_helpers::kRootedToAos ||
+                                       resolvedCandidate == collection_helpers::kRootedToAosRef;
     const bool isRootToAosMethodCall =
-        candidate.isMethodCall &&
-        (collection_helpers::isToAosHelperName(candidate.name()) || candidate.name() == "/to_aos" ||
-         candidate.name() == "/to_aos_ref");
+        candidate.isMethodCall && (collection_helpers::isToAosHelperName(candidate.name()) ||
+                                   candidate.name() == collection_helpers::kRootedToAos ||
+                                   candidate.name() == collection_helpers::kRootedToAosRef);
     if (!isBareToAosCall && !isRootToAosDirectCall && !isRootToAosMethodCall) {
       return false;
     }
     const std::string samePathHelper =
-        (resolvedCandidate == "/to_aos_ref" ||
+        (resolvedCandidate == collection_helpers::kRootedToAosRef ||
          isSimpleCallName(candidate, collection_helpers::kToAosRef) ||
-         candidate.name() == collection_helpers::kToAosRef || candidate.name() == "/to_aos_ref")
-            ? "/to_aos_ref"
-            : "/to_aos";
+         candidate.name() == collection_helpers::kToAosRef ||
+         candidate.name() == collection_helpers::kRootedToAosRef)
+            ? collection_helpers::kRootedToAosRef
+            : collection_helpers::kRootedToAos;
     if (nameResolver_.hasVisibleDefinitionPathForCurrentImports(samePathHelper)) {
       return false;
     }
@@ -109,7 +108,8 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       return false;
     }
     std::string elemType;
-    if (!extractBuiltinSoaVectorElementTypeFromTypeTextForQueryInference(receiverTypeText, elemType) ||
+    if (!extractBuiltinSoaVectorElementTypeFromTypeTextForQueryInference(receiverTypeText,
+                                                                         elemType) ||
         elemType.empty()) {
       return false;
     }
@@ -163,7 +163,8 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       const Expr &thenArg = candidate.args()[1];
       const Expr &elseArg = candidate.args()[2];
       std::unordered_map<std::string, BindingInfo> ifBranchLocals = locals;
-      auto inferIfBranchTypeText = [&](const Expr &branchExpr, std::string &branchTypeTextOut) -> bool {
+      auto inferIfBranchTypeText = [&](const Expr &branchExpr,
+                                       std::string &branchTypeTextOut) -> bool {
         branchTypeTextOut.clear();
         if (!nameResolver_.isEnvelopeValueExpr(branchExpr, true)) {
           return inferExprTypeText(branchExpr, branchTypeTextOut);
@@ -235,7 +236,8 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         const ReturnKind thenKind = returnKindForTypeName(normalizeBindingTypeName(thenTypeText));
         const ReturnKind elseKind = returnKindForTypeName(normalizeBindingTypeName(elseTypeText));
         const ReturnKind widenedKind = combineInferredNumericKinds(thenKind, elseKind);
-        if (widenedKind == ReturnKind::Unknown || widenedKind == ReturnKind::Array || widenedKind == ReturnKind::Void) {
+        if (widenedKind == ReturnKind::Unknown || widenedKind == ReturnKind::Array ||
+            widenedKind == ReturnKind::Void) {
           return false;
         }
         currentTypeTextOut = typeNameForReturnKind(widenedKind);
@@ -295,25 +297,24 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       if (candidate.args().size() != 1) {
         return false;
       }
-      const bool isBareToAosCall =
-          isSimpleCallName(candidate, "to_aos") ||
-          isSimpleCallName(candidate, collection_helpers::kToAosRef);
-      const bool isRootToAosDirectCall =
-          resolvedCandidate == "/to_aos" ||
-          resolvedCandidate == "/to_aos_ref";
+      const bool isBareToAosCall = isSimpleCallName(candidate, collection_helpers::kToAos) ||
+                                   isSimpleCallName(candidate, collection_helpers::kToAosRef);
+      const bool isRootToAosDirectCall = resolvedCandidate == collection_helpers::kRootedToAos ||
+                                         resolvedCandidate == collection_helpers::kRootedToAosRef;
       const bool isRootToAosMethodCall =
-          candidate.isMethodCall &&
-          (collection_helpers::isToAosHelperName(candidate.name()) ||
-           candidate.name() == "/to_aos" || candidate.name() == "/to_aos_ref");
+          candidate.isMethodCall && (collection_helpers::isToAosHelperName(candidate.name()) ||
+                                     candidate.name() == collection_helpers::kRootedToAos ||
+                                     candidate.name() == collection_helpers::kRootedToAosRef);
       if (!isBareToAosCall && !isRootToAosDirectCall && !isRootToAosMethodCall) {
         return false;
       }
       const std::string samePathHelper =
-          (resolvedCandidate == "/to_aos_ref" ||
+          (resolvedCandidate == collection_helpers::kRootedToAosRef ||
            isSimpleCallName(candidate, collection_helpers::kToAosRef) ||
-           candidate.name() == collection_helpers::kToAosRef || candidate.name() == "/to_aos_ref")
-              ? "/to_aos_ref"
-              : "/to_aos";
+           candidate.name() == collection_helpers::kToAosRef ||
+           candidate.name() == collection_helpers::kRootedToAosRef)
+              ? collection_helpers::kRootedToAosRef
+              : collection_helpers::kRootedToAos;
       if (nameResolver_.hasVisibleDefinitionPathForCurrentImports(samePathHelper)) {
         return false;
       }
@@ -322,12 +323,12 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         return false;
       }
       std::string elemType;
-      if (!extractBuiltinSoaVectorElementTypeFromTypeTextForQueryInference(receiverTypeText, elemType) ||
+      if (!extractBuiltinSoaVectorElementTypeFromTypeTextForQueryInference(receiverTypeText,
+                                                                           elemType) ||
           elemType.empty()) {
         return false;
       }
-      currentTypeTextOut =
-          legacyExperimentalVectorCompatibilityTypeText(elemType);
+      currentTypeTextOut = legacyExperimentalVectorCompatibilityTypeText(elemType);
       return true;
     };
     if (inferOldSurfaceSoaToAosTypeText()) {
@@ -345,8 +346,7 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         return !currentTypeTextOut.empty();
       }
     }
-    std::string resolvedSoaCanonical =
-        canonicalizeLegacySoaGetHelperPath(resolvedCandidate);
+    std::string resolvedSoaCanonical = canonicalizeLegacySoaGetHelperPath(resolvedCandidate);
     const auto soaAccessHelper =
         candidate.args().size() == 2
             ? nameResolver_.builtinSoaAccessHelperName(candidate, params, locals)
@@ -406,8 +406,8 @@ bool TypeCheckerInference::inferQueryExprTypeText(
             std::any_of(definition->templateArgs.begin(),
                         definition->templateArgs.end(),
                         [&](const std::string &templateArg) {
-          return normalizeBindingTypeName(templateArg) == normalizedReturnType;
-        });
+                          return normalizeBindingTypeName(templateArg) == normalizedReturnType;
+                        });
         if (returnsTemplateParameter) {
           return false;
         }
@@ -427,8 +427,7 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       if (accessTemplateSuffix != std::string::npos) {
         normalizedAccessName.erase(accessTemplateSuffix);
       }
-      const bool isExplicitAccessAlias =
-          normalizedAccessName.find('/') != std::string::npos;
+      const bool isExplicitAccessAlias = normalizedAccessName.find('/') != std::string::npos;
       const Expr &receiver =
           candidate.isMethodCall
               ? candidate.args().front()
@@ -547,14 +546,13 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       }
       return false;
     };
-    auto isImportedExperimentalVectorConstructorPath =
-        [&](std::string resolvedPath) {
-          resolvedPath = canonicalizeResolvedPath(std::move(resolvedPath));
-          return resolvedPath ==
-                     legacyExperimentalVectorCompatibilityConstructorPath() ||
-                 (collection_helpers::isCollectionFamilyRoot(resolvedPath, collection_helpers::CollectionFamily::Vector) &&
-                  hasDirectExperimentalVectorImport());
-        };
+    auto isImportedExperimentalVectorConstructorPath = [&](std::string resolvedPath) {
+      resolvedPath = canonicalizeResolvedPath(std::move(resolvedPath));
+      return resolvedPath == legacyExperimentalVectorCompatibilityConstructorPath() ||
+             (collection_helpers::isCollectionFamilyRoot(
+                  resolvedPath, collection_helpers::CollectionFamily::Vector) &&
+              hasDirectExperimentalVectorImport());
+    };
     const bool prefersImportedExperimentalVectorConstructor =
         !candidate.isMethodCall && candidate.templateArgs().size() == 1 && [&]() {
           if (candidate.name() == "vector" && candidate.namespacePrefix().empty()) {
@@ -568,8 +566,7 @@ bool TypeCheckerInference::inferQueryExprTypeText(
               return true;
             }
           }
-          return isImportedExperimentalVectorConstructorPath(
-              resolvedCandidate);
+          return isImportedExperimentalVectorConstructorPath(resolvedCandidate);
         }();
     if (prefersImportedExperimentalVectorConstructor) {
       currentTypeTextOut =
@@ -587,8 +584,7 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       if (!helperName.empty() && helperName.front() == '/') {
         helperName.erase(helperName.begin());
       }
-      if (!collection_helpers::isCountHelperName(helperName) &&
-          helperName != "size" &&
+      if (!collection_helpers::isCountHelperName(helperName) && helperName != "size" &&
           !collection_helpers::isContainsHelperName(helperName) &&
           !collection_helpers::isTryAtHelperName(helperName) &&
           !collection_helpers::isAtHelperName(helperName) &&
@@ -667,25 +663,23 @@ bool TypeCheckerInference::inferQueryExprTypeText(
           return collection_helpers::isCountHelperName(helperName) ||
                  collection_helpers::isGetHelperName(helperName) ||
                  collection_helpers::isRefHelperName(helperName) ||
-                 collection_helpers::isToAosHelperName(helperName) ||
-                 helperName == "push" || helperName == "reserve";
+                 collection_helpers::isToAosHelperName(helperName) || helperName == "push" ||
+                 helperName == "reserve";
         };
         if ((normalizedPrefix == "soa" ||
-             normalizedPrefix == "std/collections/soa") &&
+             normalizedPrefix == collection_helpers::kCanonicalSoaBare) &&
             isSupportedSoaHelper(normalizedName)) {
           return normalizedName;
         }
         if (normalizedName.rfind("soa/", 0) == 0) {
-          const std::string helperName =
-              normalizedName.substr(std::string("soa/").size());
+          const std::string helperName = normalizedName.substr(std::string("soa/").size());
           if (isSupportedSoaHelper(helperName)) {
             return helperName;
           }
         }
-        if (normalizedName.rfind("std/collections/soa/", 0) == 0) {
-          const std::string helperName =
-              normalizedName.substr(
-                  std::string("std/collections/soa/").size());
+        if (normalizedName.rfind(collection_helpers::kCanonicalSoaPrefixBare, 0) == 0) {
+          const std::string helperName = normalizedName.substr(
+              std::string_view(collection_helpers::kCanonicalSoaPrefixBare).size());
           if (isSupportedSoaHelper(helperName)) {
             return helperName;
           }
@@ -710,8 +704,10 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       if (methodName.empty()) {
         return {};
       }
-      auto resolveMethodOwnerPath = [&](const std::string &typeText, const std::string &typeNamespace) {
-        std::string normalizedType = normalizeBindingTypeName(unwrapReferencePointerTypeText(typeText));
+      auto resolveMethodOwnerPath = [&](const std::string &typeText,
+                                        const std::string &typeNamespace) {
+        std::string normalizedType =
+            normalizeBindingTypeName(unwrapReferencePointerTypeText(typeText));
         if (normalizedType.empty()) {
           return std::string{};
         }
@@ -795,8 +791,7 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       if (candidate.args().empty() || candidate.args().size() % 2 != 0) {
         return false;
       }
-      const StdlibSurfaceMetadata *entryMetadata =
-          keyValueHelperSurfaceMetadataLocal();
+      const StdlibSurfaceMetadata *entryMetadata = keyValueHelperSurfaceMetadataLocal();
       const auto isEntryConstructorArg = [&](const Expr &argExpr) {
         return entryMetadata != nullptr && argExpr.kind() == Expr::Kind::Call &&
                !argExpr.isMethodCall && !argExpr.name().empty() &&
@@ -818,12 +813,14 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         }
         if (keyTypeText.empty()) {
           keyTypeText = currentKeyTypeText;
-        } else if (normalizeBindingTypeName(keyTypeText) != normalizeBindingTypeName(currentKeyTypeText)) {
+        } else if (normalizeBindingTypeName(keyTypeText) !=
+                   normalizeBindingTypeName(currentKeyTypeText)) {
           return false;
         }
         if (valueTypeText.empty()) {
           valueTypeText = currentValueTypeText;
-        } else if (normalizeBindingTypeName(valueTypeText) != normalizeBindingTypeName(currentValueTypeText)) {
+        } else if (normalizeBindingTypeName(valueTypeText) !=
+                   normalizeBindingTypeName(currentValueTypeText)) {
           return false;
         }
       }
@@ -844,12 +841,10 @@ bool TypeCheckerInference::inferQueryExprTypeText(
         if (!normalizedCollectionType.empty()) {
           const bool keepExperimentalCollectionPath =
               collectionMethodFallbackTypeText == "Vector" ||
-              isLegacyExperimentalVectorCompatibilityTypePath(
-                  collectionMethodFallbackTypeText) ||
-              isLegacyExperimentalVectorCompatibilityTypePath(
-                  "/" + collectionMethodFallbackTypeText) ||
-              isQualifiedExperimentalKeyValueBackingTypeName(
-                  collectionMethodFallbackTypeText);
+              isLegacyExperimentalVectorCompatibilityTypePath(collectionMethodFallbackTypeText) ||
+              isLegacyExperimentalVectorCompatibilityTypePath("/" +
+                                                              collectionMethodFallbackTypeText) ||
+              isQualifiedExperimentalKeyValueBackingTypeName(collectionMethodFallbackTypeText);
           if (!keepExperimentalCollectionPath) {
             collectionMethodFallbackTypeText = normalizedCollectionType.substr(1);
           }
@@ -953,33 +948,34 @@ bool TypeCheckerInference::inferQueryExprTypeText(
       return true;
     }
     auto substituteCallTemplateArgs = [&](const std::string &typeText) {
-      std::function<std::string(const std::string &)> substitute = [&](const std::string &currentTypeText) {
-        const std::string normalized = normalizeBindingTypeName(currentTypeText);
-        if (normalized.empty()) {
-          return currentTypeText;
-        }
-        for (size_t i = 0;
-             i < resolvedDefinition->templateArgs.size() && i < candidate.templateArgs().size();
-             ++i) {
-          if (normalizeBindingTypeName(resolvedDefinition->templateArgs[i]) == normalized) {
-            return candidate.templateArgs()[i];
-          }
-        }
-        std::string base;
-        std::string argText;
-        if (!splitTemplateTypeName(normalized, base, argText)) {
-          return normalized;
-        }
-        std::vector<std::string> args;
-        if (!splitTopLevelTemplateArgs(argText, args) || args.empty()) {
-          return normalized;
-        }
-        std::string substitutedBase = substitute(base);
-        for (auto &arg : args) {
-          arg = substitute(arg);
-        }
-        return substitutedBase + "<" + joinTemplateArgs(args) + ">";
-      };
+      std::function<std::string(const std::string &)> substitute =
+          [&](const std::string &currentTypeText) {
+            const std::string normalized = normalizeBindingTypeName(currentTypeText);
+            if (normalized.empty()) {
+              return currentTypeText;
+            }
+            for (size_t i = 0;
+                 i < resolvedDefinition->templateArgs.size() && i < candidate.templateArgs().size();
+                 ++i) {
+              if (normalizeBindingTypeName(resolvedDefinition->templateArgs[i]) == normalized) {
+                return candidate.templateArgs()[i];
+              }
+            }
+            std::string base;
+            std::string argText;
+            if (!splitTemplateTypeName(normalized, base, argText)) {
+              return normalized;
+            }
+            std::vector<std::string> args;
+            if (!splitTopLevelTemplateArgs(argText, args) || args.empty()) {
+              return normalized;
+            }
+            std::string substitutedBase = substitute(base);
+            for (auto &arg : args) {
+              arg = substitute(arg);
+            }
+            return substitutedBase + "<" + joinTemplateArgs(args) + ">";
+          };
       return substitute(typeText);
     };
     inferredReturn.typeName = substituteCallTemplateArgs(inferredReturn.typeName);

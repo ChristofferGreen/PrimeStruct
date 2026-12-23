@@ -102,8 +102,7 @@ bool otherParametersCannotWriteBorrowedArgument(
 
 bool isCanonicalBuiltinSoaBridgePath(const std::string &calleePath) {
   auto matchesPath = [&](std::string_view path) {
-    return calleePath == path ||
-           calleePath.rfind(std::string(path) + "__", 0) == 0;
+    return calleePath == path || calleePath.rfind(std::string(path) + "__", 0) == 0;
   };
   return matchesPath(collection_helpers::kCanonicalSoaCount) ||
          matchesPath(collection_helpers::kCanonicalSoaCount) ||
@@ -123,8 +122,7 @@ bool isExperimentalSoaVectorStructPath(const std::string &structPath) {
   return soa_paths::isExperimentalColumnarVectorSpecializedTypePath(structPath);
 }
 
-bool isBuiltinVectorStructMatch(const std::string &expectedStruct,
-                                const std::string &argStruct) {
+bool isBuiltinVectorStructMatch(const std::string &expectedStruct, const std::string &argStruct) {
   return isCollectionVectorRecordPath(expectedStruct) &&
          normalizeCollectionBindingTypeName(argStruct) == "vector";
 }
@@ -150,10 +148,8 @@ bool isKnownStdGfxStructAlias(std::string_view bareName) {
          bareName == "SubstrateDrawMeshConfig" || bareName == "SubstrateRenderPassEndConfig";
 }
 
-bool isStdGfxStructAliasMatch(const std::string &expectedStruct,
-                              const std::string &argStruct) {
-  auto matchesBareToQualified = [](const std::string &bare,
-                                   const std::string &qualified) {
+bool isStdGfxStructAliasMatch(const std::string &expectedStruct, const std::string &argStruct) {
+  auto matchesBareToQualified = [](const std::string &bare, const std::string &qualified) {
     if (bare.find('/') != std::string::npos || !isKnownStdGfxStructAlias(bare)) {
       return false;
     }
@@ -166,7 +162,8 @@ bool isStdGfxStructAliasMatch(const std::string &expectedStruct,
 
 // `[String] text` after `import /std/text/*` against the argument's /std/text/String.
 bool isStdTextStructAliasMatch(const std::string &expected, const std::string &arg) {
-  return (expected == "String" && arg == "/std/text/String") || (expected == "/std/text/String" && arg == "String");
+  return (expected == "String" && arg == "/std/text/String") ||
+         (expected == "/std/text/String" && arg == "String");
 }
 
 // A struct parameter declared with a bare type name (e.g. a nested-namespace helper's
@@ -176,12 +173,12 @@ bool isStdTextStructAliasMatch(const std::string &expected, const std::string &a
 // Only the rooted-slash and std-gfx/std-text alias matches: the builtin vector-to-soa
 // bridges keep the collection's generic backing-type spelling.
 std::string canonicalStructTypeName(const std::string &expectedStruct,
-                                     const std::string &argStruct) {
+                                    const std::string &argStruct) {
   if (expectedStruct == argStruct) {
     return expectedStruct;
   }
-  if (!expectedStruct.empty() && expectedStruct.front() != '/' &&
-      !argStruct.empty() && argStruct.front() == '/' &&
+  if (!expectedStruct.empty() && expectedStruct.front() != '/' && !argStruct.empty() &&
+      argStruct.front() == '/' &&
       (argStruct.substr(1) == expectedStruct ||
        isStdTextStructAliasMatch(expectedStruct, argStruct) ||
        isStdGfxStructAliasMatch(expectedStruct, argStruct))) {
@@ -221,11 +218,10 @@ bool resolveBuiltinSoaToAosStorageField(const StructSlotLayoutInfo &layout,
   return false;
 }
 
-void emitCopyBuiltinSoaToAosSlotToLocal(
-    int32_t destLocal,
-    int32_t srcPtrLocal,
-    int32_t srcSlotOffset,
-    const EmitInstructionFn &emitInstruction) {
+void emitCopyBuiltinSoaToAosSlotToLocal(int32_t destLocal,
+                                        int32_t srcPtrLocal,
+                                        int32_t srcSlotOffset,
+                                        const EmitInstructionFn &emitInstruction) {
   emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(srcPtrLocal));
   if (srcSlotOffset != 0) {
     emitInstruction(IrOpcode::PushI64, static_cast<uint64_t>(srcSlotOffset) * IrSlotBytes);
@@ -235,15 +231,16 @@ void emitCopyBuiltinSoaToAosSlotToLocal(
   emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(destLocal));
 }
 
-bool emitBuiltinSoaToAosStructBridge(
-    int32_t destBaseLocal,
-    int32_t srcPtrLocal,
-    const StructSlotLayoutInfo &layout,
-    const EmitInstructionFn &emitInstruction,
-    std::string &error) {
+bool emitBuiltinSoaToAosStructBridge(int32_t destBaseLocal,
+                                     int32_t srcPtrLocal,
+                                     const StructSlotLayoutInfo &layout,
+                                     const EmitInstructionFn &emitInstruction,
+                                     std::string &error) {
   StructSlotFieldInfo storageField;
   if (!resolveBuiltinSoaToAosStorageField(layout, storageField) || storageField.slotCount < 5) {
-    error = "internal error: builtin soa to_aos bridge requires SoaVector storage layout";
+    error = std::string("internal error: builtin soa ") + collection_helpers::kToAos +
+            " bridge requires " + std::string(collection_paths::kSoaVectorTypeName) +
+            " storage layout";
     return false;
   }
 
@@ -357,22 +354,19 @@ bool isMapLikeStructTypeName(const std::string &structTypeName) {
   if (structTypeName.empty()) {
     return false;
   }
-  const std::string experimentalKeyValueType =
-      keyValueStorageStructRootPath();
+  const std::string experimentalKeyValueType = keyValueStorageStructRootPath();
   return normalizeCollectionBindingTypeName(structTypeName) == "map" ||
          structTypeName == experimentalKeyValueType ||
          structTypeName.rfind(experimentalKeyValueType + "__", 0) == 0;
 }
 
 bool shouldRewriteMapReferenceReceiverForParam(const LocalInfo &paramInfo) {
-  const bool hasKeyValueKinds =
-      paramInfo.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
-      paramInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown;
+  const bool hasKeyValueKinds = paramInfo.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
+                                paramInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown;
   if (paramInfo.structTypeName.empty()) {
-    return hasKeyValueKinds &&
-           (paramInfo.kind == LocalInfo::Kind::Value ||
-            paramInfo.kind == LocalInfo::Kind::Reference ||
-            paramInfo.kind == LocalInfo::Kind::Pointer);
+    return hasKeyValueKinds && (paramInfo.kind == LocalInfo::Kind::Value ||
+                                paramInfo.kind == LocalInfo::Kind::Reference ||
+                                paramInfo.kind == LocalInfo::Kind::Pointer);
   }
   if (paramInfo.kind == LocalInfo::Kind::Value || paramInfo.kind == LocalInfo::Kind::Reference ||
       paramInfo.kind == LocalInfo::Kind::Pointer) {
@@ -462,7 +456,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         (paramInfo.kind == LocalInfo::Kind::Reference && paramInfo.referenceToVector) ||
         (paramInfo.kind == LocalInfo::Kind::Pointer && paramInfo.pointerToVector);
     if (orderedArg != nullptr && inferExprLocalInfo && paramIsVectorish &&
-        paramInfo.valueKind == LocalInfo::ValueKind::Unknown && paramInfo.vectorStructElementSlotCount == 0) {
+        paramInfo.valueKind == LocalInfo::ValueKind::Unknown &&
+        paramInfo.vectorStructElementSlotCount == 0) {
       LocalInfo inferredArgInfo;
       std::string inferredArgError;
       if (inferExprLocalInfo(*orderedArg, callerLocals, inferredArgInfo, inferredArgError) &&
@@ -470,10 +465,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         paramInfo.vectorStructElementSlotCount = inferredArgInfo.vectorStructElementSlotCount;
       }
     }
-    if (orderedArg != nullptr && inferExprLocalInfo &&
-        paramInfo.kind == LocalInfo::Kind::Value &&
-        paramInfo.valueKind == LocalInfo::ValueKind::Unknown &&
-        paramInfo.structTypeName.empty() &&
+    if (orderedArg != nullptr && inferExprLocalInfo && paramInfo.kind == LocalInfo::Kind::Value &&
+        paramInfo.valueKind == LocalInfo::ValueKind::Unknown && paramInfo.structTypeName.empty() &&
         !paramInfo.isFileHandle && !paramInfo.isFileError && !paramInfo.isResult) {
       LocalInfo inferredArgInfo;
       std::string inferredArgError;
@@ -482,9 +475,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         return false;
       }
       if (inferredArgInfo.kind != LocalInfo::Kind::Value ||
-          !inferredArgInfo.structTypeName.empty() ||
-          inferredArgInfo.isFileHandle || inferredArgInfo.isFileError ||
-          inferredArgInfo.isResult) {
+          !inferredArgInfo.structTypeName.empty() || inferredArgInfo.isFileHandle ||
+          inferredArgInfo.isFileError || inferredArgInfo.isResult) {
         const bool paramIsMutable = paramInfo.isMutable;
         const bool paramIsArgsPack = paramInfo.isArgsPack;
         const int32_t paramArgsPackElementCount = paramInfo.argsPackElementCount;
@@ -512,11 +504,9 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
     const bool isPackedParam =
         i == packedParamIndex &&
         (paramInfo.isArgsPack || !packedArgs.empty() || orderedArg == nullptr);
-    const bool reserveIndexEarly =
-        isPackedParam ||
-        !paramInfo.structTypeName.empty() ||
-        paramInfo.keyValueKeyKind == LocalInfo::ValueKind::Unknown ||
-        paramInfo.keyValueValueKind == LocalInfo::ValueKind::Unknown;
+    const bool reserveIndexEarly = isPackedParam || !paramInfo.structTypeName.empty() ||
+                                   paramInfo.keyValueKeyKind == LocalInfo::ValueKind::Unknown ||
+                                   paramInfo.keyValueValueKind == LocalInfo::ValueKind::Unknown;
     if (reserveIndexEarly) {
       paramInfo.index = nextLocal++;
     } else {
@@ -646,8 +636,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         continue;
       }
     }
-    if (orderedArg != nullptr && inferExprLocalInfo &&
-        paramInfo.kind == LocalInfo::Kind::Pointer) {
+    if (orderedArg != nullptr && inferExprLocalInfo && paramInfo.kind == LocalInfo::Kind::Pointer) {
       LocalInfo inferredArgInfo;
       std::string inferredArgError;
       if (!inferExprLocalInfo(*orderedArg, callerLocals, inferredArgInfo, inferredArgError)) {
@@ -708,9 +697,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
           if (it != callerLocals.end() && it->second.structTypeName.empty() &&
               it->second.valueKind == paramInfo.valueKind && !it->second.isFileHandle &&
               !it->second.isFileError && !it->second.isResult) {
-            if (it->second.kind == LocalInfo::Kind::Reference &&
-                !it->second.referenceToArray && !it->second.referenceToVector &&
-                !it->second.referenceToBuffer) {
+            if (it->second.kind == LocalInfo::Kind::Reference && !it->second.referenceToArray &&
+                !it->second.referenceToVector && !it->second.referenceToBuffer) {
               emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
               return true;
             }
@@ -778,8 +766,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
               emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
               return true;
             }
-            if (it->second.kind == LocalInfo::Kind::Value &&
-                !it->second.structTypeName.empty()) {
+            if (it->second.kind == LocalInfo::Kind::Value && !it->second.structTypeName.empty()) {
               emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
               return true;
             }
@@ -801,8 +788,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         !paramInfo.isFileHandle && !paramInfo.structTypeName.empty() && orderedArg != nullptr &&
         orderedArg->kind() == HirExprKind::Name) {
       auto argIt = callerLocals.find(orderedArg->name());
-      if (argIt != callerLocals.end() &&
-          argIt->second.kind == LocalInfo::Kind::Value &&
+      if (argIt != callerLocals.end() && argIt->second.kind == LocalInfo::Kind::Value &&
           isStructParamMatch(calleePath, paramInfo.structTypeName, argIt->second.structTypeName) &&
           (paramInfo.keyValueKeyKind == LocalInfo::ValueKind::Unknown ||
            paramInfo.keyValueKeyKind == argIt->second.keyValueKeyKind) &&
@@ -893,7 +879,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       }
       const int32_t baseLocal = nextLocal;
       nextLocal += layout.totalSlots;
-      emitInstruction(IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1)));
+      emitInstruction(IrOpcode::PushI32,
+                      static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1)));
       emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
       emitInstruction(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
       emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(paramInfo.index));
@@ -905,10 +892,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
             orderedArg->args().front(), callerLocals);
         const bool isStructArgsPackAccess =
-            targetInfo.isArgsPackTarget &&
-            !targetInfo.isVectorTarget &&
-            !targetInfo.structTypeName.empty() &&
-            targetInfo.elemSlotCount > 0;
+            targetInfo.isArgsPackTarget && !targetInfo.isVectorTarget &&
+            !targetInfo.structTypeName.empty() && targetInfo.elemSlotCount > 0;
         if (isStructArgsPackAccess) {
           if (!ir_lowerer::emitArrayVectorIndexedAccess(
                   accessName,
@@ -960,11 +945,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       }
       emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
       if (builtinSoaToAosStructBridge) {
-        if (!emitBuiltinSoaToAosStructBridge(baseLocal,
-                                             srcPtrLocal,
-                                             layout,
-                                             emitInstruction,
-                                             error)) {
+        if (!emitBuiltinSoaToAosStructBridge(
+                baseLocal, srcPtrLocal, layout, emitInstruction, error)) {
           return false;
         }
       } else if (!emitStructCopySlots(baseLocal, srcPtrLocal, layout.totalSlots)) {
@@ -984,7 +966,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
           (isTemporaryCopySource
                ? isTemporaryCopySource(*orderedArg)
                : shouldDisarmStructCopySourceExpr(*orderedArg, isBuiltinVectorElementPlace))) {
-        emitDisarmTemporaryStructAfterCopy(emitInstruction, srcPtrLocal, copiedParamInfo.structTypeName);
+        emitDisarmTemporaryStructAfterCopy(
+            emitInstruction, srcPtrLocal, copiedParamInfo.structTypeName);
       }
       calleeLocals.emplace(param.name(), copiedParamInfo);
       continue;
@@ -1021,8 +1004,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
               emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
               return true;
             }
-            if (it->second.kind == LocalInfo::Kind::Value &&
-                !it->second.structTypeName.empty()) {
+            if (it->second.kind == LocalInfo::Kind::Value && !it->second.structTypeName.empty()) {
               emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
               return true;
             }
@@ -1039,12 +1021,10 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       continue;
     }
 
-    if (paramInfo.kind == LocalInfo::Kind::Reference &&
-        paramInfo.structTypeName.empty() &&
+    if (paramInfo.kind == LocalInfo::Kind::Reference && paramInfo.structTypeName.empty() &&
         !paramInfo.referenceToArray && !paramInfo.referenceToVector &&
-        !paramInfo.referenceToBuffer &&
-        !paramInfo.isFileHandle && !paramInfo.isFileError && !paramInfo.isResult &&
-        paramInfo.valueKind != LocalInfo::ValueKind::Unknown &&
+        !paramInfo.referenceToBuffer && !paramInfo.isFileHandle && !paramInfo.isFileError &&
+        !paramInfo.isResult && paramInfo.valueKind != LocalInfo::ValueKind::Unknown &&
         paramInfo.valueKind != LocalInfo::ValueKind::String) {
       if (!orderedArg) {
         error = "argument count mismatch";
@@ -1057,9 +1037,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
           if (it != callerLocals.end() && it->second.structTypeName.empty() &&
               it->second.valueKind == paramInfo.valueKind && !it->second.isFileHandle &&
               !it->second.isFileError && !it->second.isResult) {
-            if (it->second.kind == LocalInfo::Kind::Reference &&
-                !it->second.referenceToArray && !it->second.referenceToVector &&
-                !it->second.referenceToBuffer) {
+            if (it->second.kind == LocalInfo::Kind::Reference && !it->second.referenceToArray &&
+                !it->second.referenceToVector && !it->second.referenceToBuffer) {
               emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
               return true;
             }

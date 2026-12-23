@@ -78,7 +78,11 @@ SCANNED_SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
 # TODO-8028: removed 9 stale exemptions, reworded 19 comment-only exempt files,
 # and migrated raw collection helper literals in 33 IR lowerer/sema files to
 # CollectionHelperNames.h / StdlibCollectionPaths.h constants: 98 -> 36.
-BASELINE_EXEMPT_FILE_COUNT = 36
+# TODO-8063: migrated 27 non-owner files to CollectionHelperNames.h /
+# StdlibCollectionPaths.h constants and dropped stale `soa` markers from 4
+# others (leaving the 4 canonical owners + 5 files still matched by
+# check_map_vector_compiler_knowledge.py): 36 -> 9.
+BASELINE_EXEMPT_FILE_COUNT = 9
 
 
 def _is_exempt(root: Path, rel_path: str, text: str) -> bool:

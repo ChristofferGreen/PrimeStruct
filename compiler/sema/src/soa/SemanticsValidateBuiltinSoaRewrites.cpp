@@ -38,7 +38,7 @@ void rewriteBuiltinSoaConversionMethodExpr(Expr &expr,
     if (helperName == "to_soa") {
       return isBuiltinVectorBinding(binding);
     }
-    if (helperName == "to_aos") {
+    if (helperName == collection_helpers::kToAos) {
       return isBuiltinSoaVectorBinding(binding);
     }
     return false;
@@ -68,8 +68,7 @@ void rewriteBuiltinSoaConversionMethodExpr(Expr &expr,
     }
     for (const std::string &candidatePath : candidatePaths) {
       auto returnIt = returnDefinitions.find(candidatePath);
-      if (returnIt != returnDefinitions.end() &&
-          matchesBuiltinReceiverBinding(returnIt->second)) {
+      if (returnIt != returnDefinitions.end() && matchesBuiltinReceiverBinding(returnIt->second)) {
         receiverBinding = returnIt->second;
         break;
       }
@@ -119,7 +118,8 @@ void rewriteBuiltinSoaToAosCallExpr(Expr &expr,
   }
   if (expr.kind() != Expr::Kind::Call || expr.args().size() != 1 || !expr.templateArgs().empty() ||
       semantics::hasNamedArguments(expr.argNames()) || expr.hasBodyArguments ||
-      !expr.bodyArguments().empty() || builtinSoaConversionMethodName(expr.name()) != "to_aos") {
+      !expr.bodyArguments().empty() ||
+      builtinSoaConversionMethodName(expr.name()) != collection_helpers::kToAos) {
     return;
   }
 
@@ -131,12 +131,11 @@ void rewriteBuiltinSoaToAosCallExpr(Expr &expr,
   }
   const bool isExplicitRootToAosSurface = !expr.name().empty() && expr.name().front() == '/';
   if (isExplicitRootToAosSurface) {
-    if (expr.isMethodCall &&
-        ((hasBuiltinSoaReceiver && preserveVisibleRootSoaHelper) ||
-         (hasBuiltinVectorReceiver && preserveVisibleRootVectorHelper))) {
+    if (expr.isMethodCall && ((hasBuiltinSoaReceiver && preserveVisibleRootSoaHelper) ||
+                              (hasBuiltinVectorReceiver && preserveVisibleRootVectorHelper))) {
       expr.isMethodCall = false;
       expr.isFieldAccess = false;
-      expr.setName("/to_aos");
+      expr.setName(collection_helpers::kRootedToAos);
       expr.mutableNamespacePrefix().clear();
       expr.mutableTemplateArgs().clear();
     }
@@ -145,7 +144,7 @@ void rewriteBuiltinSoaToAosCallExpr(Expr &expr,
   if (hasBuiltinVectorReceiver && preserveVisibleRootVectorHelper && expr.isMethodCall) {
     expr.isMethodCall = false;
     expr.isFieldAccess = false;
-    expr.setName("/to_aos");
+    expr.setName(collection_helpers::kRootedToAos);
     expr.mutableNamespacePrefix().clear();
     expr.mutableTemplateArgs().clear();
     return;
@@ -157,7 +156,7 @@ void rewriteBuiltinSoaToAosCallExpr(Expr &expr,
 
   expr.isMethodCall = false;
   expr.isFieldAccess = false;
-  expr.setName(semantics::compatibilitySoaHelperTargetPath("to_aos"));
+  expr.setName(semantics::compatibilitySoaHelperTargetPath(collection_helpers::kToAos));
   expr.mutableNamespacePrefix().clear();
   expr.mutableTemplateArgs().clear();
 }
@@ -166,8 +165,8 @@ bool rewriteBuiltinSoaToAosCalls(Program &program, std::string &error) {
   error.clear();
   const BuiltinSoaToAosPreserveFlags flags{
       hasVisibleRootSoaHelperForReceiverType(
-          program, "to_aos", semantics::internalSoaCollectionTypeName()),
-      hasVisibleRootSoaHelperForReceiverType(program, "to_aos", "vector")};
+          program, collection_helpers::kToAos, semantics::internalSoaCollectionTypeName()),
+      hasVisibleRootSoaHelperForReceiverType(program, collection_helpers::kToAos, "vector")};
   rewriteBuiltinSoaDefinitions(
       program,
       extractBuiltinSoaVectorReturnBinding,

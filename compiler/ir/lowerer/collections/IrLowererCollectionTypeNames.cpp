@@ -30,16 +30,18 @@ std::string normalizeCollectionBindingTypeName(const std::string &name) {
       isExperimentalCollectionTypeName(name, "map", "Map")) {
     return "map";
   }
-  if (name == "soa" || collection_helpers::isCollectionFamilyRoot(name, collection_helpers::CollectionFamily::Soa) ||
+  if (name == "soa" ||
+      collection_helpers::isCollectionFamilyRoot(name, collection_helpers::CollectionFamily::Soa) ||
       name.rfind("soa<", 0) == 0 || name.rfind("/soa<", 0) == 0 ||
-      name == "std/collections/soa" || name == collection_helpers::kCanonicalSoa ||
-      name.rfind("std/collections/soa<", 0) == 0 ||
-      name.rfind("/std/collections/soa<", 0) == 0 ||
-      collection_helpers::isCollectionFamilyRoot(name, collection_helpers::CollectionFamily::Soa) || name == "std/collections/soa" ||
-      name == collection_helpers::kCanonicalSoa || name == "SoaVector" ||
-      name == "/SoaVector" ||
-      name == collection_paths::memberPathBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-      name == collection_paths::memberPath(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
+      name == collection_helpers::kCanonicalSoaBare || name == collection_helpers::kCanonicalSoa ||
+      name.rfind(std::string(collection_helpers::kCanonicalSoaBare) + "<", 0) == 0 ||
+      name.rfind(std::string(collection_helpers::kCanonicalSoa) + "<", 0) == 0 ||
+      name == collection_paths::kSoaVectorTypeName ||
+      name == collection_helpers::kRootedSoaVectorType ||
+      name == collection_paths::memberPathBare(collection_paths::kSoaFolder,
+                                               collection_paths::kSoaVectorTypeName) ||
+      name == collection_paths::memberPath(collection_paths::kSoaFolder,
+                                           collection_paths::kSoaVectorTypeName) ||
       soa_paths::isExperimentalColumnarVectorTypePath(name)) {
     return "soa";
   }
@@ -66,8 +68,10 @@ bool typeTextUsesRawBuiltinSoaVectorLayout(const std::string &typeText) {
   std::string arg;
   if (splitTemplateTypeName(normalized, base, arg)) {
     const std::string trimmedBase = trimTemplateTypeText(base);
-    if (trimmedBase == "soa" || collection_helpers::isCollectionFamilyRoot(trimmedBase, collection_helpers::CollectionFamily::Soa) ||
-        trimmedBase == "std/collections/soa" ||
+    if (trimmedBase == "soa" ||
+        collection_helpers::isCollectionFamilyRoot(trimmedBase,
+                                                   collection_helpers::CollectionFamily::Soa) ||
+        trimmedBase == collection_helpers::kCanonicalSoaBare ||
         trimmedBase == collection_helpers::kCanonicalSoa) {
       return true;
     }
@@ -83,8 +87,10 @@ bool typeTextUsesRawBuiltinSoaVectorLayout(const std::string &typeText) {
     }
     return false;
   }
-  return normalized == "soa" || collection_helpers::isCollectionFamilyRoot(normalized, collection_helpers::CollectionFamily::Soa) ||
-         normalized == "std/collections/soa" ||
+  return normalized == "soa" ||
+         collection_helpers::isCollectionFamilyRoot(normalized,
+                                                    collection_helpers::CollectionFamily::Soa) ||
+         normalized == collection_helpers::kCanonicalSoaBare ||
          normalized == collection_helpers::kCanonicalSoa;
 }
 

@@ -248,18 +248,19 @@ PhaseStatus TypeCheckerExprs::resolveCallee(ExprCallContext &cc) {
       isExperimentalSoaRefLikeHelperPath(resolvedWithoutSpecialization);
   const bool resolvedIsSoaConversion =
       resolvedWithoutSpecialization == "/to_soa" ||
-      isLegacyOrCanonicalSoaHelperPath(resolvedSoaToAosCanonical, "to_aos") ||
+      isLegacyOrCanonicalSoaHelperPath(resolvedSoaToAosCanonical, collection_helpers::kToAos) ||
       isLegacyOrCanonicalSoaHelperPath(resolvedSoaToAosCanonical, collection_helpers::kToAosRef) ||
       isExperimentalSoaVectorConversionFamilyPath(resolvedWithoutSpecialization);
   const bool shouldLateValidateDirectSoaSurface =
       ((isSimpleCallName(expr, "get") || isSimpleCallName(expr, collection_helpers::kGetRef) ||
         isSimpleCallName(expr, "ref") || isSimpleCallName(expr, collection_helpers::kRefRef)) &&
        resolvedIsSoaAccess) ||
-      ((isSimpleCallName(expr, "to_soa") || isSimpleCallName(expr, "to_aos") ||
+      ((isSimpleCallName(expr, "to_soa") || isSimpleCallName(expr, collection_helpers::kToAos) ||
         isSimpleCallName(expr, collection_helpers::kToAosRef)) &&
        resolvedIsSoaConversion);
   const bool shouldLateValidateCanonicalSoaToAos =
-      resolvedUsesCanonicalSoaNamespace && isCanonicalStdlibSoaHelperPath(resolved, "to_aos");
+      resolvedUsesCanonicalSoaNamespace &&
+      isCanonicalStdlibSoaHelperPath(resolved, collection_helpers::kToAos);
   const bool shouldLateValidateCanonicalSoaToAosRef =
       resolvedUsesCanonicalSoaNamespace &&
       isCanonicalStdlibSoaHelperPath(resolved, collection_helpers::kToAosRef);

@@ -24,8 +24,7 @@ std::string NameResolver::classifyVectorCompatHelperParamFamily(const BindingInf
     return "map";
   }
   const std::string normalizedType = normalizeBindingTypeName(binding.typeName);
-  if (normalizedType == "vector" ||
-      isInternalSoaCollectionTypeName(normalizedType) ||
+  if (normalizedType == "vector" || isInternalSoaCollectionTypeName(normalizedType) ||
       normalizedType == "array" || normalizedType == "string") {
     return normalizedType;
   }
@@ -65,8 +64,7 @@ bool NameResolver::explicitVectorCompatHelperFamilyHasCompatibleReceiver(
   const std::string overloadPrefix = pathText + "__ov";
   const std::string specializationPrefix = pathText + "__t";
   for (const auto &def : state_.program.definitions) {
-    if (def.fullPath != pathText &&
-        def.fullPath.rfind(overloadPrefix, 0) != 0 &&
+    if (def.fullPath != pathText && def.fullPath.rfind(overloadPrefix, 0) != 0 &&
         def.fullPath.rfind(specializationPrefix, 0) != 0) {
       continue;
     }
@@ -96,7 +94,8 @@ std::string NameResolver::classifyExplicitVectorHelperReceiver(
   if (resolveVectorTarget(receiverExpr, elemType, params, locals, resolveArgsPackAccessTargetFn)) {
     return "vector";
   }
-  if (resolveSoaVectorTarget(receiverExpr, elemType, params, locals, resolveArgsPackAccessTargetFn)) {
+  if (resolveSoaVectorTarget(
+          receiverExpr, elemType, params, locals, resolveArgsPackAccessTargetFn)) {
     return internalSoaCollectionTypeName();
   }
   if (resolveArrayTarget(receiverExpr, elemType, params, locals, resolveArgsPackAccessTargetFn)) {
@@ -116,7 +115,8 @@ bool NameResolver::hasReceiverCompatibleExplicitVectorHelperPath(
     const Expr &receiverExpr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) {
-  const std::string receiverFamily = classifyExplicitVectorHelperReceiver(receiverExpr, params, locals);
+  const std::string receiverFamily =
+      classifyExplicitVectorHelperReceiver(receiverExpr, params, locals);
   if (receiverFamily.empty()) {
     return false;
   }
@@ -140,7 +140,8 @@ bool NameResolver::preferExplicitCanonicalVectorHelperForReceiver(
         [this, &params, &locals](const Expr &target, std::string &elemTypeOut) -> bool {
       return resolveArgsPackAccessTarget(target, elemTypeOut, params, locals);
     };
-    return resolveSoaVectorTarget(receiverExpr, elemType, params, locals, resolveArgsPackAccessTargetFn);
+    return resolveSoaVectorTarget(
+        receiverExpr, elemType, params, locals, resolveArgsPackAccessTargetFn);
   }
   return false;
 }
@@ -158,9 +159,9 @@ std::optional<bool> NameResolver::tryResolveExplicitCanonicalVectorCountMethodTa
       normalizedMethodName != "count") {
     return std::nullopt;
   }
-  const std::string receiverFamily = classifyExplicitVectorHelperReceiver(receiverExpr, params, locals);
-  if (receiverFamily != "string" && receiverFamily != "array" &&
-      receiverFamily != "map") {
+  const std::string receiverFamily =
+      classifyExplicitVectorHelperReceiver(receiverExpr, params, locals);
+  if (receiverFamily != "string" && receiverFamily != "array" && receiverFamily != "map") {
     return std::nullopt;
   }
   // A map receiver that is a call expression to a function with an
@@ -203,8 +204,8 @@ std::optional<bool> NameResolver::tryResolveExplicitCanonicalVectorCountMethodTa
               normalizedMethodName);
     }
   }
-  if (hasReceiverCompatibleExplicitVectorHelperPath(explicitVectorHelperPath,
-                                                    receiverExpr, params, locals)) {
+  if (hasReceiverCompatibleExplicitVectorHelperPath(
+          explicitVectorHelperPath, receiverExpr, params, locals)) {
     resolvedOut = explicitVectorHelperPath;
     isBuiltinOut = false;
     return true;
@@ -219,13 +220,12 @@ NameResolver::preferredBorrowedSoaHelperTargetForCollectionMethod(std::string he
   // borrowed-variant lookup instead of hardcoded literal reassignment
   // (TODO-4690 migrated only the "count" branch; this migrates the
   // rest of this lambda's chain).
-  if (const std::string_view borrowedVariant = findBorrowedVariant(
-          StdlibSurfaceId::CollectionsColumnarHelpers, helperName);
+  if (const std::string_view borrowedVariant =
+          findBorrowedVariant(StdlibSurfaceId::CollectionsColumnarHelpers, helperName);
       !borrowedVariant.empty()) {
     helperName = std::string(borrowedVariant);
   }
-  return preferredSoaHelperTargetForCollectionType(
-      helperName, internalSoaCollectionTypePath(true));
+  return preferredSoaHelperTargetForCollectionType(helperName, internalSoaCollectionTypePath(true));
 }
 
 bool NameResolver::resolveBorrowedVectorReceiver(
@@ -245,14 +245,11 @@ bool NameResolver::resolveBorrowedVectorReceiver(
     }
     std::string pointeeBase;
     std::string pointeeArgText;
-    const std::string normalizedPointee =
-        normalizeBindingTypeName(binding.typeTemplateArg);
-    if (!splitTemplateTypeName(normalizedPointee, pointeeBase,
-                               pointeeArgText)) {
+    const std::string normalizedPointee = normalizeBindingTypeName(binding.typeTemplateArg);
+    if (!splitTemplateTypeName(normalizedPointee, pointeeBase, pointeeArgText)) {
       return false;
     }
-    if (normalizeBindingTypeName(pointeeBase) != "vector" ||
-        pointeeArgText.empty()) {
+    if (normalizeBindingTypeName(pointeeBase) != "vector" || pointeeArgText.empty()) {
       return false;
     }
     elemTypeOut = pointeeArgText;
@@ -333,16 +330,17 @@ bool NameResolver::resolveVectorTarget(
   if (target.kind() == Expr::Kind::Call) {
     std::string indexedElemType;
     if ((resolveIndexedArgsPackElementType(target, indexedElemType, resolveArgsPackAccessTarget) ||
-         resolveWrappedIndexedArgsPackElementType(target, indexedElemType,
-                                                  resolveArgsPackAccessTarget) ||
-         resolveDereferencedIndexedArgsPackElementType(target, indexedElemType,
-                                                        resolveArgsPackAccessTarget)) &&
+         resolveWrappedIndexedArgsPackElementType(
+             target, indexedElemType, resolveArgsPackAccessTarget) ||
+         resolveDereferencedIndexedArgsPackElementType(
+             target, indexedElemType, resolveArgsPackAccessTarget)) &&
         extractCollectionElementType(indexedElemType, "vector", elemType)) {
       return true;
     }
     std::string collectionTypePath;
     if (resolveCallCollectionTypePath(target, params, locals, collectionTypePath) &&
-        collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector)) {
+        collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                   collection_helpers::CollectionFamily::Vector)) {
       std::vector<std::string> args;
       if (resolveCallCollectionTemplateArgs(target, "vector", params, locals, args) &&
           args.size() == 1) {
@@ -369,9 +367,9 @@ bool NameResolver::resolveVectorTarget(
     }
     const std::string resolvedTarget = resolveCalleePath(target);
     const bool matchesSoaToAosTarget =
-        ((target.isMethodCall && target.name() == "to_aos") ||
-         (!target.isMethodCall && isSimpleCallName(target, "to_aos"))) ||
-        isCanonicalStdlibSoaHelperPath(resolvedTarget, "to_aos");
+        ((target.isMethodCall && target.name() == collection_helpers::kToAos) ||
+         (!target.isMethodCall && isSimpleCallName(target, collection_helpers::kToAos))) ||
+        isCanonicalStdlibSoaHelperPath(resolvedTarget, collection_helpers::kToAos);
     const bool matchesBorrowedSoaToAosTarget =
         ((target.isMethodCall && target.name() == collection_helpers::kToAosRef) ||
          (!target.isMethodCall && isSimpleCallName(target, collection_helpers::kToAosRef))) ||
@@ -379,8 +377,8 @@ bool NameResolver::resolveVectorTarget(
     if ((matchesSoaToAosTarget || matchesBorrowedSoaToAosTarget) && target.args().size() == 1) {
       std::string sourceElemType;
       const Expr &source = target.args().front();
-      if (resolveSoaVectorTarget(source, sourceElemType, params, locals,
-                                 resolveArgsPackAccessTarget)) {
+      if (resolveSoaVectorTarget(
+              source, sourceElemType, params, locals, resolveArgsPackAccessTarget)) {
         elemType = sourceElemType;
         return true;
       }
@@ -393,8 +391,7 @@ bool NameResolver::resolveVectorTarget(
           sourceElemType = paramBinding->typeTemplateArg;
         } else {
           auto it = locals.find(source.name());
-          if (it == locals.end() ||
-              !isInternalSoaCollectionTypeName(it->second.typeName) ||
+          if (it == locals.end() || !isInternalSoaCollectionTypeName(it->second.typeName) ||
               it->second.typeTemplateArg.empty()) {
             return false;
           }
@@ -426,11 +423,8 @@ bool NameResolver::resolveVectorTarget(
           return false;
         } else {
           std::vector<std::string> sourceArgs;
-          if (resolveCallCollectionTemplateArgs(source,
-                                               internalSoaCollectionTypeName(),
-                                               params,
-                                               locals,
-                                               sourceArgs) &&
+          if (resolveCallCollectionTemplateArgs(
+                  source, internalSoaCollectionTypeName(), params, locals, sourceArgs) &&
               sourceArgs.size() == 1) {
             sourceElemType = sourceArgs.front();
           }
@@ -454,8 +448,7 @@ bool NameResolver::resolveSoaVectorTarget(
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
   auto extractValueBinding = [&](const BindingInfo &binding) {
-    if (isInternalSoaCollectionTypeName(binding.typeName) &&
-        !binding.typeTemplateArg.empty()) {
+    if (isInternalSoaCollectionTypeName(binding.typeName) && !binding.typeTemplateArg.empty()) {
       elemType = binding.typeTemplateArg;
       return true;
     }
@@ -526,24 +519,19 @@ bool NameResolver::resolveSoaVectorTarget(
     }
     std::string indexedElemType;
     if ((resolveIndexedArgsPackElementType(target, indexedElemType, resolveArgsPackAccessTarget) ||
-         resolveWrappedIndexedArgsPackElementType(target, indexedElemType,
-                                                  resolveArgsPackAccessTarget) ||
-         resolveDereferencedIndexedArgsPackElementType(target, indexedElemType,
-                                                        resolveArgsPackAccessTarget)) &&
-        extractCollectionElementType(indexedElemType,
-                                     internalSoaCollectionTypeName(),
-                                     elemType)) {
+         resolveWrappedIndexedArgsPackElementType(
+             target, indexedElemType, resolveArgsPackAccessTarget) ||
+         resolveDereferencedIndexedArgsPackElementType(
+             target, indexedElemType, resolveArgsPackAccessTarget)) &&
+        extractCollectionElementType(indexedElemType, internalSoaCollectionTypeName(), elemType)) {
       return true;
     }
     std::string collectionTypePath;
     if (resolveCallCollectionTypePath(target, params, locals, collectionTypePath) &&
         isInternalSoaCollectionTypePath(collectionTypePath)) {
       std::vector<std::string> args;
-      if (resolveCallCollectionTemplateArgs(target,
-                                           internalSoaCollectionTypeName(),
-                                           params,
-                                           locals,
-                                           args) &&
+      if (resolveCallCollectionTemplateArgs(
+              target, internalSoaCollectionTypeName(), params, locals, args) &&
           args.size() == 1) {
         elemType = args.front();
       }
@@ -645,19 +633,26 @@ bool NameResolver::resolveArrayTarget(
   if (target.kind() == Expr::Kind::Call) {
     std::string indexedElemType;
     if ((resolveIndexedArgsPackElementType(target, indexedElemType, resolveArgsPackAccessTarget) ||
-         resolveWrappedIndexedArgsPackElementType(target, indexedElemType,
-                                                  resolveArgsPackAccessTarget) ||
-         resolveDereferencedIndexedArgsPackElementType(target, indexedElemType,
-                                                        resolveArgsPackAccessTarget)) &&
+         resolveWrappedIndexedArgsPackElementType(
+             target, indexedElemType, resolveArgsPackAccessTarget) ||
+         resolveDereferencedIndexedArgsPackElementType(
+             target, indexedElemType, resolveArgsPackAccessTarget)) &&
         (extractCollectionElementType(indexedElemType, "array", elemType) ||
          extractCollectionElementType(indexedElemType, "vector", elemType))) {
       return true;
     }
     std::string collectionTypePath;
     if (resolveCallCollectionTypePath(target, params, locals, collectionTypePath) &&
-        (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Array) || collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector))) {
+        (collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                    collection_helpers::CollectionFamily::Array) ||
+         collection_helpers::isCollectionFamilyRoot(
+             collectionTypePath, collection_helpers::CollectionFamily::Vector))) {
       std::vector<std::string> args;
-      const std::string expectedBase = collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector) ? "vector" : "array";
+      const std::string expectedBase =
+          collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                     collection_helpers::CollectionFamily::Vector)
+              ? "vector"
+              : "array";
       if (resolveCallCollectionTemplateArgs(target, expectedBase, params, locals, args) &&
           args.size() == 1) {
         elemType = args.front();
@@ -727,10 +722,10 @@ bool NameResolver::resolveCollectionVectorValueTarget(
 std::string
 NameResolver::preferredBorrowedSoaAccessHelperTarget(std::string_view helperName) const {
   // TODO-4691: registry-backed borrowed-variant lookup instead of a
-  // hardcoded count/get/ref/to_aos literal chain (mirrors the sibling
+  // hardcoded literal chain (mirrors the sibling
   // preferredBorrowedSoaHelperTargetForCollectionMethod member).
-  if (const std::string_view borrowedVariant = findBorrowedVariant(
-          StdlibSurfaceId::CollectionsColumnarHelpers, helperName);
+  if (const std::string_view borrowedVariant =
+          findBorrowedVariant(StdlibSurfaceId::CollectionsColumnarHelpers, helperName);
       !borrowedVariant.empty()) {
     helperName = borrowedVariant;
   }
@@ -757,7 +752,12 @@ bool NameResolver::tryRedirectConcreteExperimentalSoaMethodTarget(
   return resolveExplicitOrCanonicalCollectionMethodTarget(
       preferredSoaHelperTargetForCollectionType(canonicalCollectionHelperName,
                                                 internalSoaCollectionTypePath(true)),
-      explicitRemovedMethodPath, normalizedMethodName, receiver, params, locals, resolvedOut,
+      explicitRemovedMethodPath,
+      normalizedMethodName,
+      receiver,
+      params,
+      locals,
+      resolvedOut,
       isBuiltinOut);
 }
 
@@ -781,10 +781,8 @@ bool NameResolver::resolveCollectionVectorMetadataMethodTarget(
     }
     return binding.typeName + "<" + binding.typeTemplateArg + ">";
   };
-  auto concreteExperimentalVectorReceiverPath =
-      [&](const BindingInfo &binding) -> std::string {
-    std::string typeText =
-        normalizeBindingTypeName(receiverBindingTypeText(binding));
+  auto concreteExperimentalVectorReceiverPath = [&](const BindingInfo &binding) -> std::string {
+    std::string typeText = normalizeBindingTypeName(receiverBindingTypeText(binding));
     while (true) {
       std::string base;
       std::string argText;
@@ -811,8 +809,7 @@ bool NameResolver::resolveCollectionVectorMetadataMethodTarget(
     if (extractCollectionVectorElementType(binding, elemType)) {
       const std::string specializedVectorPath =
           specializedExperimentalVectorHelperTarget("Vector", elemType);
-      if (isLegacyExperimentalVectorCompatibilityTypePath(
-              specializedVectorPath)) {
+      if (isLegacyExperimentalVectorCompatibilityTypePath(specializedVectorPath)) {
         return specializedVectorPath;
       }
     }
@@ -831,8 +828,7 @@ bool NameResolver::resolveCollectionVectorMetadataMethodTarget(
     if (host_.inferQueryExprTypeText(receiver, params, locals, receiverTypeText)) {
       std::string base;
       std::string argText;
-      const std::string normalizedReceiverType =
-          normalizeBindingTypeName(receiverTypeText);
+      const std::string normalizedReceiverType = normalizeBindingTypeName(receiverTypeText);
       if (splitTemplateTypeName(normalizedReceiverType, base, argText)) {
         receiverBinding.typeName = normalizeBindingTypeName(base);
         receiverBinding.typeTemplateArg = argText;
@@ -841,8 +837,7 @@ bool NameResolver::resolveCollectionVectorMetadataMethodTarget(
       }
     }
   }
-  const std::string receiverPath =
-      concreteExperimentalVectorReceiverPath(receiverBinding);
+  const std::string receiverPath = concreteExperimentalVectorReceiverPath(receiverBinding);
   if (receiverPath.empty()) {
     return false;
   }
@@ -865,8 +860,7 @@ std::string NameResolver::explicitVectorMethodPath(const std::string &rawMethodN
   if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
     normalizedPrefix.erase(normalizedPrefix.begin());
   }
-  if (normalizedPrefix == "vector" ||
-      isCanonicalVectorCompatibilityNamespace(normalizedPrefix) ||
+  if (normalizedPrefix == "vector" || isCanonicalVectorCompatibilityNamespace(normalizedPrefix) ||
       isCompatibilitySoaSurfaceNamespace(normalizedPrefix) ||
       isPublicSoaSurfaceNamespace(normalizedPrefix)) {
     return "/" + normalizedPrefix + "/" + candidate;

@@ -31,8 +31,8 @@ std::optional<Expr> normalizeExperimentalSoaInlineBorrowReceiver(
         return std::nullopt;
       }
       std::string ignoredElemType;
-      if (extractExperimentalSoaVectorElementTypeForFieldViewRewrite(
-              bindingIt->second, ignoredElemType)) {
+      if (extractExperimentalSoaVectorElementTypeForFieldViewRewrite(bindingIt->second,
+                                                                     ignoredElemType)) {
         return expr;
       }
       return std::nullopt;
@@ -48,8 +48,8 @@ std::optional<Expr> normalizeExperimentalSoaInlineBorrowReceiver(
         continue;
       }
       std::string ignoredElemType;
-      if (extractExperimentalSoaVectorElementTypeForFieldViewRewrite(
-              returnIt->second, ignoredElemType)) {
+      if (extractExperimentalSoaVectorElementTypeForFieldViewRewrite(returnIt->second,
+                                                                     ignoredElemType)) {
         return canonicalizeResolvedCallPath(expr, candidatePath);
       }
     }
@@ -94,14 +94,12 @@ std::optional<Expr> normalizeExperimentalSoaBorrowedHelperReceiver(
     return dereferenceCall;
   };
   auto isBorrowedBinding = [&](const semantics::BindingInfo &binding) {
-    const std::string normalizedType =
-        semantics::normalizeBindingTypeName(binding.typeName);
+    const std::string normalizedType = semantics::normalizeBindingTypeName(binding.typeName);
     if (normalizedType != "Reference" && normalizedType != "Pointer") {
       return false;
     }
     std::string ignoredElemType;
-    return extractExperimentalSoaVectorElementTypeForFieldViewRewrite(
-        binding, ignoredElemType);
+    return extractExperimentalSoaVectorElementTypeForFieldViewRewrite(binding, ignoredElemType);
   };
   auto canonicalBorrowedExperimentalSoaCall = [&](const Expr &expr) -> std::optional<Expr> {
     if (expr.kind() != Expr::Kind::Call || expr.isBinding) {
@@ -110,8 +108,7 @@ std::optional<Expr> normalizeExperimentalSoaBorrowedHelperReceiver(
     for (const std::string &candidatePath :
          candidatePathsForExprCall(expr, definitionNamespace, &bindings, &structPaths)) {
       auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
-      if (returnIt != soaCollectionReturnDefinitions.end() &&
-          isBorrowedBinding(returnIt->second)) {
+      if (returnIt != soaCollectionReturnDefinitions.end() && isBorrowedBinding(returnIt->second)) {
         return canonicalizeResolvedCallPath(expr, candidatePath);
       }
     }
@@ -158,27 +155,21 @@ bool normalizeExperimentalSoaBorrowedHelperMethodCall(
     const std::unordered_set<std::string> &structPaths,
     const std::string &definitionNamespace) {
   auto isBorrowedBinding = [&](const semantics::BindingInfo &binding) {
-    const std::string normalizedType =
-        semantics::normalizeBindingTypeName(binding.typeName);
+    const std::string normalizedType = semantics::normalizeBindingTypeName(binding.typeName);
     if (normalizedType != "Reference" && normalizedType != "Pointer") {
       return false;
     }
     std::string ignoredElemType;
-    return extractExperimentalSoaVectorElementTypeForFieldViewRewrite(
-        binding, ignoredElemType);
+    return extractExperimentalSoaVectorElementTypeForFieldViewRewrite(binding, ignoredElemType);
   };
   auto canonicalBorrowedExperimentalSoaCall = [&](const Expr &candidate) -> std::optional<Expr> {
     if (candidate.kind() != Expr::Kind::Call || candidate.isBinding) {
       return std::nullopt;
     }
     for (const std::string &candidatePath :
-         candidatePathsForExprCall(candidate,
-                                   definitionNamespace,
-                                   &bindings,
-                                   &structPaths)) {
+         candidatePathsForExprCall(candidate, definitionNamespace, &bindings, &structPaths)) {
       auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
-      if (returnIt != soaCollectionReturnDefinitions.end() &&
-          isBorrowedBinding(returnIt->second)) {
+      if (returnIt != soaCollectionReturnDefinitions.end() && isBorrowedBinding(returnIt->second)) {
         return canonicalizeResolvedCallPath(candidate, candidatePath);
       }
     }
@@ -231,28 +222,24 @@ bool normalizeExperimentalSoaBorrowedHelperMethodCall(
             return target;
           }
         }
-        if (auto canonicalBorrowedTarget =
-                canonicalBorrowedExperimentalSoaCall(target);
+        if (auto canonicalBorrowedTarget = canonicalBorrowedExperimentalSoaCall(target);
             canonicalBorrowedTarget.has_value()) {
           return canonicalBorrowedTarget;
         }
         return std::nullopt;
       }
-      if (auto canonicalBorrowedSource =
-              canonicalBorrowedExperimentalSoaCall(borrowedSource);
+      if (auto canonicalBorrowedSource = canonicalBorrowedExperimentalSoaCall(borrowedSource);
           canonicalBorrowedSource.has_value()) {
         return canonicalBorrowedSource;
       }
     }
     return std::nullopt;
   };
-  auto borrowedReceiverElementType = [&](const Expr &receiver)
-      -> std::optional<std::string> {
-    auto bindingElementType = [&](const semantics::BindingInfo &binding)
-        -> std::optional<std::string> {
+  auto borrowedReceiverElementType = [&](const Expr &receiver) -> std::optional<std::string> {
+    auto bindingElementType =
+        [&](const semantics::BindingInfo &binding) -> std::optional<std::string> {
       std::string elemType;
-      if (extractExperimentalSoaVectorElementTypeForFieldViewRewrite(
-              binding, elemType) &&
+      if (extractExperimentalSoaVectorElementTypeForFieldViewRewrite(binding, elemType) &&
           !elemType.empty()) {
         return elemType;
       }
@@ -262,21 +249,16 @@ bool normalizeExperimentalSoaBorrowedHelperMethodCall(
         [&](const Expr &borrowedSource) -> std::optional<std::string> {
       if (borrowedSource.kind() == Expr::Kind::Name) {
         auto bindingIt = bindings.find(borrowedSource.name());
-        return bindingIt != bindings.end() ? bindingElementType(bindingIt->second)
-                                           : std::nullopt;
+        return bindingIt != bindings.end() ? bindingElementType(bindingIt->second) : std::nullopt;
       }
       if (borrowedSource.kind() != Expr::Kind::Call || borrowedSource.isBinding) {
         return std::nullopt;
       }
-      for (const std::string &candidatePath :
-           candidatePathsForExprCall(borrowedSource,
-                                     definitionNamespace,
-                                     &bindings,
-                                     &structPaths)) {
+      for (const std::string &candidatePath : candidatePathsForExprCall(
+               borrowedSource, definitionNamespace, &bindings, &structPaths)) {
         auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
         if (returnIt != soaCollectionReturnDefinitions.end()) {
-          if (auto elemType = bindingElementType(returnIt->second);
-              elemType.has_value()) {
+          if (auto elemType = bindingElementType(returnIt->second); elemType.has_value()) {
             return elemType;
           }
         }
@@ -295,8 +277,7 @@ bool normalizeExperimentalSoaBorrowedHelperMethodCall(
     }
     if (receiver.kind() == Expr::Kind::Name) {
       auto bindingIt = bindings.find(receiver.name());
-      return bindingIt != bindings.end() ? bindingElementType(bindingIt->second)
-                                         : std::nullopt;
+      return bindingIt != bindings.end() ? bindingElementType(bindingIt->second) : std::nullopt;
     }
     if (receiver.kind() != Expr::Kind::Call || receiver.isBinding) {
       return std::nullopt;
@@ -305,8 +286,7 @@ bool normalizeExperimentalSoaBorrowedHelperMethodCall(
          candidateDefinitionPaths(receiver, definitionNamespace)) {
       auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
       if (returnIt != soaCollectionReturnDefinitions.end()) {
-        if (auto elemType = bindingElementType(returnIt->second);
-            elemType.has_value()) {
+        if (auto elemType = bindingElementType(returnIt->second); elemType.has_value()) {
           return elemType;
         }
       }
@@ -315,30 +295,24 @@ bool normalizeExperimentalSoaBorrowedHelperMethodCall(
       const Expr &target = receiver.args().front();
       if (target.kind() == Expr::Kind::Name) {
         auto bindingIt = bindings.find(target.name());
-        return bindingIt != bindings.end() ? bindingElementType(bindingIt->second)
-                                           : std::nullopt;
+        return bindingIt != bindings.end() ? bindingElementType(bindingIt->second) : std::nullopt;
       }
       if (target.kind() == Expr::Kind::Call && !target.isBinding) {
         for (const std::string &candidatePath :
              candidateDefinitionPaths(target, definitionNamespace)) {
           auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
           if (returnIt != soaCollectionReturnDefinitions.end()) {
-            if (auto elemType = bindingElementType(returnIt->second);
-                elemType.has_value()) {
+            if (auto elemType = bindingElementType(returnIt->second); elemType.has_value()) {
               return elemType;
             }
           }
         }
       }
       for (const std::string &candidatePath :
-           candidatePathsForExprCall(target,
-                                     definitionNamespace,
-                                     &bindings,
-                                     &structPaths)) {
+           candidatePathsForExprCall(target, definitionNamespace, &bindings, &structPaths)) {
         auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
         if (returnIt != soaCollectionReturnDefinitions.end()) {
-          if (auto elemType = bindingElementType(returnIt->second);
-              elemType.has_value()) {
+          if (auto elemType = bindingElementType(returnIt->second); elemType.has_value()) {
             return elemType;
           }
         }
@@ -346,22 +320,17 @@ bool normalizeExperimentalSoaBorrowedHelperMethodCall(
       return std::nullopt;
     }
     for (const std::string &candidatePath :
-         candidatePathsForExprCall(receiver,
-                                   definitionNamespace,
-                                   &bindings,
-                                   &structPaths)) {
+         candidatePathsForExprCall(receiver, definitionNamespace, &bindings, &structPaths)) {
       auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
       if (returnIt != soaCollectionReturnDefinitions.end()) {
-        if (auto elemType = bindingElementType(returnIt->second);
-            elemType.has_value()) {
+        if (auto elemType = bindingElementType(returnIt->second); elemType.has_value()) {
           return elemType;
         }
       }
     }
     if (semantics::isSimpleCallName(receiver, "dereference") && receiver.args().size() == 1) {
       const Expr &borrowedSource = receiver.args().front();
-      if (auto elemType = elementTypeForBorrowedSource(borrowedSource);
-          elemType.has_value()) {
+      if (auto elemType = elementTypeForBorrowedSource(borrowedSource); elemType.has_value()) {
         return elemType;
       }
       if (borrowedSource.kind() == Expr::Kind::Call && !borrowedSource.isBinding &&
@@ -370,34 +339,27 @@ bool normalizeExperimentalSoaBorrowedHelperMethodCall(
         const Expr &target = borrowedSource.args().front();
         if (target.kind() == Expr::Kind::Name) {
           auto bindingIt = bindings.find(target.name());
-          return bindingIt != bindings.end() ? bindingElementType(bindingIt->second)
-                                             : std::nullopt;
+          return bindingIt != bindings.end() ? bindingElementType(bindingIt->second) : std::nullopt;
         }
         if (target.kind() == Expr::Kind::Call && !target.isBinding) {
           for (const std::string &candidatePath :
                candidateDefinitionPaths(target, definitionNamespace)) {
             auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
             if (returnIt != soaCollectionReturnDefinitions.end()) {
-              if (auto elemType = bindingElementType(returnIt->second);
-                  elemType.has_value()) {
+              if (auto elemType = bindingElementType(returnIt->second); elemType.has_value()) {
                 return elemType;
               }
             }
           }
         }
       }
-      if (auto canonicalBorrowedSource =
-              canonicalBorrowedExperimentalSoaCall(borrowedSource);
+      if (auto canonicalBorrowedSource = canonicalBorrowedExperimentalSoaCall(borrowedSource);
           canonicalBorrowedSource.has_value()) {
-        for (const std::string &candidatePath :
-             candidatePathsForExprCall(borrowedSource,
-                                       definitionNamespace,
-                                       &bindings,
-                                       &structPaths)) {
+        for (const std::string &candidatePath : candidatePathsForExprCall(
+                 borrowedSource, definitionNamespace, &bindings, &structPaths)) {
           auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
           if (returnIt != soaCollectionReturnDefinitions.end()) {
-            if (auto elemType = bindingElementType(returnIt->second);
-                elemType.has_value()) {
+            if (auto elemType = bindingElementType(returnIt->second); elemType.has_value()) {
               return elemType;
             }
           }
@@ -414,24 +376,21 @@ bool normalizeExperimentalSoaBorrowedHelperMethodCall(
     if (!name.empty() && name.front() == '/') {
       name.erase(name.begin());
     }
-    if (name.rfind("std/collections/soa/", 0) == 0) {
-      name = name.substr(std::string("std/collections/soa/").size());
-    } else if (name.rfind("std/collections/soa/", 0) == 0) {
-      name = name.substr(std::string("std/collections/soa/").size());
-    } else if (name.rfind("soa/", 0) == 0) {
-      name = name.substr(std::string("soa/").size());
+    if (name.rfind(collection_helpers::kCanonicalSoaPrefixBare, 0) == 0) {
+      name = name.substr(std::string_view(collection_helpers::kCanonicalSoaPrefixBare).size());
     } else if (name.rfind("soa/", 0) == 0) {
       name = name.substr(std::string("soa/").size());
     }
     return name;
   }();
-  if (!isStdlibSurfaceMemberName(StdlibSurfaceId::CollectionsColumnarHelpers, normalizedMethodName)) {
+  if (!isStdlibSurfaceMemberName(StdlibSurfaceId::CollectionsColumnarHelpers,
+                                 normalizedMethodName)) {
     return false;
   }
   const bool isCanonicalBorrowedSoaWrapperBodyCall =
       definitionNamespace == collection_helpers::kCanonicalSoa &&
       (normalizedMethodName == "count" || normalizedMethodName == "get" ||
-       normalizedMethodName == "ref" || normalizedMethodName == "to_aos") &&
+       normalizedMethodName == "ref" || normalizedMethodName == collection_helpers::kToAos) &&
       expr.args().front().kind() == Expr::Kind::Call &&
       semantics::isSimpleCallName(expr.args().front(), "dereference") &&
       expr.args().front().args().size() == 1 &&
@@ -441,8 +400,8 @@ bool normalizeExperimentalSoaBorrowedHelperMethodCall(
   }
   if (auto borrowedReceiver = normalizedBorrowedReceiver(expr.args().front());
       borrowedReceiver.has_value()) {
-    // Only count/get/ref/to_aos have borrowed (`_ref`) wrapper helpers; other
-    // surface members (push, reserve) must not be mapped to to_aos_ref
+    // Only the borrowed-capable surface members have `_ref` wrapper helpers; other
+    // surface members (push, reserve) must not be mapped to the borrowed conversion helper
     if (!collection_helpers::isCountHelperName(normalizedMethodName) &&
         !collection_helpers::isGetHelperName(normalizedMethodName) &&
         !collection_helpers::isRefHelperName(normalizedMethodName) &&
@@ -450,20 +409,21 @@ bool normalizeExperimentalSoaBorrowedHelperMethodCall(
       return false;
     }
     const auto borrowedElemType = borrowedReceiverElementType(expr.args().front());
-    const bool usesPublicSoaPath = expr.namespacePrefix() == collection_helpers::kCanonicalSoa ||
-                                   expr.namespacePrefix() == "std/collections/soa" ||
-                                   expr.name() == collection_helpers::kCanonicalSoaCount ||
-                                   expr.name() == collection_helpers::kCanonicalSoaCountRef ||
-                                   expr.name() == collection_helpers::kCanonicalSoaGet ||
-                                   expr.name() == collection_helpers::kCanonicalSoaGetRef ||
-                                   expr.name() == collection_helpers::kCanonicalSoaRef ||
-                                   expr.name() == collection_helpers::kCanonicalSoaRefRef ||
-                                   expr.name() == collection_helpers::kRootedSoaCount ||
-                                   expr.name() == collection_helpers::kRootedSoaCountRef ||
-                                   expr.name() == collection_helpers::kRootedSoaGet ||
-                                   expr.name() == collection_helpers::kRootedSoaGetRef ||
-                                   expr.name() == collection_helpers::kRootedSoaRef ||
-                                   expr.name() == collection_helpers::kRootedSoaRefRef;
+    const bool usesPublicSoaPath =
+        expr.namespacePrefix() == collection_helpers::kCanonicalSoa ||
+        expr.namespacePrefix() == collection_helpers::kCanonicalSoaBare ||
+        expr.name() == collection_helpers::kCanonicalSoaCount ||
+        expr.name() == collection_helpers::kCanonicalSoaCountRef ||
+        expr.name() == collection_helpers::kCanonicalSoaGet ||
+        expr.name() == collection_helpers::kCanonicalSoaGetRef ||
+        expr.name() == collection_helpers::kCanonicalSoaRef ||
+        expr.name() == collection_helpers::kCanonicalSoaRefRef ||
+        expr.name() == collection_helpers::kRootedSoaCount ||
+        expr.name() == collection_helpers::kRootedSoaCountRef ||
+        expr.name() == collection_helpers::kRootedSoaGet ||
+        expr.name() == collection_helpers::kRootedSoaGetRef ||
+        expr.name() == collection_helpers::kRootedSoaRef ||
+        expr.name() == collection_helpers::kRootedSoaRefRef;
     expr.isMethodCall = false;
     expr.isFieldAccess = false;
     expr.mutableNamespacePrefix().clear();
@@ -472,9 +432,9 @@ bool normalizeExperimentalSoaBorrowedHelperMethodCall(
       expr.mutableTemplateArgs().clear();
       expr.mutableTemplateArgs().push_back(*borrowedElemType);
     }
-    const std::string borrowedHelperRoot =
-        usesPublicSoaPath ? collection_helpers::kCanonicalSoaPrefix
-                          : collection_helpers::kCanonicalSoaPrefix;
+    const std::string borrowedHelperRoot = usesPublicSoaPath
+                                               ? collection_helpers::kCanonicalSoaPrefix
+                                               : collection_helpers::kCanonicalSoaPrefix;
     if (collection_helpers::isCountHelperName(normalizedMethodName)) {
       expr.setName(borrowedHelperRoot + collection_helpers::kCountRef);
       return true;
@@ -534,7 +494,8 @@ void rewriteExperimentalSoaInlineBorrowMethodStatements(
                                                          definitionNamespace);
     }
     if (stmt.isBinding) {
-      if (auto binding = extractParsedOrExperimentalSoaBindingInfo(stmt, &structPaths); binding.has_value()) {
+      if (auto binding = extractParsedOrExperimentalSoaBindingInfo(stmt, &structPaths);
+          binding.has_value()) {
         bindings[stmt.name()] = *binding;
       }
     }
@@ -591,7 +552,8 @@ bool rewriteExperimentalSoaInlineBorrowMethods(Program &program, std::string &er
   for (Definition &def : program.definitions) {
     std::unordered_map<std::string, semantics::BindingInfo> bindings;
     for (const Expr &param : def.parameters) {
-      if (auto binding = extractParsedOrExperimentalSoaBindingInfo(param, &structPaths); binding.has_value()) {
+      if (auto binding = extractParsedOrExperimentalSoaBindingInfo(param, &structPaths);
+          binding.has_value()) {
         bindings[param.name()] = *binding;
       }
     }
@@ -605,16 +567,16 @@ bool rewriteExperimentalSoaInlineBorrowMethods(Program &program, std::string &er
     if (def.returnExpr.has_value()) {
       auto returnBindings = bindings;
       for (const Expr &stmt : def.statements) {
-        if (auto binding = extractParsedOrExperimentalSoaBindingInfo(stmt, &structPaths); binding.has_value()) {
+        if (auto binding = extractParsedOrExperimentalSoaBindingInfo(stmt, &structPaths);
+            binding.has_value()) {
           returnBindings[stmt.name()] = *binding;
         }
       }
-      rewriteExperimentalSoaInlineBorrowMethodExpr(
-          *def.returnExpr,
-          returnBindings,
-          soaCollectionReturnDefinitions,
-          structPaths,
-          definitionNamespace);
+      rewriteExperimentalSoaInlineBorrowMethodExpr(*def.returnExpr,
+                                                   returnBindings,
+                                                   soaCollectionReturnDefinitions,
+                                                   structPaths,
+                                                   definitionNamespace);
     }
   }
   return true;

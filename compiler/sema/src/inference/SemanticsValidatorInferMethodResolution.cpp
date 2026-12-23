@@ -77,14 +77,12 @@ bool NameResolver::resolveInferMethodCallPath(
       normalizedMethodName = normalizedMethodName.substr(std::string("array/").size());
     } else if (normalizedMethodName.rfind("soa/", 0) == 0) {
       normalizedMethodName = normalizedMethodName.substr(std::string("soa/").size());
-    } else if (normalizedMethodName.rfind("std/collections/soa/", 0) == 0) {
+    } else if (normalizedMethodName.rfind(collection_helpers::kCanonicalSoaPrefixBare, 0) == 0) {
+      normalizedMethodName = normalizedMethodName.substr(
+          std::string_view(collection_helpers::kCanonicalSoaPrefixBare).size());
+    } else if (isUnrootedCanonicalVectorCompatibilityPath(normalizedMethodName)) {
       normalizedMethodName =
-          normalizedMethodName.substr(std::string("std/collections/soa/").size());
-    } else if (isUnrootedCanonicalVectorCompatibilityPath(
-                   normalizedMethodName)) {
-      normalizedMethodName = std::string(
-          stripUnrootedCanonicalVectorCompatibilityPrefix(
-              normalizedMethodName));
+          std::string(stripUnrootedCanonicalVectorCompatibilityPrefix(normalizedMethodName));
     } else if (const std::string keyValueHelperName =
                    metadataBackedKeyValueHelperMethodName(normalizedMethodName);
                keyValueHelperName != normalizedMethodName) {
@@ -520,7 +518,7 @@ bool NameResolver::resolveInferMethodCallPath(
       helperName = collection_helpers::kGetRef;
     } else if (helperName == "ref") {
       helperName = collection_helpers::kRefRef;
-    } else if (helperName == "to_aos") {
+    } else if (helperName == collection_helpers::kToAos) {
       helperName = collection_helpers::kToAosRef;
     }
     return preferredSoaHelperTargetForCollectionType(helperName, collection_helpers::kRootedSoa);
@@ -540,7 +538,7 @@ bool NameResolver::resolveInferMethodCallPath(
                                                  ignoredElemType);
   };
   auto preferredSoaToAosHelperTargetForReceiver = [&](const Expr &receiverExpr) {
-    if (normalizedMethodName == "to_aos" &&
+    if (normalizedMethodName == collection_helpers::kToAos &&
         resolvesBorrowedExperimentalSoaReceiver(receiverExpr)) {
       return preferredBorrowedSoaAccessHelperTarget(normalizedMethodName);
     }
@@ -941,7 +939,7 @@ bool NameResolver::resolveInferMethodCallPath(
     // resolveSoaVectorOrExperimentalBorrowedReceiver check below: that
     // check's "direct" branch also matches an owned receiver (it is an OR
     // of "direct" and "borrowed"), but its result unconditionally builds
-    // the borrowed to_aos target, so checking it first would route an
+    // the borrowed conversion target, so checking it first would route an
     // owned receiver to the borrowed helper. get/ref above already use
     // this same ordering (direct soa check before the OR-combined check).
     if ((collection_helpers::isToAosHelperName(normalizedMethodName)) &&

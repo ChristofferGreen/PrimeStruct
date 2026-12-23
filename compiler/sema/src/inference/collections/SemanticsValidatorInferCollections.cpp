@@ -24,7 +24,8 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
   // the adapters: they share one copy instead of each closure cloning the adapters' std::function members.
   const std::shared_ptr<const BuiltinCollectionDispatchResolverAdapters> sharedAdapters =
       std::make_shared<const BuiltinCollectionDispatchResolverAdapters>(adapters);
-  auto extractWrappedPointeeType = [&](const std::string &typeText, std::string &pointeeTypeOut) -> bool {
+  auto extractWrappedPointeeType = [&](const std::string &typeText,
+                                       std::string &pointeeTypeOut) -> bool {
     pointeeTypeOut.clear();
     std::string base;
     std::string argText;
@@ -62,10 +63,9 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     elemTypeOut = args.front();
     return true;
   };
-  auto extractExperimentalKeyValueFieldTypes =
-      [this](const BindingInfo &binding,
-             std::string &keyTypeOut,
-             std::string &valueTypeOut) -> bool {
+  auto extractExperimentalKeyValueFieldTypes = [this](const BindingInfo &binding,
+                                                      std::string &keyTypeOut,
+                                                      std::string &valueTypeOut) -> bool {
     auto extractFromTypeText = [&](std::string normalizedType) -> bool {
       while (true) {
         std::string base;
@@ -128,7 +128,8 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
           if (normalizeBindingTypeName(fieldBinding.typeName) == "vector" &&
               !fieldBinding.typeTemplateArg.empty()) {
             std::vector<std::string> fieldArgs;
-            if (!splitTopLevelTemplateArgs(fieldBinding.typeTemplateArg, fieldArgs) || fieldArgs.size() != 1) {
+            if (!splitTopLevelTemplateArgs(fieldBinding.typeTemplateArg, fieldArgs) ||
+                fieldArgs.size() != 1) {
               continue;
             }
             vectorElementType = fieldArgs.front();
@@ -158,13 +159,12 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     if (binding.typeTemplateArg.empty()) {
       return extractFromTypeText(normalizeBindingTypeName(binding.typeName));
     }
-    return extractFromTypeText(normalizeBindingTypeName(binding.typeName + "<" + binding.typeTemplateArg + ">"));
+    return extractFromTypeText(
+        normalizeBindingTypeName(binding.typeName + "<" + binding.typeTemplateArg + ">"));
   };
   auto extractAnyKeyValueTypes =
       [extractExperimentalKeyValueFieldTypes](
-          const BindingInfo &binding,
-          std::string &keyTypeOut,
-          std::string &valueTypeOut) -> bool {
+          const BindingInfo &binding, std::string &keyTypeOut, std::string &valueTypeOut) -> bool {
     return extractKeyValueCollectionTypes(binding, keyTypeOut, valueTypeOut) ||
            extractExperimentalKeyValueFieldTypes(binding, keyTypeOut, valueTypeOut);
   };
@@ -310,7 +310,8 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     elemTypeOut = binding.typeTemplateArg;
     return true;
   };
-  auto resolveSoaVectorBinding = [this](const BindingInfo &binding, std::string &elemTypeOut) -> bool {
+  auto resolveSoaVectorBinding = [this](const BindingInfo &binding,
+                                        std::string &elemTypeOut) -> bool {
     elemTypeOut.clear();
     if (binding.typeName != "soa" || binding.typeTemplateArg.empty()) {
       const std::string normalizedType = normalizeBindingTypeName(binding.typeName);
@@ -340,7 +341,9 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
   state->resolveArgsPackAccessTarget = [=, &params, &locals](const Expr &target,
                                                              std::string &elemType) -> bool {
     elemType.clear();
-    auto resolveBinding = [&](const BindingInfo &binding) { return getArgsPackElementType(binding, elemType); };
+    auto resolveBinding = [&](const BindingInfo &binding) {
+      return getArgsPackElementType(binding, elemType);
+    };
     if (target.kind() == Expr::Kind::Name) {
       if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
         return resolveBinding(*paramBinding);
@@ -352,7 +355,8 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     }
     return false;
   };
-  state->resolveIndexedArgsPackElementType = [=, &params, &locals, this](const Expr &target, std::string &elemTypeOut) -> bool {
+  state->resolveIndexedArgsPackElementType =
+      [=, &params, &locals, this](const Expr &target, std::string &elemTypeOut) -> bool {
     elemTypeOut.clear();
     std::string accessName;
     if (target.kind() != Expr::Kind::Call || !getBuiltinArrayAccessName(target, accessName) ||
@@ -363,14 +367,17 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     if (accessReceiver == nullptr || accessReceiver->kind() != Expr::Kind::Name) {
       return false;
     }
-    auto resolveBinding = [&](const BindingInfo &binding) { return getArgsPackElementType(binding, elemTypeOut); };
+    auto resolveBinding = [&](const BindingInfo &binding) {
+      return getArgsPackElementType(binding, elemTypeOut);
+    };
     if (const BindingInfo *paramBinding = findParamBinding(params, accessReceiver->name())) {
       return resolveBinding(*paramBinding);
     }
     auto it = locals.find(accessReceiver->name());
     return it != locals.end() && resolveBinding(it->second);
   };
-  state->resolveDereferencedIndexedArgsPackElementType = [=](const Expr &target, std::string &elemTypeOut) -> bool {
+  state->resolveDereferencedIndexedArgsPackElementType = [=](const Expr &target,
+                                                             std::string &elemTypeOut) -> bool {
     const std::shared_ptr<BuiltinCollectionDispatchResolvers> lockedState = weakState.lock();
     if (!lockedState) {
       return false;
@@ -385,7 +392,8 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     }
     return extractWrappedPointeeType(wrappedType, elemTypeOut);
   };
-  state->resolveWrappedIndexedArgsPackElementType = [=](const Expr &target, std::string &elemTypeOut) -> bool {
+  state->resolveWrappedIndexedArgsPackElementType = [=](const Expr &target,
+                                                        std::string &elemTypeOut) -> bool {
     const std::shared_ptr<BuiltinCollectionDispatchResolvers> lockedState = weakState.lock();
     if (!lockedState) {
       return false;
@@ -397,7 +405,8 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     }
     return extractWrappedPointeeType(wrappedType, elemTypeOut);
   };
-  state->resolveArrayTarget = [=, &params, &locals, this](const Expr &target, std::string &elemType) -> bool {
+  state->resolveArrayTarget = [=, &params, &locals, this](const Expr &target,
+                                                          std::string &elemType) -> bool {
     const std::shared_ptr<BuiltinCollectionDispatchResolvers> lockedState = weakState.lock();
     if (!lockedState) {
       return false;
@@ -425,10 +434,18 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
       }
       std::string collectionTypePath;
       if (resolveCallCollectionTypePath(target, params, locals, collectionTypePath) &&
-          (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Array) || collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector))) {
+          (collection_helpers::isCollectionFamilyRoot(
+               collectionTypePath, collection_helpers::CollectionFamily::Array) ||
+           collection_helpers::isCollectionFamilyRoot(
+               collectionTypePath, collection_helpers::CollectionFamily::Vector))) {
         std::vector<std::string> args;
-        const std::string expectedBase = collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector) ? "vector" : "array";
-        if (resolveCallCollectionTemplateArgs(target, expectedBase, params, locals, args) && args.size() == 1) {
+        const std::string expectedBase =
+            collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                       collection_helpers::CollectionFamily::Vector)
+                ? "vector"
+                : "array";
+        if (resolveCallCollectionTemplateArgs(target, expectedBase, params, locals, args) &&
+            args.size() == 1) {
           elemType = args.front();
           return true;
         }
@@ -444,7 +461,8 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     }
     return false;
   };
-  state->resolveVectorTarget = [=, &params, &locals, this](const Expr &target, std::string &elemType) -> bool {
+  state->resolveVectorTarget = [=, &params, &locals, this](const Expr &target,
+                                                           std::string &elemType) -> bool {
     const std::shared_ptr<BuiltinCollectionDispatchResolvers> lockedState = weakState.lock();
     if (!lockedState) {
       return false;
@@ -481,9 +499,11 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
       }
       std::string collectionTypePath;
       if (resolveCallCollectionTypePath(target, params, locals, collectionTypePath) &&
-          collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector)) {
+          collection_helpers::isCollectionFamilyRoot(
+              collectionTypePath, collection_helpers::CollectionFamily::Vector)) {
         std::vector<std::string> args;
-        if (resolveCallCollectionTemplateArgs(target, "vector", params, locals, args) && args.size() == 1) {
+        if (resolveCallCollectionTemplateArgs(target, "vector", params, locals, args) &&
+            args.size() == 1) {
           elemType = args.front();
           return true;
         }
@@ -497,9 +517,9 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
       }
       const std::string resolvedTarget = resolveCalleePath(target);
       const bool matchesSoaToAosTarget =
-          ((target.isMethodCall && target.name() == "to_aos") ||
-           (!target.isMethodCall && isSimpleCallName(target, "to_aos"))) ||
-          isCanonicalStdlibSoaHelperPath(resolvedTarget, "to_aos");
+          ((target.isMethodCall && target.name() == collection_helpers::kToAos) ||
+           (!target.isMethodCall && isSimpleCallName(target, collection_helpers::kToAos))) ||
+          isCanonicalStdlibSoaHelperPath(resolvedTarget, collection_helpers::kToAos);
       const bool matchesBorrowedSoaToAosTarget =
           ((target.isMethodCall && target.name() == collection_helpers::kToAosRef) ||
            (!target.isMethodCall && isSimpleCallName(target, collection_helpers::kToAosRef))) ||
@@ -582,8 +602,7 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     if (target.kind() != Expr::Kind::Call) {
       return false;
     }
-    if (inferCallBinding(target, binding) &&
-        extractValueBinding(binding)) {
+    if (inferCallBinding(target, binding) && extractValueBinding(binding)) {
       return true;
     }
     std::string inferredTypeText;
@@ -594,7 +613,8 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     extractBindingFromTypeText(inferredTypeText, inferredBinding);
     return extractValueBinding(inferredBinding);
   };
-  state->resolveSoaVectorTarget = [=, &params, &locals, this](const Expr &target, std::string &elemType) -> bool {
+  state->resolveSoaVectorTarget = [=, &params, &locals, this](const Expr &target,
+                                                              std::string &elemType) -> bool {
     const std::shared_ptr<BuiltinCollectionDispatchResolvers> lockedState = weakState.lock();
     if (!lockedState) {
       return false;
@@ -611,8 +631,7 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
         bindingOut.typeTemplateArg.clear();
       }
     };
-    auto resolveDirectReceiver = [&](const Expr &candidate,
-                                     std::string &elemTypeOut) -> bool {
+    auto resolveDirectReceiver = [&](const Expr &candidate, std::string &elemTypeOut) -> bool {
       BindingInfo binding;
       return resolveBindingTarget(candidate, binding) &&
              resolveSoaVectorBinding(binding, elemTypeOut);
@@ -637,9 +656,11 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
       }
       std::string collectionTypePath;
       if (resolveCallCollectionTypePath(target, params, locals, collectionTypePath) &&
-          collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Soa)) {
+          collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                     collection_helpers::CollectionFamily::Soa)) {
         std::vector<std::string> args;
-        if (resolveCallCollectionTemplateArgs(target, "soa", params, locals, args) && args.size() == 1) {
+        if (resolveCallCollectionTemplateArgs(target, "soa", params, locals, args) &&
+            args.size() == 1) {
           elemType = args.front();
           return true;
         }
@@ -658,15 +679,14 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
     extractBindingFromTypeText(inferredTypeText, inferredBinding);
     return resolveSoaVectorBinding(inferredBinding, elemType);
   };
-  populateBuiltinCollectionDispatchBufferAndMapResolvers(
-      params,
-      locals,
-      state,
-      resolveBindingTarget,
-      inferCallBinding,
-      resolveKeyValueBinding,
-      extractExperimentalKeyValueFieldTypes,
-      isDirectKeyValueConstructorCall);
+  populateBuiltinCollectionDispatchBufferAndMapResolvers(params,
+                                                         locals,
+                                                         state,
+                                                         resolveBindingTarget,
+                                                         inferCallBinding,
+                                                         resolveKeyValueBinding,
+                                                         extractExperimentalKeyValueFieldTypes,
+                                                         isDirectKeyValueConstructorCall);
   const auto isDirectCanonicalVectorAccessCallOnBuiltinReceiver =
       [=](const Expr &candidate, size_t &receiverIndexOut) -> bool {
     const std::shared_ptr<BuiltinCollectionDispatchResolvers> lockedState = weakState.lock();
@@ -683,11 +703,9 @@ BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchRe
       normalized.erase(normalized.begin());
     }
     const std::string atPath =
-        std::string(trimLeadingSlash(
-            canonicalVectorCompatibilityHelperPathOrFallback("at")));
-    const std::string atUnsafePath =
-        std::string(trimLeadingSlash(
-            canonicalVectorCompatibilityHelperPathOrFallback("at_unsafe")));
+        std::string(trimLeadingSlash(canonicalVectorCompatibilityHelperPathOrFallback("at")));
+    const std::string atUnsafePath = std::string(
+        trimLeadingSlash(canonicalVectorCompatibilityHelperPathOrFallback("at_unsafe")));
     if (normalized != atPath && normalized != atUnsafePath) {
       return false;
     }
