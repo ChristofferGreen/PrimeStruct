@@ -157,13 +157,13 @@ of sync with them.
 | TODO-7388 | Wasm emits from an `SsaModule` | blocked | ssa-backends |
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
-| TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | ready | ssa-backends |
+| TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | claimed | ssa-backends |
 | TODO-7409 | A structured Wasm function is emitted from its `SsaFunction`, the tracked type stack and the PSIR walk deleted | ready | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | ready | ffi-cpp |
+| TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | claimed | ffi-cpp |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | deferred | verify-agent-ux |
@@ -775,7 +775,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [~] TODO-7393: The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7393), 2026-12-23
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
@@ -839,9 +839,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
 
 
-- [ ] TODO-7635: Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native
+- [~] TODO-7635: Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7635), 2026-12-23
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-cpp
