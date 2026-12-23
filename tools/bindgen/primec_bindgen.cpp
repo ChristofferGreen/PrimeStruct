@@ -1,5 +1,6 @@
 // primec-bindgen: reads a C header with libclang and prints the PrimeStruct `[extern]` declarations of it
 // (docs/architecture/FfiPlan.md, section 5). `primec bind` forwards its arguments here.
+#include "BindgenEffects.h"
 #include "BindgenModel.h"
 
 #include <cctype>
@@ -14,8 +15,9 @@ void usage() {
   std::cerr << "usage: primec-bindgen <header> [-o file] [--namespace name] [--lib name] "
                "[--include name]\n"
                "       [--prefix-strip prefix] [--handle Type:destroy_fn] [--pure fn] [--only fn]\n"
-               "       [--effects fn:effect,effect] [--c++] [--instantiate ns::f<type>] [--std "
-               "name] [-I dir] [-D macro]\n";
+               "       [--effects fn:effect,effect] [--source file] [--infer-effects] "
+               "[--verify-effects]\n"
+               "       [--c++] [--instantiate ns::f<type>] [--std name] [-I dir] [-D macro]\n";
 }
 
 } // namespace
@@ -64,6 +66,12 @@ int main(int argc, char **argv) {
         return 2;
       }
       options.effects[text.substr(0, colon)] = text.substr(colon + 1);
+    } else if (arg == "--source") {
+      options.sources.push_back(value());
+    } else if (arg == "--infer-effects") {
+      options.inferEffects = true;
+    } else if (arg == "--verify-effects") {
+      options.verifyEffects = true;
     } else if (arg == "--c++") {
       options.cpp = true;
     } else if (arg == "--instantiate") {
@@ -103,6 +111,14 @@ int main(int argc, char **argv) {
   if (!extractModule(options, module, error)) {
     std::cerr << "primec-bindgen: " << error;
     return 1;
+  }
+  if (options.inferEffects || options.verifyEffects) {
+    IrEffectReport report;
+    if (!analyzeSourcesEffects(options, report, error) ||
+        !applyAndVerifyEffects(options, module, report, error)) {
+      std::cerr << "primec-bindgen: " << error;
+      return 1;
+    }
   }
   const std::string text = renderModule(options, module);
   if (outputPath.empty()) {

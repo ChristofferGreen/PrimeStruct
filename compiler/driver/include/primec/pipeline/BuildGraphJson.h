@@ -47,6 +47,9 @@ struct BuildStep {
   std::vector<std::string> foreignInstantiations;
   std::vector<std::string> foreignEffects;
   std::vector<std::string> foreignLinkLibs;
+  std::vector<std::string> foreignSources;
+  bool foreignInferEffects = false;
+  bool foreignVerifyEffects = false;
   // A function step only.
   std::string function;
   std::vector<std::string> inputs;

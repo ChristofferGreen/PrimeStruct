@@ -80,6 +80,18 @@ std::vector<std::string> bindgenStepArguments(const BuildStep &step,
       arguments.push_back(entry);
     }
   }
+  if (step.foreignInferEffects || step.foreignVerifyEffects) {
+    for (const std::string &source : step.foreignSources) {
+      arguments.push_back("--source");
+      arguments.push_back(source);
+    }
+  }
+  if (step.foreignInferEffects) {
+    arguments.push_back("--infer-effects");
+  }
+  if (step.foreignVerifyEffects) {
+    arguments.push_back("--verify-effects");
+  }
   if (step.foreignCpp) {
     arguments.push_back("--c++");
   }

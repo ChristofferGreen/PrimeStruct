@@ -25,6 +25,10 @@ struct BindgenOptions {
   std::set<std::string> onlyNames;
   // function name -> effect list text
   std::map<std::string, std::string> effects;
+  // C/C++ source files analyzed via Clang-emitted LLVM IR when inferEffects or verifyEffects is on.
+  std::vector<std::string> sources;
+  bool inferEffects = false;
+  bool verifyEffects = false;
 };
 
 struct BindgenField {

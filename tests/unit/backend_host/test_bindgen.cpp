@@ -226,4 +226,80 @@ TEST_CASE("bindgen: primec build declares a foreign library from its header and 
   }
 }
 
+TEST_CASE("bindgen: --infer-effects infers pure, heap_alloc, global_write, io, file, net and ffi "
+          "from Clang-emitted LLVM IR") {
+  if (!bindgenBuilt()) {
+    return;
+  }
+  const std::string out = scratch("effects_inferred.prime");
+  REQUIRE_MESSAGE(bind(FixtureDir + "effects",
+                       "effects.h",
+                       " --namespace fx --source effects.c --infer-effects",
+                       out) == 0,
+                  readFile(out + ".err"));
+  const std::string text = readFile(out);
+  CHECK(text.find("[public extern(symbol=\"pure_add\") trusted pure return<c_int>]") !=
+        std::string::npos);
+  CHECK(text.find("[public extern(symbol=\"pure_crc32\") trusted pure return<c_uint>]") !=
+        std::string::npos);
+  CHECK(text.find("[public extern(symbol=\"alloc_buf\") effects(heap_alloc)") != std::string::npos);
+  CHECK(text.find("[public extern(symbol=\"trans_alloc\") effects(heap_alloc)") !=
+        std::string::npos);
+  CHECK(text.find("[public extern(symbol=\"global_bump\") effects(global_write)") !=
+        std::string::npos);
+  CHECK(text.find("[public extern(symbol=\"trans_global\") effects(global_write)") !=
+        std::string::npos);
+  CHECK(text.find("[public extern(symbol=\"print_msg\") effects(io_out)") != std::string::npos);
+  CHECK(text.find("[public extern(symbol=\"err_msg\") effects(io_err)") != std::string::npos);
+  CHECK(text.find("[public extern(symbol=\"write_file_byte\") effects(file_read, file_write)") !=
+        std::string::npos);
+  CHECK(text.find("[public extern(symbol=\"net_open_sock\") effects(net_io)") != std::string::npos);
+  CHECK(text.find("[public extern(symbol=\"indirect_call\") effects(ffi)") != std::string::npos);
+  CHECK(text.find("[public extern(symbol=\"inline_asm_op\") effects(ffi)") != std::string::npos);
+  CHECK(text.find("[public extern(symbol=\"opaque_ext\") effects(ffi)") != std::string::npos);
+}
+
+TEST_CASE("bindgen: --verify-effects accepts sound policies and rejects false pure or narrow "
+          "effect claims") {
+  if (!bindgenBuilt()) {
+    return;
+  }
+  const std::string okOut = scratch("effects_verify_ok.prime");
+  REQUIRE_MESSAGE(
+      bind(FixtureDir + "effects",
+           "effects.h",
+           " --namespace fx --source effects.c --verify-effects --pure pure_add --pure pure_crc32 "
+           "--effects alloc_buf:heap_alloc --effects trans_alloc:heap_alloc",
+           okOut) == 0,
+      readFile(okOut + ".err"));
+
+  const std::string badAlloc = scratch("effects_verify_bad_alloc.prime");
+  CHECK(bind(FixtureDir + "effects",
+             "effects.h",
+             " --namespace fx --source effects.c --verify-effects --pure trans_alloc",
+             badAlloc) != 0);
+  CHECK(readFile(badAlloc + ".err").find("heap_alloc") != std::string::npos);
+
+  const std::string badGlobal = scratch("effects_verify_bad_global.prime");
+  CHECK(bind(FixtureDir + "effects",
+             "effects.h",
+             " --namespace fx --source effects.c --verify-effects --pure trans_global",
+             badGlobal) != 0);
+  CHECK(readFile(badGlobal + ".err").find("global_write") != std::string::npos);
+
+  const std::string badOpaque = scratch("effects_verify_bad_opaque.prime");
+  CHECK(bind(FixtureDir + "effects",
+             "effects.h",
+             " --namespace fx --source effects.c --verify-effects --pure opaque_ext",
+             badOpaque) != 0);
+  CHECK(readFile(badOpaque + ".err").find("ffi") != std::string::npos);
+
+  const std::string badNarrow = scratch("effects_verify_bad_narrow.prime");
+  CHECK(bind(FixtureDir + "effects",
+             "effects.h",
+             " --namespace fx --source effects.c --verify-effects --effects trans_alloc:io_out",
+             badNarrow) != 0);
+  CHECK(readFile(badNarrow + ".err").find("heap_alloc") != std::string::npos);
+}
+
 TEST_SUITE_END();

@@ -722,6 +722,15 @@ bool parseBuildGraphJson(const std::string &text, BuildGraphData &graph, std::st
       step.foreignInstantiations = stringList(*foreign, "instantiate");
       step.foreignEffects = stringList(*foreign, "effects");
       step.foreignLinkLibs = stringList(*foreign, "link_libs");
+      step.foreignSources = stringList(*foreign, "sources");
+      if (const JsonValue *infer = foreign->find("infer_effects");
+          infer != nullptr && infer->kind == JsonValue::Kind::Bool) {
+        step.foreignInferEffects = infer->boolean;
+      }
+      if (const JsonValue *verify = foreign->find("verify_effects");
+          verify != nullptr && verify->kind == JsonValue::Kind::Bool) {
+        step.foreignVerifyEffects = verify->boolean;
+      }
     }
     graph.steps.push_back(std::move(step));
   }
