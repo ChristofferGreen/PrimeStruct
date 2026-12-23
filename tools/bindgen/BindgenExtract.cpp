@@ -1,5 +1,6 @@
 #include "BindgenModel.h"
 
+#include "BindgenProcess.h"
 #include "ClangCApi.h"
 
 #include <algorithm>
@@ -756,16 +757,11 @@ namespace {
 // starts here:" and "End of search list."), which libclang does not know when the tool is not part of a toolchain.
 std::vector<std::string> hostCppIncludeArgs() {
   std::vector<std::string> args;
-  FILE *pipe = popen("clang++ -x c++ -E -v - < /dev/null 2>&1", "r");
-  if (pipe == nullptr) {
+  ProcessResult procResult;
+  if (!runProcess({"clang++", "-x", "c++", "-E", "-v", "-"}, /*mergeStderr=*/true, procResult)) {
     return args;
   }
-  std::string output;
-  char buffer[512];
-  while (fgets(buffer, sizeof buffer, pipe) != nullptr) {
-    output += buffer;
-  }
-  pclose(pipe);
+  const std::string &output = procResult.output;
   bool inList = false;
   size_t at = 0;
   while (at < output.size()) {

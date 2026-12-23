@@ -34,7 +34,16 @@ std::string readFile(const std::string &path) {
 }
 
 std::string quoted(const std::string &text) {
-  return "'" + text + "'";
+  std::string out = "'";
+  for (char c : text) {
+    if (c == '\'') {
+      out += "'\\''";
+    } else {
+      out.push_back(c);
+    }
+  }
+  out.push_back('\'');
+  return out;
 }
 
 int run(const std::string &command) {
@@ -327,6 +336,30 @@ TEST_CASE("bindgen: --verify-effects accepts sound policies and rejects false pu
              " --namespace fx --source effects.c --verify-effects --effects trans_alloc:io_out",
              badNarrow) != 0);
   CHECK(readFile(badNarrow + ".err").find("heap_alloc") != std::string::npos);
+}
+
+TEST_CASE("bindgen: header extraction and --infer-effects handle paths with spaces, quotes, and "
+          "shell metacharacters") {
+  if (!bindgenBuilt()) {
+    return;
+  }
+  const std::string trickyName = "fx dir 'q' \"dq\" $HOME;true";
+  const std::string dir = scratch(trickyName);
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  const std::string header = dir + "/sample.h";
+  const std::string source = dir + "/sample.c";
+  std::ofstream(header) << "int add_vals(int a, int b);\n";
+  std::ofstream(source) << "#include \"sample.h\"\nint add_vals(int a, int b) { return a + b; }\n";
+  const std::string out = dir + "/out.prime";
+  REQUIRE_MESSAGE(run("cd " + quoted(dir) + " && " + quoted(Primec) + " bind sample.h" +
+                      " --namespace fx --source sample.c --infer-effects -o " + quoted(out) +
+                      " 2> " + quoted(out + ".err")) == 0,
+                  readFile(out + ".err"));
+  const std::string text = readFile(out);
+  CHECK_MESSAGE(text.find("[public extern(symbol=\"add_vals\") trusted pure return<c_int>]") !=
+                    std::string::npos,
+                text);
 }
 
 TEST_SUITE_END();

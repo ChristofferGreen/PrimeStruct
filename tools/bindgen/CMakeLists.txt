@@ -6,7 +6,7 @@ find_library(PRIMESTRUCT_LIBCLANG NAMES clang libclang
         /usr/lib/llvm-18/lib /usr/lib/llvm-17/lib /usr/lib/llvm-16/lib /usr/lib64)
 if(PRIMESTRUCT_LIBCLANG)
   add_executable(primec-bindgen primec_bindgen.cpp BindgenExtract.cpp BindgenEffects.cpp
-                                BindgenRender.cpp)
+                                BindgenProcess.cpp BindgenRender.cpp)
   target_link_libraries(primec-bindgen PRIVATE ${PRIMESTRUCT_LIBCLANG})
   set_target_properties(primec-bindgen PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
   primestructEnableWarnings(primec-bindgen)

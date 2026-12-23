@@ -1,5 +1,7 @@
 #include "BindgenEffects.h"
 
+#include "BindgenProcess.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -13,7 +15,6 @@
 #include <unordered_set>
 
 #if !defined(_WIN32)
-#include <sys/wait.h>
 #include <unistd.h>
 #endif
 
@@ -839,28 +840,6 @@ bool isCppSourcePath(const std::string &path) {
   return ext == ".cpp" || ext == ".cc" || ext == ".cxx" || ext == ".C" || ext == ".hpp";
 }
 
-std::string shellQuote(const std::string &arg) {
-  std::string out = "'";
-  for (char c : arg) {
-    if (c == '\'') {
-      out += "'\\''";
-    } else {
-      out.push_back(c);
-    }
-  }
-  out.push_back('\'');
-  return out;
-}
-
-int runCommand(const std::string &command) {
-  const int status = std::system(command.c_str());
-#if !defined(_WIN32)
-  return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
-#else
-  return status;
-#endif
-}
-
 std::string readWholeFile(const std::string &path) {
   std::ifstream file(path, std::ios::binary);
   return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
@@ -922,27 +901,31 @@ bool analyzeSourcesEffects(const BindgenOptions &options,
 
     const bool useCpp = options.cpp || isCppSourcePath(source);
     const std::filesystem::path irPath = tempDir / ("unit_" + std::to_string(i) + ".ll");
-    const std::filesystem::path errPath = tempDir / ("unit_" + std::to_string(i) + ".err");
 
-    std::string cmd = useCpp ? "clang++" : "clang";
-    cmd += " -S -emit-llvm -O0 -fno-discard-value-names";
+    std::vector<std::string> cmdArgs;
+    cmdArgs.push_back(useCpp ? "clang++" : "clang");
+    cmdArgs.push_back("-S");
+    cmdArgs.push_back("-emit-llvm");
+    cmdArgs.push_back("-O0");
+    cmdArgs.push_back("-fno-discard-value-names");
     if (!options.stdName.empty()) {
-      cmd += " -std=" + shellQuote(options.stdName);
+      cmdArgs.push_back("-std=" + options.stdName);
     }
     const std::string headerDir = std::filesystem::path(options.header).parent_path().string();
     if (!headerDir.empty()) {
-      cmd += " -I" + shellQuote(headerDir);
+      cmdArgs.push_back("-I" + headerDir);
     }
     for (const std::string &arg : options.clangArgs) {
-      cmd += " " + shellQuote(arg);
+      cmdArgs.push_back(arg);
     }
-    cmd += " " + shellQuote(source) + " -o " + shellQuote(irPath.string()) + " 2> " +
-           shellQuote(errPath.string());
+    cmdArgs.push_back(source);
+    cmdArgs.push_back("-o");
+    cmdArgs.push_back(irPath.string());
 
-    if (runCommand(cmd) != 0) {
-      const std::string clangErr = readWholeFile(errPath.string());
+    ProcessResult procResult;
+    if (!runProcess(cmdArgs, /*mergeStderr=*/false, procResult) || procResult.exitCode != 0) {
       std::filesystem::remove_all(tempDir, ec);
-      error = "failed to emit LLVM IR for " + source + ":\n" + clangErr;
+      error = "failed to emit LLVM IR for " + source + ":\n" + procResult.errorOutput;
       return false;
     }
 
