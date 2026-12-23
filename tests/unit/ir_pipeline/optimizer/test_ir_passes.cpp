@@ -1461,6 +1461,256 @@ TEST_CASE("peephole applies bit-exact algebraic and strength-reduction rules") {
                 assemble({"LoadLocal 0", "Dup", "SubF32", "ReturnF32"})});
 }
 
+TEST_CASE("peephole reassociates wrapping integer and bitwise constant chains") {
+  // I64 add/sub reassociation (including commutativity and wrapping overflow).
+  expectGolden(
+      "peephole",
+      {"AddI64(AddI64(x, 3), 4) -> AddI64(x, 7)",
+       assemble({"LoadLocal 0", "PushI64 3", "AddI64", "PushI64 4", "AddI64", "ReturnI64"}),
+       assemble({"LoadLocal 0", "PushI64 7", "AddI64", "ReturnI64"})});
+  expectGolden(
+      "peephole",
+      {"AddI64(AddI64(3, x), 4) -> AddI64(x, 7)",
+       assemble({"PushI64 3", "LoadLocal 0", "AddI64", "PushI64 4", "AddI64", "ReturnI64"}),
+       assemble({"LoadLocal 0", "PushI64 7", "AddI64", "ReturnI64"})});
+  expectGolden(
+      "peephole",
+      {"AddI64(4, AddI64(x, 3)) -> AddI64(x, 7)",
+       assemble({"PushI64 4", "LoadLocal 0", "PushI64 3", "AddI64", "AddI64", "ReturnI64"}),
+       assemble({"LoadLocal 0", "PushI64 7", "AddI64", "ReturnI64"})});
+  expectGolden("peephole",
+               {"AddI64 wrapping INT64_MAX + 1 -> INT64_MIN",
+                assemble({"LoadLocal 0",
+                          "PushI64 9223372036854775807",
+                          "AddI64",
+                          "PushI64 1",
+                          "AddI64",
+                          "ReturnI64"}),
+                assemble({"LoadLocal 0", "PushI64 -9223372036854775808", "AddI64", "ReturnI64"})});
+  expectGolden(
+      "peephole",
+      {"AddI64(AddI64(x, 5), -5) -> x",
+       assemble({"LoadLocal 0", "PushI64 5", "AddI64", "PushI64 -5", "AddI64", "ReturnI64"}),
+       assemble({"LoadLocal 0", "ReturnI64"})});
+  expectGolden(
+      "peephole",
+      {"SubI64(AddI64(x, 10), 3) -> AddI64(x, 7)",
+       assemble({"LoadLocal 0", "PushI64 10", "AddI64", "PushI64 3", "SubI64", "ReturnI64"}),
+       assemble({"LoadLocal 0", "PushI64 7", "AddI64", "ReturnI64"})});
+  expectGolden(
+      "peephole",
+      {"AddI64(SubI64(x, 3), 10) -> AddI64(x, 7)",
+       assemble({"LoadLocal 0", "PushI64 3", "SubI64", "PushI64 10", "AddI64", "ReturnI64"}),
+       assemble({"LoadLocal 0", "PushI64 7", "AddI64", "ReturnI64"})});
+  expectGolden(
+      "peephole",
+      {"SubI64(SubI64(x, 3), 4) -> SubI64(x, 7)",
+       assemble({"LoadLocal 0", "PushI64 3", "SubI64", "PushI64 4", "SubI64", "ReturnI64"}),
+       assemble({"LoadLocal 0", "PushI64 7", "SubI64", "ReturnI64"})});
+  expectGolden("peephole",
+               {"SubI64 wrapping INT64_MAX + 1 -> INT64_MIN",
+                assemble({"LoadLocal 0",
+                          "PushI64 9223372036854775807",
+                          "SubI64",
+                          "PushI64 1",
+                          "SubI64",
+                          "ReturnI64"}),
+                assemble({"LoadLocal 0", "PushI64 -9223372036854775808", "SubI64", "ReturnI64"})});
+
+  // I64 multiply reassociation (wrapping and chained into strength reduction).
+  expectGolden(
+      "peephole",
+      {"MulI64(MulI64(x, 3), 5) -> MulI64(x, 15)",
+       assemble({"LoadLocal 0", "PushI64 3", "MulI64", "PushI64 5", "MulI64", "ReturnI64"}),
+       assemble({"LoadLocal 0", "PushI64 15", "MulI64", "ReturnI64"})});
+  expectGolden(
+      "peephole",
+      {"MulI64(MulI64(3, x), 5) -> MulI64(x, 15)",
+       assemble({"PushI64 3", "LoadLocal 0", "MulI64", "PushI64 5", "MulI64", "ReturnI64"}),
+       assemble({"LoadLocal 0", "PushI64 15", "MulI64", "ReturnI64"})});
+  expectGolden(
+      "peephole",
+      {"MulI64(MulI64(x, 2), 4) -> ShlI64(x, 3)",
+       assemble({"LoadLocal 0", "PushI64 2", "MulI64", "PushI64 4", "MulI64", "ReturnI64"}),
+       assemble({"LoadLocal 0", "PushI32 3", "ShlI64", "ReturnI64"})});
+  expectGolden("peephole",
+               {"MulI64(MulI64(x, INT64_MIN), 2) wraps to 0",
+                assemble({"LoadLocal 0",
+                          "PushI64 -9223372036854775808",
+                          "MulI64",
+                          "PushI64 2",
+                          "MulI64",
+                          "ReturnI64"}),
+                assemble({"PushI64 0", "ReturnI64"})});
+
+  // Bare I32 reassociation (only when the combined constant fits signed 32-bit).
+  expectGolden(
+      "peephole",
+      {"AddI32(AddI32(x, 3), 4) -> AddI32(x, 7)",
+       assemble({"LoadLocal 0", "PushI32 3", "AddI32", "PushI32 4", "AddI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "PushI32 7", "AddI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"SubI32(AddI32(x, 5), 2) -> AddI32(x, 3)",
+       assemble({"LoadLocal 0", "PushI32 5", "AddI32", "PushI32 2", "SubI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "PushI32 3", "AddI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"MulI32(MulI32(x, 3), 5) -> MulI32(x, 15)",
+       assemble({"LoadLocal 0", "PushI32 3", "MulI32", "PushI32 5", "MulI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "PushI32 15", "MulI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"bare AddI32(AddI32(x, INT32_MAX), 1) stays because result exceeds i32",
+       assemble(
+           {"LoadLocal 0", "PushI32 2147483647", "AddI32", "PushI32 1", "AddI32", "ReturnI32"}),
+       assemble(
+           {"LoadLocal 0", "PushI32 2147483647", "AddI32", "PushI32 1", "AddI32", "ReturnI32"})});
+
+  // Bitwise constant chains (32-bit and 64-bit).
+  expectGolden(
+      "peephole",
+      {"(x & 255) & 15 i32 -> x & 15",
+       assemble({"LoadLocal 0", "PushI32 255", "AndI32", "PushI32 15", "AndI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "PushI32 15", "AndI32", "ReturnI32"})});
+  expectGolden("peephole",
+               {"(x | 1) | 4 i64 -> x | 5",
+                assemble({"LoadLocal 0", "PushI64 1", "OrI64", "PushI64 4", "OrI64", "ReturnI64"}),
+                assemble({"LoadLocal 0", "PushI64 5", "OrI64", "ReturnI64"})});
+  expectGolden(
+      "peephole",
+      {"(x ^ 3) ^ 5 i32 -> x ^ 6",
+       assemble({"LoadLocal 0", "PushI32 3", "XorI32", "PushI32 5", "XorI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "PushI32 6", "XorI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"(x ^ 42) ^ 42 i64 -> x",
+       assemble({"LoadLocal 0", "PushI64 42", "XorI64", "PushI64 42", "XorI64", "ReturnI64"}),
+       assemble({"LoadLocal 0", "ReturnI64"})});
+
+  // Float chains are never reassociated.
+  expectGolden("peephole",
+               {"AddF64 chain stays",
+                assemble({"LoadLocal 0",
+                          "PushF64 0x3ff0000000000000",
+                          "AddF64",
+                          "PushF64 0x4000000000000000",
+                          "AddF64",
+                          "ReturnF64"}),
+                assemble({"LoadLocal 0",
+                          "PushF64 0x3ff0000000000000",
+                          "AddF64",
+                          "PushF64 0x4000000000000000",
+                          "AddF64",
+                          "ReturnF64"})});
+}
+
+TEST_CASE("peephole folds integer comparison idioms without touching floats") {
+  expectGolden(
+      "peephole",
+      {"CmpEqI32(CmpLtI32(a, b), 0) -> CmpGeI32(a, b)",
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtI32", "PushI32 0", "CmpEqI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpGeI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"CmpEqI32(0, CmpLtI32(a, b)) -> CmpGeI32(a, b)",
+       assemble({"PushI32 0", "LoadLocal 0", "LoadLocal 1", "CmpLtI32", "CmpEqI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpGeI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"CmpNeI32(0, CmpLtI32(a, b)) -> CmpLtI32(a, b)",
+       assemble({"PushI32 0", "LoadLocal 0", "LoadLocal 1", "CmpLtI32", "CmpNeI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"CmpEqI32(CmpLtI32(a, b), 1) -> CmpLtI32(a, b)",
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtI32", "PushI32 1", "CmpEqI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"CmpEqI32(1, CmpLtI32(a, b)) -> CmpLtI32(a, b)",
+       assemble({"PushI32 1", "LoadLocal 0", "LoadLocal 1", "CmpLtI32", "CmpEqI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"CmpNeI32(CmpLtI32(a, b), 1) -> CmpGeI32(a, b)",
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtI32", "PushI32 1", "CmpNeI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpGeI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"CmpNeI32(1, CmpLtI32(a, b)) -> CmpGeI32(a, b)",
+       assemble({"PushI32 1", "LoadLocal 0", "LoadLocal 1", "CmpLtI32", "CmpNeI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpGeI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"CmpEqI32(CmpLtU64(a, b), 0) -> CmpGeU64(a, b)",
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtU64", "PushI32 0", "CmpEqI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpGeU64", "ReturnI32"})});
+
+  // Sub-compare-zero idioms.
+  expectGolden(
+      "peephole",
+      {"CmpEqI64(SubI64(a, b), 0) -> CmpEqI64(a, b)",
+       assemble({"LoadLocal 0", "LoadLocal 1", "SubI64", "PushI64 0", "CmpEqI64", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpEqI64", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"CmpNeI64(SubI64(a, b), 0) -> CmpNeI64(a, b)",
+       assemble({"LoadLocal 0", "LoadLocal 1", "SubI64", "PushI64 0", "CmpNeI64", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpNeI64", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"CmpEqI64(0, SubI64(a, b)) -> CmpEqI64(a, b)",
+       assemble({"PushI64 0", "LoadLocal 0", "LoadLocal 1", "SubI64", "CmpEqI64", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpEqI64", "ReturnI32"})});
+  expectGolden("peephole",
+               {"CmpEqI64(SextI32(SubI32(a, b)), 0) stays",
+                assemble({"LoadLocal 0",
+                          "LoadLocal 1",
+                          "SubI32",
+                          "SextI32",
+                          "PushI64 0",
+                          "CmpEqI64",
+                          "ReturnI32"}),
+                assemble({"LoadLocal 0",
+                          "LoadLocal 1",
+                          "SubI32",
+                          "SextI32",
+                          "PushI64 0",
+                          "CmpEqI64",
+                          "ReturnI32"})});
+
+  // Constant-on-LHS normalization.
+  expectGolden("peephole",
+               {"CmpLtI32(5, x) -> CmpGtI32(x, 5)",
+                assemble({"PushI32 5", "LoadLocal 0", "CmpLtI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "PushI32 5", "CmpGtI32", "ReturnI32"})});
+  expectGolden("peephole",
+               {"CmpLeU64(5, x) -> CmpGeU64(x, 5)",
+                assemble({"PushI64 5", "LoadLocal 0", "CmpLeU64", "ReturnI32"}),
+                assemble({"LoadLocal 0", "PushI64 5", "CmpGeU64", "ReturnI32"})});
+  expectGolden("peephole",
+               {"CmpEqI64(5, x) -> CmpEqI64(x, 5)",
+                assemble({"PushI64 5", "LoadLocal 0", "CmpEqI64", "ReturnI32"}),
+                assemble({"LoadLocal 0", "PushI64 5", "CmpEqI64", "ReturnI32"})});
+
+  // Float comparisons are never inverted, folded, or swapped.
+  expectGolden(
+      "peephole",
+      {"CmpEqI32(CmpLtF64(a, b), 0) stays",
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtF64", "PushI32 0", "CmpEqI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtF64", "PushI32 0", "CmpEqI32", "ReturnI32"})});
+  expectGolden(
+      "peephole",
+      {"CmpEqI32(CmpLtF32(a, b), 1) stays",
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtF32", "PushI32 1", "CmpEqI32", "ReturnI32"}),
+       assemble({"LoadLocal 0", "LoadLocal 1", "CmpLtF32", "PushI32 1", "CmpEqI32", "ReturnI32"})});
+  expectGolden("peephole",
+               {"CmpLtF64(1.0, x) stays",
+                assemble({"PushF64 0x3ff0000000000000", "LoadLocal 0", "CmpLtF64", "ReturnI32"}),
+                assemble({"PushF64 0x3ff0000000000000", "LoadLocal 0", "CmpLtF64", "ReturnI32"})});
+}
+
 TEST_CASE("loop-rotate moves a counting loop's test to its back edge") {
   expectGolden("loop-rotate",
                {"the header test is copied, inverted, in place of the back jump",

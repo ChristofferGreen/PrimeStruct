@@ -5,6 +5,7 @@
 
 #include <bit>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace primec::ir_opt {
@@ -51,6 +52,112 @@ bool isComparison(IrOpcode op) {
 
 bool isDivision(IrOpcode op) {
   return op == IrOpcode::DivI32 || op == IrOpcode::DivI64 || op == IrOpcode::DivU64;
+}
+
+bool isIntegerComparison(IrOpcode op) {
+  switch (op) {
+  case IrOpcode::CmpEqI32:
+  case IrOpcode::CmpNeI32:
+  case IrOpcode::CmpLtI32:
+  case IrOpcode::CmpLeI32:
+  case IrOpcode::CmpGtI32:
+  case IrOpcode::CmpGeI32:
+  case IrOpcode::CmpEqI64:
+  case IrOpcode::CmpNeI64:
+  case IrOpcode::CmpLtI64:
+  case IrOpcode::CmpLeI64:
+  case IrOpcode::CmpGtI64:
+  case IrOpcode::CmpGeI64:
+  case IrOpcode::CmpLtU64:
+  case IrOpcode::CmpLeU64:
+  case IrOpcode::CmpGtU64:
+  case IrOpcode::CmpGeU64:
+    return true;
+  default:
+    return false;
+  }
+}
+
+std::optional<IrOpcode> invertIntegerComparison(IrOpcode op) {
+  switch (op) {
+  case IrOpcode::CmpEqI32:
+    return IrOpcode::CmpNeI32;
+  case IrOpcode::CmpNeI32:
+    return IrOpcode::CmpEqI32;
+  case IrOpcode::CmpLtI32:
+    return IrOpcode::CmpGeI32;
+  case IrOpcode::CmpLeI32:
+    return IrOpcode::CmpGtI32;
+  case IrOpcode::CmpGtI32:
+    return IrOpcode::CmpLeI32;
+  case IrOpcode::CmpGeI32:
+    return IrOpcode::CmpLtI32;
+  case IrOpcode::CmpEqI64:
+    return IrOpcode::CmpNeI64;
+  case IrOpcode::CmpNeI64:
+    return IrOpcode::CmpEqI64;
+  case IrOpcode::CmpLtI64:
+    return IrOpcode::CmpGeI64;
+  case IrOpcode::CmpLeI64:
+    return IrOpcode::CmpGtI64;
+  case IrOpcode::CmpGtI64:
+    return IrOpcode::CmpLeI64;
+  case IrOpcode::CmpGeI64:
+    return IrOpcode::CmpLtI64;
+  case IrOpcode::CmpLtU64:
+    return IrOpcode::CmpGeU64;
+  case IrOpcode::CmpLeU64:
+    return IrOpcode::CmpGtU64;
+  case IrOpcode::CmpGtU64:
+    return IrOpcode::CmpLeU64;
+  case IrOpcode::CmpGeU64:
+    return IrOpcode::CmpLtU64;
+  default:
+    return std::nullopt;
+  }
+}
+
+std::optional<IrOpcode> swapIntegerComparison(IrOpcode op) {
+  switch (op) {
+  case IrOpcode::CmpEqI32:
+    return IrOpcode::CmpEqI32;
+  case IrOpcode::CmpNeI32:
+    return IrOpcode::CmpNeI32;
+  case IrOpcode::CmpLtI32:
+    return IrOpcode::CmpGtI32;
+  case IrOpcode::CmpLeI32:
+    return IrOpcode::CmpGeI32;
+  case IrOpcode::CmpGtI32:
+    return IrOpcode::CmpLtI32;
+  case IrOpcode::CmpGeI32:
+    return IrOpcode::CmpLeI32;
+  case IrOpcode::CmpEqI64:
+    return IrOpcode::CmpEqI64;
+  case IrOpcode::CmpNeI64:
+    return IrOpcode::CmpNeI64;
+  case IrOpcode::CmpLtI64:
+    return IrOpcode::CmpGtI64;
+  case IrOpcode::CmpLeI64:
+    return IrOpcode::CmpGeI64;
+  case IrOpcode::CmpGtI64:
+    return IrOpcode::CmpLtI64;
+  case IrOpcode::CmpGeI64:
+    return IrOpcode::CmpLeI64;
+  case IrOpcode::CmpLtU64:
+    return IrOpcode::CmpGtU64;
+  case IrOpcode::CmpLeU64:
+    return IrOpcode::CmpGeU64;
+  case IrOpcode::CmpGtU64:
+    return IrOpcode::CmpLtU64;
+  case IrOpcode::CmpGeU64:
+    return IrOpcode::CmpLeU64;
+  default:
+    return std::nullopt;
+  }
+}
+
+bool fitsInSignedI32(uint64_t slot) {
+  return static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(slot))) == slot;
 }
 
 // True when the opcode leaves a value that is already a sign-extended 32-bit integer, so a following SextI32 changes
@@ -252,6 +359,33 @@ SsaValueId identityValue(const SsaFunction &function,
     }
     return SsaNoValue;
   }
+  if ((op == IrOpcode::CmpNeI32 || op == IrOpcode::CmpNeI64) &&
+      isIntegerConstant(function, editor, operand(0), 0)) {
+    const SsaValueId tested = stripCasts(function, editor, operand(1));
+    const SsaInstruction *definition = peepholeDef(function, editor, tested, false);
+    if (definition != nullptr && definition->kind == SsaInstructionKind::Op &&
+        isIntegerComparison(definition->op)) {
+      return tested;
+    }
+    return SsaNoValue;
+  }
+  if (op == IrOpcode::CmpEqI32 || op == IrOpcode::CmpEqI64) {
+    SsaValueId candidate = SsaNoValue;
+    if (isIntegerConstant(function, editor, operand(1), 1)) {
+      candidate = operand(0);
+    } else if (isIntegerConstant(function, editor, operand(0), 1)) {
+      candidate = operand(1);
+    }
+    if (candidate != SsaNoValue) {
+      const SsaValueId tested = stripCasts(function, editor, candidate);
+      const SsaInstruction *definition = peepholeDef(function, editor, tested, false);
+      if (definition != nullptr && definition->kind == SsaInstructionKind::Op &&
+          isIntegerComparison(definition->op)) {
+        return tested;
+      }
+      return SsaNoValue;
+    }
+  }
   if (isAddOrSub(op) && isIntegerConstant(function, editor, operand(1), 0)) {
     return operand(0); // x + 0, x - 0
   }
@@ -324,6 +458,299 @@ bool rewriteSextMul(SsaBlockId blockId,
     if (shift > 0) {
       rewriteToShift(blockId, index, instruction, IrOpcode::ShlI32, rhs, shift, editor);
       return true;
+    }
+  }
+  return false;
+}
+
+// Rewrites an instruction to `newOp(base, pushConst(constVal))` when `constVal` fits `constType`.
+// Returns true when an instruction was inserted.
+bool rewriteToConstOp(SsaBlockId blockId,
+                      size_t index,
+                      SsaInstruction &instruction,
+                      IrOpcode newOp,
+                      SsaValueId base,
+                      uint64_t constVal,
+                      SsaType constType,
+                      SsaEditor &editor) {
+  if (constType == SsaType::I32 && !fitsInSignedI32(constVal)) {
+    return false;
+  }
+  const SsaValueId constValue = editor.newValue(constType);
+  SsaInstruction pushConst;
+  pushConst.kind = SsaInstructionKind::Op;
+  pushConst.op = constType == SsaType::I32 ? IrOpcode::PushI32 : IrOpcode::PushI64;
+  pushConst.imm =
+      constType == SsaType::I32 ? static_cast<uint64_t>(static_cast<uint32_t>(constVal)) : constVal;
+  pushConst.debugId = instruction.debugId;
+  pushConst.result = constValue;
+  editor.insertBefore(blockId, index, std::move(pushConst));
+
+  instruction.kind = SsaInstructionKind::Op;
+  instruction.op = newOp;
+  instruction.imm = 0;
+  instruction.isStringLiteral = false;
+  instruction.operands = {base, constValue};
+  editor.markChanged();
+  return true;
+}
+
+bool matchOpConst(const SsaFunction &function,
+                  const SsaEditor &editor,
+                  SsaValueId value,
+                  IrOpcode expectedOp,
+                  bool allowCommutative,
+                  SsaValueId &baseOut,
+                  uint64_t &constOut) {
+  const SsaInstruction *def = peepholeDef(function, editor, value, false);
+  if (def == nullptr || def->kind != SsaInstructionKind::Op || def->op != expectedOp ||
+      def->operands.size() != 2) {
+    return false;
+  }
+  const SsaValueId a = editor.resolve(def->operands[0]);
+  const SsaValueId b = editor.resolve(def->operands[1]);
+  uint64_t unused = 0;
+  if (getIntegerConstant(function, editor, b, constOut) &&
+      !getIntegerConstant(function, editor, a, unused)) {
+    baseOut = a;
+    return true;
+  }
+  if (allowCommutative && getIntegerConstant(function, editor, a, constOut) &&
+      !getIntegerConstant(function, editor, b, unused)) {
+    baseOut = b;
+    return true;
+  }
+  return false;
+}
+
+// Reassociates wrapping integer arithmetic and associative/commutative bitwise constant chains.
+// Per IrPureSemantics.h, both I32 and I64 forms of Add/Sub/Mul/And/Or/Xor compute full 64-bit
+// wrapping results; for I32 we only emit PushI32 when the combined constant fits in signed 32-bit.
+bool rewriteReassociate(SsaBlockId blockId,
+                        size_t index,
+                        SsaInstruction &instruction,
+                        const SsaFunction &function,
+                        SsaEditor &editor) {
+  if (instruction.kind != SsaInstructionKind::Op || instruction.result == SsaNoValue ||
+      instruction.operands.size() != 2) {
+    return false;
+  }
+  const IrOpcode op = instruction.op;
+  const SsaValueId lhs = editor.resolve(instruction.operands[0]);
+  const SsaValueId rhs = editor.resolve(instruction.operands[1]);
+  uint64_t outerConst = 0;
+  SsaValueId inner = SsaNoValue;
+  const auto matchOuter = [&](bool allowCommutative) {
+    if (getIntegerConstant(function, editor, rhs, outerConst)) {
+      inner = lhs;
+      return true;
+    }
+    if (allowCommutative && getIntegerConstant(function, editor, lhs, outerConst)) {
+      inner = rhs;
+      return true;
+    }
+    return false;
+  };
+  SsaValueId base = SsaNoValue;
+  uint64_t innerConst = 0;
+
+  switch (op) {
+  case IrOpcode::AddI32:
+  case IrOpcode::AddI64: {
+    const bool isI32 = op == IrOpcode::AddI32;
+    const SsaType constType = isI32 ? SsaType::I32 : SsaType::I64;
+    const IrOpcode subOp = isI32 ? IrOpcode::SubI32 : IrOpcode::SubI64;
+    if (!matchOuter(true)) {
+      return false;
+    }
+    if (matchOpConst(function, editor, inner, op, true, base, innerConst)) {
+      return rewriteToConstOp(
+          blockId, index, instruction, op, base, innerConst + outerConst, constType, editor);
+    }
+    if (matchOpConst(function, editor, inner, subOp, false, base, innerConst)) {
+      return rewriteToConstOp(
+          blockId, index, instruction, op, base, outerConst - innerConst, constType, editor);
+    }
+    return false;
+  }
+  case IrOpcode::SubI32:
+  case IrOpcode::SubI64: {
+    const bool isI32 = op == IrOpcode::SubI32;
+    const SsaType constType = isI32 ? SsaType::I32 : SsaType::I64;
+    const IrOpcode addOp = isI32 ? IrOpcode::AddI32 : IrOpcode::AddI64;
+    if (!matchOuter(false)) {
+      return false;
+    }
+    if (matchOpConst(function, editor, inner, addOp, true, base, innerConst)) {
+      return rewriteToConstOp(
+          blockId, index, instruction, addOp, base, innerConst - outerConst, constType, editor);
+    }
+    if (matchOpConst(function, editor, inner, op, false, base, innerConst)) {
+      return rewriteToConstOp(
+          blockId, index, instruction, op, base, innerConst + outerConst, constType, editor);
+    }
+    return false;
+  }
+  case IrOpcode::MulI32:
+  case IrOpcode::MulI64: {
+    const SsaType constType = op == IrOpcode::MulI32 ? SsaType::I32 : SsaType::I64;
+    if (!matchOuter(true)) {
+      return false;
+    }
+    if (matchOpConst(function, editor, inner, op, true, base, innerConst)) {
+      return rewriteToConstOp(
+          blockId, index, instruction, op, base, innerConst * outerConst, constType, editor);
+    }
+    return false;
+  }
+  case IrOpcode::AndI32:
+  case IrOpcode::AndI64: {
+    const SsaType constType = op == IrOpcode::AndI32 ? SsaType::I32 : SsaType::I64;
+    if (!matchOuter(true)) {
+      return false;
+    }
+    if (matchOpConst(function, editor, inner, op, true, base, innerConst)) {
+      return rewriteToConstOp(
+          blockId, index, instruction, op, base, innerConst & outerConst, constType, editor);
+    }
+    return false;
+  }
+  case IrOpcode::OrI32:
+  case IrOpcode::OrI64: {
+    const SsaType constType = op == IrOpcode::OrI32 ? SsaType::I32 : SsaType::I64;
+    if (!matchOuter(true)) {
+      return false;
+    }
+    if (matchOpConst(function, editor, inner, op, true, base, innerConst)) {
+      return rewriteToConstOp(
+          blockId, index, instruction, op, base, innerConst | outerConst, constType, editor);
+    }
+    return false;
+  }
+  case IrOpcode::XorI32:
+  case IrOpcode::XorI64: {
+    const SsaType constType = op == IrOpcode::XorI32 ? SsaType::I32 : SsaType::I64;
+    if (!matchOuter(true)) {
+      return false;
+    }
+    if (matchOpConst(function, editor, inner, op, true, base, innerConst)) {
+      return rewriteToConstOp(
+          blockId, index, instruction, op, base, innerConst ^ outerConst, constType, editor);
+    }
+    return false;
+  }
+  default:
+    return false;
+  }
+}
+
+// Rewrites integer comparison idioms in place (never touches float comparisons):
+// - CmpEqI32/I64(cmp, 0) -> inverted(cmp) and CmpNeI32/I64(cmp, 1) -> inverted(cmp) (both orders)
+// - CmpEqI64/I32(SubI64/I32(a, b), 0) -> CmpEqI64/I32(a, b) and CmpNe variant (both orders)
+// - Cmp*(c, x) -> swappedCmp*(x, c) when only the LHS is an integer constant
+// Returns true when new instructions were inserted via editor.insertBefore.
+bool rewriteComparisonIdiom(SsaBlockId blockId,
+                            size_t index,
+                            SsaInstruction &instruction,
+                            const SsaFunction &function,
+                            SsaEditor &editor) {
+  if (instruction.kind != SsaInstructionKind::Op || instruction.result == SsaNoValue ||
+      instruction.operands.size() != 2) {
+    return false;
+  }
+  const IrOpcode op = instruction.op;
+  if (!isIntegerComparison(op)) {
+    return false;
+  }
+  const SsaValueId lhs = editor.resolve(instruction.operands[0]);
+  const SsaValueId rhs = editor.resolve(instruction.operands[1]);
+
+  if (op == IrOpcode::CmpEqI32 || op == IrOpcode::CmpNeI32 || op == IrOpcode::CmpEqI64 ||
+      op == IrOpcode::CmpNeI64) {
+    const bool isEq = op == IrOpcode::CmpEqI32 || op == IrOpcode::CmpEqI64;
+    const int64_t invertConst = isEq ? 0 : 1;
+    SsaValueId candidate = SsaNoValue;
+    if (isIntegerConstant(function, editor, rhs, invertConst)) {
+      candidate = lhs;
+    } else if (isIntegerConstant(function, editor, lhs, invertConst)) {
+      candidate = rhs;
+    }
+    if (candidate != SsaNoValue) {
+      const SsaValueId tested = stripCasts(function, editor, candidate);
+      const SsaInstruction *def = peepholeDef(function, editor, tested, false);
+      if (def != nullptr && def->kind == SsaInstructionKind::Op && def->operands.size() == 2) {
+        const std::optional<IrOpcode> inverted = invertIntegerComparison(def->op);
+        if (inverted.has_value()) {
+          instruction.op = *inverted;
+          instruction.imm = 0;
+          instruction.isStringLiteral = false;
+          instruction.operands = {editor.resolve(def->operands[0]),
+                                  editor.resolve(def->operands[1])};
+          editor.markChanged();
+          return false;
+        }
+      }
+    }
+
+    // CmpEq/Ne(Sub(a, b), 0) -> CmpEq/Ne(a, b) (wrapping subtraction: a - b == 0 <=> a == b).
+    SsaValueId subCandidate = SsaNoValue;
+    if (isIntegerConstant(function, editor, rhs, 0)) {
+      subCandidate = lhs;
+    } else if (isIntegerConstant(function, editor, lhs, 0)) {
+      subCandidate = rhs;
+    }
+    if (subCandidate != SsaNoValue) {
+      const IrOpcode expectedSub = (op == IrOpcode::CmpEqI32 || op == IrOpcode::CmpNeI32)
+                                       ? IrOpcode::SubI32
+                                       : IrOpcode::SubI64;
+      const SsaInstruction *def = peepholeDef(function, editor, subCandidate, false);
+      if (def != nullptr && def->kind == SsaInstructionKind::Op && def->op == expectedSub &&
+          def->operands.size() == 2) {
+        instruction.operands = {editor.resolve(def->operands[0]), editor.resolve(def->operands[1])};
+        editor.markChanged();
+        return false;
+      }
+    }
+  }
+
+  // Normalize constant-on-LHS integer comparisons: Cmp*(c, x) -> swappedCmp*(x, c).
+  // Re-materialize the constant right before the compare so SsaToPsir keeps stack order without
+  // spilling both operands to temporary locals.
+  uint64_t ignored = 0;
+  if (getIntegerConstant(function, editor, lhs, ignored) &&
+      !getIntegerConstant(function, editor, rhs, ignored)) {
+    const std::optional<IrOpcode> swapped = swapIntegerComparison(op);
+    if (swapped.has_value()) {
+      const SsaInstruction *constDef = peepholeDef(function, editor, lhs, true);
+      if (constDef != nullptr && constDef->kind == SsaInstructionKind::Op &&
+          !constDef->isStringLiteral &&
+          (constDef->op == IrOpcode::PushI32 || constDef->op == IrOpcode::PushI64)) {
+        const SsaType pushType = constDef->op == IrOpcode::PushI32 ? SsaType::I32 : SsaType::I64;
+        const SsaType constType = function.values[lhs].type;
+        SsaValueId newConst = editor.newValue(pushType);
+        SsaInstruction pushConst;
+        pushConst.kind = SsaInstructionKind::Op;
+        pushConst.op = constDef->op;
+        pushConst.imm = constDef->imm;
+        pushConst.debugId = instruction.debugId;
+        pushConst.result = newConst;
+        editor.insertBefore(blockId, index, std::move(pushConst));
+        if (constType != pushType) {
+          const SsaValueId castConst = editor.newValue(constType);
+          SsaInstruction castInstr;
+          castInstr.kind = SsaInstructionKind::Cast;
+          castInstr.op = IrOpcode::PushI32;
+          castInstr.debugId = instruction.debugId;
+          castInstr.operands = {newConst};
+          castInstr.result = castConst;
+          editor.insertBefore(blockId, index, std::move(castInstr));
+          newConst = castConst;
+        }
+        instruction.op = *swapped;
+        instruction.operands = {rhs, newConst};
+        editor.markChanged();
+        return true;
+      }
     }
   }
   return false;
@@ -491,7 +918,26 @@ bool sweep(SsaFunction &function, bool &changed, std::string &error) {
       }
     }
   }
-  // Phase 2: constant-zero collapses and bare power-of-two strength reductions.
+  // Phase 2: comparison idioms and constant reassociation before bare strength reductions so
+  // chained multiplies like MulI64(MulI64(x, 2), 4) fold to MulI64(x, 8) -> ShlI64(x, 3).
+  if (!inserted) {
+    for (size_t blockId = 0; blockId < function.blocks.size(); ++blockId) {
+      SsaBlock &block = function.blocks[blockId];
+      for (size_t index = 0; index < block.instructions.size(); ++index) {
+        SsaInstruction &instruction = block.instructions[index];
+        if (rewriteComparisonIdiom(
+                static_cast<SsaBlockId>(blockId), index, instruction, function, editor)) {
+          inserted = true;
+          continue;
+        }
+        if (rewriteReassociate(
+                static_cast<SsaBlockId>(blockId), index, instruction, function, editor)) {
+          inserted = true;
+        }
+      }
+    }
+  }
+  // Phase 3: constant-zero collapses and bare power-of-two strength reductions.
   if (!inserted) {
     for (size_t blockId = 0; blockId < function.blocks.size(); ++blockId) {
       SsaBlock &block = function.blocks[blockId];
