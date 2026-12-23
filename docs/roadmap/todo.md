@@ -176,6 +176,7 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
+| TODO-8065 | Add compiler-backed API doc generator, stdlib summaries, generated API reference, and searchable HTML viewer | ready | api-docs |
 
 ### Ready Now
 
@@ -1015,3 +1016,19 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
+
+- [~] TODO-8065: Add compiler-backed API doc generator, stdlib summaries, generated API reference, and searchable HTML viewer
+  - owner: ai
+  - status: ready
+  - claimed_by: agent-api-docs (workspaces/agent-api-docs/PrimeStruct), 2026-12-23
+  - created_at: 2026-12-23
+  - phase: Documentation & Tooling (2026-12-23)
+  - parallel_track: api-docs
+  - scope: Build a deterministic compiler-backed API documentation generator (`scripts/codegen/generate_api_docs.py`) powered by `primec --emit=outline` and `primec --emit=interface` (plus C++ embed header extraction for `runtime/embed/include/primec/embed/` and a scoped `docs/Doxyfile`), populate `summary("...")` docstrings across core public `stdlib/std/` modules, generate GitHub-native Markdown API docs (`docs/api/README.md`, `docs/api/std/*.md`, `docs/api/cpp-embed.md`), provide a zero-dependency searchable static HTML API viewer (`tools/api_doc_viewer/index.html` + `.github/workflows/api-docs.yml`), add a fast policy/consistency check (`scripts/checks/check_api_docs.py` + unit test), and link the API docs from `README.md` and `docs/README.md`.
+  - acceptance:
+    - `python3 scripts/codegen/generate_api_docs.py` deterministically emits `docs/api/README.md`, `docs/api/std/*.md`, `docs/api/cpp-embed.md`, and `--html-out <dir>` static HTML site with `api_index.json`
+    - Core public `stdlib/std/` modules carry `summary("...")` docstrings that appear in `primec --emit=outline`, `primec-lsp` hovers, and generated API docs without breaking stdlib manifest or compilation checks
+    - `python3 scripts/checks/check_api_docs.py` and its unit test pass and are wired into `tests/RepoPolicyChecks.cmake`
+    - `docs/Doxyfile` scopes C++ Doxygen generation cleanly to `runtime/embed/include/primec/embed/`
+    - `README.md` and `docs/README.md` link cleanly to `docs/api/README.md`
+  - stop_rule: API doc generator, stdlib `summary("...")` annotations on core public modules, generated `docs/api/`, static HTML viewer + workflow, scoped `docs/Doxyfile`, policy check + unit test, and README/docs hub links only.
