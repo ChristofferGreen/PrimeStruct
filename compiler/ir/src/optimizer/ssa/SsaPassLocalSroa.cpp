@@ -77,6 +77,30 @@ int64_t wrappingStep(int64_t base, int64_t delta, bool add) {
   return static_cast<int64_t>(add ? (lhs + rhs) : (lhs - rhs));
 }
 
+bool isComparisonOpcode(IrOpcode op) {
+  switch (op) {
+  case IrOpcode::CmpEqI32:
+  case IrOpcode::CmpNeI32:
+  case IrOpcode::CmpLtI32:
+  case IrOpcode::CmpLeI32:
+  case IrOpcode::CmpGtI32:
+  case IrOpcode::CmpGeI32:
+  case IrOpcode::CmpEqI64:
+  case IrOpcode::CmpNeI64:
+  case IrOpcode::CmpLtI64:
+  case IrOpcode::CmpLeI64:
+  case IrOpcode::CmpGtI64:
+  case IrOpcode::CmpGeI64:
+  case IrOpcode::CmpLtU64:
+  case IrOpcode::CmpLeU64:
+  case IrOpcode::CmpGtU64:
+  case IrOpcode::CmpGeU64:
+    return true;
+  default:
+    return false;
+  }
+}
+
 enum class Action : uint8_t {
   Keep,
   Erase,        // an instruction that only moves or derives a frame address
@@ -91,10 +115,10 @@ struct Decision {
 
 class Analyzer {
 public:
-  Analyzer(const SsaFunction &function, size_t frameSlots)
-      : function_(function), frameSlots_(frameSlots), kinds_(function.values.size()),
-        entry_(function.blocks.size()), seen_(function.blocks.size(), false),
-        decisions_(function.blocks.size()) {
+  Analyzer(const SsaFunction &function, size_t frameSlots, bool partial = false)
+      : function_(function), frameSlots_(frameSlots), partial_(partial),
+        kinds_(function.values.size()), entry_(function.blocks.size()),
+        seen_(function.blocks.size(), false), decisions_(function.blocks.size()) {
     for (size_t b = 0; b < function.blocks.size(); ++b) {
       decisions_[b].assign(function.blocks[b].instructions.size(), Decision{});
     }
@@ -127,7 +151,7 @@ public:
         continue;
       }
       for (const SsaValueId param : function_.blocks[b].params) {
-        if (kinds_[param].tracked()) {
+        if (!partial_ && kinds_[param].tracked()) {
           return false; // an address carried by a block parameter cannot be removed from one path only
         }
       }
@@ -198,14 +222,14 @@ private:
       const SsaInstruction &instruction = block.instructions[i];
       Decision &decision = decisions_[b][i];
       const auto mark = [&](Action action, uint64_t slot = 0) {
-        if (decide) {
+        if (decide && (!partial_ || action != Action::Erase)) {
           decision = Decision{action, slot};
         }
       };
       if (instruction.kind == SsaInstructionKind::Cast) {
         const Value operand = read(instruction.operands[0]);
         assign(instruction.result, operand);
-        if (operand.kind == Kind::Mixed) {
+        if (!partial_ && operand.kind == Kind::Mixed) {
           return false;
         }
         if (operand.kind == Kind::Address) {
@@ -226,7 +250,7 @@ private:
         const Value value = instruction.imm < frameSlots_
                                 ? locals[static_cast<size_t>(instruction.imm)]
                                 : Value{Kind::Unknown, 0};
-        if (value.kind == Kind::Mixed) {
+        if (!partial_ && value.kind == Kind::Mixed) {
           return false;
         }
         assign(instruction.result, value);
@@ -237,12 +261,12 @@ private:
       }
       case IrOpcode::StoreLocal: {
         const Value value = read(instruction.operands[0]);
-        if (value.kind == Kind::Mixed) {
+        if (!partial_ && value.kind == Kind::Mixed) {
           return false;
         }
         if (instruction.imm < frameSlots_) {
           locals[static_cast<size_t>(instruction.imm)] = value;
-        } else if (value.kind == Kind::Address) {
+        } else if (value.tracked()) {
           return false;
         }
         if (value.kind == Kind::Address) {
@@ -258,13 +282,21 @@ private:
         if (address.tracked()) {
           uint64_t slot = 0;
           if (!slotOf(address, slot)) {
-            return false;
+            if (!partial_) {
+              return false;
+            }
+            assign(instruction.result, Value{Kind::Unknown, 0});
+            continue;
           }
-          mark(Action::ToLoadLocal, slot);
           const Value loaded = locals[static_cast<size_t>(slot)];
           if (loaded.tracked()) {
-            return false; // an address stored in memory and read back: keep it simple
+            if (!partial_) {
+              return false; // an address stored in memory and read back: keep it simple
+            }
+            assign(instruction.result, Value{Kind::Unknown, 0});
+            continue;
           }
+          mark(Action::ToLoadLocal, slot);
           assign(instruction.result, Value{Kind::Unknown, 0});
         } else {
           assign(instruction.result, Value{Kind::Unknown, 0});
@@ -322,11 +354,24 @@ private:
         const bool add = instruction.op == IrOpcode::AddI64 || instruction.op == IrOpcode::AddI32;
         if (base.tracked()) {
           if (base.kind == Kind::Mixed || step.kind != Kind::Constant) {
-            return false;
+            if (!partial_) {
+              return false;
+            }
+            // In partial mode, propagate Mixed so any StoreIndirect through this result bails out
+            // rather than looking like an unaliased heap store.
+            assign(instruction.result, Value{Kind::Mixed, 0});
+            continue;
           }
           assign(instruction.result,
                  Value{Kind::Address, wrappingStep(base.offset, step.offset, add)});
           mark(Action::Erase);
+          continue;
+        }
+        if (step.tracked()) {
+          if (!partial_) {
+            return false;
+          }
+          assign(instruction.result, Value{Kind::Mixed, 0});
           continue;
         }
         if (isForged(base) && isForged(step)) {
@@ -341,11 +386,13 @@ private:
           return false;
         }
       }
-      // Any other use of an address (a call, a comparison, a print, arithmetic with a non-constant) leaves the function
-      // alone.
+      // Any other use of an address (a call, a print, arithmetic with a non-constant) leaves the function alone.
+      // In partial mode, pure integer comparisons do not write memory or leak the address outside the function.
       for (const SsaValueId operand : instruction.operands) {
         if (read(operand).tracked()) {
-          return false;
+          if (!partial_ || !isComparisonOpcode(instruction.op)) {
+            return false;
+          }
         }
       }
       if (instruction.result != SsaNoValue) {
@@ -389,6 +436,7 @@ private:
 
   const SsaFunction &function_;
   const size_t frameSlots_;
+  const bool partial_;
   std::vector<Value> kinds_;
   std::vector<std::vector<Value>> entry_;
   std::vector<bool> seen_;
@@ -419,9 +467,15 @@ bool replaceLocalAddresses(SsaFunction &function, std::string &error) {
   if (!addressTaken || function.blocks.size() * frameSlots > MaxStateCells) {
     return false;
   }
-  Analyzer analyzer(function, frameSlots);
-  if (!analyzer.run() || !analyzer.rewrites()) {
-    return false;
+  Analyzer analyzer(function, frameSlots, false);
+  bool accepted = analyzer.run() && analyzer.rewrites();
+  Analyzer partialAnalyzer(function, frameSlots, true);
+  const Analyzer *active = &analyzer;
+  if (!accepted) {
+    if (!partialAnalyzer.run() || !partialAnalyzer.rewrites()) {
+      return false;
+    }
+    active = &partialAnalyzer;
   }
 
   SsaEditor editor(function);
@@ -430,7 +484,7 @@ bool replaceLocalAddresses(SsaFunction &function, std::string &error) {
     SsaBlock &block = function.blocks[b];
     for (size_t i = 0; i < block.instructions.size(); ++i) {
       SsaInstruction &instruction = block.instructions[i];
-      const Decision &decision = analyzer.decision(b, i);
+      const Decision &decision = active->decision(b, i);
       switch (decision.action) {
       case Action::Keep:
         break;
@@ -441,6 +495,9 @@ bool replaceLocalAddresses(SsaFunction &function, std::string &error) {
         editor.erase(static_cast<SsaBlockId>(b), i);
         break;
       case Action::ToLoadLocal:
+        if (!instruction.operands.empty()) {
+          seeds.push_back(instruction.operands[0]);
+        }
         instruction.op = IrOpcode::LoadLocal;
         instruction.imm = decision.slot;
         instruction.operands.clear();
@@ -448,6 +505,7 @@ bool replaceLocalAddresses(SsaFunction &function, std::string &error) {
         break;
       case Action::ToStoreLocal: {
         const SsaValueId stored = instruction.operands[1];
+        seeds.push_back(instruction.operands[0]);
         if (instruction.result != SsaNoValue) {
           editor.replace(instruction.result, stored);
           instruction.result = SsaNoValue;

@@ -4086,3 +4086,279 @@ TEST_CASE("cvp threads jumps over a block parameter with a correlated condition"
   REQUIRE(fn.blocks[trueTarget].instructions.size() == 1);
   CHECK(fn.blocks[trueTarget].instructions[0].imm == 1);
 }
+
+TEST_CASE("local-sroa partially rewrites safe local accesses when another address is compared") {
+  primec::IrModule module = moduleOf(assemble({"PushI32 42",
+                                               "StoreLocal 0",
+                                               "PushI32 7",
+                                               "StoreLocal 1",
+                                               "AddressOfLocal 0",
+                                               "LoadIndirect",
+                                               "AddressOfLocal 1",
+                                               "PushI64 0",
+                                               "CmpGeU64",
+                                               "AddI32",
+                                               "ReturnI32"}),
+                                     0);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"local-sroa"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::optional<primec::SsaModule> ssa;
+  std::string error;
+  REQUIRE_MESSAGE(primec::optimizeIrModule(
+                      module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                  error);
+  REQUIRE(ssa.has_value());
+  const std::string ssaText = primec::formatSsaModule(*ssa);
+  CAPTURE(ssaText);
+  // Safe LoadIndirect of slot 0 is rewritten to LoadLocal #0; compared AddressOfLocal #1 stays.
+  CHECK(ssaText.find("LoadIndirect") == std::string::npos);
+  CHECK(ssaText.find("AddressOfLocal #0") == std::string::npos);
+  CHECK(ssaText.find("AddressOfLocal #1") != std::string::npos);
+  CHECK(ssaText.find("CmpGeU64") != std::string::npos);
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 43);
+}
+
+TEST_CASE("local-sroa partial mode blocks escaping or mixed-store aliasing") {
+  // Case 1: address stored as data through StoreIndirect escapes -> whole function stays untouched.
+  {
+    primec::IrModule module = moduleOf(assemble({"AddressOfLocal 0",
+                                                 "LoadIndirect",
+                                                 "Pop",
+                                                 "LoadLocal 1",
+                                                 "AddressOfLocal 0",
+                                                 "StoreIndirect",
+                                                 "Pop",
+                                                 "PushI32 0",
+                                                 "ReturnI32"}),
+                                       2);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"local-sroa"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+        error);
+    const std::string text = listing(module);
+    CAPTURE(text);
+    CHECK(text.find("LoadIndirect") != std::string::npos);
+  }
+
+  // Case 2: dynamic-offset StoreIndirect through a local address -> whole function stays untouched.
+  {
+    primec::IrModule module = moduleOf(assemble({"PushI32 10",
+                                                 "StoreLocal 0",
+                                                 "AddressOfLocal 0",
+                                                 "LoadIndirect",
+                                                 "Pop",
+                                                 "AddressOfLocal 0",
+                                                 "LoadLocal 1",
+                                                 "AddI64",
+                                                 "PushI32 5",
+                                                 "StoreIndirect",
+                                                 "Pop",
+                                                 "LoadLocal 0",
+                                                 "ReturnI32"}),
+                                       2);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"local-sroa"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+        error);
+    const std::string text = listing(module);
+    CAPTURE(text);
+    CHECK(text.find("LoadIndirect") != std::string::npos);
+    CHECK(text.find("StoreIndirect") != std::string::npos);
+  }
+}
+
+TEST_CASE("mem-forward forwards store-to-load and load-to-load within a block") {
+  // Store-to-load forwarding on the exact same SSA address value (via Dup).
+  {
+    primec::IrModule module = moduleOf(assemble({"LoadLocal 0",
+                                                 "Dup",
+                                                 "LoadLocal 1",
+                                                 "StoreIndirect",
+                                                 "Pop",
+                                                 "LoadIndirect",
+                                                 "ReturnI32"}),
+                                       2);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"mem-forward"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::optional<primec::SsaModule> ssa;
+    std::string error;
+    REQUIRE_MESSAGE(primec::optimizeIrModule(
+                        module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                    error);
+    REQUIRE(ssa.has_value());
+    const std::string ssaText = primec::formatSsaModule(*ssa);
+    CAPTURE(ssaText);
+    CHECK(ssaText.find("StoreIndirect") != std::string::npos);
+    CHECK(ssaText.find("LoadIndirect") == std::string::npos);
+  }
+
+  // Load-to-load forwarding on the exact same SSA address value (via Dup).
+  {
+    primec::IrModule module = moduleOf(assemble({"LoadLocal 0",
+                                                 "Dup",
+                                                 "LoadIndirect",
+                                                 "StoreLocal 1",
+                                                 "LoadIndirect",
+                                                 "LoadLocal 1",
+                                                 "AddI32",
+                                                 "ReturnI32"}),
+                                       2);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"mem-forward"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::optional<primec::SsaModule> ssa;
+    std::string error;
+    REQUIRE_MESSAGE(primec::optimizeIrModule(
+                        module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                    error);
+    REQUIRE(ssa.has_value());
+    const std::string ssaText = primec::formatSsaModule(*ssa);
+    CAPTURE(ssaText);
+    const size_t first = ssaText.find("LoadIndirect");
+    REQUIRE(first != std::string::npos);
+    CHECK(ssaText.find("LoadIndirect", first + 1) == std::string::npos);
+  }
+}
+
+TEST_CASE("mem-forward invalidates on StoreIndirect, Call, and pinned StoreLocal") {
+  // Intervening StoreIndirect invalidates earlier known loads.
+  {
+    primec::IrModule module = moduleOf(assemble({"LoadLocal 0",
+                                                 "LoadIndirect",
+                                                 "StoreLocal 2",
+                                                 "LoadLocal 1",
+                                                 "PushI32 99",
+                                                 "StoreIndirect",
+                                                 "Pop",
+                                                 "LoadLocal 0",
+                                                 "LoadIndirect",
+                                                 "LoadLocal 2",
+                                                 "AddI32",
+                                                 "ReturnI32"}),
+                                       3);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"mem-forward"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::optional<primec::SsaModule> ssa;
+    std::string error;
+    REQUIRE_MESSAGE(primec::optimizeIrModule(
+                        module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                    error);
+    REQUIRE(ssa.has_value());
+    const std::string ssaText = primec::formatSsaModule(*ssa);
+    CAPTURE(ssaText);
+    const size_t first = ssaText.find("LoadIndirect");
+    REQUIRE(first != std::string::npos);
+    CHECK(ssaText.find("LoadIndirect", first + 1) != std::string::npos);
+  }
+
+  // Intervening Call invalidates earlier known loads.
+  {
+    primec::IrModule module;
+    primec::IrFunction callee;
+    callee.name = "/clobber";
+    callee.instructions = assemble({"ReturnVoid"});
+    primec::IrFunction mainFn;
+    mainFn.name = "/main";
+    mainFn.instructions = assemble({"LoadLocal 0",
+                                    "Dup",
+                                    "LoadIndirect",
+                                    "StoreLocal 1",
+                                    "CallVoid 0",
+                                    "LoadIndirect",
+                                    "LoadLocal 1",
+                                    "AddI32",
+                                    "ReturnI32"});
+    module.functions = {callee, mainFn};
+    module.entryIndex = 1;
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"mem-forward"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::optional<primec::SsaModule> ssa;
+    std::string error;
+    REQUIRE_MESSAGE(primec::optimizeIrModule(
+                        module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                    error);
+    REQUIRE(ssa.has_value());
+    const std::string ssaText = primec::formatSsaModule(*ssa);
+    CAPTURE(ssaText);
+    const size_t first = ssaText.find("LoadIndirect");
+    REQUIRE(first != std::string::npos);
+    CHECK(ssaText.find("LoadIndirect", first + 1) != std::string::npos);
+  }
+
+  // Intervening StoreLocal invalidates when the function has pinned local slots.
+  {
+    primec::IrModule module = moduleOf(assemble({"AddressOfLocal 0",
+                                                 "StoreLocal 1",
+                                                 "LoadLocal 1",
+                                                 "LoadIndirect",
+                                                 "StoreLocal 2",
+                                                 "PushI32 123",
+                                                 "StoreLocal 0",
+                                                 "LoadLocal 1",
+                                                 "LoadIndirect",
+                                                 "LoadLocal 2",
+                                                 "AddI32",
+                                                 "ReturnI32"}),
+                                       3);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"mem-forward"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::optional<primec::SsaModule> ssa;
+    std::string error;
+    REQUIRE_MESSAGE(primec::optimizeIrModule(
+                        module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                    error);
+    REQUIRE(ssa.has_value());
+    const std::string ssaText = primec::formatSsaModule(*ssa);
+    CAPTURE(ssaText);
+    const size_t first = ssaText.find("LoadIndirect");
+    REQUIRE(first != std::string::npos);
+    CHECK(ssaText.find("LoadIndirect", first + 1) != std::string::npos);
+  }
+}
+
+TEST_CASE("mem-forward skips forwarding on SsaType mismatch") {
+  primec::IrModule module = moduleOf(assemble({"LoadLocal 0",
+                                               "PushF32 1.0",
+                                               "StoreIndirect",
+                                               "Pop",
+                                               "LoadLocal 0",
+                                               "LoadIndirect",
+                                               "PushI32 1",
+                                               "AddI32",
+                                               "ReturnI32"}),
+                                     1);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"mem-forward"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::optional<primec::SsaModule> ssa;
+  std::string error;
+  REQUIRE_MESSAGE(primec::optimizeIrModule(
+                      module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                  error);
+  REQUIRE(ssa.has_value());
+  const std::string ssaText = primec::formatSsaModule(*ssa);
+  CAPTURE(ssaText);
+  CHECK(ssaText.find("LoadIndirect") != std::string::npos);
+}
