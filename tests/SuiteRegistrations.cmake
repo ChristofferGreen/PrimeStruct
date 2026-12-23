@@ -1076,4 +1076,10 @@ addPrimeStructSuiteRegistration(
   expected_text_filter_doctest_suites.txt
   ${PrimeStructTextFilterTestSuites}
 )
+if(TARGET PrimeStruct_lsp_tests)
+  primestructWatchedCommand(lspTestCommand 300 $<TARGET_FILE:PrimeStruct_lsp_tests>
+                            "--test-suite=primestruct.lsp.server" "--order-by=file")
+  add_test(NAME "PrimeStruct_lsp_server" COMMAND ${lspTestCommand})
+  set_tests_properties("PrimeStruct_lsp_server" PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+endif()
 

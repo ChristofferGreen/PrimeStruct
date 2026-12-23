@@ -816,6 +816,16 @@ target_include_directories(PrimeStruct_parser_tests PRIVATE ${CMAKE_SOURCE_DIR}/
 target_link_libraries(PrimeStruct_parser_tests PRIVATE primec_frontend_lib)
 primestructEnableWarnings(PrimeStruct_parser_tests)
 
+if(TARGET primec_lsp_lib)
+  add_executable(PrimeStruct_lsp_tests
+    ${CMAKE_SOURCE_DIR}/tests/unit/test_main.cpp
+    ${CMAKE_SOURCE_DIR}/tests/unit/misc/test_lsp_server.cpp
+  )
+  target_include_directories(PrimeStruct_lsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
+  target_link_libraries(PrimeStruct_lsp_tests PRIVATE primec_lsp_lib)
+  primestructEnableWarnings(PrimeStruct_lsp_tests)
+endif()
+
 if(PRIMESTRUCT_ENABLE_TSAN_SEMANTICS_SMOKE)
   add_executable(PrimeStruct_semantics_tsan_smoke
     ${CMAKE_SOURCE_DIR}/tests/unit/test_main.cpp
