@@ -1,6 +1,5 @@
-#include "IrSsaSession.h"
-
-#include "SsaFunctionOptCache.h"
+#include "primec/ir/optimizer/IrSsaSession.h"
+#include "primec/ir/optimizer/SsaFunctionOptCache.h"
 #include "primec/ir/ssa/SsaFromPsir.h"
 #include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/ir/ssa/SsaVerifier.h"

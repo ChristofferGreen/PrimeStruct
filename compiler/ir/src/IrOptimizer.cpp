@@ -1,6 +1,6 @@
 #include "primec/ir/IrOptimizer.h"
 
-#include "optimizer/IrSsaSession.h"
+#include "primec/ir/optimizer/IrSsaSession.h"
 #include "optimizer/ssa/SsaPasses.h"
 #include "primec/ir/ssa/SsaFromPsir.h"
 #include "primec/ir/ssa/SsaVerifier.h"

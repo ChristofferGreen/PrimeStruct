@@ -1,4 +1,4 @@
-#include "SsaFunctionOptCache.h"
+#include "primec/ir/optimizer/SsaFunctionOptCache.h"
 
 #include "primec/support/Hash.h"
 #include "primec/support/Sha256.h"

@@ -803,7 +803,7 @@ foreach(suite IN LISTS PrimeStructIrOptimizerTestSuites)
     # 17 cases that each build optexe programs: 66 to 111 s in loaded gates as one entry; shards of two timed out at
     # 300 s in the TODO-5981 gate (ir_optexe_7_8), so one case per shard (the fault programs are two cases,
     # TODO-6027).
-    primestructAddDoctestShards("${testName}" PrimeStruct_ir_optimizer_tests 17 1 300 "--test-suite=${suite}")
+    primestructAddDoctestShards("${testName}" PrimeStruct_ir_optimizer_tests 18 1 300 "--test-suite=${suite}")
     continue()
   endif()
   if(suite STREQUAL "primestruct.ir.optexe_tasks")
@@ -820,7 +820,7 @@ foreach(suite IN LISTS PrimeStructIrOptimizerTestSuites)
   endif()
   if(suite STREQUAL "primestruct.ir.native_codegen")
     # TODO-6027: 35 cases (macOS arm64) took 11 s alone as one entry: shards of 8.
-    primestructAddDoctestShards("${testName}" PrimeStruct_ir_optimizer_tests 35 8 300 "--test-suite=${suite}")
+    primestructAddDoctestShards("${testName}" PrimeStruct_ir_optimizer_tests 36 8 300 "--test-suite=${suite}")
     continue()
   endif()
   primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_ir_optimizer_tests> "--test-suite=${suite}")

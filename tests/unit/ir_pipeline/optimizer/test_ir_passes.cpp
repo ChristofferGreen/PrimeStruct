@@ -1,5 +1,5 @@
-#include "compiler/ir/src/optimizer/IrSsaSession.h"
-#include "compiler/ir/src/optimizer/SsaFunctionOptCache.h"
+#include "primec/ir/optimizer/IrSsaSession.h"
+#include "primec/ir/optimizer/SsaFunctionOptCache.h"
 #include "primec/ir/IrFmaExpansion.h"
 #include "primec/ir/IrOptimizer.h"
 #include "primec/ir/IrPreparation.h"
