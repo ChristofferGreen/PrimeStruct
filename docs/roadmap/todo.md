@@ -130,7 +130,7 @@ of sync with them.
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
-| TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | ready | dev-ide-12 |
+| TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | claimed | dev-ide-12 |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
@@ -160,17 +160,14 @@ of sync with them.
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
-| TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | ready | repo-architecture |
+| TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | claimed | repo-architecture |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | ready | verify-ssa |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | ready | verify-agent-ux |
 | TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | ready | verify-advanced |
 | TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | ready | verify-advanced |
-| TODO-8021 | Speed up `primec --lint=raise` via incremental/cached canonicalization, pre-filtering, and parallel proposal verification | claimed | raise-lint-perf |
-| TODO-8023 | Decouple `primevm` from `primec_driver_lib` and compiler frontend/backends to shrink VM binary footprint | claimed | runtime-footprint |
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | ready | ssa-lowerer |
-| TODO-8028 | Burn down `surface_audit_exemptions.txt` (98 files) and retire dead legacy/compat/experimental collection files | claimed | collection-cleanup |
-| TODO-8029 | Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings | ready | build-hygiene |
+| TODO-8029 | Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings | claimed | build-hygiene |
 
 ### Ready Now
 
@@ -179,14 +176,11 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
 - TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
-- TODO-7211 (dev-ide-12): The formatter keeps comments and offers the raise lint's fixes with the layout
-- TODO-7334 (repo-architecture): Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant
 - TODO-7722 (verify-ssa): Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule`
 - TODO-7727 (verify-agent-ux): Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens
 - TODO-7728 (verify-advanced): Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion
 - TODO-7729 (verify-advanced): Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers
 - TODO-8024 (ssa-lowerer): Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
-- TODO-8029 (build-hygiene): Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings
 
 ### Immediate Next 10
 
@@ -194,12 +188,10 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 2. TODO-6862
 3. TODO-6866
 4. TODO-8024
-5. TODO-8029
-6. TODO-7211
-7. TODO-7334
-8. TODO-7722
-9. TODO-7727
-10. TODO-7728
+5. TODO-7722
+6. TODO-7727
+7. TODO-7728
+8. TODO-7729
 
 ### Priority Lanes
 
@@ -671,9 +663,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: deleting the compatibility expansion.
   - repro: `grep expandIndirectCalls src` finds the pass today.
 
-- [ ] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
+- [~] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7211), 2026-12-23
   - created_at: 2026-12-09
   - phase: Development mode follow-up (left by TODO-7140)
   - parallel_track: dev-ide-12
@@ -805,9 +798,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: numeric semantics unification and native stack-template deduplication only.
   - notes: split 2026-12-12 into TODO-7490 (differential matrix), TODO-7491 (arm64 shared encodings) and TODO-7492 (x86_64, blocked on an x86_64 machine); TODO-7490 and TODO-7491 landed. The first acceptance line already holds: `VmFastKernel`, `VmExecutionKernel` and `VmKernelBoundary` call `evalPureOpcode`, as the folder and the C++ emitters do.
 
-- [ ] TODO-7334: Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant
+- [~] TODO-7334: Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7334), 2026-12-23
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 1 (docs organization), follow-up of TODO-6872
   - parallel_track: repo-architecture
@@ -893,35 +887,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `[struct invariant(...)]`, `[type where(...)]`, and `[lemma pure prove]` only.
 
-- [~] TODO-8021: Speed up `primec --lint=raise` via incremental/cached canonicalization, pre-filtering, and parallel proposal verification
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8021), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: Architecture audit (2026-12-23)
-  - parallel_track: raise-lint-perf
-  - scope: `compiler/driver/src/RaiseLintCommand.cpp:231` runs `runCompilePipelineResult` from scratch single-threaded on every proposal/bisection probe, making large multi-file apps (e.g., Lur's `src/main.prime` with 2,473 proposals) take >30s–18m. Reuse cached stdlib and unchanged-unit state across probes, pre-filter semantically non-equivalent proposals from `baseOutput`, and parallelize independent verification probes deterministically.
-  - acceptance:
-    - `primec --lint=raise` produces byte-identical findings on existing lint suites and `apps/todo_web`
-    - completes on large multi-file apps in a few seconds instead of timing out
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: `RaiseLint` and `RaiseLintCommand` canonicalization performance and determinism only.
-
-- [~] TODO-8023: Decouple `primevm` from `primec_driver_lib` and compiler frontend/backends to shrink VM binary footprint
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8023), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: Architecture audit (2026-12-23)
-  - parallel_track: runtime-footprint
-  - scope: `compiler/bin/CMakeLists.txt:35` links `primevm` against `primec_driver_lib` (pulling in `primec_sema_lib` at 23 MB, `primec_ir_lib` at 18 MB, `primec_wasm_lib`, etc.), inflating `build-release/primevm` to 24 MB (12.7 MB `__text`). Extract the minimal CLI/option/IR-runner surface needed by `primevm` so bytecode/JIT/DAP execution does not link compiler frontend or backend emitters.
-  - acceptance:
-    - `primevm` no longer links `primec_sema_lib` or backend emitters (verified via CMake target graph / binary symbol check)
-    - `primevm` binary size drops substantially (before/after sizes recorded)
-    - all `primevm`, JIT, and DAP tests pass
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: `primevm` dependency decoupling and minimal shared runner extraction only.
-
 - [ ] TODO-8024: Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
   - owner: ai
   - status: ready
@@ -935,23 +900,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: direct `SsaModule` lowering from HIR in `compiler/ir/lowerer/` only.
 
-- [~] TODO-8028: Burn down `surface_audit_exemptions.txt` (98 files) and retire dead legacy/compat/experimental collection files
+- [~] TODO-8029: Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings
   - owner: ai
   - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8028), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: Architecture audit (2026-12-23)
-  - parallel_track: collection-cleanup
-  - scope: `scripts/checks/surface_audit_exemptions.txt` exempts 98 compiler files and `compiler/sema` + `compiler/ir/lowerer` still contain 48 `*Compat*`/`*Legacy*`/`*Fallback*`/`*Experimental*` files, inflating `libprimec_sema_lib.a` (23 MB) and `libprimec_ir_lib.a` (18 MB). Audit, migrate remaining callers to canonical collection paths, delete dead compatibility branches and files, and ratchet down `check_collection_audit_exemption_count.py`.
-  - acceptance:
-    - `surface_audit_exemptions.txt` entry count and dead compat file count drop substantially (before/after counts recorded)
-    - all collection conformance and surface audit tests pass
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: compatibility/exemption cleanup only; no new collection features.
-
-- [ ] TODO-8029: Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings
-  - owner: ai
-  - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8029), 2026-12-23
   - created_at: 2026-12-23
   - phase: Architecture audit (2026-12-23)
   - parallel_track: build-hygiene

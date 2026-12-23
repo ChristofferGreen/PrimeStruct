@@ -3608,10 +3608,13 @@ are left unarchived.
 | TODO-8018 | Add `Channel<T>.trySend` / `tryReceive` and thread-safe `ps_ui_wake()` for static-topology GUI workers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8019 | `primec --lint=raise` hangs (>15s on small files importing `/std/collections/*` + `/std/text/*`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8020 | Make `ps_ui_media_artwork` and image load/accent decoding thread-safe for GUI worker threads | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8021 | Speed up `primec --lint=raise` via incremental/cached canonicalization, pre-filtering, and parallel proposa... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8022 | Parallelize independent SMT solver invocations in `primec --prove` (`--prove-jobs`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8023 | Decouple `primevm` from `primec_driver_lib` and compiler frontend/backends to shrink VM binary footprint | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8025 | Replace `std::system()` and `popen()` shell spawning in `primec-bindgen` with direct `argv` process execution | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8026 | Handle `End` terminators and `AddressOfLocal` in structured Wasm SSA emitter and retire legacy tracked-stac... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8027 | Split oversized stdlib `.prime` monoliths (`native.prime`, `image.prime`, `outline.prime`) and add stdlib f... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8028 | Burn down `surface_audit_exemptions.txt` (98 files) and retire dead legacy/compat/experimental collection f... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 
 <!-- INDEX-END -->
 
