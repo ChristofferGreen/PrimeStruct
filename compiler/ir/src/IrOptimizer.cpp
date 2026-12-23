@@ -97,6 +97,15 @@ const std::vector<IrOptimizationPass> &irOptimizationPasses() {
       {{"dead-store", "turn stores to locals that are never read into pops", 1, IrTargetsNoGpu},
        nullptr,
        &ir_opt::runDeadStoreSsa},
+      {{"erase-proved-checks",
+        "erase bounds, contract, and zero-guard checks proved infeasible by Tier 1 SSA range "
+        "analysis (opt-in via --erase-proved-checks)",
+        0,
+        IrTargetsUnstructured},
+       nullptr,
+       nullptr,
+       false,
+       &ir_opt::runEraseProvedChecksSsaModule},
       {{"if-convert",
         "turn a local stepped by a constant under a comparison into straight-line code that adds "
         "the comparison times the step (native only, where branches cost more than the multiply)",
@@ -163,6 +172,12 @@ bool selectIrOptimizationPasses(const std::vector<IrOptimizationPass> &registry,
   for (size_t i = 0; i < registry.size(); ++i) {
     const uint8_t from = registry[i].info.defaultFromLevel;
     enabled[i] = from != 0 && options.level >= from && passSupportsTarget(registry[i], target);
+  }
+  if (options.eraseProvedChecks) {
+    const int index = findPass("erase-proved-checks");
+    if (index >= 0 && passSupportsTarget(registry[static_cast<size_t>(index)], target)) {
+      enabled[static_cast<size_t>(index)] = true;
+    }
   }
   for (const std::string &name : options.enabledPasses) {
     const int index = findPass(name);
@@ -288,7 +303,7 @@ bool optimizeIrModuleWithPasses(IrModule &module,
       std::string passError;
       bool ok = false;
       bool ranOnSsa = false;
-      if (pass.runSsa != nullptr) {
+      if (pass.runSsa != nullptr || pass.runSsaModule != nullptr) {
         const IrSsaSession::Outcome outcome =
             ssaSession.run(module, pass, context, options.verifyEachPass, changed, passError);
         ranOnSsa = outcome != IrSsaSession::Outcome::Unsupported;

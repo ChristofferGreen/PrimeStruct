@@ -27,6 +27,9 @@ struct OptimizationOptions {
   std::vector<std::string> disabledPasses;
   bool verifyEachPass = false;
   bool report = false;
+  // `--erase-proved-checks`: opt-in erasure of runtime bounds, contract, and zero-guard checks
+  // that Tier 1 (SsaRangeAnalysis) proves infeasible. Off by default; without it the pass never runs.
+  bool eraseProvedChecks = false;
 };
 
 // --profile: the named set of defaults a run starts from. Program is today's behavior; Build is the sandbox of a

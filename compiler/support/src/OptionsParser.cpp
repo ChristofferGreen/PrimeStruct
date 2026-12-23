@@ -1021,6 +1021,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.optimization.report = true;
     } else if (arg == "--opt-verify-each") {
       out.optimization.verifyEachPass = true;
+    } else if (arg == "--erase-proved-checks") {
+      out.optimization.eraseProvedChecks = true;
     } else if (!arg.empty() && arg[0] == '-') {
       error = "unknown option: " + arg;
       return false;

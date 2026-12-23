@@ -45,6 +45,7 @@ TEST_CASE("optimization options have no passes or reports set by default") {
   CHECK(options.optimization.disabledPasses.empty());
   CHECK_FALSE(options.optimization.verifyEachPass);
   CHECK_FALSE(options.optimization.report);
+  CHECK_FALSE(options.optimization.eraseProvedChecks);
 }
 
 TEST_CASE("runs and executables default to -O2, everything else to -O0") {
@@ -178,6 +179,25 @@ TEST_CASE("optimization report and verify flags work for primec and primevm") {
   CHECK_FALSE(vmOptions.optimization.verifyEachPass);
   CHECK(vmOptions.optimization.enabledPasses == std::vector<std::string>{"cse"});
   CHECK(vmOptions.inlineIrCalls);
+}
+
+TEST_CASE("erase-proved-checks flag is opt-in for primec and primevm") {
+  primec::Options options;
+  std::string error;
+  REQUIRE(parsePrimec({"primec", "--erase-proved-checks", "/tmp/input.prime"}, options, error));
+  CHECK(error.empty());
+  CHECK(options.optimization.eraseProvedChecks);
+
+  primec::Options vmOptions;
+  REQUIRE(parsePrimevm({"primevm", "--erase-proved-checks", "/tmp/input.prime"}, vmOptions, error));
+  CHECK(error.empty());
+  CHECK(vmOptions.optimization.eraseProvedChecks);
+
+  primec::Options afterSep;
+  REQUIRE(parsePrimevm(
+      {"primevm", "/tmp/input.prime", "--", "--erase-proved-checks"}, afterSep, error));
+  CHECK_FALSE(afterSep.optimization.eraseProvedChecks);
+  CHECK(afterSep.programArgs == std::vector<std::string>{"--erase-proved-checks"});
 }
 
 TEST_CASE("optimization flags after the program-args separator belong to the program") {

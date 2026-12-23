@@ -19,6 +19,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassLocalSroa.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassCopyProp.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassDeadStore.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassEraseProvedChecks.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaLocals.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassPeephole.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrPrinterHelpers.cpp

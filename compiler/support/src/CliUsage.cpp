@@ -123,6 +123,9 @@ void printOptimizationSection(std::ostream &err) {
       "at their C offsets and widths); this is the default for those targets");
   flagLine(err, "--opt-report", "Print a per-pass report on stderr");
   flagLine(err, "--opt-verify-each", "Re-validate the IR after every pass");
+  flagLine(err,
+           "--erase-proved-checks",
+           "Erase runtime checks proved infeasible by Tier 1 SSA range analysis (opt-in)");
   blankLine(err);
 }
 

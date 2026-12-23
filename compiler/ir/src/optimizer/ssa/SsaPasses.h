@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
+#include <vector>
 
 #include "primec/ir/IrOptimizer.h"
 #include "primec/ir/ssa/SsaModule.h"
@@ -57,5 +59,13 @@ bool runLocalSroaSsa(SsaFunction &function,
                      const IrPassContext &context,
                      bool &changed,
                      std::string &error);
+
+// Module-level SSA pass: runs Tier 1 SsaRangeAnalysis once across the module and erases proved
+// Bounds/Contract (including explicit zero-guard) branches into fault blocks.
+bool runEraseProvedChecksSsaModule(SsaModule &module,
+                                   const IrPassContext &context,
+                                   bool &changed,
+                                   std::vector<size_t> &changedFunctions,
+                                   std::string &error);
 
 } // namespace primec::ir_opt

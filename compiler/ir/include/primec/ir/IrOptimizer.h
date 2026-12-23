@@ -82,6 +82,14 @@ struct IrOptimizationPass {
   // the SSA form never did: after `runSsa` the pipeline also writes back every function whose SSA form is smaller as
   // PSIR than the PSIR it came from.
   bool ssaCanonicalizes = false;
+  // Optional whole-module SSA pass (used by passes that analyze the entire SsaModule once per
+  // round, such as erase-proved-checks). Sets `changed` and appends modified function indices to
+  // `changedFunctions`.
+  bool (*runSsaModule)(SsaModule &module,
+                       const IrPassContext &context,
+                       bool &changed,
+                       std::vector<size_t> &changedFunctions,
+                       std::string &error) = nullptr;
 };
 
 struct IrOptimizationPassReport {

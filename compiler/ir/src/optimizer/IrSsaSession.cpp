@@ -28,25 +28,36 @@ IrSsaSession::Outcome IrSsaSession::run(IrModule &module,
   }
 
   std::vector<size_t> changedFunctions;
-  for (size_t index = 0; index < ssa_.functions.size(); ++index) {
-    SsaFunction &function = ssa_.functions[index];
-    if (function.isImport || function.blocks.empty()) {
-      continue;
-    }
-    bool functionChanged = false;
-    if (!pass.runSsa(function, ssa_, context, functionChanged, error)) {
-      // The function may be half rewritten: the copy is no longer worth keeping.
+  if (pass.runSsaModule != nullptr) {
+    bool moduleChanged = false;
+    if (!pass.runSsaModule(ssa_, context, moduleChanged, changedFunctions, error)) {
       valid_ = false;
       return Outcome::Failed;
     }
-    if (!functionChanged && pass.ssaCanonicalizes) {
-      IrFunction emitted;
-      std::string emitError;
-      functionChanged = convertSsaFunctionToPsir(function, emitted, emitError) &&
-                        emitted.instructions.size() < module.functions[index].instructions.size();
+    if (!moduleChanged || changedFunctions.empty()) {
+      return Outcome::Ran;
     }
-    if (functionChanged) {
-      changedFunctions.push_back(index);
+  } else {
+    for (size_t index = 0; index < ssa_.functions.size(); ++index) {
+      SsaFunction &function = ssa_.functions[index];
+      if (function.isImport || function.blocks.empty()) {
+        continue;
+      }
+      bool functionChanged = false;
+      if (!pass.runSsa(function, ssa_, context, functionChanged, error)) {
+        // The function may be half rewritten: the copy is no longer worth keeping.
+        valid_ = false;
+        return Outcome::Failed;
+      }
+      if (!functionChanged && pass.ssaCanonicalizes) {
+        IrFunction emitted;
+        std::string emitError;
+        functionChanged = convertSsaFunctionToPsir(function, emitted, emitError) &&
+                          emitted.instructions.size() < module.functions[index].instructions.size();
+      }
+      if (functionChanged) {
+        changedFunctions.push_back(index);
+      }
     }
   }
   if (changedFunctions.empty()) {

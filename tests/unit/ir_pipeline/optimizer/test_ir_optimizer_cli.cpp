@@ -155,7 +155,8 @@ TEST_CASE("opt-report describes the selected passes and what changed") {
 
 TEST_CASE("dump-stage prints the lowered module before and after optimization") {
   const std::string source = writeSource("fold_dump.prime", FoldableProgram);
-  const std::string header = "ir_module_v1 schema=" + std::to_string(primec::IrSchemaVersion) + "\n"
+  const std::string header = "ir_module_v1 schema=" + std::to_string(primec::IrSchemaVersion) +
+                             "\n"
                              "entry=/main (function 0)\n"
                              "string_table: 0\n"
                              "host_imports: 0\n"
@@ -412,3 +413,90 @@ TEST_CASE("opt-report lists the native functions that were register-allocated") 
 #endif
 }
 #endif
+
+TEST_CASE("erase-proved-checks is opt-in and preserves vm, native, and optexe behavior") {
+  const std::string source = writeSource("erase_proved_checks.prime", R"(
+[return<int> effects(io_err)]
+checked_div([i32] a, [i32] b) {
+  if(equal(b, 0i32)) {
+    print_line_error("division by zero"utf8)
+    return(99i32)
+  }
+  return(divide(a, b))
+}
+
+[return<int> effects(io_out, io_err)]
+main() {
+  [array<i32>] xs{array<i32>(10i32, 20i32, 30i32)}
+  [i32 mut] sum{0i32}
+  for([i32 mut] i{0i32}; less_than(i, 3i32); assign(i, plus(i, 1i32))) {
+    assign(sum, plus(sum, at(xs, i)))
+  }
+  print_line(sum)
+  print_line(checked_div(20i32, 4i32))
+  print_line(checked_div(20i32, 0i32))
+  return(0i32)
+}
+)");
+
+  // --opt-list lists the pass with default level "-".
+  const CommandResult listResult = run("./primec --opt-list");
+  CHECK(listResult.exitCode == 0);
+  CHECK(contains(listResult.out, "erase-proved-checks\t-\tany,serialized,vm,native\t"));
+
+  // Off by default: not in selected_passes at -O2.
+  const CommandResult defaultReport = run("./primevm " + source + " --opt-report");
+  CHECK(defaultReport.exitCode == 0);
+  CHECK(defaultReport.out == "60\n5\n99\n");
+  CHECK_FALSE(contains(defaultReport.err, "erase-proved-checks"));
+
+  // Opt-in at -O0 still selects and runs erase-proved-checks.
+  const CommandResult o0Erase =
+      run("./primevm " + source + " -O0 --erase-proved-checks --opt-report");
+  CHECK(o0Erase.exitCode == 0);
+  CHECK(o0Erase.out == "60\n5\n99\n");
+  CHECK(contains(o0Erase.err, "selected_passes=erase-proved-checks\n"));
+
+  // Opt-in at -O2 matches default VM output and stderr exactly.
+  const CommandResult o2Erase = run("./primevm " + source + " -O2 --erase-proved-checks");
+  CHECK(o2Erase.exitCode == 0);
+  CHECK(o2Erase.out == defaultReport.out);
+  CHECK(o2Erase.err == "division by zero\n");
+
+#if defined(__APPLE__) && defined(__aarch64__)
+  // Differential native (arm64) run: erasure off vs on produces identical output and exit code.
+  const std::string nativeOff =
+      primec::testing::testScratchPath("optimizer_cli/erase_native_off").string();
+  const std::string nativeOn =
+      primec::testing::testScratchPath("optimizer_cli/erase_native_on").string();
+  REQUIRE(run("./primec --emit=native -O2 " + source + " -o " + nativeOff).exitCode == 0);
+  REQUIRE(run("./primec --emit=native -O2 --erase-proved-checks " + source + " -o " + nativeOn)
+              .exitCode == 0);
+  const CommandResult nativeOffRun = run("'" + nativeOff + "'");
+  const CommandResult nativeOnRun = run("'" + nativeOn + "'");
+  CHECK(nativeOffRun.exitCode == defaultReport.exitCode);
+  CHECK(nativeOffRun.out == defaultReport.out);
+  CHECK(nativeOffRun.err == "division by zero\n");
+  CHECK(nativeOnRun.exitCode == nativeOffRun.exitCode);
+  CHECK(nativeOnRun.out == nativeOffRun.out);
+  CHECK(nativeOnRun.err == nativeOffRun.err);
+#endif
+
+  // Differential optexe run: erasure off vs on produces identical output and exit code.
+  const std::string optOff =
+      primec::testing::testScratchPath("optimizer_cli/erase_optexe_off").string();
+  const std::string optOn =
+      primec::testing::testScratchPath("optimizer_cli/erase_optexe_on").string();
+  REQUIRE(run("./primec --emit=optexe -O2 " + source + " -o " + optOff).exitCode == 0);
+  REQUIRE(
+      run("./primec --emit=optexe -O2 --erase-proved-checks " + source + " -o " + optOn).exitCode ==
+      0);
+  const CommandResult optOffRun = run("'" + optOff + "'");
+  const CommandResult optOnRun = run("'" + optOn + "'");
+  CHECK(optOffRun.exitCode == defaultReport.exitCode);
+  CHECK(optOffRun.out == defaultReport.out);
+  CHECK(optOffRun.err == "division by zero\n");
+  CHECK(optOnRun.exitCode == optOffRun.exitCode);
+  CHECK(optOnRun.out == optOffRun.out);
+  CHECK(optOnRun.err == optOffRun.err);
+}
