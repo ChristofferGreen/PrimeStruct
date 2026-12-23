@@ -3460,6 +3460,7 @@ are left unarchived.
 | TODO-7726 | Add SMT-to-VM counterexample replay and 4-class structured JSON proof diagnostics | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-7740 | Decide what `i32` and `i64` overflow means: defined wrapping, a trap, or unspecified | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7741 | Reject a second live borrow of a place that a `mut` reference is borrowing | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-7752 | Pin `i32` and `i64` wrapping on every backend with one compile-run test | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
@@ -3621,6 +3622,7 @@ are left unarchived.
 | TODO-8027 | Split oversized stdlib `.prime` monoliths (`native.prime`, `image.prime`, `outline.prime`) and add stdlib f... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8028 | Burn down `surface_audit_exemptions.txt` (98 files) and retire dead legacy/compat/experimental collection f... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8029 | Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8030 | Accept pre-built `SsaModule` in `IrOptimizer`/`IrSsaSession` and remove the last `buildIrCfg` in `IrOptimiz... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 
 <!-- INDEX-END -->
 

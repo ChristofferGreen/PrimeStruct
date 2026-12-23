@@ -160,9 +160,7 @@ of sync with them.
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
-| TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | claimed | verify-advanced |
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | blocked | ssa-lowerer |
-| TODO-8030 | Accept pre-built `SsaModule` in `IrOptimizer`/`IrSsaSession` and remove the last `buildIrCfg` in `IrOptimizer.cpp` | claimed | ssa-lowerer |
 | TODO-8031 | Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam | ready | ssa-lowerer |
 | TODO-8032 | Emit typed signatures and local/slot types from `HirModule` during lowering | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
@@ -785,26 +783,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - each wrong answer, syntax error from the solver or obligation that is `unknown` under the default budget gets its own leaf with the script (`--emit-smt`) attached
   - stop_rule: running and recording; fixes are their own leaves.
 
-- [~] TODO-7729: Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7729), 2026-12-23
-  - created_at: 2026-12-15
-  - phase: Formal Verification — Phase 5 (`docs/architecture/FormalVerificationPlan.md`)
-  - parallel_track: verify-advanced
-  - depends_on: TODO-7728
-  - promoted: 2026-12-23, user
-  - scope: Add `[struct invariant(...)]` (automatically proved at construction sites and mutating method exits, and assumed on entry whenever a value of the struct is received), erased refinement type aliases (`[type where(pred)] Alias { Base }` desugaring to boundary `require`/`ensure` obligations with zero runtime layout overhead), and `[lemma pure prove]` `void` inductive proof helpers erased before codegen.
-  - acceptance:
-    - `RingHeader` struct invariant example verifies division-by-zero safety of `% this.capacity` without repeating `require(this.capacity > 0)`
-    - `[type where(value > 0)] Positive { i32 }` and `[lemma pure prove]` pass both negative (violation rejected) and positive (verified and erased at runtime) tests
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: `[struct invariant(...)]`, `[type where(...)]`, and `[lemma pure prove]` only.
-
 - [ ] TODO-8024: Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-8030, TODO-8031, TODO-8032, TODO-8033
+  - blocked_on: TODO-8031, TODO-8032, TODO-8033
   - created_at: 2026-12-23
   - phase: Architecture audit (2026-12-23)
   - parallel_track: ssa-lowerer
@@ -815,20 +797,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: direct `SsaModule` lowering from HIR in `compiler/ir/lowerer/` only.
   - notes: split 2026-12-23 (see `todo_log.md`) into TODO-8030 (Phase 1: pre-built `SsaModule` optimizer entry, remove `IrOptimizer.cpp:220` `buildIrCfg`), TODO-8031 (Phase 2: label/block emitter seam in `IrLowerer`), TODO-8032 (Phase 3: typed signatures/local types from `HirModule`), and TODO-8033 (Phase 4: `SsaBuilder`-backed emitter and pipeline cutover). Finishes when TODO-8030..TODO-8033 do.
-
-- [~] TODO-8030: Accept pre-built `SsaModule` in `IrOptimizer`/`IrSsaSession` and remove the last `buildIrCfg` in `IrOptimizer.cpp`
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8030), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: Direct SSA lowering — Phase 1 (split from TODO-8024)
-  - parallel_track: ssa-lowerer
-  - scope: Add an `IrSsaSession` / `IrOptimizer` entry point that optimizes a pre-built `SsaModule` directly without calling `convertPsirToSsa`, and replace the last remaining `buildIrCfg` in `compiler/ir/src/IrOptimizer.cpp:220` (`verifyIrModuleForOptimization`) with `verifySsaModule`.
-  - acceptance:
-    - `rg buildIrCfg compiler/ir/src/optimizer compiler/ir/src/IrOptimizer.cpp` prints nothing
-    - unit tests verify pre-built `SsaModule` optimization parity and `verifyEachPass` catching malformed SSA
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: `IrOptimizer`/`IrSsaSession` entry point and `verifyEachPass` SSA verification only.
 
 - [ ] TODO-8031: Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam
   - owner: ai
