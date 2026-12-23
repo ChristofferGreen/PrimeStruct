@@ -3599,6 +3599,7 @@ are left unarchived.
 | TODO-8014 | A `map<K, Struct>` `at` makes a vector `v[0].field` read in the same file take the map's struct | [2026-12.md](todo_archive/2026-12.md) | 2026-12-22 |
 | TODO-8016 | The prove-solver test fails its model replay and timeout checks with z3 5.3.3 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8017 | `binary_search` prove test returns `unknown` on 1/22 obligations at default rlimit 5000000 with z3 5.3.3 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8018 | Add `Channel<T>.trySend` / `tryReceive` and thread-safe `ps_ui_wake()` for static-topology GUI workers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 
 <!-- INDEX-END -->
 

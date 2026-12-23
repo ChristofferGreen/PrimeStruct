@@ -135,7 +135,6 @@ of sync with them.
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
 | TODO-8015 | A vector `v.at(0)` method call stops with "unknown call target: at" once the file holds a map `m.at(1)` | ready | lang-map-struct-values |
-| TODO-8018 | Add `Channel<T>.trySend` / `tryReceive` and thread-safe `ps_ui_wake()` for static-topology GUI workers | claimed | gui-sync |
 | TODO-8019 | `primec --lint=raise` hangs (>15s on small files importing `/std/collections/*` + `/std/text/*`) | ready | lint-perf |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
@@ -238,19 +237,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - Lur plays a local FLAC and MP3 with a moving spectrum and waveform, and plays from a Plex server
   - findings (2026-12-21, macOS 27 arm64): the three files built unchanged apart from deprecation warnings (`tracksWithMediaType:`, `metadataForFormat:`). Run with Lur: drawing, text, timers, pointer, wheel and key events, playback of local FLAC, MP3 and M4A, spectrum levels, waveforms, tags, artwork, the media scan, and HTTP requests, cover downloads and stream playback (with spectrum) against a local stand-in that answers as Plex and Jellyfin do (Lur's tools/serve_demo_servers.py). Fixed on the way: a FLAC's bitrate was 0 (`estimatedDataRate`; now the file's size over its duration), a text field in a form wrapped a long text out of sight (now one scrolling line), and `ps_ui_data_folder`/`ps_ui_music_folder` ignored `PS_UI_DATA_DIR`/`PS_UI_MUSIC_DIR`. Added `ps_ui_canvas_set_design` (section 20, Design size). Filed: TODO-8005. Still open: a run against a real Plex server, and a scaling drag of a corner by hand after the screen-edge rule went in (its sizes were checked through the delegate's function, not a live drag).
   - stop_rule: Stop after the build and the run above; file each defect found as its own leaf.
-
-- [~] TODO-8018: Add `Channel<T>.trySend` / `tryReceive` and thread-safe `ps_ui_wake()` for static-topology GUI workers
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8018), 2026-12-23
-  - created_at: 2026-12-23
-  - parallel_track: gui-sync
-  - scope: Support static-topology GUI structured concurrency without weakening `Task<T>` escape rules or `effects(task)`. Add non-blocking `trySend([T] value) -> bool` and `tryReceive() -> Maybe<T>` to `Channel<T>` in `stdlib/std/sync/sync.prime` (`effects(channel)`), and add thread-safe `ps_ui_wake()` posting a `PS_UI_EVENT_WAKE` / `UiEventKind.wake` event onto AppKit's main run loop and the headless backend's event queue.
-  - acceptance:
-    - `Channel<T>.trySend` and `Channel<T>.tryReceive` work on VM (including multiple `--vm-schedule-seed` values) and `optexe` without blocking.
-    - `ps_ui_wake()` is safe to call from any worker thread and wakes `wait_ui_event()` with `UiEventKind.wake` on both AppKit and headless backends.
-    - No `Task<T>` escape rules or `effects(task)` requirements are weakened.
-  - stop_rule: Stop when unit tests for `Channel.trySend`/`tryReceive` and headless `ps_ui_wake()` pass and `check_format.py` passes.
 
 - [ ] TODO-8019: `primec --lint=raise` hangs (>15s on small files importing `/std/collections/*` + `/std/text/*`)
   - owner: ai
