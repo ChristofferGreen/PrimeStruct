@@ -2889,3 +2889,162 @@ TEST_CASE("erase-proved-checks runs cleanly after mem2reg") {
   REQUIRE(outcome.ok);
   CHECK(outcome.result == 5);
 }
+
+namespace {
+
+size_t countOccurrences(const std::string &text, const std::string &needle) {
+  size_t count = 0;
+  for (size_t pos = text.find(needle); pos != std::string::npos;
+       pos = text.find(needle, pos + needle.size())) {
+    ++count;
+  }
+  return count;
+}
+
+void runGvnOnly(primec::IrModule &module) {
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"gvn"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  CHECK_MESSAGE(
+      primec::verifyIrModuleForOptimization(module, primec::IrValidationTarget::Any, error), error);
+}
+
+} // namespace
+
+TEST_CASE("gvn eliminates identical pure ops in dominated blocks") {
+  primec::IrModule module = moduleOf(assemble({"PushI32 6",
+                                               "StoreLocal 0",
+                                               "PushI32 7",
+                                               "StoreLocal 1",
+                                               "LoadLocal 0",
+                                               "LoadLocal 1",
+                                               "MulI32",
+                                               "StoreLocal 2",
+                                               "LoadLocal 0",
+                                               "JumpIfZero 16",
+                                               "LoadLocal 0",
+                                               "LoadLocal 1",
+                                               "MulI32",
+                                               "LoadLocal 2",
+                                               "AddI32",
+                                               "ReturnI32",
+                                               "LoadLocal 2",
+                                               "ReturnI32"}),
+                                     0);
+  const optimizer_test::Outcome before = optimizer_test::run(module);
+  REQUIRE(before.ok);
+  runGvnOnly(module);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  CHECK(countOccurrences(text, "MulI32") == 1);
+  const optimizer_test::Outcome after = optimizer_test::run(module);
+  REQUIRE(after.ok);
+  CHECK(after.result == before.result);
+  CHECK(after.result == 84);
+}
+
+TEST_CASE("gvn eliminates commutative binary ops") {
+  primec::IrModule module = moduleOf(assemble({"PushI32 13",
+                                               "StoreLocal 0",
+                                               "PushI32 29",
+                                               "StoreLocal 1",
+                                               "LoadLocal 0",
+                                               "LoadLocal 1",
+                                               "AddI32",
+                                               "LoadLocal 1",
+                                               "LoadLocal 0",
+                                               "AddI32",
+                                               "SubI32",
+                                               "ReturnI32"}),
+                                     0);
+  runGvnOnly(module);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  CHECK(countOccurrences(text, "AddI32") == 1);
+  const optimizer_test::Outcome after = optimizer_test::run(module);
+  REQUIRE(after.ok);
+  CHECK(after.result == 0);
+}
+
+TEST_CASE("gvn does not CSE division or side-effecting ops") {
+  // DivI32, DivI64, DivU64 must stay duplicated so trapping behavior is preserved.
+  for (const char *divOp : {"DivI32", "DivI64", "DivU64"}) {
+    CAPTURE(divOp);
+    primec::IrModule module = moduleOf(assemble({"LoadLocal 0",
+                                                 "LoadLocal 1",
+                                                 divOp,
+                                                 "Pop",
+                                                 "LoadLocal 0",
+                                                 "LoadLocal 1",
+                                                 divOp,
+                                                 "ReturnI32"}),
+                                       2);
+    runGvnOnly(module);
+    const std::string text = listing(module);
+    CAPTURE(text);
+    CHECK(countOccurrences(text, divOp) == 2);
+  }
+  // HeapAlloc is side-effecting and must not be CSE'd.
+  primec::IrModule allocModule = moduleOf(assemble({"PushI64 8",
+                                                    "HeapAlloc",
+                                                    "Pop",
+                                                    "PushI64 8",
+                                                    "HeapAlloc",
+                                                    "Pop",
+                                                    "PushI32 0",
+                                                    "ReturnI32"}),
+                                          0);
+  runGvnOnly(allocModule);
+  const std::string allocText = listing(allocModule);
+  CAPTURE(allocText);
+  CHECK(countOccurrences(allocText, "HeapAlloc") == 2);
+}
+
+TEST_CASE("gvn eliminates un-clobbered LoadLocal and resets on StoreLocal") {
+  // Two loads of local 0 with no intervening store collapse to one; after StoreLocal 0, the third
+  // load stays live.
+  primec::IrModule module = moduleOf(assemble({"PushI32 3",
+                                               "StoreLocal 0",
+                                               "LoadLocal 0",
+                                               "LoadLocal 0",
+                                               "AddI32",
+                                               "PushI32 5",
+                                               "StoreLocal 0",
+                                               "LoadLocal 0",
+                                               "AddI32",
+                                               "ReturnI32"}),
+                                     0);
+  const optimizer_test::Outcome before = optimizer_test::run(module);
+  REQUIRE(before.ok);
+  runGvnOnly(module);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  CHECK(countOccurrences(text, "LoadLocal local 0") == 2);
+  const optimizer_test::Outcome after = optimizer_test::run(module);
+  REQUIRE(after.ok);
+  CHECK(after.result == before.result);
+  CHECK(after.result == 11);
+}
+
+TEST_CASE("gvn does not cross-CSE non-dominating sibling blocks") {
+  primec::IrModule module = moduleOf(assemble({"LoadLocal 0",
+                                               "JumpIfZero 6",
+                                               "LoadLocal 0",
+                                               "LoadLocal 1",
+                                               "MulI32",
+                                               "ReturnI32",
+                                               "LoadLocal 0",
+                                               "LoadLocal 1",
+                                               "MulI32",
+                                               "ReturnI32"}),
+                                     2);
+  runGvnOnly(module);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  CHECK(countOccurrences(text, "MulI32") == 2);
+}
