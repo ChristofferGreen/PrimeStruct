@@ -714,6 +714,100 @@ main() {
   runOnBackends("map_struct_values_shapes", source, 208, "");
 }
 
+TEST_CASE(
+    "a struct field holding a map<i32, i32> inserts, overwrites and reads with neighbor fields") {
+  const std::string source = R"PS(import /std/collections/*
+
+[struct]
+Store() {
+  [i32 mut] before{11}
+  [map<i32, i32> mut] items{map<i32, i32>{}}
+  [i32 mut] after{22}
+}
+
+[int effects(heap_alloc)]
+main() {
+  [Store mut] s{Store{}}
+  s.items.insert(1, 2)
+  s.items.insert(1, 9)
+  return(s.before + s.items.at(1) + s.after)
+}
+)PS";
+  runOnBackends("map_i32_field_ops", source, 42, "");
+}
+
+TEST_CASE(
+    "a struct field holding a map<i32, Item> inserts, overwrites, reads and destroys its values") {
+  const std::string source = R"PS(import /std/collections/*
+
+[struct]
+Item() {
+  [i32 mut] id{0}
+
+  [public effects(io_out)]
+  Copy([Reference<Self>] other) {
+    print_line(7)
+    this.id = other.id
+  }
+
+  [public effects(io_out)]
+  Destroy() {
+    print_line(100)
+  }
+}
+
+[struct]
+Store() {
+  [i32 mut] before{10}
+  [map<i32, Item> mut] items{map<i32, Item>{}}
+  [i32 mut] after{20}
+}
+
+[int effects(io_out, heap_alloc)]
+main() {
+  [Store mut] s{Store{}}
+  print_line(1)
+  s.items.insert(1, Item{[id] 5})
+  s.items.insert(1, Item{[id] 6})
+  print_line(s.items.at(1).id)
+  [Item] copied{s.items.at(1)}
+  print_line(s.before + s.after)
+  return(copied.id + s.before + s.after)
+}
+)PS";
+  const std::string output = "1\n7\n100\n100\n7\n100\n6\n7\n30\n100\n100\n";
+  runOnBackends("map_struct_field_lifecycle", source, 36, output);
+}
+
+TEST_CASE("a struct field holding a map<i32, Item> grows across rehashes") {
+  const std::string source = R"PS(import /std/collections/*
+
+[struct]
+Item() {
+  [i32 mut] id{0}
+}
+
+[struct]
+Store() {
+  [i32 mut] tag{3}
+  [map<i32, Item> mut] items{map<i32, Item>{}}
+  [i32 mut] extra{4}
+}
+
+[int effects(heap_alloc)]
+main() {
+  [Store mut] s{Store{}}
+  [i32 mut] i{0}
+  while(i < 40) {
+    s.items.insert(i, Item{[id] i * 2})
+    i = i + 1
+  }
+  return(s.items.count() + s.items.at(39).id + s.tag + s.extra)
+}
+)PS";
+  runOnBackends("map_struct_field_growth", source, 125, "");
+}
+
 // A `map<string, Item>` insert and lookup lower: the string key comparison in `findIndex` no longer stops with
 // "unsupported operand types for not_equal" when the value type is a struct without a String field.
 TEST_CASE("a map of struct values keyed by string inserts and reads back") {

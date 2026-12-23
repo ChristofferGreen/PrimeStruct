@@ -244,7 +244,7 @@ private:
                 expr, expr.args().front(), localsIn);
         if (methodCallKeyValueTargetInfo.isKeyValueTarget) {
           if (expr.args().front().kind() == HirExprKind::Call &&
-              !inferStructExprPath(expr, localsIn).empty()) {
+              !expr.args().front().isFieldAccess && !inferStructExprPath(expr, localsIn).empty()) {
             error = "struct parameter type mismatch";
             return false;
           }
@@ -414,6 +414,7 @@ private:
         }
         if (bareKeyValueAccessName == "at" || bareKeyValueAccessName == "at_unsafe") {
           if (accessExpr.args().front().kind() == HirExprKind::Call &&
+              !accessExpr.args().front().isFieldAccess &&
               !inferStructExprPath(expr, localsIn).empty()) {
             error = "struct parameter type mismatch";
             return false;

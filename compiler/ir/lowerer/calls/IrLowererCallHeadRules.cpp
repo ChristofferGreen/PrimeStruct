@@ -74,11 +74,12 @@ bool isWrapperReturnedKeyValueAccessCall(const CallHeadServices &s,
       candidate.args().front().kind() != HirExprKind::Call) {
     return false;
   }
-  // `holder.items[i]`: a field of a builtin vector is a place, not a wrapper call that returns one.
+  // `holder.items[i]`: a field of a builtin vector or map is a place, not a wrapper call that returns one.
   if (candidate.args().front().isFieldAccess) {
     const auto fieldInfo =
         resolveArrayVectorAccessTargetInfo(candidate.args().front(), localsIn, {});
-    if (fieldInfo.isVectorTarget && !fieldInfo.isSoaVector && !fieldInfo.isArgsPackTarget) {
+    if ((fieldInfo.isVectorTarget && !fieldInfo.isSoaVector && !fieldInfo.isArgsPackTarget) ||
+        fieldInfo.isKeyValueTarget) {
       return false;
     }
   }

@@ -105,9 +105,9 @@ KeyValueCallResult tryInlineKeyValueFamilyHelper(const HirExprView &expr,
       expr.args().front().kind() == HirExprKind::Call &&
       helpers.hasSemanticKeyValueHelperDefinition(helperName) &&
       helpers.resolveKeyValueAccessReceiverInfo(expr, expr.args().front(), locals).isKeyValueTarget;
-  const bool wrapperReturnedAccess = (helperName == "at" || helperName == "at_unsafe") &&
-                                     expr.args().size() == 2 &&
-                                     expr.args().front().kind() == HirExprKind::Call;
+  const bool wrapperReturnedAccess =
+      (helperName == "at" || helperName == "at_unsafe") && expr.args().size() == 2 &&
+      expr.args().front().kind() == HirExprKind::Call && !expr.args().front().isFieldAccess;
   if (wrapperReturnedAccess) {
     error = "struct parameter type mismatch";
     return KeyValueCallResult::Failed;
@@ -183,7 +183,8 @@ KeyValueCallResult tryLowerExplicitCanonicalKeyValueAccess(const HirExprView &ex
 bool isWrapperReturnedKeyValueAccessCall(const HirExprView &candidate,
                                          const KeyValueCallServices &services) {
   if (candidate.kind() != HirExprKind::Call || candidate.args().size() < 2 ||
-      candidate.args().front().kind() != HirExprKind::Call) {
+      candidate.args().front().kind() != HirExprKind::Call ||
+      candidate.args().front().isFieldAccess) {
     return false;
   }
   StatementsExprContext &helpers = services.helpers;

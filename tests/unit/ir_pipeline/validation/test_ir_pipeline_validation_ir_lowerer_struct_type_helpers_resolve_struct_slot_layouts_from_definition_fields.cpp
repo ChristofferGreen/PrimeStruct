@@ -790,6 +790,111 @@ TEST_CASE("ir lowerer struct type helpers report definition slot layout diagnost
   }
 
   {
+    auto collectStructLayoutFields =
+        [](const std::string &structPath,
+           std::vector<primec::ir_lowerer::StructLayoutFieldInfo> &out) {
+          out.clear();
+          if (structPath == "/pkg/MapHolder") {
+            out.push_back({"before", "i32", "", false});
+            out.push_back({"items", "map", "i32, i32", false});
+            out.push_back({"after", "i32", "", false});
+            return true;
+          }
+          return false;
+        };
+    primec::ir_lowerer::StructSlotLayoutCache layoutCache;
+    std::unordered_set<std::string> layoutStack;
+    primec::ir_lowerer::StructSlotLayoutInfo layout;
+    std::string error;
+    REQUIRE(primec::ir_lowerer::resolveStructSlotLayoutFromDefinitionFields(
+        "/pkg/MapHolder",
+        collectStructLayoutFields,
+        resolveDefinitionNamespacePrefix,
+        resolveStructTypeName,
+        valueKindFromTypeName,
+        layoutCache,
+        layoutStack,
+        layout,
+        error));
+    CHECK(error.empty());
+    // Header (1) + before (1) + inline MapValue (11) + after (1) = 14 slots.
+    CHECK(layout.totalSlots == 14);
+    REQUIRE(layout.fields.size() == 3);
+    CHECK(layout.fields[0].name == "before");
+    CHECK(layout.fields[0].slotOffset == 1);
+    CHECK(layout.fields[0].slotCount == 1);
+    CHECK(layout.fields[1].name == "items");
+    CHECK(layout.fields[1].slotOffset == 2);
+    CHECK(layout.fields[1].slotCount == 11);
+    CHECK(layout.fields[1].structPath.rfind("/std/collections/map/MapValue__", 0) == 0);
+    CHECK(layout.fields[2].name == "after");
+    CHECK(layout.fields[2].slotOffset == 13);
+    CHECK(layout.fields[2].slotCount == 1);
+  }
+
+  {
+    auto collectStructLayoutFields =
+        [](const std::string &structPath,
+           std::vector<primec::ir_lowerer::StructLayoutFieldInfo> &out) {
+          out.clear();
+          if (structPath == "/pkg/InlineMapHolder") {
+            out.push_back({"items", "map<i32, i32>", "", false});
+            return true;
+          }
+          return false;
+        };
+    primec::ir_lowerer::StructSlotLayoutCache layoutCache;
+    std::unordered_set<std::string> layoutStack;
+    primec::ir_lowerer::StructSlotLayoutInfo layout;
+    std::string error;
+    REQUIRE(primec::ir_lowerer::resolveStructSlotLayoutFromDefinitionFields(
+        "/pkg/InlineMapHolder",
+        collectStructLayoutFields,
+        resolveDefinitionNamespacePrefix,
+        resolveStructTypeName,
+        valueKindFromTypeName,
+        layoutCache,
+        layoutStack,
+        layout,
+        error));
+    CHECK(error.empty());
+    CHECK(layout.totalSlots == 12);
+    REQUIRE(layout.fields.size() == 1);
+    CHECK(layout.fields[0].name == "items");
+    CHECK(layout.fields[0].slotOffset == 1);
+    CHECK(layout.fields[0].slotCount == 11);
+    CHECK(layout.fields[0].structPath.rfind("/std/collections/map/MapValue__", 0) == 0);
+  }
+
+  {
+    auto collectStructLayoutFields =
+        [](const std::string &structPath,
+           std::vector<primec::ir_lowerer::StructLayoutFieldInfo> &out) {
+          out.clear();
+          if (structPath == "/pkg/BadMap") {
+            out.push_back({"items", "map", "i32", false});
+            return true;
+          }
+          return false;
+        };
+    primec::ir_lowerer::StructSlotLayoutCache layoutCache;
+    std::unordered_set<std::string> layoutStack;
+    primec::ir_lowerer::StructSlotLayoutInfo layout;
+    std::string error;
+    CHECK_FALSE(primec::ir_lowerer::resolveStructSlotLayoutFromDefinitionFields(
+        "/pkg/BadMap",
+        collectStructLayoutFields,
+        resolveDefinitionNamespacePrefix,
+        resolveStructTypeName,
+        valueKindFromTypeName,
+        layoutCache,
+        layoutStack,
+        layout,
+        error));
+    CHECK(error == "map requires two template arguments on /pkg/BadMap");
+  }
+
+  {
     auto collectStructLayoutFields = [](const std::string &structPath,
                                         std::vector<primec::ir_lowerer::StructLayoutFieldInfo> &out) {
       out.clear();

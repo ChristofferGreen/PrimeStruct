@@ -165,6 +165,17 @@ std::string resolveSoaVectorFieldStructPath(const std::string &typeName,
   return normalizeVectorStructPath(typeName);
 }
 
+bool resolveMapValueFieldStructPath(const std::string &typeTemplateArg,
+                                    std::string &structPathOut) {
+  structPathOut.clear();
+  std::vector<std::string> args;
+  if (!splitTemplateArgs(typeTemplateArg, args) || args.size() != 2) {
+    return false;
+  }
+  structPathOut = specializedMapValueStructPathForTypes(args[0], args[1]);
+  return true;
+}
+
 bool resolveNestedStructLayout(
     const std::string &fieldTypeText,
     const std::string &namespacePrefix,
@@ -348,23 +359,25 @@ bool resolveStructSlotLayoutFromDefinitionFields(
   StructSlotLayoutInfo layout;
   layout.structPath = structPath;
   int32_t offset = 1;
-  // A `soa<T>` field holds the whole stdlib soa record inline (the record header and its column), so the struct's
-  // copy and destroy run the record's helpers and free the column with the struct.
-  auto resolveSoaFieldLayout = [&](const std::string &soaPath, StructSlotFieldInfo &fieldInfo) {
-    StructSlotLayoutInfo soaLayout;
-    if (!resolveStructSlotLayoutFromDefinitionFields(soaPath,
+  // A `soa<T>` or `map<K, V>` field holds the whole stdlib record inline, so the struct's copy and destroy run the
+  // record's helpers and free its backing storage with the struct.
+  auto resolveInlineStructFieldLayout = [&](const std::string &fieldStructPath,
+                                            StructSlotFieldInfo &fieldInfo) {
+    StructSlotLayoutInfo fieldLayout;
+    if (!resolveStructSlotLayoutFromDefinitionFields(fieldStructPath,
                                                      collectStructLayoutFields,
                                                      resolveDefinitionNamespacePrefix,
                                                      resolveStructTypeName,
                                                      valueKindFromTypeName,
                                                      layoutCache,
                                                      layoutStack,
-                                                     soaLayout,
+                                                     fieldLayout,
                                                      error)) {
       return false;
     }
-    fieldInfo.structPath = soaLayout.structPath.empty() ? soaPath : soaLayout.structPath;
-    fieldInfo.slotCount = soaLayout.totalSlots;
+    fieldInfo.structPath =
+        fieldLayout.structPath.empty() ? fieldStructPath : fieldLayout.structPath;
+    fieldInfo.slotCount = fieldLayout.totalSlots;
     return true;
   };
   layout.fields.reserve(fields.size());
@@ -452,8 +465,19 @@ bool resolveStructSlotLayoutFromDefinitionFields(
         resolveBuiltinVectorFieldElement(
             binding.typeTemplateArg, namespacePrefix, resolveStructTypeName, info);
       } else if (normalizeCollectionBindingTypeName(binding.typeName) == "soa") {
-        if (!resolveSoaFieldLayout(
+        if (!resolveInlineStructFieldLayout(
                 resolveSoaVectorFieldStructPath(binding.typeName, binding.typeTemplateArg), info)) {
+          layoutStack.erase(structPath);
+          return false;
+        }
+      } else if (normalizeCollectionBindingTypeName(binding.typeName) == "map") {
+        std::string mapPath;
+        if (!resolveMapValueFieldStructPath(binding.typeTemplateArg, mapPath)) {
+          error = "map requires two template arguments on " + structPath;
+          layoutStack.erase(structPath);
+          return false;
+        }
+        if (!resolveInlineStructFieldLayout(mapPath, info)) {
           layoutStack.erase(structPath);
           return false;
         }
@@ -506,8 +530,24 @@ bool resolveStructSlotLayoutFromDefinitionFields(
       }
       if (splitTemplateTypeName(binding.typeName, inlineTemplateBase, inlineTemplateArg) &&
           normalizeCollectionBindingTypeName(inlineTemplateBase) == "soa") {
-        if (!resolveSoaFieldLayout(
+        if (!resolveInlineStructFieldLayout(
                 resolveSoaVectorFieldStructPath(inlineTemplateBase, inlineTemplateArg), info)) {
+          layoutStack.erase(structPath);
+          return false;
+        }
+        layout.fields.push_back(info);
+        offset += info.slotCount;
+        continue;
+      }
+      if (splitTemplateTypeName(binding.typeName, inlineTemplateBase, inlineTemplateArg) &&
+          normalizeCollectionBindingTypeName(inlineTemplateBase) == "map") {
+        std::string mapPath;
+        if (!resolveMapValueFieldStructPath(inlineTemplateArg, mapPath)) {
+          error = "map requires two template arguments on " + structPath;
+          layoutStack.erase(structPath);
+          return false;
+        }
+        if (!resolveInlineStructFieldLayout(mapPath, info)) {
           layoutStack.erase(structPath);
           return false;
         }
