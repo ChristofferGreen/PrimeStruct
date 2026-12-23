@@ -418,9 +418,9 @@ TEST_CASE("peephole simplifies arithmetic identities and double negation") {
                 assemble({"PushI32 0", "LoadLocal 0", "SubI32", "ReturnI32"}),
                 assemble({"PushI32 0", "LoadLocal 0", "SubI32", "ReturnI32"})});
   expectGolden("peephole",
-               {"x * 0 is not rewritten",
+               {"x * 0 is zero",
                 assemble({"LoadLocal 0", "PushI32 0", "MulI32", "ReturnI32"}),
-                assemble({"LoadLocal 0", "PushI32 0", "MulI32", "ReturnI32"})});
+                assemble({"PushI32 0", "ReturnI32"})});
   expectGolden("peephole",
                {"double negation",
                 assemble({"LoadLocal 0", "NegI64", "NegI64", "ReturnI64"}),
@@ -1291,6 +1291,174 @@ TEST_CASE("SextI32 is folded on constants and dropped after canonical values") {
                {"a discarded sext is dropped with its value",
                 assemble({"LoadLocal 0", "SextI32", "Pop", "PushI32 0", "ReturnI32"}),
                 assemble({"PushI32 0", "ReturnI32"})});
+}
+
+TEST_CASE("peephole applies bit-exact algebraic and strength-reduction rules") {
+  // Multiply by zero (both operand orders, i32 and i64).
+  expectGolden("peephole",
+               {"0 * x i32",
+                assemble({"PushI32 0", "LoadLocal 0", "MulI32", "ReturnI32"}),
+                assemble({"PushI32 0", "ReturnI32"})});
+  expectGolden("peephole",
+               {"x * 0 i64",
+                assemble({"LoadLocal 0", "PushI64 0", "MulI64", "ReturnI64"}),
+                assemble({"PushI64 0", "ReturnI64"})});
+  expectGolden("peephole",
+               {"0 * x i64",
+                assemble({"PushI64 0", "LoadLocal 0", "MulI64", "ReturnI64"}),
+                assemble({"PushI64 0", "ReturnI64"})});
+
+  // Self subtraction.
+  expectGolden("peephole",
+               {"x - x i32",
+                assemble({"LoadLocal 0", "Dup", "SubI32", "ReturnI32"}),
+                assemble({"PushI32 0", "ReturnI32"})});
+  expectGolden("peephole",
+               {"x - x i64",
+                assemble({"LoadLocal 0", "Dup", "SubI64", "ReturnI64"}),
+                assemble({"PushI64 0", "ReturnI64"})});
+
+  // Bitwise identities and zero collapses.
+  expectGolden("peephole",
+               {"x & x i32",
+                assemble({"LoadLocal 0", "Dup", "AndI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "ReturnI32"})});
+  expectGolden("peephole",
+               {"x & 0 i32",
+                assemble({"LoadLocal 0", "PushI32 0", "AndI32", "ReturnI32"}),
+                assemble({"PushI32 0", "ReturnI32"})});
+  expectGolden("peephole",
+               {"0 & x i64",
+                assemble({"PushI64 0", "LoadLocal 0", "AndI64", "ReturnI64"}),
+                assemble({"PushI64 0", "ReturnI64"})});
+  expectGolden("peephole",
+               {"x | x i64",
+                assemble({"LoadLocal 0", "Dup", "OrI64", "ReturnI64"}),
+                assemble({"LoadLocal 0", "ReturnI64"})});
+  expectGolden("peephole",
+               {"x | 0 i32",
+                assemble({"LoadLocal 0", "PushI32 0", "OrI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "ReturnI32"})});
+  expectGolden("peephole",
+               {"0 | x i64",
+                assemble({"PushI64 0", "LoadLocal 0", "OrI64", "ReturnI64"}),
+                assemble({"LoadLocal 0", "ReturnI64"})});
+  expectGolden("peephole",
+               {"x ^ x i32",
+                assemble({"LoadLocal 0", "Dup", "XorI32", "ReturnI32"}),
+                assemble({"PushI32 0", "ReturnI32"})});
+  expectGolden("peephole",
+               {"x ^ x i64",
+                assemble({"LoadLocal 0", "Dup", "XorI64", "ReturnI64"}),
+                assemble({"PushI64 0", "ReturnI64"})});
+  expectGolden("peephole",
+               {"x ^ 0 i32",
+                assemble({"LoadLocal 0", "PushI32 0", "XorI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "ReturnI32"})});
+  expectGolden("peephole",
+               {"0 ^ x i64",
+                assemble({"PushI64 0", "LoadLocal 0", "XorI64", "ReturnI64"}),
+                assemble({"LoadLocal 0", "ReturnI64"})});
+
+  // Power-of-two strength reductions.
+  expectGolden("peephole",
+               {"bare MulI32 x * 16 becomes ShlI64 to preserve 64-bit product",
+                assemble({"LoadLocal 0", "PushI32 16", "MulI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "PushI32 4", "ShlI64", "ReturnI32"})});
+  expectGolden("peephole",
+               {"bare MulI32 16 * x becomes ShlI64",
+                assemble({"PushI32 16", "LoadLocal 0", "MulI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "PushI32 4", "ShlI64", "ReturnI32"})});
+  expectGolden("peephole",
+               {"SextI32(MulI32(x, 16)) becomes ShlI32",
+                assemble({"LoadLocal 0", "PushI32 16", "MulI32", "SextI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "PushI32 4", "ShlI32", "ReturnI32"})});
+  expectGolden("peephole",
+               {"SextI32(MulI32(8, x)) becomes ShlI32",
+                assemble({"PushI32 8", "LoadLocal 0", "MulI32", "SextI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "PushI32 3", "ShlI32", "ReturnI32"})});
+  expectGolden("peephole",
+               {"MulI32 by non-power-of-two stays",
+                assemble({"LoadLocal 0", "PushI32 12", "MulI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "PushI32 12", "MulI32", "ReturnI32"})});
+  expectGolden("peephole",
+               {"MulI32 by INT32_MIN stays",
+                assemble({"LoadLocal 0", "PushI32 -2147483648", "MulI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "PushI32 -2147483648", "MulI32", "ReturnI32"})});
+  expectGolden("peephole",
+               {"MulI64 x * 2^62 becomes ShlI64",
+                assemble({"LoadLocal 0", "PushI64 4611686018427387904", "MulI64", "ReturnI64"}),
+                assemble({"LoadLocal 0", "PushI32 62", "ShlI64", "ReturnI64"})});
+  expectGolden("peephole",
+               {"MulI64 2^3 * x becomes ShlI64",
+                assemble({"PushI64 8", "LoadLocal 0", "MulI64", "ReturnI64"}),
+                assemble({"LoadLocal 0", "PushI32 3", "ShlI64", "ReturnI64"})});
+  expectGolden("peephole",
+               {"MulI64 by 2^63 stays (outside 1..62)",
+                assemble({"LoadLocal 0", "PushI64 -9223372036854775808", "MulI64", "ReturnI64"}),
+                assemble({"LoadLocal 0", "PushI64 -9223372036854775808", "MulI64", "ReturnI64"})});
+  expectGolden("peephole",
+               {"DivU64 x / 2^4 becomes ShrU64",
+                assemble({"LoadLocal 0", "PushI64 16", "DivU64", "ReturnI64"}),
+                assemble({"LoadLocal 0", "PushI32 4", "ShrU64", "ReturnI64"})});
+  expectGolden("peephole",
+               {"DivU64 x / 2^63 becomes ShrU64",
+                assemble({"LoadLocal 0", "PushI64 -9223372036854775808", "DivU64", "ReturnI64"}),
+                assemble({"LoadLocal 0", "PushI32 63", "ShrU64", "ReturnI64"})});
+  expectGolden("peephole",
+               {"DivU64 16 / x stays (divisor not constant)",
+                assemble({"PushI64 16", "LoadLocal 0", "DivU64", "ReturnI64"}),
+                assemble({"PushI64 16", "LoadLocal 0", "DivU64", "ReturnI64"})});
+  expectGolden("peephole",
+               {"signed DivI32 by power of two stays",
+                assemble({"LoadLocal 0", "PushI32 4", "DivI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "PushI32 4", "DivI32", "ReturnI32"})});
+  expectGolden("peephole",
+               {"signed DivI64 by power of two stays",
+                assemble({"LoadLocal 0", "PushI64 8", "DivI64", "ReturnI64"}),
+                assemble({"LoadLocal 0", "PushI64 8", "DivI64", "ReturnI64"})});
+
+  // Redundant ZextU8.
+  expectGolden("peephole",
+               {"ZextU8 of ZextU8 is dropped",
+                assemble({"LoadLocal 0", "ZextU8", "ZextU8", "ReturnI32"}),
+                assemble({"LoadLocal 0", "ZextU8", "ReturnI32"})});
+  expectGolden("peephole",
+               {"ZextU8 of constant 255 is dropped",
+                assemble({"PushI32 255", "ZextU8", "ReturnI32"}),
+                assemble({"PushI32 255", "ReturnI32"})});
+  expectGolden("peephole",
+               {"ZextU8 of constant 256 stays",
+                assemble({"PushI32 256", "ZextU8", "ReturnI32"}),
+                assemble({"PushI32 256", "ZextU8", "ReturnI32"})});
+  expectGolden("peephole",
+               {"ZextU8 of negative constant stays",
+                assemble({"PushI32 -1", "ZextU8", "ReturnI32"}),
+                assemble({"PushI32 -1", "ZextU8", "ReturnI32"})});
+
+  // Canonical i32 from ShlI32 needs no SextI32.
+  expectGolden("peephole",
+               {"SextI32 of ShlI32 is dropped",
+                assemble({"LoadLocal 0", "PushI32 2", "ShlI32", "SextI32", "ReturnI32"}),
+                assemble({"LoadLocal 0", "PushI32 2", "ShlI32", "ReturnI32"})});
+
+  // Floating-point ops are never folded by integer identities.
+  expectGolden("peephole",
+               {"float x * 0.0 stays (NaN / -0.0)",
+                assemble({"LoadLocal 0", "PushF64 0x0", "MulF64", "ReturnF64"}),
+                assemble({"LoadLocal 0", "PushF64 0x0", "MulF64", "ReturnF64"})});
+  expectGolden("peephole",
+               {"float x - x stays (NaN / Inf)",
+                assemble({"LoadLocal 0", "Dup", "SubF64", "ReturnF64"}),
+                assemble({"LoadLocal 0", "Dup", "SubF64", "ReturnF64"})});
+  expectGolden("peephole",
+               {"f32 x * 0.0 stays",
+                assemble({"LoadLocal 0", "PushF32 0x0", "MulF32", "ReturnF32"}),
+                assemble({"LoadLocal 0", "PushF32 0x0", "MulF32", "ReturnF32"})});
+  expectGolden("peephole",
+               {"f32 x - x stays",
+                assemble({"LoadLocal 0", "Dup", "SubF32", "ReturnF32"}),
+                assemble({"LoadLocal 0", "Dup", "SubF32", "ReturnF32"})});
 }
 
 TEST_CASE("loop-rotate moves a counting loop's test to its back edge") {

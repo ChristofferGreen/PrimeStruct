@@ -6352,6 +6352,7 @@ Total: 13049 test cases across 778 files.
 - validateIrModule analyzes a wide frame over many blocks by the slots that hold addresses
 - validateIrModule still finds an own-frame address returned from a wide frame
 - SextI32 is folded on constants and dropped after canonical values
+- peephole applies bit-exact algebraic and strength-reduction rules
 - loop-rotate moves a counting loop's test to its back edge
 - loop-rotate leaves other loop shapes alone
 - local-sroa turns accesses through a local address into local accesses
