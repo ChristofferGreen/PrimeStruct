@@ -1,0 +1,13 @@
+[type where(value > 0)]
+Positive() { i32 }
+
+[Positive pure prove]
+bad_positive([i32] x) {
+  [Positive] y{x}
+  return(y)
+}
+
+[i32]
+main() {
+  return(bad_positive(0))
+}

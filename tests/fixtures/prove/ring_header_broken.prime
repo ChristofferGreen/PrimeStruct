@@ -1,0 +1,21 @@
+[struct invariant(capacity > 0, len >= 0, len <= capacity)]
+RingHeader() {
+  [i32] capacity{1}
+  [i32 mut] len{0}
+
+  [void mut prove]
+  overflow_len() {
+    this.len = this.capacity + 1
+  }
+}
+
+[RingHeader pure prove]
+bad_ring() {
+  return(RingHeader{0, 0})
+}
+
+[i32]
+main() {
+  [RingHeader] r{bad_ring()}
+  return(r.capacity)
+}

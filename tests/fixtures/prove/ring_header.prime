@@ -1,0 +1,28 @@
+[struct invariant(capacity > 0, len >= 0, len <= capacity)]
+RingHeader() {
+  [i32] capacity{1}
+  [i32 mut] len{0}
+
+  [i32 pure prove]
+  wrap_index([i32] offset) {
+    return(offset - (offset / this.capacity) * this.capacity)
+  }
+
+  [void mut prove]
+  advance() {
+    if(this.len < this.capacity) {
+      this.len = this.len + 1
+    }
+  }
+}
+
+[RingHeader pure prove require(cap > 0)]
+make_ring([i32] cap) {
+  return(RingHeader{cap, 0})
+}
+
+[i32]
+main() {
+  [RingHeader] r{make_ring(8)}
+  return(r.wrap_index(10))
+}

@@ -38,6 +38,8 @@ struct SType {
   std::vector<SumVariantType> variants;
   // The element of a `vector<T>` or `array<T>`: a scalar.
   std::shared_ptr<const SType> elem;
+  // Paths of `[type where(pred)]` refinement aliases wrapping this underlying type.
+  std::vector<std::string> refinements;
 };
 
 // A symbolic value. A scalar is `term`; a struct is `parts` (one per field); a sequence is `term` (the array) and `len`.
@@ -184,6 +186,21 @@ private:
   void execAssert(const Expr &statement);
   void execAssume(const Expr &statement);
   void execCheck(const Expr &statement);
+  // ProveGenInvariants.cpp
+  bool isRefinementAlias(const Definition &def) const;
+  bool resolveRefinementType(const Definition &def, SType &out);
+  std::vector<Clause> refinementClausesOf(const std::string &refinementPath);
+  void assumeRefinement(const SVal &value);
+  void checkRefinement(const SVal &value,
+                       const std::string &kind,
+                       const std::string &reason,
+                       int line,
+                       int column,
+                       bool thenAssume);
+  std::vector<Clause> structInvariantsOf(const SType &structType);
+  void assumeStructInvariant(const SVal &value);
+  void checkStructInvariant(const SVal &value, const std::string &reason, int line, int column);
+
   // ProveGenFrame.cpp
   static bool isMutRefParameter(const Expr &parameter);
   static const Expr &unwrapLocation(const Expr &expr);

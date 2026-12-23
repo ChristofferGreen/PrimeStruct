@@ -18,6 +18,7 @@
 #include "rewrites/SemanticsValidateLambdaClosures.h"
 #include "rewrites/SemanticsValidateFunctionValues.h"
 #include "rewrites/SemanticsProofConstructs.h"
+#include "rewrites/SemanticsProofInvariants.h"
 #include "rewrites/SemanticsQuantifiers.h"
 #include "rewrites/SemanticsRangeForLoops.h"
 #include "rewrites/SemanticsValidateTypeAliases.h"
@@ -70,43 +71,43 @@ namespace {
 
 std::string returnKindSnapshotName(ReturnKind kind) {
   switch (kind) {
-    case ReturnKind::Unknown:
-      return "unknown";
-    case ReturnKind::Int:
-      return "i32";
-    case ReturnKind::Int64:
-      return "i64";
-    case ReturnKind::UInt64:
-      return "u64";
-      case ReturnKind::UInt8:
-        return "u8";
-      case ReturnKind::Int8:
-        return "i8";
-      case ReturnKind::Int16:
-        return "i16";
-      case ReturnKind::UInt16:
-        return "u16";
-      case ReturnKind::UInt32:
-        return "u32";
-      case ReturnKind::Float32:
-        return "f32";
-      case ReturnKind::Float64:
-        return "f64";
-      case ReturnKind::Integer:
-        return "integer";
-      case ReturnKind::Decimal:
-        return "decimal";
-      case ReturnKind::Complex:
-        return "complex";
-      case ReturnKind::Bool:
-        return "bool";
-      case ReturnKind::String:
-        return "string";
-      case ReturnKind::Void:
-        return "void";
-      case ReturnKind::Array:
-        return "array";
-      }
+  case ReturnKind::Unknown:
+    return "unknown";
+  case ReturnKind::Int:
+    return "i32";
+  case ReturnKind::Int64:
+    return "i64";
+  case ReturnKind::UInt64:
+    return "u64";
+  case ReturnKind::UInt8:
+    return "u8";
+  case ReturnKind::Int8:
+    return "i8";
+  case ReturnKind::Int16:
+    return "i16";
+  case ReturnKind::UInt16:
+    return "u16";
+  case ReturnKind::UInt32:
+    return "u32";
+  case ReturnKind::Float32:
+    return "f32";
+  case ReturnKind::Float64:
+    return "f64";
+  case ReturnKind::Integer:
+    return "integer";
+  case ReturnKind::Decimal:
+    return "decimal";
+  case ReturnKind::Complex:
+    return "complex";
+  case ReturnKind::Bool:
+    return "bool";
+  case ReturnKind::String:
+    return "string";
+  case ReturnKind::Void:
+    return "void";
+  case ReturnKind::Array:
+    return "array";
+  }
   return "unknown";
 }
 
@@ -125,7 +126,8 @@ uint64_t hashSemanticNodePath(const std::string &path) {
   return hash == 0 ? 1 : hash;
 }
 
-std::string makeIndexedSemanticNodePath(const std::string &base, const char *segment, size_t index) {
+std::string
+makeIndexedSemanticNodePath(const std::string &base, const char *segment, size_t index) {
   return base + "/" + segment + "[" + std::to_string(index) + "]";
 }
 
@@ -144,10 +146,12 @@ void assignDefinitionSemanticNodeIds(Definition &def) {
   const std::string basePath = "definition:" + def.fullPath;
   def.semanticNodeId = hashSemanticNodePath(basePath);
   for (size_t i = 0; i < def.parameters.size(); ++i) {
-    assignExprSemanticNodeIds(def.parameters[i], makeIndexedSemanticNodePath(basePath, "parameter", i));
+    assignExprSemanticNodeIds(def.parameters[i],
+                              makeIndexedSemanticNodePath(basePath, "parameter", i));
   }
   for (size_t i = 0; i < def.statements.size(); ++i) {
-    assignExprSemanticNodeIds(def.statements[i], makeIndexedSemanticNodePath(basePath, "statement", i));
+    assignExprSemanticNodeIds(def.statements[i],
+                              makeIndexedSemanticNodePath(basePath, "statement", i));
   }
   if (def.returnExpr.has_value()) {
     assignExprSemanticNodeIds(*def.returnExpr, basePath + "/return");
@@ -158,10 +162,12 @@ void assignExecutionSemanticNodeIds(Execution &exec) {
   const std::string basePath = "execution:" + exec.fullPath;
   exec.semanticNodeId = hashSemanticNodePath(basePath);
   for (size_t i = 0; i < exec.arguments.size(); ++i) {
-    assignExprSemanticNodeIds(exec.arguments[i], makeIndexedSemanticNodePath(basePath, "argument", i));
+    assignExprSemanticNodeIds(exec.arguments[i],
+                              makeIndexedSemanticNodePath(basePath, "argument", i));
   }
   for (size_t i = 0; i < exec.bodyArguments.size(); ++i) {
-    assignExprSemanticNodeIds(exec.bodyArguments[i], makeIndexedSemanticNodePath(basePath, "body", i));
+    assignExprSemanticNodeIds(exec.bodyArguments[i],
+                              makeIndexedSemanticNodePath(basePath, "body", i));
   }
 }
 
@@ -175,12 +181,11 @@ void assignSemanticNodeIds(Program &program) {
 }
 
 template <typename CaptureFn>
-bool runTypeResolutionSnapshot(
-    Program &program,
-    const std::string &entryPath,
-    std::string &error,
-    const std::vector<std::string> &semanticTransforms,
-    CaptureFn &&capture) {
+bool runTypeResolutionSnapshot(Program &program,
+                               const std::string &entryPath,
+                               std::string &error,
+                               const std::vector<std::string> &semanticTransforms,
+                               CaptureFn &&capture) {
   error.clear();
   if (!semantics::prepareProgramForTypeResolutionAnalysis(
           program, entryPath, semanticTransforms, error)) {
@@ -188,7 +193,8 @@ bool runTypeResolutionSnapshot(
   }
 
   const std::vector<std::string> defaults = {"io_out", "io_err"};
-  semantics::SemanticsValidator validator(program, entryPath, error, defaults, defaults, nullptr, false);
+  semantics::SemanticsValidator validator(
+      program, entryPath, error, defaults, defaults, nullptr, false);
   if (!validator.run()) {
     return false;
   }
@@ -197,8 +203,7 @@ bool runTypeResolutionSnapshot(
 }
 
 } // namespace
-}
-
+} // namespace semantics
 
 namespace {
 
@@ -240,8 +245,7 @@ bool validateSemanticValidationManifestExecutableShape(std::string &error) {
       return false;
     }
     if (std::find(names.begin(), names.end(), pass.name) != names.end()) {
-      error = "semantic validation manifest has duplicate pass name: " +
-              std::string(pass.name);
+      error = "semantic validation manifest has duplicate pass name: " + std::string(pass.name);
       return false;
     }
     names.push_back(pass.name);
@@ -253,12 +257,10 @@ bool validateSemanticValidationManifestExecutableShape(std::string &error) {
     ids.push_back(pass.id);
 
     if (sawPublication) {
-      error = "semantic validation manifest has pass after publication: " +
-              std::string(pass.name);
+      error = "semantic validation manifest has pass after publication: " + std::string(pass.name);
       return false;
     }
-    if (pass.kind == semantics::SemanticValidationPassKind::Publication &&
-        !sawValidator) {
+    if (pass.kind == semantics::SemanticValidationPassKind::Publication && !sawValidator) {
       error = "semantic validation manifest reached publication before validator: " +
               std::string(pass.name);
       return false;
@@ -275,8 +277,8 @@ bool validateSemanticValidationManifestExecutableShape(std::string &error) {
         return false;
       }
     } else if (pass.kind == semantics::SemanticValidationPassKind::Validation) {
-      error = "semantic validation manifest has unexpected validation pass: " +
-              std::string(pass.name);
+      error =
+          "semantic validation manifest has unexpected validation pass: " + std::string(pass.name);
       return false;
     }
     if (pass.id == semantics::SemanticValidationPassId::SemanticProductPublication) {
@@ -286,8 +288,8 @@ bool validateSemanticValidationManifestExecutableShape(std::string &error) {
       }
       sawPublication = true;
     } else if (pass.kind == semantics::SemanticValidationPassKind::Publication) {
-      error = "semantic validation manifest has unexpected publication pass: " +
-              std::string(pass.name);
+      error =
+          "semantic validation manifest has unexpected publication pass: " + std::string(pass.name);
       return false;
     }
   }
@@ -303,8 +305,7 @@ bool validateSemanticValidationManifestExecutableShape(std::string &error) {
   return true;
 }
 
-bool runSemanticValidationManifestValidatorPass(
-    SemanticValidationManifestExecutionState &state) {
+bool runSemanticValidationManifestValidatorPass(SemanticValidationManifestExecutionState &state) {
   if (state.validator != nullptr || state.validatorPassCompleted) {
     state.error = "semantic validation manifest attempted to run validator twice";
     return false;
@@ -354,232 +355,233 @@ bool runSemanticValidationManifestValidatorPass(
   return true;
 }
 
-bool runSemanticValidationManifestPublicationPass(
-    SemanticValidationManifestExecutionState &state) {
+bool runSemanticValidationManifestPublicationPass(SemanticValidationManifestExecutionState &state) {
   if (!state.validatorPassCompleted || state.validator == nullptr) {
-    state.error =
-        "semantic validation manifest reached publication without validator state";
+    state.error = "semantic validation manifest reached publication without validator state";
     return false;
   }
   if (state.semanticProductPublicationCompleted) {
-    state.error =
-        "semantic validation manifest attempted to publish semantic product twice";
+    state.error = "semantic validation manifest attempted to publish semantic product twice";
     return false;
   }
 
   semantics::SemanticPublicationSurface publicationSurface;
   if (state.semanticProgramOut != nullptr) {
-    publicationSurface =
-        state.validator->takeSemanticPublicationSurfaceForSemanticProduct(
-            state.semanticProductBuildConfig);
+    publicationSurface = state.validator->takeSemanticPublicationSurfaceForSemanticProduct(
+        state.semanticProductBuildConfig);
   }
   semantics::maybeRelieveSemanticAllocatorPressure();
   state.validationBenchmark.captureAfter();
   state.validatorLifetimeBenchmark.captureAfterRun();
   if (state.semanticProgramOut != nullptr) {
-    semantics::publishSemanticProgramAfterValidation(
-        state.program,
-        state.entryPath,
-        std::move(publicationSurface),
-        state.semanticProductBuildConfig,
-        state.benchmarkRuntime,
-        *state.semanticProgramOut);
+    semantics::publishSemanticProgramAfterValidation(state.program,
+                                                     state.entryPath,
+                                                     std::move(publicationSurface),
+                                                     state.semanticProductBuildConfig,
+                                                     state.benchmarkRuntime,
+                                                     *state.semanticProgramOut);
   }
   state.validator.reset();
   state.semanticProductPublicationCompleted = true;
   return true;
 }
 
-bool runSemanticValidationManifestPass(
-    const semantics::SemanticValidationPassManifestEntry &pass,
-    SemanticValidationManifestExecutionState &state) {
+bool runSemanticValidationManifestPass(const semantics::SemanticValidationPassManifestEntry &pass,
+                                       SemanticValidationManifestExecutionState &state) {
   using PassId = semantics::SemanticValidationPassId;
   switch (pass.id) {
-    case PassId::SemanticTransformRules:
-      return semantics::applySemanticTransforms(
-          state.program, state.semanticTransforms, state.error);
-    case PassId::TypeAliases:
-      if (!semantics::rewriteCppClasses(state.program, state.error)) {
-        return false;
-      }
-      if (!semantics::rewriteOpaqueHandles(state.program, state.error)) {
-        return false;
-      }
-      return semantics::rewriteTypeAliases(state.program, state.error);
-    case PassId::ProofConstructs: {
+  case PassId::SemanticTransformRules:
+    return semantics::applySemanticTransforms(state.program, state.semanticTransforms, state.error);
+  case PassId::TypeAliases:
+    if (!semantics::rewriteCppClasses(state.program, state.error)) {
+      return false;
+    }
+    if (!semantics::rewriteOpaqueHandles(state.program, state.error)) {
+      return false;
+    }
+    {
       int errorLine = 0;
       int errorColumn = 0;
-      if (!semantics::lowerProofConstructs(state.program, state.error, errorLine, errorColumn)) {
+      if (!semantics::desugarRefinementTypeAliases(
+              state.program, state.error, errorLine, errorColumn)) {
         if (errorLine > 0) {
           DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
         }
         return false;
       }
-      return true;
     }
-    case PassId::RangeForLoops: {
+    return semantics::rewriteTypeAliases(state.program, state.error);
+  case PassId::ProofConstructs: {
+    int errorLine = 0;
+    int errorColumn = 0;
+    if (!semantics::lowerProofConstructs(state.program, state.error, errorLine, errorColumn)) {
+      if (errorLine > 0) {
+        DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
+      }
+      return false;
+    }
+    return true;
+  }
+  case PassId::RangeForLoops: {
+    int errorLine = 0;
+    int errorColumn = 0;
+    if (!semantics::rewriteQuantifiers(state.program, state.error, errorLine, errorColumn) ||
+        !semantics::rewriteRangeForLoops(state.program, state.error, errorLine, errorColumn)) {
+      if (errorLine > 0) {
+        DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
+      }
+      return false;
+    }
+    return true;
+  }
+  case PassId::ExperimentalGfxConstructors:
+    return semantics::rewriteExperimentalGfxConstructors(state.program, state.error);
+  case PassId::ReflectionGeneratedHelpers:
+    return semantics::rewriteReflectionGeneratedHelpers(state.program, state.error);
+  case PassId::LambdaClosures:
+    return semantics::rewriteLambdaClosures(state.program, state.error);
+  case PassId::BuiltinSoaConversionMethods:
+    return rewriteBuiltinSoaConversionMethods(state.program, state.error);
+  case PassId::BuiltinSoaToAosCalls:
+    return rewriteBuiltinSoaToAosCalls(state.program, state.error);
+  case PassId::BuiltinSoaHelperReturnMetadata:
+    return validateBuiltinSoaHelperReturnMetadataRequirements(state.program, state.error);
+  case PassId::BuiltinSoaAccessCalls:
+    return rewriteBuiltinSoaAccessCalls(state.program, state.error);
+  case PassId::BuiltinSoaCountCalls:
+    return rewriteBuiltinSoaCountCalls(state.program, state.error);
+  case PassId::BuiltinSoaMutatorCalls:
+    return rewriteBuiltinSoaMutatorCalls(state.program, state.error);
+  case PassId::ExperimentalSoaInlineBorrowMethods:
+    return rewriteExperimentalSoaInlineBorrowMethods(state.program, state.error);
+  case PassId::ExperimentalSoaSamePathHelperMethods:
+    return rewriteExperimentalSoaSamePathHelperMethods(state.program, state.error);
+  case PassId::ExperimentalSoaToAosMethods:
+    return rewriteExperimentalSoaToAosMethods(state.program, state.error);
+  case PassId::ExperimentalSoaFieldViewIndexes:
+    return rewriteExperimentalSoaFieldViewIndexes(state.program, state.error);
+  case PassId::ExperimentalSoaFieldViewHelpers:
+    return rewriteExperimentalSoaFieldViewHelpers(state.program, state.error);
+  case PassId::ExperimentalSoaFieldViewCarrierIndexes:
+    return rewriteExperimentalSoaFieldViewCarrierIndexes(state.program, state.error);
+  case PassId::ExperimentalSoaFieldViewAssignTargets:
+    return rewriteExperimentalSoaFieldViewAssignTargets(state.program, state.error);
+  case PassId::BorrowedExperimentalMapMethods:
+    return rewriteBorrowedExperimentalKeyValueMethods(state.program, state.error);
+  case PassId::ExperimentalMapValueMethods:
+    return rewriteExperimentalKeyValueValueMethods(state.program, state.error);
+  case PassId::BuiltinMapInsertMethods:
+    return rewriteBuiltinKeyValueInsertMethods(state.program, state.error);
+  case PassId::CompileTimeBranchPruning:
+    return rewriteCompileTimeIfBranches(state.program, true, state.error);
+  case PassId::TemplateMonomorphization:
+    try {
       int errorLine = 0;
       int errorColumn = 0;
-      if (!semantics::rewriteQuantifiers(state.program, state.error, errorLine, errorColumn) ||
-          !semantics::rewriteRangeForLoops(state.program, state.error, errorLine, errorColumn)) {
+      if (!semantics::monomorphizeTemplates(
+              state.program, state.entryPath, state.error, errorLine, errorColumn)) {
         if (errorLine > 0) {
           DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
         }
         return false;
       }
-      return true;
-    }
-    case PassId::ExperimentalGfxConstructors:
-      return semantics::rewriteExperimentalGfxConstructors(state.program, state.error);
-    case PassId::ReflectionGeneratedHelpers:
-      return semantics::rewriteReflectionGeneratedHelpers(state.program, state.error);
-    case PassId::LambdaClosures:
-      return semantics::rewriteLambdaClosures(state.program, state.error);
-    case PassId::BuiltinSoaConversionMethods:
-      return rewriteBuiltinSoaConversionMethods(state.program, state.error);
-    case PassId::BuiltinSoaToAosCalls:
-      return rewriteBuiltinSoaToAosCalls(state.program, state.error);
-    case PassId::BuiltinSoaHelperReturnMetadata:
-      return validateBuiltinSoaHelperReturnMetadataRequirements(
-          state.program, state.error);
-    case PassId::BuiltinSoaAccessCalls:
-      return rewriteBuiltinSoaAccessCalls(state.program, state.error);
-    case PassId::BuiltinSoaCountCalls:
-      return rewriteBuiltinSoaCountCalls(state.program, state.error);
-    case PassId::BuiltinSoaMutatorCalls:
-      return rewriteBuiltinSoaMutatorCalls(state.program, state.error);
-    case PassId::ExperimentalSoaInlineBorrowMethods:
-      return rewriteExperimentalSoaInlineBorrowMethods(state.program, state.error);
-    case PassId::ExperimentalSoaSamePathHelperMethods:
-      return rewriteExperimentalSoaSamePathHelperMethods(state.program, state.error);
-    case PassId::ExperimentalSoaToAosMethods:
-      return rewriteExperimentalSoaToAosMethods(state.program, state.error);
-    case PassId::ExperimentalSoaFieldViewIndexes:
-      return rewriteExperimentalSoaFieldViewIndexes(state.program, state.error);
-    case PassId::ExperimentalSoaFieldViewHelpers:
-      return rewriteExperimentalSoaFieldViewHelpers(state.program, state.error);
-    case PassId::ExperimentalSoaFieldViewCarrierIndexes:
-      return rewriteExperimentalSoaFieldViewCarrierIndexes(state.program, state.error);
-    case PassId::ExperimentalSoaFieldViewAssignTargets:
-      return rewriteExperimentalSoaFieldViewAssignTargets(state.program, state.error);
-    case PassId::BorrowedExperimentalMapMethods:
-      return rewriteBorrowedExperimentalKeyValueMethods(state.program, state.error);
-    case PassId::ExperimentalMapValueMethods:
-      return rewriteExperimentalKeyValueValueMethods(state.program, state.error);
-    case PassId::BuiltinMapInsertMethods:
-      return rewriteBuiltinKeyValueInsertMethods(state.program, state.error);
-    case PassId::CompileTimeBranchPruning:
-      return rewriteCompileTimeIfBranches(state.program, true, state.error);
-    case PassId::TemplateMonomorphization:
-      try {
-        int errorLine = 0;
-        int errorColumn = 0;
-        if (!semantics::monomorphizeTemplates(
-                state.program, state.entryPath, state.error, errorLine, errorColumn)) {
-          if (errorLine > 0) {
-            DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
-          }
-          return false;
-        }
-        if (!semantics::rewriteInstanceContractClauses(
-                state.program, state.error, errorLine, errorColumn)) {
-          if (errorLine > 0) {
-            DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
-          }
-          return false;
-        }
-        return semantics::rewriteReflectionGeneratedHelpersForPackSpecializations(
-            state.program, state.error);
-      } catch (const std::exception &ex) {
-        state.error = std::string("template monomorphization exception: ") +
-                      ex.what();
-        return false;
-      }
-    case PassId::FunctionValues:
-      return semantics::rewriteFunctionValues(state.program, state.defaultEffects, state.error);
-    case PassId::CompileTimeSpecializedBranchPruning:
-      return rewriteCompileTimeIfBranches(state.program, false, state.error);
-    case PassId::ReflectionMetadataQueries:
-      return semantics::rewriteReflectionMetadataQueries(state.program, state.error);
-    case PassId::ConvertConstructors:
-      return semantics::rewriteConvertConstructors(state.program, state.error);
-    case PassId::ValidatorPasses:
-      return runSemanticValidationManifestValidatorPass(state);
-    case PassId::PurityAssertions: {
-      if (!state.validatorPassCompleted || state.validator == nullptr) {
-        state.error =
-            "semantic validation manifest reached purity assertions without validator state";
-        return false;
-      }
-      const std::optional<semantics::PureViolation> violation =
-          semantics::findPureViolation(state.program, state.validator->effectDemands());
-      if (violation.has_value()) {
-        state.error = violation->message;
-        if (violation->line > 0) {
-          DiagnosticSink(state.diagnosticInfo)
-              .capturePrimarySpanIfUnset(violation->line, violation->column);
-        }
-        return false;
-      }
-      return true;
-    }
-    case PassId::ProofErasure: {
-      if (!state.validatorPassCompleted || state.validator == nullptr) {
-        state.error = "semantic validation manifest reached proof erasure without validator state";
-        return false;
-      }
-      int errorLine = 0;
-      int errorColumn = 0;
-      if (!semantics::eraseProofConstructs(
-              state.program, state.validator->proofSites(), state.error, errorLine, errorColumn)) {
+      if (!semantics::rewriteInstanceContractClauses(
+              state.program, state.error, errorLine, errorColumn)) {
         if (errorLine > 0) {
           DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
         }
         return false;
       }
-      if (!state.program.proofAnnotations.empty()) {
-        state.validator->invalidatePostMutationAstCaches();
-      }
-      return true;
+      return semantics::rewriteReflectionGeneratedHelpersForPackSpecializations(state.program,
+                                                                                state.error);
+    } catch (const std::exception &ex) {
+      state.error = std::string("template monomorphization exception: ") + ex.what();
+      return false;
     }
-    case PassId::OmittedStructInitializers:
-      if (!state.validatorPassCompleted || state.validator == nullptr) {
-        state.error =
-            "semantic validation manifest reached omitted initializer rewrite before validator";
-        return false;
+  case PassId::FunctionValues:
+    return semantics::rewriteFunctionValues(state.program, state.defaultEffects, state.error);
+  case PassId::CompileTimeSpecializedBranchPruning:
+    return rewriteCompileTimeIfBranches(state.program, false, state.error);
+  case PassId::ReflectionMetadataQueries:
+    return semantics::rewriteReflectionMetadataQueries(state.program, state.error);
+  case PassId::ConvertConstructors:
+    return semantics::rewriteConvertConstructors(state.program, state.error);
+  case PassId::ValidatorPasses:
+    return runSemanticValidationManifestValidatorPass(state);
+  case PassId::PurityAssertions: {
+    if (!state.validatorPassCompleted || state.validator == nullptr) {
+      state.error =
+          "semantic validation manifest reached purity assertions without validator state";
+      return false;
+    }
+    const std::optional<semantics::PureViolation> violation =
+        semantics::findPureViolation(state.program, state.validator->effectDemands());
+    if (violation.has_value()) {
+      state.error = violation->message;
+      if (violation->line > 0) {
+        DiagnosticSink(state.diagnosticInfo)
+            .capturePrimarySpanIfUnset(violation->line, violation->column);
       }
-      if (!rewriteOmittedStructInitializers(state.program, state.error)) {
-        return false;
+      return false;
+    }
+    return true;
+  }
+  case PassId::ProofErasure: {
+    if (!state.validatorPassCompleted || state.validator == nullptr) {
+      state.error = "semantic validation manifest reached proof erasure without validator state";
+      return false;
+    }
+    int errorLine = 0;
+    int errorColumn = 0;
+    if (!semantics::eraseProofConstructs(
+            state.program, state.validator->proofSites(), state.error, errorLine, errorColumn)) {
+      if (errorLine > 0) {
+        DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
       }
+      return false;
+    }
+    if (!state.program.proofAnnotations.empty()) {
       state.validator->invalidatePostMutationAstCaches();
-      return true;
-    case PassId::VectorElementPlaces:
-      if (!state.validatorPassCompleted || state.validator == nullptr) {
-        state.error =
-            "semantic validation manifest reached vector element places without validator state";
-        return false;
-      }
-      if (!state.validator->vectorElementPlaceSites().empty()) {
-        semantics::rewriteVectorElementPlaces(state.program,
-                                              state.validator->vectorElementPlaceSites());
-        state.validator->invalidatePostMutationAstCaches();
-      }
-      return true;
-    case PassId::SemanticNodeIdAssignment:
-      if (!state.validatorPassCompleted || state.validator == nullptr) {
-        state.error =
-            "semantic validation manifest reached node-id assignment without validator state";
-        return false;
-      }
-      semantics::assignSemanticNodeIds(state.program);
-      state.validator->invalidatePilotRoutingSemanticCollectors();
-      return true;
-    case PassId::SemanticProductPublication:
-      return runSemanticValidationManifestPublicationPass(state);
+    }
+    return true;
+  }
+  case PassId::OmittedStructInitializers:
+    if (!state.validatorPassCompleted || state.validator == nullptr) {
+      state.error =
+          "semantic validation manifest reached omitted initializer rewrite before validator";
+      return false;
+    }
+    if (!rewriteOmittedStructInitializers(state.program, state.error)) {
+      return false;
+    }
+    state.validator->invalidatePostMutationAstCaches();
+    return true;
+  case PassId::VectorElementPlaces:
+    if (!state.validatorPassCompleted || state.validator == nullptr) {
+      state.error =
+          "semantic validation manifest reached vector element places without validator state";
+      return false;
+    }
+    if (!state.validator->vectorElementPlaceSites().empty()) {
+      semantics::rewriteVectorElementPlaces(state.program,
+                                            state.validator->vectorElementPlaceSites());
+      state.validator->invalidatePostMutationAstCaches();
+    }
+    return true;
+  case PassId::SemanticNodeIdAssignment:
+    if (!state.validatorPassCompleted || state.validator == nullptr) {
+      state.error =
+          "semantic validation manifest reached node-id assignment without validator state";
+      return false;
+    }
+    semantics::assignSemanticNodeIds(state.program);
+    state.validator->invalidatePilotRoutingSemanticCollectors();
+    return true;
+  case PassId::SemanticProductPublication:
+    return runSemanticValidationManifestPublicationPass(state);
   }
 
-  state.error = "semantic validation manifest has no runner for pass: " +
-                std::string(pass.name);
+  state.error = "semantic validation manifest has no runner for pass: " + std::string(pass.name);
   return false;
 }
 
@@ -607,10 +609,8 @@ bool runSemanticValidationManifest(SemanticValidationManifestExecutionState &sta
       return;
     }
     auto &defs = state.program.definitions;
-    auto pivot = std::stable_partition(defs.begin(), defs.end(),
-                                       [&](const Definition &def) {
-                                         return !isInternalStdlibDef(def);
-                                       });
+    auto pivot = std::stable_partition(
+        defs.begin(), defs.end(), [&](const Definition &def) { return !isInternalStdlibDef(def); });
     if (pivot == defs.end()) {
       return;
     }
@@ -635,8 +635,8 @@ bool runSemanticValidationManifest(SemanticValidationManifestExecutionState &sta
 
   for (const auto &pass : semantics::semanticValidationPassManifest()) {
     if (state.semanticProductPublicationCompleted) {
-      state.error = "semantic validation manifest has pass after publication: " +
-                    std::string(pass.name);
+      state.error =
+          "semantic validation manifest has pass after publication: " + std::string(pass.name);
       return false;
     }
     if (pass.kind == PassKind::CompatibilityRewrite) {
@@ -656,8 +656,7 @@ bool runSemanticValidationManifest(SemanticValidationManifestExecutionState &sta
     return false;
   }
   if (!state.semanticProductPublicationCompleted) {
-    state.error =
-        "semantic validation manifest is missing semantic-product-publication";
+    state.error = "semantic validation manifest is missing semantic-product-publication";
     return false;
   }
   return true;
@@ -699,7 +698,8 @@ bool runSemanticValidation(Program &program,
   } validationDiagnosticScope{diagnosticSink, error, validationSucceeded};
   const semantics::ScopedSemanticAllocatorReliefDisable scopedBenchmarkAllocatorReliefDisable(
       benchmarkRuntime.usesAllocatorSampling());
-  auto validatorLifetimeBenchmark = semantics::SemanticValidatorLifetimeBenchmark::fromEnvironment();
+  auto validatorLifetimeBenchmark =
+      semantics::SemanticValidatorLifetimeBenchmark::fromEnvironment();
   semantics::SemanticValidationBenchmarkPhase validationBenchmark(benchmarkRuntime);
   SemanticValidationManifestExecutionState manifestState{
       program,
@@ -761,20 +761,19 @@ bool Semantics::validate(Program &program,
                                lazyStdlibModuleKeys);
 }
 
-bool validateSemanticsForBenchmark(
-    Program &program,
-    const std::string &entryPath,
-    std::string &error,
-    const std::vector<std::string> &defaultEffects,
-    const std::vector<std::string> &entryDefaultEffects,
-    const std::vector<std::string> &semanticTransforms,
-    SemanticDiagnosticInfo *diagnosticInfo,
-    bool collectDiagnostics,
-    SemanticProgram *semanticProgramOut,
-    const SemanticProductBuildConfig *semanticProductBuildConfig,
-    const SemanticValidationBenchmarkConfig &benchmarkConfig,
-    const SemanticValidationBenchmarkObserver &benchmarkObserver,
-    const std::unordered_set<std::string> *lazyStdlibModuleKeys) {
+bool validateSemanticsForBenchmark(Program &program,
+                                   const std::string &entryPath,
+                                   std::string &error,
+                                   const std::vector<std::string> &defaultEffects,
+                                   const std::vector<std::string> &entryDefaultEffects,
+                                   const std::vector<std::string> &semanticTransforms,
+                                   SemanticDiagnosticInfo *diagnosticInfo,
+                                   bool collectDiagnostics,
+                                   SemanticProgram *semanticProgramOut,
+                                   const SemanticProductBuildConfig *semanticProductBuildConfig,
+                                   const SemanticValidationBenchmarkConfig &benchmarkConfig,
+                                   const SemanticValidationBenchmarkObserver &benchmarkObserver,
+                                   const std::unordered_set<std::string> *lazyStdlibModuleKeys) {
   return runSemanticValidation(program,
                                entryPath,
                                error,
@@ -797,18 +796,19 @@ bool semantics::computeTypeResolutionReturnSnapshotForTesting(
     TypeResolutionReturnSnapshot &out,
     const std::vector<std::string> &semanticTransforms) {
   out = {};
-  return runTypeResolutionSnapshot(program, entryPath, error, semanticTransforms, [&](auto &validator) {
-    const auto entries = validator.returnResolutionSnapshotForTesting();
-    out.entries.reserve(entries.size());
-    for (const auto &entry : entries) {
-      out.entries.push_back(TypeResolutionReturnSnapshotEntry{
-          entry.definitionPath,
-          returnKindSnapshotName(entry.kind),
-          entry.structPath,
-          bindingTypeTextForSnapshot(entry.binding),
+  return runTypeResolutionSnapshot(
+      program, entryPath, error, semanticTransforms, [&](auto &validator) {
+        const auto entries = validator.returnResolutionSnapshotForTesting();
+        out.entries.reserve(entries.size());
+        for (const auto &entry : entries) {
+          out.entries.push_back(TypeResolutionReturnSnapshotEntry{
+              entry.definitionPath,
+              returnKindSnapshotName(entry.kind),
+              entry.structPath,
+              bindingTypeTextForSnapshot(entry.binding),
+          });
+        }
       });
-    }
-  });
 }
 
 std::string semantics::runSemanticsReturnKindNameStep(
@@ -826,45 +826,48 @@ bool semantics::computeTypeResolutionLocalBindingSnapshotForTesting(
     TypeResolutionLocalBindingSnapshot &out,
     const std::vector<std::string> &semanticTransforms) {
   out = {};
-  return runTypeResolutionSnapshot(program, entryPath, error, semanticTransforms, [&](auto &validator) {
-    const auto entries = validator.localAutoBindingSnapshotForTesting();
-    out.entries.reserve(entries.size());
-    for (const auto &entry : entries) {
-      out.entries.push_back(TypeResolutionLocalBindingSnapshotEntry{
-          entry.scopePath,
-          entry.bindingName,
-          entry.sourceLine,
-          entry.sourceColumn,
-          bindingTypeTextForSnapshot(entry.binding),
-          entry.initializerResolvedPath,
-          bindingTypeTextForSnapshot(entry.initializerBinding),
-          bindingTypeTextForSnapshot(entry.initializerReceiverBinding),
-          entry.initializerQueryTypeText,
-          entry.initializerResultHasValue,
-          entry.initializerResultValueType,
-          entry.initializerResultErrorType,
-          entry.initializerHasTry,
-          entry.initializerTryOperandResolvedPath,
-          bindingTypeTextForSnapshot(entry.initializerTryOperandBinding),
-          bindingTypeTextForSnapshot(entry.initializerTryOperandReceiverBinding),
-          entry.initializerTryOperandQueryTypeText,
-          entry.initializerTryValueType,
-          entry.initializerTryErrorType,
-          entry.initializerHasTry ? returnKindSnapshotName(entry.initializerTryContextReturnKind) : std::string{},
-          entry.initializerTryOnErrorHandlerPath,
-          entry.initializerTryOnErrorErrorType,
-          entry.initializerTryOnErrorBoundArgCount,
-          entry.initializerDirectCallResolvedPath,
-          entry.initializerDirectCallReturnKind != ReturnKind::Unknown
-              ? returnKindSnapshotName(entry.initializerDirectCallReturnKind)
-              : std::string{},
-          entry.initializerMethodCallResolvedPath,
-          entry.initializerMethodCallReturnKind != ReturnKind::Unknown
-              ? returnKindSnapshotName(entry.initializerMethodCallReturnKind)
-              : std::string{},
+  return runTypeResolutionSnapshot(
+      program, entryPath, error, semanticTransforms, [&](auto &validator) {
+        const auto entries = validator.localAutoBindingSnapshotForTesting();
+        out.entries.reserve(entries.size());
+        for (const auto &entry : entries) {
+          out.entries.push_back(TypeResolutionLocalBindingSnapshotEntry{
+              entry.scopePath,
+              entry.bindingName,
+              entry.sourceLine,
+              entry.sourceColumn,
+              bindingTypeTextForSnapshot(entry.binding),
+              entry.initializerResolvedPath,
+              bindingTypeTextForSnapshot(entry.initializerBinding),
+              bindingTypeTextForSnapshot(entry.initializerReceiverBinding),
+              entry.initializerQueryTypeText,
+              entry.initializerResultHasValue,
+              entry.initializerResultValueType,
+              entry.initializerResultErrorType,
+              entry.initializerHasTry,
+              entry.initializerTryOperandResolvedPath,
+              bindingTypeTextForSnapshot(entry.initializerTryOperandBinding),
+              bindingTypeTextForSnapshot(entry.initializerTryOperandReceiverBinding),
+              entry.initializerTryOperandQueryTypeText,
+              entry.initializerTryValueType,
+              entry.initializerTryErrorType,
+              entry.initializerHasTry
+                  ? returnKindSnapshotName(entry.initializerTryContextReturnKind)
+                  : std::string{},
+              entry.initializerTryOnErrorHandlerPath,
+              entry.initializerTryOnErrorErrorType,
+              entry.initializerTryOnErrorBoundArgCount,
+              entry.initializerDirectCallResolvedPath,
+              entry.initializerDirectCallReturnKind != ReturnKind::Unknown
+                  ? returnKindSnapshotName(entry.initializerDirectCallReturnKind)
+                  : std::string{},
+              entry.initializerMethodCallResolvedPath,
+              entry.initializerMethodCallReturnKind != ReturnKind::Unknown
+                  ? returnKindSnapshotName(entry.initializerMethodCallReturnKind)
+                  : std::string{},
+          });
+        }
       });
-    }
-  });
 }
 
 bool semantics::computeTypeResolutionQueryCallSnapshotForTesting(
@@ -874,23 +877,24 @@ bool semantics::computeTypeResolutionQueryCallSnapshotForTesting(
     TypeResolutionQueryCallSnapshot &out,
     const std::vector<std::string> &semanticTransforms) {
   out = {};
-  return runTypeResolutionSnapshot(program, entryPath, error, semanticTransforms, [&](auto &validator) {
-    const auto entries = validator.queryFactSnapshotForSemanticProduct();
-    out.entries.reserve(entries.size());
-    for (const auto &entry : entries) {
-      if (entry.typeText.empty()) {
-        continue;
-      }
-      out.entries.push_back(TypeResolutionQueryCallSnapshotEntry{
-          entry.scopePath,
-          entry.callName,
-          entry.resolvedPath,
-          entry.sourceLine,
-          entry.sourceColumn,
-          entry.typeText,
+  return runTypeResolutionSnapshot(
+      program, entryPath, error, semanticTransforms, [&](auto &validator) {
+        const auto entries = validator.queryFactSnapshotForSemanticProduct();
+        out.entries.reserve(entries.size());
+        for (const auto &entry : entries) {
+          if (entry.typeText.empty()) {
+            continue;
+          }
+          out.entries.push_back(TypeResolutionQueryCallSnapshotEntry{
+              entry.scopePath,
+              entry.callName,
+              entry.resolvedPath,
+              entry.sourceLine,
+              entry.sourceColumn,
+              entry.typeText,
+          });
+        }
       });
-    }
-  });
 }
 
 bool semantics::computeTypeResolutionQueryBindingSnapshotForTesting(
@@ -900,23 +904,24 @@ bool semantics::computeTypeResolutionQueryBindingSnapshotForTesting(
     TypeResolutionQueryBindingSnapshot &out,
     const std::vector<std::string> &semanticTransforms) {
   out.entries.clear();
-  return runTypeResolutionSnapshot(program, entryPath, error, semanticTransforms, [&](auto &validator) {
-    const auto entries = validator.queryFactSnapshotForSemanticProduct();
-    out.entries.reserve(entries.size());
-    for (const auto &entry : entries) {
-      if (entry.binding.typeName.empty()) {
-        continue;
-      }
-      out.entries.push_back(TypeResolutionQueryBindingSnapshotEntry{
-          entry.scopePath,
-          entry.callName,
-          entry.resolvedPath,
-          entry.sourceLine,
-          entry.sourceColumn,
-          bindingTypeTextForSnapshot(entry.binding),
+  return runTypeResolutionSnapshot(
+      program, entryPath, error, semanticTransforms, [&](auto &validator) {
+        const auto entries = validator.queryFactSnapshotForSemanticProduct();
+        out.entries.reserve(entries.size());
+        for (const auto &entry : entries) {
+          if (entry.binding.typeName.empty()) {
+            continue;
+          }
+          out.entries.push_back(TypeResolutionQueryBindingSnapshotEntry{
+              entry.scopePath,
+              entry.callName,
+              entry.resolvedPath,
+              entry.sourceLine,
+              entry.sourceColumn,
+              bindingTypeTextForSnapshot(entry.binding),
+          });
+        }
       });
-    }
-  });
 }
 
 bool semantics::computeTypeResolutionQueryResultTypeSnapshotForTesting(
@@ -926,25 +931,26 @@ bool semantics::computeTypeResolutionQueryResultTypeSnapshotForTesting(
     TypeResolutionQueryResultTypeSnapshot &out,
     const std::vector<std::string> &semanticTransforms) {
   out.entries.clear();
-  return runTypeResolutionSnapshot(program, entryPath, error, semanticTransforms, [&](auto &validator) {
-    const auto entries = validator.queryFactSnapshotForSemanticProduct();
-    out.entries.reserve(entries.size());
-    for (const auto &entry : entries) {
-      if (!entry.hasResultType) {
-        continue;
-      }
-      out.entries.push_back(TypeResolutionQueryResultTypeSnapshotEntry{
-          entry.scopePath,
-          entry.callName,
-          entry.resolvedPath,
-          entry.sourceLine,
-          entry.sourceColumn,
-          entry.resultTypeHasValue,
-          entry.resultValueType,
-          entry.resultErrorType,
+  return runTypeResolutionSnapshot(
+      program, entryPath, error, semanticTransforms, [&](auto &validator) {
+        const auto entries = validator.queryFactSnapshotForSemanticProduct();
+        out.entries.reserve(entries.size());
+        for (const auto &entry : entries) {
+          if (!entry.hasResultType) {
+            continue;
+          }
+          out.entries.push_back(TypeResolutionQueryResultTypeSnapshotEntry{
+              entry.scopePath,
+              entry.callName,
+              entry.resolvedPath,
+              entry.sourceLine,
+              entry.sourceColumn,
+              entry.resultTypeHasValue,
+              entry.resultValueType,
+              entry.resultErrorType,
+          });
+        }
       });
-    }
-  });
 }
 
 bool semantics::computeTypeResolutionTryValueSnapshotForTesting(
@@ -954,27 +960,28 @@ bool semantics::computeTypeResolutionTryValueSnapshotForTesting(
     TypeResolutionTryValueSnapshot &out,
     const std::vector<std::string> &semanticTransforms) {
   out.entries.clear();
-  return runTypeResolutionSnapshot(program, entryPath, error, semanticTransforms, [&](auto &validator) {
-    const auto entries = validator.tryFactSnapshotForSemanticProduct();
-    out.entries.reserve(entries.size());
-    for (const auto &entry : entries) {
-      out.entries.push_back(TypeResolutionTryValueSnapshotEntry{
-          entry.scopePath,
-          entry.operandResolvedPath,
-          entry.sourceLine,
-          entry.sourceColumn,
-          bindingTypeTextForSnapshot(entry.operandBinding),
-          bindingTypeTextForSnapshot(entry.operandReceiverBinding),
-          entry.operandQueryTypeText,
-          entry.valueType,
-          entry.errorType,
-          returnKindSnapshotName(entry.contextReturnKind),
-          entry.onErrorHandlerPath,
-          entry.onErrorErrorType,
-          entry.onErrorBoundArgCount,
+  return runTypeResolutionSnapshot(
+      program, entryPath, error, semanticTransforms, [&](auto &validator) {
+        const auto entries = validator.tryFactSnapshotForSemanticProduct();
+        out.entries.reserve(entries.size());
+        for (const auto &entry : entries) {
+          out.entries.push_back(TypeResolutionTryValueSnapshotEntry{
+              entry.scopePath,
+              entry.operandResolvedPath,
+              entry.sourceLine,
+              entry.sourceColumn,
+              bindingTypeTextForSnapshot(entry.operandBinding),
+              bindingTypeTextForSnapshot(entry.operandReceiverBinding),
+              entry.operandQueryTypeText,
+              entry.valueType,
+              entry.errorType,
+              returnKindSnapshotName(entry.contextReturnKind),
+              entry.onErrorHandlerPath,
+              entry.onErrorErrorType,
+              entry.onErrorBoundArgCount,
+          });
+        }
       });
-    }
-  });
 }
 
 bool semantics::computeTypeResolutionCallBindingSnapshotForTesting(
@@ -984,20 +991,21 @@ bool semantics::computeTypeResolutionCallBindingSnapshotForTesting(
     TypeResolutionCallBindingSnapshot &out,
     const std::vector<std::string> &semanticTransforms) {
   out = {};
-  return runTypeResolutionSnapshot(program, entryPath, error, semanticTransforms, [&](auto &validator) {
-    const auto entries = validator.callBindingSnapshotForTesting();
-    out.entries.reserve(entries.size());
-    for (const auto &entry : entries) {
-      out.entries.push_back(TypeResolutionCallBindingSnapshotEntry{
-          entry.scopePath,
-          entry.callName,
-          entry.resolvedPath,
-          entry.sourceLine,
-          entry.sourceColumn,
-          bindingTypeTextForSnapshot(entry.binding),
+  return runTypeResolutionSnapshot(
+      program, entryPath, error, semanticTransforms, [&](auto &validator) {
+        const auto entries = validator.callBindingSnapshotForTesting();
+        out.entries.reserve(entries.size());
+        for (const auto &entry : entries) {
+          out.entries.push_back(TypeResolutionCallBindingSnapshotEntry{
+              entry.scopePath,
+              entry.callName,
+              entry.resolvedPath,
+              entry.sourceLine,
+              entry.sourceColumn,
+              bindingTypeTextForSnapshot(entry.binding),
+          });
+        }
       });
-    }
-  });
 }
 
 bool semantics::computeTypeResolutionQueryReceiverBindingSnapshotForTesting(
@@ -1007,23 +1015,24 @@ bool semantics::computeTypeResolutionQueryReceiverBindingSnapshotForTesting(
     TypeResolutionQueryReceiverBindingSnapshot &out,
     const std::vector<std::string> &semanticTransforms) {
   out = {};
-  return runTypeResolutionSnapshot(program, entryPath, error, semanticTransforms, [&](auto &validator) {
-    const auto entries = validator.queryFactSnapshotForSemanticProduct();
-    out.entries.reserve(entries.size());
-    for (const auto &entry : entries) {
-      if (entry.receiverBinding.typeName.empty()) {
-        continue;
-      }
-      out.entries.push_back(TypeResolutionQueryReceiverBindingSnapshotEntry{
-          entry.scopePath,
-          entry.callName,
-          entry.resolvedPath,
-          entry.sourceLine,
-          entry.sourceColumn,
-          bindingTypeTextForSnapshot(entry.receiverBinding),
+  return runTypeResolutionSnapshot(
+      program, entryPath, error, semanticTransforms, [&](auto &validator) {
+        const auto entries = validator.queryFactSnapshotForSemanticProduct();
+        out.entries.reserve(entries.size());
+        for (const auto &entry : entries) {
+          if (entry.receiverBinding.typeName.empty()) {
+            continue;
+          }
+          out.entries.push_back(TypeResolutionQueryReceiverBindingSnapshotEntry{
+              entry.scopePath,
+              entry.callName,
+              entry.resolvedPath,
+              entry.sourceLine,
+              entry.sourceColumn,
+              bindingTypeTextForSnapshot(entry.receiverBinding),
+          });
+        }
       });
-    }
-  });
 }
 
 bool semantics::computeTypeResolutionOnErrorSnapshotForTesting(
@@ -1033,22 +1042,23 @@ bool semantics::computeTypeResolutionOnErrorSnapshotForTesting(
     TypeResolutionOnErrorSnapshot &out,
     const std::vector<std::string> &semanticTransforms) {
   out.entries.clear();
-  return runTypeResolutionSnapshot(program, entryPath, error, semanticTransforms, [&](auto &validator) {
-    const auto entries = validator.onErrorFactSnapshotForSemanticProduct();
-    out.entries.reserve(entries.size());
-    for (const auto &entry : entries) {
-      out.entries.push_back(TypeResolutionOnErrorSnapshotEntry{
-          entry.definitionPath,
-          returnKindSnapshotName(entry.returnKind),
-          entry.handlerPath,
-          entry.errorType,
-          entry.boundArgCount,
-          entry.returnResultHasValue,
-          entry.returnResultValueType,
-          entry.returnResultErrorType,
+  return runTypeResolutionSnapshot(
+      program, entryPath, error, semanticTransforms, [&](auto &validator) {
+        const auto entries = validator.onErrorFactSnapshotForSemanticProduct();
+        out.entries.reserve(entries.size());
+        for (const auto &entry : entries) {
+          out.entries.push_back(TypeResolutionOnErrorSnapshotEntry{
+              entry.definitionPath,
+              returnKindSnapshotName(entry.returnKind),
+              entry.handlerPath,
+              entry.errorType,
+              entry.boundArgCount,
+              entry.returnResultHasValue,
+              entry.returnResultValueType,
+              entry.returnResultErrorType,
+          });
+        }
       });
-    }
-  });
 }
 
 bool semantics::computeTypeResolutionValidationContextSnapshotForTesting(
@@ -1058,30 +1068,31 @@ bool semantics::computeTypeResolutionValidationContextSnapshotForTesting(
     TypeResolutionValidationContextSnapshot &out,
     const std::vector<std::string> &semanticTransforms) {
   out.entries.clear();
-  return runTypeResolutionSnapshot(program, entryPath, error, semanticTransforms, [&](auto &validator) {
-    const auto entries = validator.takeCollectedCallableSummariesForSemanticProduct();
-    out.entries.reserve(entries.size());
-    for (const auto &entry : entries) {
-      if (entry.isExecution) {
-        continue;
-      }
-      out.entries.push_back(TypeResolutionValidationContextSnapshotEntry{
-          entry.fullPath,
-          returnKindSnapshotName(entry.returnKind),
-          entry.isCompute,
-          entry.isUnsafe,
-          entry.activeEffects,
-          entry.hasResultType,
-          entry.resultTypeHasValue,
-          entry.resultValueType,
-          entry.resultErrorType,
-          entry.hasOnError,
-          entry.onErrorHandlerPath,
-          entry.onErrorErrorType,
-          entry.onErrorBoundArgCount,
+  return runTypeResolutionSnapshot(
+      program, entryPath, error, semanticTransforms, [&](auto &validator) {
+        const auto entries = validator.takeCollectedCallableSummariesForSemanticProduct();
+        out.entries.reserve(entries.size());
+        for (const auto &entry : entries) {
+          if (entry.isExecution) {
+            continue;
+          }
+          out.entries.push_back(TypeResolutionValidationContextSnapshotEntry{
+              entry.fullPath,
+              returnKindSnapshotName(entry.returnKind),
+              entry.isCompute,
+              entry.isUnsafe,
+              entry.activeEffects,
+              entry.hasResultType,
+              entry.resultTypeHasValue,
+              entry.resultValueType,
+              entry.resultErrorType,
+              entry.hasOnError,
+              entry.onErrorHandlerPath,
+              entry.onErrorErrorType,
+              entry.onErrorBoundArgCount,
+          });
+        }
       });
-    }
-  });
 }
 
 } // namespace primec

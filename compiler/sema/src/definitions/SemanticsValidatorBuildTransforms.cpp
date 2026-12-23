@@ -72,11 +72,14 @@ std::string ensureTransformDefinitionError(const Definition &def) {
   const bool hasProve = std::any_of(def.transforms.begin(),
                                     def.transforms.end(),
                                     [](const Transform &t) { return t.name == "prove"; });
+  const bool hasLemma = std::any_of(def.transforms.begin(),
+                                    def.transforms.end(),
+                                    [](const Transform &t) { return t.name == "lemma"; });
   for (const Transform &transform : def.transforms) {
     if (transform.name == "return" && transform.templateArgs.size() == 1 &&
         (transform.templateArgs.front() == "void" || transform.templateArgs.front() == "never")) {
       if (transform.templateArgs.front() == "void" &&
-          (hasModifies || (hasProve && hasMutRefParam))) {
+          (hasModifies || hasLemma || (hasProve && hasMutRefParam))) {
         continue;
       }
       return "ensure needs a returned value to check, but " + def.fullPath + " returns " +

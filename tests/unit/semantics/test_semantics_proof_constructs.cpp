@@ -413,3 +413,87 @@ TEST_CASE("test prove is accepted without pure") {
   CHECK_MESSAGE(ok.ok, ok.error);
   CHECK(findAnnotation(ok.program.proofAnnotations, "prove", "/id_prop", "") != nullptr);
 }
+
+TEST_CASE("struct invariants are recorded and stripped from runtime transforms") {
+  const Validated ok =
+      validate("[struct invariant(greater_than(capacity, 0i32), greater_equal(len, 0i32), "
+               "less_equal(len, capacity))]\n"
+               "RingHeader() {\n"
+               "  [i32] capacity{1i32}\n"
+               "  [i32 mut] len{0i32}\n"
+               "}\n"
+               "[return<int>]\nmain() {\n  [RingHeader] r{RingHeader{4i32, 0i32}}\n  "
+               "return(r.capacity)\n}\n");
+  CHECK_MESSAGE(ok.ok, ok.error);
+  CHECK(countKind(ok.program.proofAnnotations, "invariant") == 3);
+  const primec::Definition *ring = findDefinition(ok.program, "/RingHeader");
+  REQUIRE(ring != nullptr);
+  for (const primec::Transform &transform : ring->transforms) {
+    CHECK(transform.name != "invariant");
+  }
+  checkRejected("[struct invariant]\nBad() { [i32] x{0i32} }\n"
+                "[return<int>]\nmain() { return(0i32) }\n",
+                "invariant takes one or more predicates");
+  checkRejected("[struct invariant(greater_than(old(x), 0i32))]\nBad() { [i32] x{1i32} }\n"
+                "[return<int>]\nmain() { return(0i32) }\n",
+                "old(...) is not allowed in struct invariant");
+}
+
+TEST_CASE("refinement type aliases erase to their base type at runtime") {
+  const Validated ok = validate("[type where(greater_than(value, 0i32))]\n"
+                                "Positive() { i32 }\n"
+                                "[Positive pure prove]\n"
+                                "inc_pos([Positive] x) {\n"
+                                "  [Positive] y{plus(x, 1i32)}\n"
+                                "  return(y)\n"
+                                "}\n"
+                                "[return<int>]\nmain() { return(inc_pos(3i32)) }\n");
+  CHECK_MESSAGE(ok.ok, ok.error);
+  CHECK(findAnnotation(
+            ok.program.proofAnnotations, "refinement", "/Positive", "greater_than(value, 0i32)") !=
+        nullptr);
+  const primec::Definition *incPos = findDefinition(ok.program, "/inc_pos");
+  REQUIRE(incPos != nullptr);
+  REQUIRE(incPos->parameters.size() == 1);
+  bool paramIsI32 = false;
+  for (const primec::Transform &t : incPos->parameters[0].transforms()) {
+    CHECK(t.name != "Positive");
+    if (t.name == "i32") {
+      paramIsI32 = true;
+    }
+  }
+  CHECK(paramIsI32);
+  checkRejected("[where(greater_than(value, 0i32))]\nBad() {}\n"
+                "[return<int>]\nmain() { return(0i32) }\n",
+                "where is only valid on a [type where(...)] refinement alias");
+  checkRejected("[type where]\nBad() { i32 }\n"
+                "[return<int>]\nmain() { return(0i32) }\n",
+                "where takes one or more predicates");
+}
+
+TEST_CASE("lemma pure prove definitions and calls are completely erased") {
+  const Validated ok = validate("[lemma pure prove require(greater_equal(n, 0i32)) "
+                                "ensure(greater_equal(n, 0i32))]\n"
+                                "non_neg([i32] n) {\n"
+                                "  assert(greater_equal(n, 0i32))\n"
+                                "}\n"
+                                "[return<int>]\nmain() {\n"
+                                "  non_neg(4i32)\n"
+                                "  return(0i32)\n"
+                                "}\n");
+  CHECK_MESSAGE(ok.ok, ok.error);
+  CHECK(findAnnotation(ok.program.proofAnnotations, "lemma", "/non_neg", "non_neg") != nullptr);
+  CHECK(findDefinition(ok.program, "/non_neg") == nullptr);
+  const primec::Definition *mainDef = findDefinition(ok.program, "/main");
+  REQUIRE(mainDef != nullptr);
+  for (const primec::Expr &stmt : mainDef->statements) {
+    CHECK(stmt.name() != "non_neg");
+  }
+  checkRejected("[lemma prove]\nimpure_lemma() {}\n[return<int>]\nmain() { return(0i32) }\n",
+                "lemma requires [pure]");
+  checkRejected("[lemma pure]\nunproved_lemma() {}\n[return<int>]\nmain() { return(0i32) }\n",
+                "lemma requires [prove]");
+  checkRejected("[lemma i32 pure prove]\nnon_void_lemma() { return(1i32) }\n"
+                "[return<int>]\nmain() { return(0i32) }\n",
+                "lemma must return void");
+}

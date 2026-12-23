@@ -245,6 +245,9 @@ bool Generator::resolveType(const std::string &rawName,
   if (def == nullptr) {
     return false;
   }
+  if (isRefinementAlias(*def)) {
+    return resolveRefinementType(*def, out);
+  }
   if (hasTransform(def->transforms, "enum")) {
     out = SType{};
     out.kind = SType::Kind::Enum;
@@ -304,9 +307,10 @@ bool Generator::transformType(const std::vector<Transform> &transforms,
                               bool &found,
                               bool lenient) {
   static const std::set<std::string> Modifiers = {
-      "mut",     "ghost",  "public",       "private", "static",       "copy",      "move",
-      "unsafe",  "pure",   "prove",        "require", "ensure",       "modifies",  "test",
-      "effects", "return", "shared_scope", "auto",    "capabilities", "visibility"};
+      "mut",      "ghost",        "public", "private",      "static",    "copy",
+      "move",     "unsafe",       "pure",   "prove",        "require",   "ensure",
+      "modifies", "lemma",        "where",  "invariant",    "test",      "effects",
+      "return",   "shared_scope", "auto",   "capabilities", "visibility"};
   found = false;
   for (const Transform &transform : transforms) {
     if (Modifiers.count(transform.name) != 0) {

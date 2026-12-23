@@ -14,6 +14,7 @@ primec::TransformRegistry buildDefaultTransformRegistry() {
   registry.registerTransform({"extern", primec::TransformPhase::Semantic, "-", true, true});
   registry.registerTransform({"ghost", primec::TransformPhase::Semantic, "-", true, true});
   registry.registerTransform({"invariant", primec::TransformPhase::Semantic, "-", true, true});
+  registry.registerTransform({"lemma", primec::TransformPhase::Semantic, "-", true, true});
   registry.registerTransform({"modifies", primec::TransformPhase::Semantic, "-", true, true});
   registry.registerTransform({"on_error", primec::TransformPhase::Semantic, "-", true, true});
   registry.registerTransform({"operators", primec::TransformPhase::Text, "-", true, true});
@@ -23,6 +24,7 @@ primec::TransformRegistry buildDefaultTransformRegistry() {
       {"single_type_to_return", primec::TransformPhase::Semantic, "-", true, true});
   registry.registerTransform({"unsafe", primec::TransformPhase::Semantic, "-", true, true});
   registry.registerTransform({"unsafe_api", primec::TransformPhase::Semantic, "-", true, true});
+  registry.registerTransform({"where", primec::TransformPhase::Semantic, "-", true, true});
   return registry;
 }
 

@@ -217,4 +217,45 @@ main() {
   CHECK(tempFiles == 0);
 }
 
+TEST_CASE("the solver discharges RingHeader struct invariants and rejects violations") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult good = prove("ring_header.prime");
+  CHECK_MESSAGE(good.exitCode == 0, good.out, "\n", good.err);
+  CHECK(has(good.out, "0 failed, 0 unknown, 0 unsupported\n"));
+  CHECK(has(good.out, "proved /RingHeader/wrap_index: divisor:"));
+  CHECK(has(good.out, "proved /RingHeader/advance: invariant:"));
+  CHECK(has(good.out, "proved /make_ring: invariant:"));
+
+  const RunResult bad = prove("ring_header_broken.prime");
+  CHECK(bad.exitCode == 1);
+  CHECK(has(bad.out, "failed /bad_ring: invariant:"));
+  CHECK(has(bad.out, "failed /RingHeader/overflow_len: invariant:"));
+}
+
+TEST_CASE("the solver verifies refinement type aliases and rejects violations") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult good = prove("refinement_positive.prime");
+  CHECK_MESSAGE(good.exitCode == 0, good.out, "\n", good.err);
+  CHECK(has(good.out, "0 failed, 0 unknown, 0 unsupported\n"));
+  CHECK(has(good.out, "proved /inc_positive: refinement:"));
+  CHECK(has(good.out, "proved /inc_positive: ensure:"));
+
+  const RunResult bad = prove("refinement_positive_broken.prime");
+  CHECK(bad.exitCode == 1);
+  CHECK(has(bad.out, "failed /bad_positive: refinement:"));
+}
+
+TEST_CASE("the solver verifies inductive lemmas and rejects false lemmas") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult good = prove("lemma_example.prime");
+  CHECK_MESSAGE(good.exitCode == 0, good.out, "\n", good.err);
+  CHECK(has(good.out, "0 failed, 0 unknown, 0 unsupported\n"));
+  CHECK(has(good.out, "proved /non_neg_lemma: ensure:"));
+  CHECK(has(good.out, "proved /use_lemma: ensure:"));
+
+  const RunResult bad = prove("lemma_broken.prime");
+  CHECK(bad.exitCode == 1);
+  CHECK(has(bad.out, "failed /false_lemma: ensure:"));
+}
+
 TEST_SUITE_END();

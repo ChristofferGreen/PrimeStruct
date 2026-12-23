@@ -27,7 +27,7 @@ bool isNonTypeTransformName(const std::string &name) {
          name == "spawn" || name == "Additive" || name == "Multiplicative" ||
          name == "Comparable" || name == "Indexable" || name == "sendable" || name == "pure" ||
          name == "prove" || name == "ghost" || name == "invariant" || name == "decreases" ||
-         name == "modifies" || name == "test";
+         name == "modifies" || name == "lemma" || name == "where" || name == "test";
 }
 
 bool isBuiltinTemplateContainer(const std::string &name) {

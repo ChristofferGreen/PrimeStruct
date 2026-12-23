@@ -164,7 +164,7 @@ SVal Generator::evalBinary(const Expr &expr, const SType *hint) {
     term = "(bvsub " + a.term + " " + b.term + ")";
   } else if (name == "multiply") {
     term = "(bvmul " + a.term + " " + b.term + ")";
-  } else if (name == "divide") {
+  } else if (name == "divide" || name == "modulo") {
     const bool constantNonZero = b.term.rfind("(_ bv", 0) == 0 && b.term != bvLiteral(0, width);
     check("divisor",
           "divisor of " + describe(expr) + " is not zero",
@@ -172,7 +172,9 @@ SVal Generator::evalBinary(const Expr &expr, const SType *hint) {
           expr.sourceLine,
           expr.sourceColumn,
           true);
-    term = std::string(isSigned ? "(bvsdiv " : "(bvudiv ") + a.term + " " + b.term + ")";
+    const char *op = name == "divide" ? (isSigned ? "(bvsdiv " : "(bvudiv ")
+                                      : (isSigned ? "(bvsrem " : "(bvurem ");
+    term = std::string(op) + a.term + " " + b.term + ")";
   } else if (name == "bit_and") {
     term = "(bvand " + a.term + " " + b.term + ")";
   } else if (name == "bit_or") {
@@ -412,6 +414,10 @@ SVal Generator::evalConstruct(const Expr &expr, const SType &type) {
     if (!given[f]) {
       result.parts[f] = zeroVal(type.fields[f].first, type.fields[f].second);
     }
+  }
+  if (!failed_) {
+    checkStructInvariant(
+        result, "construction of " + type.name, expr.sourceLine, expr.sourceColumn);
   }
   return failed_ ? SVal{} : result;
 }
@@ -760,8 +766,17 @@ SVal Generator::evalUserCall(const Expr &expr, const Definition &callee, const S
     const bool isMutRef = isMutRefParameter(callee.parameters[i]);
     const Expr &rawArg = expr.args()[i + argOffset];
     const Expr &argExpr = isMutRef ? unwrapLocation(rawArg) : rawArg;
-    const SVal inVal = eval(argExpr, &parameterType);
     const std::string &paramName = callee.parameters[i].name();
+    SVal inVal = eval(argExpr, &parameterType);
+    if (!failed_ && !parameterType.refinements.empty()) {
+      inVal.type.refinements = parameterType.refinements;
+      checkRefinement(inVal,
+                      "require",
+                      "argument " + paramName + " of " + callee.fullPath,
+                      rawArg.sourceLine,
+                      rawArg.sourceColumn,
+                      true);
+    }
     calleeEntryEnv[paramName] = inVal;
     calleeExitEnv[paramName] = inVal;
     if (isMutRef) {
@@ -889,7 +904,11 @@ SVal Generator::evalUserCall(const Expr &expr, const Definition &callee, const S
   for (const std::string &fact : facts) {
     assume(fact);
   }
+  assumeRefinement(result);
+  assumeStructInvariant(result);
   for (const MutRefUpdate &update : mutUpdates) {
+    assumeRefinement(update.outVal);
+    assumeStructInvariant(update.outVal);
     if (!assignTo(*update.place, update.outVal)) {
       return SVal{};
     }
@@ -931,6 +950,7 @@ SVal Generator::evalCall(const Expr &expr, const SType *hint) {
                                                "minus",
                                                "multiply",
                                                "divide",
+                                               "modulo",
                                                "bit_and",
                                                "bit_or",
                                                "bit_xor",

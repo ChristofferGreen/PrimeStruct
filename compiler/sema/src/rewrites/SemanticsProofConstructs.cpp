@@ -1,5 +1,6 @@
 #include "rewrites/SemanticsProofConstructs.h"
 #include "rewrites/SemanticsProofFrame.h"
+#include "rewrites/SemanticsProofInvariants.h"
 
 #include "helpers/SemanticsHelpers.h"
 #include "rewrites/SemanticsProofSites.h"
@@ -254,6 +255,9 @@ private:
       if (transform.name == "modifies") {
         return failAt(transform, "modifies is only valid on a function, not on a " + what);
       }
+      if (transform.name == "lemma" || transform.name == "where") {
+        return failAt(transform, transform.name + " is not valid on a " + what);
+      }
     }
     return true;
   }
@@ -329,6 +333,16 @@ private:
   }
 
   bool lowerDefinitionTransforms(Definition &def) {
+    auto recordFn = [&](const std::string &kind, const std::string &text, int line, int column) {
+      record(kind, def, text, "", line, column);
+    };
+    if (isStructLikeDefinition(def) &&
+        !lowerStructInvariants(def, recordFn, error_, errorLine_, errorColumn_)) {
+      return false;
+    }
+    if (!lowerLemmaTransforms(def, recordFn, error_, errorLine_, errorColumn_)) {
+      return false;
+    }
     const size_t proveCount = countTransformsNamed(def.transforms, "prove");
     bool sawDecreases = false;
     std::vector<Transform> modifiesTransforms;
@@ -399,9 +413,6 @@ private:
     }
     def.transforms = std::move(kept);
     if (!modifiesTransforms.empty() || proveCount > 0) {
-      auto recordFn = [&](const std::string &kind, const std::string &text, int line, int column) {
-        record(kind, def, text, "", line, column);
-      };
       if (!lowerModifiesAndContracts(def,
                                      modifiesTransforms,
                                      proveCount > 0,
@@ -433,7 +444,7 @@ private:
     }
     std::string bound;
     if (!prove.arguments.empty()) {
-      bound = boundedArgument(prove);
+      bound = boundedArgumentOf(prove);
       if (bound.empty()) {
         return failAt(
             prove,
@@ -442,7 +453,8 @@ private:
       }
     }
     const bool isTestProve = hasTransformNamed(def.transforms, "test");
-    const bool isFramedMutation = !modifiesTransforms.empty() || hasExclusiveMutRefParam(def);
+    const bool isFramedMutation = !modifiesTransforms.empty() || hasExclusiveMutRefParam(def) ||
+                                  hasTransformNamed(def.transforms, "mut");
     if (!isDeclaredPure(def) && !isTestProve && !isFramedMutation) {
       return failAt(prove, "prove requires a pure definition: add [pure] to " + def.fullPath);
     }
@@ -451,37 +463,6 @@ private:
       record("bounded", def, bound, "", prove.sourceLine, prove.sourceColumn);
     }
     return true;
-  }
-
-  // The `N` of `bounded(N)`, or empty when the argument is anything else.
-  static std::string boundedArgument(const Transform &prove) {
-    if (prove.arguments.size() != 1) {
-      return std::string();
-    }
-    const std::string &text = prove.arguments.front();
-    constexpr std::string_view Prefix = "bounded(";
-    if (text.size() <= Prefix.size() + 1 || text.compare(0, Prefix.size(), Prefix) != 0 ||
-        text.back() != ')') {
-      return std::string();
-    }
-    std::string digits = text.substr(Prefix.size(), text.size() - Prefix.size() - 1);
-    // The printer writes the type of an integer literal after it.
-    for (const char *suffix : {"i32", "i64", "u64", "u32", "i16", "u16", "i8", "u8"}) {
-      const std::string_view tail(suffix);
-      if (digits.size() > tail.size() &&
-          digits.compare(digits.size() - tail.size(), tail.size(), tail) == 0) {
-        digits.resize(digits.size() - tail.size());
-        break;
-      }
-    }
-    if (digits.empty() || digits.size() > 9 ||
-        !std::all_of(digits.begin(), digits.end(), [](char c) { return c >= '0' && c <= '9'; })) {
-      return std::string();
-    }
-    if (std::stoul(digits) == 0) {
-      return std::string();
-    }
-    return digits;
   }
 
   bool processStatements(std::vector<Expr> &statements) {
@@ -698,46 +679,6 @@ private:
 // ---------------------------------------------------------------------------------------------------------------
 // Erasure
 
-bool mentionsIdentifier(const std::string &text, const std::string &name) {
-  size_t at = 0;
-  while ((at = text.find(name, at)) != std::string::npos) {
-    const bool startsWord =
-        at == 0 ||
-        !(std::isalnum(static_cast<unsigned char>(text[at - 1])) != 0 || text[at - 1] == '_');
-    const size_t end = at + name.size();
-    const bool endsWord =
-        end >= text.size() ||
-        !(std::isalnum(static_cast<unsigned char>(text[end])) != 0 || text[end] == '_');
-    if (startsWord && endsWord) {
-      return true;
-    }
-    at = end;
-  }
-  return false;
-}
-
-void collectBindingNames(const Expr &expr, std::unordered_set<std::string> &names) {
-  if (!expr.isCall()) {
-    return;
-  }
-  if (expr.isBinding) {
-    names.insert(expr.name());
-  }
-  for (const Expr &arg : expr.args()) {
-    collectBindingNames(arg, names);
-  }
-  for (const Expr &arg : expr.bodyArguments()) {
-    collectBindingNames(arg, names);
-  }
-}
-
-bool isEffectfulBuiltinName(const std::string &name) {
-  return name == "print" || name == "print_line" || name == "print_error" ||
-         name == "print_line_error" || name == "push" || name == "pop" || name == "reserve" ||
-         name == "clear" || name == "remove_at" || name == "remove_swap" || name == "insert" ||
-         name == "take";
-}
-
 class Eraser {
 public:
   Eraser(Program &program,
@@ -750,6 +691,7 @@ public:
   }
 
   bool run() {
+    lemmaPaths_ = collectLemmaPaths(program_);
     for (const Definition &def : program_.definitions) {
       Slots slots;
       bool any = false;
@@ -807,6 +749,7 @@ public:
             def.statements.end());
       }
     }
+    eraseLemmaDefinitions(program_, lemmaPaths_);
     return true;
   }
 
@@ -935,11 +878,24 @@ private:
            sites_.isGhostFieldAccess(currentDefinition_, expr);
   }
 
+  bool isLemmaCall(const Expr &expr) const {
+    if (!expr.isCall() || expr.isBinding || lemmaPaths_.empty()) {
+      return false;
+    }
+    if (const ProofSites::Callee *callee = sites_.calleeOf(currentDefinition_, expr)) {
+      return lemmaPaths_.count(callee->path) != 0;
+    }
+    return !expr.isMethodCall && lemmaPaths_.count(expr.resolvedCallPath()) != 0;
+  }
+
   bool processBody(std::vector<Expr> &statements) {
     scopes_.emplace_back();
     std::vector<Expr> kept;
     kept.reserve(statements.size());
     for (Expr &statement : statements) {
+      if (isLemmaCall(statement)) {
+        continue;
+      }
       if (isGhostBinding(statement)) {
         if (!checkPure(statement.args())) {
           return false;
@@ -1069,6 +1025,9 @@ private:
       declare(expr.name(), false);
       return true;
     }
+    if (isLemmaCall(expr)) {
+      return failAt(expr, "lemma call can only appear as a proof statement: " + expr.name());
+    }
     if (!dropGhostArguments(expr)) {
       return false;
     }
@@ -1155,6 +1114,7 @@ private:
   int &errorColumn_;
   std::string currentDefinition_;
   std::unordered_map<std::string, Slots> slots_;
+  std::unordered_set<std::string> lemmaPaths_;
   std::vector<std::unordered_map<std::string, bool>> scopes_;
 };
 

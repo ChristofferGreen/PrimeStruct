@@ -1,0 +1,19 @@
+[type where(value > 0)]
+Positive() { i32 }
+
+[Positive pure prove require(x < 1000)]
+inc_positive([Positive] x) {
+  [Positive] y{x + 1}
+  return(y)
+}
+
+[i32 pure prove require(n > 0, n < 1000)]
+use_positive([i32] n) {
+  [Positive] p{inc_positive(n)}
+  return(p)
+}
+
+[i32]
+main() {
+  return(use_positive(4))
+}

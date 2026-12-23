@@ -93,6 +93,7 @@ bool Generator::bindParameters(const Definition &def) {
     }
     st_.env["this"] = selfValue;
     entryParams_["this"] = selfValue;
+    assumeStructInvariant(selfValue);
   }
   for (const Expr &parameter : def.parameters) {
     SType type;
@@ -114,6 +115,8 @@ bool Generator::bindParameters(const Definition &def) {
     }
     st_.env[parameter.name()] = value;
     entryParams_[parameter.name()] = value;
+    assumeStructInvariant(value);
+    assumeRefinement(value);
   }
   return true;
 }
@@ -166,6 +169,38 @@ void Generator::checkEnsures(const Definition &def, const SVal &result, int line
         break;
       }
       check("ensure", "ensure(" + argument + ")", term.term, line, column);
+    }
+  }
+  if (returnType_.kind != SType::Kind::Unit && !returnType_.refinements.empty()) {
+    SVal refinedResult = result;
+    refinedResult.type.refinements = returnType_.refinements;
+    checkRefinement(
+        refinedResult, "ensure", "return value of " + def.fullPath, line, column, false);
+  }
+  if (enclosingStructOf(def) != nullptr) {
+    const auto selfCur = saved.find("this");
+    const auto selfEntry = entryParams_.find("this");
+    const bool isMutMethod = std::any_of(def.transforms.begin(),
+                                         def.transforms.end(),
+                                         [](const Transform &t) { return t.name == "mut"; });
+    if (selfCur != saved.end() &&
+        (isMutMethod || hasModifies_ ||
+         (selfEntry != entryParams_.end() &&
+          valueEqualsTerm(selfCur->second, selfEntry->second) != "true"))) {
+      checkStructInvariant(selfCur->second, "exit of " + def.fullPath, line, column);
+    }
+  }
+  for (const std::string &paramName : mutRefParams_) {
+    const auto cur = st_.env.find(paramName);
+    if (cur != st_.env.end()) {
+      checkStructInvariant(
+          cur->second, "exit of " + def.fullPath + " for " + paramName, line, column);
+      checkRefinement(cur->second,
+                      "ensure",
+                      "exit value of " + paramName + " in " + def.fullPath,
+                      line,
+                      column,
+                      false);
     }
   }
   checkFrameConditions(def, line, column);
@@ -409,6 +444,15 @@ void Generator::execBinding(const Expr &statement) {
     fail(&statement, "a binding needs a type or a value: " + statement.name());
     return;
   }
+  if (found && !type.refinements.empty()) {
+    value.type.refinements = type.refinements;
+    checkRefinement(value,
+                    "refinement",
+                    "binding " + statement.name(),
+                    statement.sourceLine,
+                    statement.sourceColumn,
+                    true);
+  }
   st_.env[statement.name()] = defineVal(statement.name(), value);
 }
 
@@ -499,6 +543,15 @@ void Generator::execAssign(const Expr &statement) {
   if (value.type.kind != current.type.kind) {
     fail(&statement, "the assigned value has another type: " + describe(statement));
     return;
+  }
+  if (!current.type.refinements.empty()) {
+    value.type.refinements = current.type.refinements;
+    checkRefinement(value,
+                    "refinement",
+                    "assignment to " + describe(place),
+                    statement.sourceLine,
+                    statement.sourceColumn,
+                    true);
   }
   assignTo(place, value);
 }

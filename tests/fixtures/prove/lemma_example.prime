@@ -1,0 +1,20 @@
+[lemma pure prove
+ require(n >= 0)
+ decreases(n)
+ ensure(n >= 0)]
+non_neg_lemma([i32] n) {
+  if(n > 0) {
+    non_neg_lemma(n - 1)
+  }
+}
+
+[i32 pure prove require(n >= 0) ensure(result >= 0)]
+use_lemma([i32] n) {
+  non_neg_lemma(n)
+  return(n)
+}
+
+[i32]
+main() {
+  return(use_lemma(5))
+}

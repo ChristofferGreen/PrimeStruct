@@ -33,8 +33,9 @@ bool isNonTypeTransformName(const std::string &name) {
          name == "Indexable" || name == "collection_type" || name == "key_value_type" ||
          name == "sendable" || name == "summary" || name == "pure" || name == "prove" ||
          name == "ghost" || name == "invariant" || name == "decreases" || name == "modifies" ||
-         name == "test" || name == "extern" || name == "trusted" || name == "thread_safe" ||
-         name == "main_thread_only" || name == "layout" || name == "packed" || name == "align";
+         name == "lemma" || name == "where" || name == "test" || name == "extern" ||
+         name == "trusted" || name == "thread_safe" || name == "main_thread_only" ||
+         name == "layout" || name == "packed" || name == "align";
 }
 
 bool isSingleTypeReturnCandidate(const Transform &transform) {

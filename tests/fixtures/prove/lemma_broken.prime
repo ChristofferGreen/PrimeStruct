@@ -1,0 +1,12 @@
+[lemma pure prove
+ require(n >= 0)
+ ensure(n > 0)]
+false_lemma([i32] n) {
+  assert(n >= 0)
+}
+
+[i32]
+main() {
+  false_lemma(0)
+  return(0)
+}

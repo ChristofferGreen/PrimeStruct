@@ -32,7 +32,8 @@ bool isNonTypeTransformName(const std::string &name) {
          name == "reflect" || name == "generate" || name == "Additive" ||
          name == "Multiplicative" || name == "Comparable" || name == "Indexable" ||
          name == "sendable" || name == "pure" || name == "prove" || name == "ghost" ||
-         name == "invariant" || name == "decreases" || name == "modifies";
+         name == "invariant" || name == "decreases" || name == "modifies" || name == "lemma" ||
+         name == "where";
 }
 
 std::string formatTemplateArgs(const std::vector<std::string> &args) {

@@ -115,6 +115,7 @@ set(_primestruct_semantics_sources
   src/rewrites/SemanticsValidateTypeAliases.cpp
   src/rewrites/SemanticsProofConstructs.cpp
   src/rewrites/SemanticsProofFrame.cpp
+  src/rewrites/SemanticsProofInvariants.cpp
   src/rewrites/SemanticsProofSites.cpp
   src/rewrites/SemanticsQuantifiers.cpp
   src/rewrites/SemanticsRangeForLoops.cpp
