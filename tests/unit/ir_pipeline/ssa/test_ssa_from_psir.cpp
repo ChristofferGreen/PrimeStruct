@@ -92,9 +92,9 @@ TEST_CASE("an if that yields a value makes each arm's value in the join's local"
   CHECK(copies.loads == 1);
 }
 
-TEST_CASE("a block with one incoming edge takes the value it is passed without a copy") {
+TEST_CASE("a block with one incoming edge takes a trivial constant without a slot") {
   // The 5 is on the stack across the branch; the block after the branch has the branch as its only predecessor, so its
-  // parameter is the value itself: one store where it is made and one load where it is read.
+  // parameter forwards to the constant itself, which rematerializes inline at the return with no store or load.
   const IrModule module = makeModule({makeFunction("/main",
                                                    {{IrOpcode::PushI32, 5},
                                                     {IrOpcode::PushI32, 1},
@@ -102,13 +102,13 @@ TEST_CASE("a block with one incoming edge takes the value it is passed without a
                                                     {IrOpcode::Trap, 3},
                                                     {IrOpcode::ReturnI32, 0}})});
   const EmptyStackCopies copies = emptyStackCopies(module);
-  CHECK(copies.stores == 1);
-  CHECK(copies.loads == 1);
+  CHECK(copies.stores == 0);
+  CHECK(copies.loads == 0);
 }
 
-TEST_CASE("a join whose edges all pass the same value takes it without a copy") {
-  // Both arms of the branch fall to the join with the 5 still on the stack, so the join's parameter is the 5: one
-  // store where it is made and one load where it is read, none on the edges.
+TEST_CASE("a join whose edges all pass the same trivial constant rematerializes it") {
+  // Both arms of the branch fall to the join with the 5 still on the stack, so the join's parameter forwards to the
+  // constant itself, which rematerializes inline at the return with no store or load.
   const IrModule module = makeModule({makeFunction("/main",
                                                    {{IrOpcode::PushI32, 5},
                                                     {IrOpcode::PushI32, 1},
@@ -116,8 +116,8 @@ TEST_CASE("a join whose edges all pass the same value takes it without a copy") 
                                                     {IrOpcode::Jump, 4},
                                                     {IrOpcode::ReturnI32, 0}})});
   const EmptyStackCopies copies = emptyStackCopies(module);
-  CHECK(copies.stores == 1);
-  CHECK(copies.loads == 1);
+  CHECK(copies.stores == 0);
+  CHECK(copies.loads == 0);
 }
 
 TEST_CASE("straight-line code becomes one block of values") {
@@ -368,4 +368,109 @@ TEST_CASE("module data is carried over") {
   CHECK(ssa.hostImports.size() == 1);
   CHECK(ssa.entryIndex == 0);
   CHECK(ssa.functions[0].metadata.effectMask == primec::EffectIoOut);
+}
+
+TEST_CASE("trivial constant rematerializes across blocks and multiple uses without spilling") {
+  // Build SSA directly: %c = PushI32 123 in block 0, used in block 0, block 1, and block 2.
+  primec::SsaFunction fn;
+  fn.name = "/main";
+  fn.parameterTypes = {primec::SsaType::I32};
+  fn.returnType = primec::SsaType::I32;
+  fn.blocks.resize(3);
+
+  const primec::SsaValueId cond = fn.addValue(primec::SsaType::I32, true, 0, 0);
+  fn.blocks[0].params = {cond};
+  const primec::SsaValueId c = fn.addValue(primec::SsaType::I32, false, 0, 0);
+  primec::SsaInstruction push;
+  push.op = IrOpcode::PushI32;
+  push.imm = 123;
+  push.result = c;
+  fn.blocks[0].instructions.push_back(push);
+  const primec::SsaValueId cmp = fn.addValue(primec::SsaType::Bool, false, 0, 1);
+  primec::SsaInstruction eq;
+  eq.op = IrOpcode::CmpEqI32;
+  eq.operands = {cond, c};
+  eq.result = cmp;
+  fn.blocks[0].instructions.push_back(eq);
+  fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::CondBr;
+  fn.blocks[0].terminator.value = cmp;
+  fn.blocks[0].terminator.onTrue.block = 1;
+  fn.blocks[0].terminator.onFalse.block = 2;
+
+  const primec::SsaValueId ret1 = fn.addValue(primec::SsaType::I32, false, 1, 0);
+  primec::SsaInstruction add1;
+  add1.op = IrOpcode::AddI32;
+  add1.operands = {c, c};
+  add1.result = ret1;
+  fn.blocks[1].instructions.push_back(add1);
+  fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::Ret;
+  fn.blocks[1].terminator.value = ret1;
+
+  fn.blocks[2].terminator.kind = primec::SsaTerminatorKind::Ret;
+  fn.blocks[2].terminator.value = c;
+
+  IrFunction out;
+  std::string error;
+  REQUIRE_MESSAGE(primec::convertSsaFunctionToPsir(fn, out, error), error);
+
+  size_t push123Count = 0;
+  size_t storeCount = 0;
+  size_t loadCount = 0;
+  for (const IrInstruction &inst : out.instructions) {
+    if (inst.op == IrOpcode::PushI32 && inst.imm == 123) {
+      ++push123Count;
+    } else if (inst.op == IrOpcode::StoreLocal) {
+      ++storeCount;
+    } else if (inst.op == IrOpcode::LoadLocal) {
+      ++loadCount;
+    }
+  }
+  // `cond` is stored/loaded once, but `c` (123) never spills and is emitted at all 4 use sites.
+  CHECK(push123Count == 4);
+  CHECK(storeCount <= 1);
+  CHECK(loadCount <= 1);
+}
+
+TEST_CASE("trivial constant rematerializes cleanly for Cast operands") {
+  primec::SsaFunction fn;
+  fn.name = "/main";
+  fn.returnType = primec::SsaType::I64;
+  fn.blocks.resize(2);
+
+  const primec::SsaValueId c = fn.addValue(primec::SsaType::I32, false, 0, 0);
+  primec::SsaInstruction push;
+  push.op = IrOpcode::PushI32;
+  push.imm = 42;
+  push.result = c;
+  fn.blocks[0].instructions.push_back(push);
+  fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::Br;
+  fn.blocks[0].terminator.onTrue.block = 1;
+
+  const primec::SsaValueId castVal = fn.addValue(primec::SsaType::I64, false, 1, 0);
+  primec::SsaInstruction cast;
+  cast.kind = primec::SsaInstructionKind::Cast;
+  cast.operands = {c};
+  cast.result = castVal;
+  fn.blocks[1].instructions.push_back(cast);
+  fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::Ret;
+  fn.blocks[1].terminator.value = castVal;
+
+  IrFunction out;
+  std::string error;
+  primec::SsaToPsirOptions options;
+  options.emptyStackBetweenBlocks = true;
+  primec::SsaPsirLayout layout;
+  REQUIRE_MESSAGE(primec::convertSsaFunctionToPsir(fn, out, error, options, &layout), error);
+  CHECK(layout.valueSlot[c] == -1);
+  size_t stores = 0;
+  size_t loads = 0;
+  size_t pushes = 0;
+  for (const IrInstruction &inst : out.instructions) {
+    stores += inst.op == IrOpcode::StoreLocal ? 1 : 0;
+    loads += inst.op == IrOpcode::LoadLocal ? 1 : 0;
+    pushes += (inst.op == IrOpcode::PushI32 && inst.imm == 42) ? 1 : 0;
+  }
+  CHECK(stores == 0);
+  CHECK(loads == 0);
+  CHECK(pushes == 1);
 }

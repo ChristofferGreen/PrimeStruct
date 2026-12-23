@@ -53,4 +53,19 @@ std::vector<SsaBlockId> ssaSuccessors(const SsaBlock &block) {
   return {};
 }
 
+bool ssaIsTrivialConstant(const SsaInstruction &instruction) {
+  if (instruction.kind != SsaInstructionKind::Op || instruction.isStringLiteral) {
+    return false;
+  }
+  switch (instruction.op) {
+  case IrOpcode::PushI32:
+  case IrOpcode::PushI64:
+  case IrOpcode::PushF32:
+  case IrOpcode::PushF64:
+    return true;
+  default:
+    return false;
+  }
+}
+
 } // namespace primec

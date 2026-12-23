@@ -245,20 +245,44 @@ private:
       }
       const SsaBlock &target = function_.blocks[edge->block];
       for (size_t index = 0; index < target.params.size() && index < edge->args.size(); ++index) {
-        const int64_t from =
-            edge->args[index] < valueSlot_.size() ? valueSlot_[edge->args[index]] : -1;
+        const SsaValueId arg = edge->args[index];
+        const int64_t from = arg < valueSlot_.size() ? valueSlot_[arg] : -1;
         const int64_t to =
             target.params[index] < valueSlot_.size() ? valueSlot_[target.params[index]] : -1;
         if (to < 0 || from == to) {
           continue;
         }
-        // The copy loads the argument from its slot and stores it to the parameter's.
-        if (from < 0 || static_cast<size_t>(from) >= layout_.localTypes.size() ||
-            !observeWasmLocalStore(layout_,
-                                   static_cast<uint64_t>(to),
-                                   layout_.localTypes[static_cast<size_t>(from)],
-                                   error_,
-                                   name_)) {
+        uint8_t argType = WasmTypeUnknown;
+        if (from >= 0 && static_cast<size_t>(from) < layout_.localTypes.size()) {
+          argType = layout_.localTypes[static_cast<size_t>(from)];
+        } else if (arg < function_.values.size() && !function_.values[arg].isBlockParam &&
+                   ssaIsTrivialConstant(function_.blocks[function_.values[arg].block]
+                                            .instructions[function_.values[arg].index])) {
+          const IrOpcode op = function_.blocks[function_.values[arg].block]
+                                  .instructions[function_.values[arg].index]
+                                  .op;
+          switch (op) {
+          case IrOpcode::PushI32:
+            argType = WasmTypeI32;
+            break;
+          case IrOpcode::PushI64:
+            argType = WasmTypeI64;
+            break;
+          case IrOpcode::PushF32:
+            argType = WasmTypeF32;
+            break;
+          case IrOpcode::PushF64:
+            argType = WasmTypeF64;
+            break;
+          default:
+            break;
+          }
+        } else {
+          error_ = "wasm emitter an edge argument is not in a slot in function: " + name_;
+          return false;
+        }
+        // The copy loads the argument from its slot (or rematerializes a constant) and stores it to the parameter's.
+        if (!observeWasmLocalStore(layout_, static_cast<uint64_t>(to), argType, error_, name_)) {
           if (error_.empty()) {
             error_ = "wasm emitter an edge argument is not in a slot in function: " + name_;
           }

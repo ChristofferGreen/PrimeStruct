@@ -71,11 +71,11 @@ private:
 // The slot a value holds when it is a constant: a folded result, or a push read through Casts.
 bool Folder::constantSlot(SsaValueId value, uint64_t &slot) const {
   while (true) {
-    // The constant has to die with the fold: a value read elsewhere keeps its push, so nothing is gained.
-    if (reads_[value] != 1) {
-      return false;
-    }
     if (known_[value]) {
+      // The constant has to die with the fold: a value read elsewhere keeps its push, so nothing is gained.
+      if (reads_[value] != 1) {
+        return false;
+      }
       slot = slots_[value];
       return true;
     }
@@ -85,8 +85,14 @@ bool Folder::constantSlot(SsaValueId value, uint64_t &slot) const {
     }
     const SsaInstruction &instruction = function_.blocks[entry.block].instructions[entry.index];
     if (instruction.kind == SsaInstructionKind::Cast) {
+      if (reads_[value] != 1) {
+        return false;
+      }
       value = instruction.operands[0];
       continue;
+    }
+    if (!ssaIsTrivialConstant(instruction) && reads_[value] != 1) {
+      return false;
     }
     return ssaConstantSlot(instruction, slot);
   }

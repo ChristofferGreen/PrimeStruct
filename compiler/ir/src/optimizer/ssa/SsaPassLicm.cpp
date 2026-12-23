@@ -127,8 +127,8 @@ bool isSafeLicmCandidate(const SsaInstruction &instruction,
   if (instruction.kind != SsaInstructionKind::Op) {
     return false;
   }
-  // Never hoist bare Push* constants on their own.
-  if (isBareConstant(instruction)) {
+  // Never hoist trivial constants or bare Push* constants on their own.
+  if (ssaIsTrivialConstant(instruction) || isBareConstant(instruction)) {
     return false;
   }
   if (instruction.op == IrOpcode::LoadLocal) {

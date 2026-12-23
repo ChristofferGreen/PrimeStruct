@@ -152,4 +152,8 @@ struct SsaModule {
 // with two edges to one block lists it twice.
 std::vector<SsaBlockId> ssaSuccessors(const SsaBlock &block);
 
+// True for a trivial non-string constant push (`PushI32`, `PushI64`, `PushF32`, `PushF64` without
+// `isStringLiteral`). Excludes `PushArgc` and string literals.
+bool ssaIsTrivialConstant(const SsaInstruction &instruction);
+
 } // namespace primec

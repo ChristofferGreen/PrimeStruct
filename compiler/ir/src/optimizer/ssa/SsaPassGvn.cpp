@@ -364,7 +364,7 @@ private:
       }
     }
 
-    if (inst.result == SsaNoValue || !isGvnPureOpcode(inst.op)) {
+    if (inst.result == SsaNoValue || ssaIsTrivialConstant(inst) || !isGvnPureOpcode(inst.op)) {
       return;
     }
 

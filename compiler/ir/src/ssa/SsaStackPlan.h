@@ -15,6 +15,8 @@ enum class SsaValueHome : uint8_t {
   Stack,
   // In a local slot: stored where it is made, loaded where it is read.
   Slot,
+  // A trivial non-string constant emitted inline at each operand use site instead of spilling to a slot.
+  Rematerialize,
 };
 
 // How one SSA function is laid out on the PSIR operand stack. PSIR evaluates an expression by leaving operands on the

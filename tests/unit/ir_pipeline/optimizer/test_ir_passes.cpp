@@ -230,9 +230,9 @@ TEST_CASE("const-fold leaves unsafe or unprofitable cases alone") {
                           "ReturnI32"})});
   expectGolden(
       "const-fold",
-      {"a push that feeds a dup is not erased with a later fold",
+      {"a trivial constant feeding a dup folds while preserving the other use",
        assemble({"PushI32 1", "Dup", "StoreLocal 0", "PushI32 0", "CmpNeI32", "ReturnI32"}),
-       assemble({"PushI32 1", "Dup", "StoreLocal 0", "PushI32 0", "CmpNeI32", "ReturnI32"})});
+       assemble({"PushI32 1", "StoreLocal 0", "PushI32 1", "ReturnI32"})});
   expectGolden("const-fold",
                {"an unknown operand blocks the fold",
                 assemble({"LoadLocal 0", "PushI32 2", "AddI32", "ReturnI32"}),
@@ -3051,4 +3051,57 @@ TEST_CASE("gvn does not cross-CSE non-dominating sibling blocks") {
   const std::string text = listing(module);
   CAPTURE(text);
   CHECK(countOccurrences(text, "MulI32") == 2);
+}
+
+TEST_CASE("gvn skips cross-block deduplication of trivial constants") {
+  primec::IrModule module = moduleOf(assemble({"PushI32 123",
+                                               "StoreLocal 0",
+                                               "LoadLocal 1",
+                                               "JumpIfZero 8",
+                                               "PushI32 123",
+                                               "LoadLocal 0",
+                                               "AddI32",
+                                               "ReturnI32",
+                                               "PushI32 123",
+                                               "ReturnI32"}),
+                                     2);
+  runGvnOnly(module);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  CHECK(countOccurrences(text, "PushI32 123") >= 2);
+  CHECK(countOccurrences(text, "StoreLocal") <= 1);
+}
+
+TEST_CASE("licm does not hoist standalone trivial constants out of a loop") {
+  primec::IrModule module = moduleOf(assemble({"PushI32 0",
+                                               "StoreLocal 0",
+                                               "LoadLocal 0",
+                                               "LoadLocal 1",
+                                               "CmpLtI32",
+                                               "JumpIfZero 13",
+                                               "PushI32 123",
+                                               "PrintI32",
+                                               "LoadLocal 0",
+                                               "PushI32 1",
+                                               "AddI32",
+                                               "StoreLocal 0",
+                                               "Jump 2",
+                                               "PushI32 0",
+                                               "ReturnI32"}),
+                                     2);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"licm"};
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error),
+      error);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  // PushI32 123 must stay inside the loop body, not hoisted into a preheader spill.
+  const size_t jumpIfZeroPos = text.find("JumpIfZero");
+  const size_t push123Pos = text.find("PushI32 123");
+  REQUIRE(jumpIfZeroPos != std::string::npos);
+  REQUIRE(push123Pos != std::string::npos);
+  CHECK(push123Pos > jumpIfZeroPos);
 }

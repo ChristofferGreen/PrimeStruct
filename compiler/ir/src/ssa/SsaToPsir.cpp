@@ -58,6 +58,7 @@ private:
   // it when nothing reads the parameter any more, so the edge has nothing to copy.
   void coalesceEdgeArguments();
   void emit(IrOpcode op, uint64_t imm, uint32_t debugId, bool isStringLiteral = false);
+  void emitRematerialized(SsaValueId value, uint32_t debugId);
   // Loads `operands` from index `kept` on: the leading ones are already on the operand stack.
   bool emitLoads(const std::vector<SsaValueId> &operands,
                  size_t kept,
@@ -103,16 +104,27 @@ void FunctionWriter::emit(IrOpcode op, uint64_t imm, uint32_t debugId, bool isSt
   out_.instructions.push_back(instruction);
 }
 
+void FunctionWriter::emitRematerialized(SsaValueId value, uint32_t debugId) {
+  const SsaValue &entry = ssa_.values[value];
+  const SsaInstruction &def = ssa_.blocks[entry.block].instructions[entry.index];
+  emit(def.op, def.imm, debugId, def.isStringLiteral);
+}
+
 bool FunctionWriter::emitLoads(const std::vector<SsaValueId> &operands,
                                size_t kept,
                                uint32_t debugId,
                                std::string &error) {
   for (size_t index = kept; index < operands.size(); ++index) {
-    if (plan_.home[operands[index]] != SsaValueHome::Slot) {
+    const SsaValueId operand = operands[index];
+    if (plan_.home[operand] == SsaValueHome::Rematerialize) {
+      emitRematerialized(operand, debugId);
+      continue;
+    }
+    if (plan_.home[operand] != SsaValueHome::Slot) {
       error = "function " + ssa_.name + ": a value read from the stack is not in a slot";
       return false;
     }
-    emit(IrOpcode::LoadLocal, slotOf(operands[index]), debugId);
+    emit(IrOpcode::LoadLocal, slotOf(operand), debugId);
   }
   return true;
 }
@@ -120,6 +132,7 @@ bool FunctionWriter::emitLoads(const std::vector<SsaValueId> &operands,
 void FunctionWriter::emitResult(SsaValueId value, uint32_t debugId) {
   switch (plan_.home[value]) {
   case SsaValueHome::Stack:
+  case SsaValueHome::Rematerialize:
     break;
   case SsaValueHome::Slot:
     emit(IrOpcode::StoreLocal, slotOf(value), debugId);
@@ -147,17 +160,26 @@ bool FunctionWriter::emitEdgeCopy(const SsaBranchTarget &edge,
   const SsaBlock &target = ssa_.blocks[edge.block];
   std::vector<size_t> written;
   for (size_t index = 0; index < target.params.size() && index < edge.args.size(); ++index) {
-    if (plan_.home[target.params[index]] == SsaValueHome::Slot &&
-        slotOf(edge.args[index]) != slotOf(target.params[index])) {
+    if (plan_.home[target.params[index]] != SsaValueHome::Slot) {
+      continue;
+    }
+    const SsaValueId arg = edge.args[index];
+    if (plan_.home[arg] == SsaValueHome::Rematerialize ||
+        slotOf(arg) != slotOf(target.params[index])) {
       written.push_back(index);
     }
   }
   for (const size_t index : written) {
-    if (plan_.home[edge.args[index]] != SsaValueHome::Slot) {
+    const SsaValueId arg = edge.args[index];
+    if (plan_.home[arg] == SsaValueHome::Rematerialize) {
+      emitRematerialized(arg, debugId);
+      continue;
+    }
+    if (plan_.home[arg] != SsaValueHome::Slot) {
       error = "function " + ssa_.name + ": an edge argument is not in a slot";
       return false;
     }
-    emit(IrOpcode::LoadLocal, slotOf(edge.args[index]), debugId);
+    emit(IrOpcode::LoadLocal, slotOf(arg), debugId);
   }
   for (size_t position = written.size(); position > 0; --position) {
     emit(IrOpcode::StoreLocal, slotOf(target.params[written[position - 1]]), debugId);
@@ -280,6 +302,10 @@ bool FunctionWriter::emitBlock(size_t orderIndex, std::string &error) {
   }
   for (const uint32_t index : plan_.instructionOrder[blockId]) {
     const SsaInstruction &instruction = block.instructions[index];
+    if (instruction.result != SsaNoValue &&
+        plan_.home[instruction.result] == SsaValueHome::Rematerialize) {
+      continue;
+    }
     if (argumentsInLocals_ && blockId == 0 && instruction.kind == SsaInstructionKind::Op &&
         instruction.op == IrOpcode::StoreLocal && instruction.operands.size() == 1 &&
         fixedSlot_[instruction.operands[0]] == static_cast<int64_t>(instruction.imm)) {

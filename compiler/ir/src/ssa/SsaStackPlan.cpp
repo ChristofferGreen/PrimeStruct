@@ -22,6 +22,13 @@ private:
     return !demoteAll_ && !forceSlot_[value] && !demoted_[value] &&
            (uses_[value] == 1 || dupCandidate_[value]) && !crossBlock_[value];
   }
+  bool isTrivialConstantValue(SsaValueId value) const {
+    const SsaValue &entry = function_.values[value];
+    if (entry.isBlockParam) {
+      return false;
+    }
+    return ssaIsTrivialConstant(function_.blocks[entry.block].instructions[entry.index]);
+  }
   bool onStack(SsaValueId value) const {
     return position_[value] >= 0;
   }
@@ -340,8 +347,12 @@ void Planner::assignHomes() {
       }
       if (uses_[value] == 0) {
         plan_.home[value] = SsaValueHome::Unused;
+      } else if (isCandidate(value)) {
+        plan_.home[value] = SsaValueHome::Stack;
+      } else if (isTrivialConstantValue(value)) {
+        plan_.home[value] = SsaValueHome::Rematerialize;
       } else {
-        plan_.home[value] = isCandidate(value) ? SsaValueHome::Stack : SsaValueHome::Slot;
+        plan_.home[value] = SsaValueHome::Slot;
       }
     }
   }
