@@ -176,6 +176,13 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
+| TODO-8058 | Scale `primec --lint=raise` to finish quickly on large multi-file apps like Lur (>12k LOC) | claimed | tool-raise-lint-scale |
+| TODO-8059 | Add `primec-lsp` Language Server Protocol server over stdio (diagnostics, outline/symbols, go-to-definition, hover, formatting) | claimed | tool-lsp |
+| TODO-8060 | Emit source-mapped `#line` directives in `optcpp`/`optexe` and Mach-O symbol/DWARF `__debug_line` info in ARM64 `--emit=native` | ready | native-dwarf |
+| TODO-8061 | Add automated runtime, compile-time, and ratcheted Wasm byte-size regression benchmark harness | claimed | perf-harness |
+| TODO-8062 | Add deterministic differential source-level and malformed-input compiler fuzzing suite | ready | compiler-fuzz |
+| TODO-8063 | Burn down remaining 36 collection surface-audit exemptions and ratchet `BASELINE_EXEMPT_FILE_COUNT` | ready | surface-audit-zero |
+| TODO-8064 | Add deterministic per-function parallel SSA optimization and content-addressed function optimization caching | ready | opt-parallel-cache |
 
 ### Ready Now
 
@@ -193,6 +200,10 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-8051 (ssa-opt-iv-switch): Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
 - TODO-8052 (ssa-vm-direct): Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
 - TODO-8054 (simd-ir): Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering
+- TODO-8060 (native-dwarf): Emit source-mapped `#line` directives in `optcpp`/`optexe` and Mach-O symbol/DWARF `__debug_line` info in ARM64 `--emit=native`
+- TODO-8062 (compiler-fuzz): Add deterministic differential source-level and malformed-input compiler fuzzing suite
+- TODO-8063 (surface-audit-zero): Burn down remaining 36 collection surface-audit exemptions and ratchet `BASELINE_EXEMPT_FILE_COUNT`
+- TODO-8064 (opt-parallel-cache): Add deterministic per-function parallel SSA optimization and content-addressed function optimization caching
 
 ### Immediate Next 10
 
@@ -1015,3 +1026,95 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
+
+- [~] TODO-8058: Scale `primec --lint=raise` to finish quickly on large multi-file apps like Lur (>12k LOC)
+  - owner: ai
+  - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8058), 2026-12-23
+  - created_at: 2026-12-23
+  - phase: Tooling, quality, and perf (2026-12-23)
+  - parallel_track: tool-raise-lint-scale
+  - scope: Profile and eliminate the O(N * full-program-compile) bottleneck in `compiler/driver/src/RaiseLint*.cpp` so `primec --lint=raise` finishes cleanly in < 10 s on Lur's `src/main.prime` (>12k LOC) while keeping diagnostics byte-identical on existing fixtures such as `apps/todo_web/main.prime`.
+  - acceptance:
+    - `primec --lint=raise /Users/chrgre01/src/lur/src/main.prime` completes cleanly in < 10 s (down from > 25 s timeout)
+    - `apps/todo_web/main.prime` lint output stays byte-identical
+    - all `raise_lint` and `format` ctests pass
+  - stop_rule: `RaiseLint` performance scaling and tests only.
+
+- [~] TODO-8059: Add `primec-lsp` Language Server Protocol server over stdio (diagnostics, outline/symbols, go-to-definition, hover, formatting)
+  - owner: ai
+  - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8059), 2026-12-23
+  - created_at: 2026-12-23
+  - phase: Tooling, quality, and perf (2026-12-23)
+  - parallel_track: tool-lsp
+  - scope: Add standalone stdio JSON-RPC 2.0 `primec-lsp` under `tools/lsp/` reusing existing driver/syntax APIs (`ProgramOutline`, `SourceFormatter`, `runCompilePipeline` diagnostics) for `initialize`, `shutdown`, `exit`, `didOpen`/`didChange`/`didClose`, `publishDiagnostics`, `documentSymbol`, `definition`, `hover`, and `formatting`.
+  - acceptance:
+    - `primec-lsp` builds cleanly with zero layer/isolation violations (`check_include_layers.py`, `check_bindgen_isolation.py`)
+    - `tests/unit/misc/test_lsp_server.cpp` exercises framed JSON-RPC sessions for every capability and malformed JSON recovery
+  - stop_rule: `tools/lsp/`, CMake registration, and tests only.
+
+- [ ] TODO-8060: Emit source-mapped `#line` directives in `optcpp`/`optexe` and Mach-O symbol/DWARF `__debug_line` info in ARM64 `--emit=native`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: Tooling, quality, and perf (2026-12-23)
+  - parallel_track: native-dwarf
+  - scope: Emit `#line <line> "<file>"` directives in `optcpp`/`optexe` (preserving existing golden snapshot tests) and emit Mach-O `LC_SYMTAB` function symbols plus valid DWARF v4 `__DWARF,__debug_line` mapping PCs from `IrInstruction::debugId` to `.prime` source lines in ARM64 `--emit=native`.
+  - acceptance:
+    - `nm` and `llvm-dwarfdump --debug-line` show PrimeStruct symbols and `.prime` line mappings on emitted ARM64 native binaries, and the binary executes cleanly
+    - `optcpp` line-mapping and Mach-O debug-info tests pass without breaking existing golden tests
+  - stop_rule: `optcpp` `#line` and ARM64 Mach-O `LC_SYMTAB`/`__debug_line` emission and tests only.
+
+- [~] TODO-8061: Add automated runtime, compile-time, and ratcheted Wasm byte-size regression benchmark harness
+  - owner: ai
+  - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8061), 2026-12-23
+  - created_at: 2026-12-23
+  - phase: Tooling, quality, and perf (2026-12-23)
+  - parallel_track: perf-harness
+  - scope: Add `scripts/checks/check_perf_regression.py` + `benchmarks/perf_baseline.json` + deterministic CTest self-test `PrimeStruct_perf_regression_self_test` tracking ratcheted Wasm `-O2` byte size (<= 55,000 B total), IR instruction counts, `primec` compile time, and median execution time across VM, ARM64 native, and `optexe`.
+  - acceptance:
+    - `check_perf_regression.py --wasm-only --check-budget` passes against the ratcheted <= 55,000 B budget
+    - `benchmarks/perf_baseline.json` records a fresh baseline across `benchmarks/*.prime`
+    - `PrimeStruct_perf_regression_self_test` passes in CTest without flaky wall-clock checks
+  - stop_rule: benchmark harness script, baseline JSON, and self-test registration only.
+
+- [ ] TODO-8062: Add deterministic differential source-level and malformed-input compiler fuzzing suite
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: Tooling, quality, and perf (2026-12-23)
+  - parallel_track: compiler-fuzz
+  - scope: Add deterministic seeded `tests/unit/misc/test_compiler_fuzz.cpp` (fast CTest suite: valid-program differential checks across VM `-O0`/`-O2`, ARM64 native `-O2`, Wasm `-O2`, plus malformed-input lex/parse/sema crash/hang resistance) and CLI runner `scripts/checks/differential_source_fuzz.py --count N --seed S`.
+  - acceptance:
+    - new fuzz ctests pass in < 5 s with 0 crashes and 0 differing outputs
+    - `scripts/checks/differential_source_fuzz.py --count 40 --seed 1` reports 0 differing / 0 crashes
+    - any real compiler bug uncovered is fixed with a regression test
+  - stop_rule: deterministic fuzz suite, CLI runner, minimal bug fixes if found, and tests only.
+
+- [ ] TODO-8063: Burn down remaining 36 collection surface-audit exemptions and ratchet `BASELINE_EXEMPT_FILE_COUNT`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: Tooling, quality, and perf (2026-12-23)
+  - parallel_track: surface-audit-zero
+  - scope: Audit the remaining 36 files in `scripts/checks/surface_audit_exemptions.txt`, remove dead/unnecessary exemptions or trivial legacy branches without changing language semantics, and ratchet `BASELINE_EXEMPT_FILE_COUNT` in `scripts/checks/check_collection_audit_exemption_count.py`.
+  - acceptance:
+    - `BASELINE_EXEMPT_FILE_COUNT` is strictly lowered and matches `surface_audit_exemptions.txt`
+    - all 9 collection surface audits and affected sema/ir_pipeline/compile_run tests pass
+    - `check_source_file_sizes.py` passes
+  - stop_rule: exemption burn-down, baseline ratchet, and minimal cleanup only.
+
+- [ ] TODO-8064: Add deterministic per-function parallel SSA optimization and content-addressed function optimization caching
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-23
+  - phase: Tooling, quality, and perf (2026-12-23)
+  - parallel_track: opt-parallel-cache
+  - scope: Audit per-function SSA passes for thread safety, add bounded parallel execution in `IrSsaSession::runOnActiveSsa` for eligible modules (keeping `changedFunctions` and errors strictly deterministic), and add a thread-safe content-addressed per-function optimization cache keyed by compiler source id, target, options, and normalized function SSA hash.
+  - acceptance:
+    - byte-identical IR output between serial and parallel runs and across cache hits/misses
+    - unit tests verify determinism, cache behavior, and repeated-run thread safety
+    - `ir_optimizer|ir_ssa` ctests and differential `-O2` parity report 0 differing
+  - stop_rule: parallel per-function SSA execution, optimization cache, thread-safety fixes if needed, and tests only.
