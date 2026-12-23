@@ -2,8 +2,6 @@ primestructUseComponentIncludeDirs()
 
 set(PRIMESTRUCT_WASM_SOURCES
   src/WasmEmitter.cpp
-  src/WasmEmitterControlFlow.cpp
-  src/WasmEmitterShortCircuit.cpp
   src/WasmEmitterDivisionFault.cpp
   src/WasmEmitterFileErrno.cpp
   src/WasmEmitterFma.cpp

@@ -23,18 +23,16 @@ struct WasmStructuredFunction {
 };
 
 // Converts the module to SSA, structures the functions named in `names`, and replaces each of them that can be
-// structured by the PSIR of its blocks. `out[i]` describes function i; a function that cannot be structured (an import,
-// a function that takes the address of a local, an `End` terminator, or a CFG the structure unit refuses) keeps its
-// PSIR and `structured` stays false, and the emitter reads its control flow from the jump pattern as before.
+// structured by the PSIR of its blocks. `out[i]` describes function i; an import or a CFG the structure unit refuses
+// leaves `structured` false.
 void structureWasmModule(IrModule &module,
                          const std::vector<std::string> &names,
                          std::vector<WasmStructuredFunction> &out);
 
 // Renumbers the IR locals after the parameters of a structured function so that those of one wasm type are next to
 // each other, 64-bit ones first (the locals the emitter appends begin with `i32`, so the last run joins them): the
-// declarations of the function need fewer runs. Both `function` (for layout/legacy checking) and `ssa` are renumbered,
-// along with `localTypes`. A structured function takes no address of a local, so no code depends on the order of its
-// locals.
+// declarations of the function need fewer runs. Both `function` (for layout) and `ssa` are renumbered,
+// along with `localTypes`. Functions that take the address of a local are left ungrouped so slot order is preserved.
 void groupStructuredLocalsByType(IrFunction &function,
                                  SsaFunction &ssa,
                                  std::vector<uint8_t> &localTypes);

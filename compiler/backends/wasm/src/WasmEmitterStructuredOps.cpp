@@ -24,6 +24,7 @@ constexpr uint8_t WasmOpI64Sub = 0x7d;
 constexpr uint8_t WasmOpI32WrapI64 = 0xa7;
 
 bool emitIndirectCallOp(const SsaInstruction &inst,
+                        const WasmLocalLayout &layout,
                         const std::vector<WasmFunctionType> &functionTypes,
                         const WasmRuntimeContext &runtime,
                         const std::string &functionName,
@@ -86,6 +87,9 @@ bool emitIndirectCallOp(const SsaInstruction &inst,
     emitWasmSlotConversion(WasmTypeSlot, resultType, out);
   } else {
     out.push_back(WasmOpDrop);
+  }
+  if (layout.addressed && runtime.hasHeap) {
+    emitWasmFramePointerReload(layout, runtime, out);
   }
   return true;
 }
@@ -375,6 +379,7 @@ bool getStructuredOpWantedTypes(const SsaInstruction &inst,
     result = WasmTypeI64;
     return true;
   case IrOpcode::FunctionAddress:
+  case IrOpcode::AddressOfLocal:
     result = WasmTypeI64;
     return true;
   case IrOpcode::HeapAlloc:
@@ -452,6 +457,14 @@ bool emitStructuredInstructionOp(const SsaInstruction &inst,
       error = "wasm emitter local index out of range in function: " + functionName;
       return false;
     }
+    if (layout.addressed) {
+      resetPeephole();
+      const uint8_t localType = layout.localTypes[static_cast<size_t>(inst.imm)];
+      const uint8_t type = localType == WasmTypeUnknown ? WasmTypeSlot : localType;
+      emitWasmFrameLoad(inst.imm, layout, out);
+      emitWasmSlotConversion(WasmTypeSlot, type, out);
+      return true;
+    }
     emitLocalGet(static_cast<uint32_t>(inst.imm));
     return true;
   case IrOpcode::StoreLocal:
@@ -459,7 +472,26 @@ bool emitStructuredInstructionOp(const SsaInstruction &inst,
       error = "wasm emitter local index out of range in function: " + functionName;
       return false;
     }
+    if (layout.addressed) {
+      resetPeephole();
+      const uint8_t localType = layout.localTypes[static_cast<size_t>(inst.imm)];
+      emitWasmSlotConversion(
+          localType == WasmTypeUnknown ? WasmTypeSlot : localType, WasmTypeSlot, out);
+      const uint32_t raw = acquireScratch(WasmTypeSlot);
+      out.push_back(WasmOpLocalSet);
+      appendU32Leb(raw, out);
+      emitWasmFrameStore(inst.imm, raw, layout, out);
+      return true;
+    }
     emitLocalSet(static_cast<uint32_t>(inst.imm));
+    return true;
+  case IrOpcode::AddressOfLocal:
+    if (!layout.addressed || inst.imm >= layout.irLocalCount) {
+      error = "wasm emitter local index out of range in function: " + functionName;
+      return false;
+    }
+    resetPeephole();
+    emitWasmAddressOfLocal(inst.imm, layout, out);
     return true;
   case IrOpcode::FunctionAddress:
     resetPeephole();
@@ -493,8 +525,15 @@ bool emitStructuredInstructionOp(const SsaInstruction &inst,
     return true;
   case IrOpcode::CallIndirect:
   case IrOpcode::CallIndirectVoid:
-    return emitIndirectCallOp(
-        inst, functionTypes, runtime, functionName, acquireScratch, resetPeephole, out, error);
+    return emitIndirectCallOp(inst,
+                              layout,
+                              functionTypes,
+                              runtime,
+                              functionName,
+                              acquireScratch,
+                              resetPeephole,
+                              out,
+                              error);
   case IrOpcode::CallHost:
     return emitCallHostOp(inst, runtime, functionName, acquireScratch, resetPeephole, out, error);
   case IrOpcode::HeapAlloc:
@@ -578,7 +617,19 @@ bool emitStructuredInstructionOp(const SsaInstruction &inst,
     IrInstruction ir;
     ir.op = inst.op;
     ir.imm = inst.imm;
-    return emitSimpleInstruction(ir, layout, functionTypes, runtime, out, error, functionName);
+    if (!emitSimpleInstruction(ir, layout, functionTypes, runtime, out, error, functionName)) {
+      return false;
+    }
+    if (inst.op == IrOpcode::FileReadByte && layout.addressed && inst.imm < layout.irLocalCount) {
+      const uint32_t raw = acquireScratch(WasmTypeSlot);
+      out.push_back(WasmOpLocalGet);
+      appendU32Leb(static_cast<uint32_t>(inst.imm), out);
+      emitWasmSlotConversion(layout.localTypes[static_cast<size_t>(inst.imm)], WasmTypeSlot, out);
+      out.push_back(WasmOpLocalSet);
+      appendU32Leb(raw, out);
+      emitWasmFrameStore(inst.imm, raw, layout, out);
+    }
+    return true;
   }
   }
 }
@@ -603,6 +654,7 @@ bool isStructuredPureOp(IrOpcode op) {
   case IrOpcode::PushF32:
   case IrOpcode::PushF64:
   case IrOpcode::FunctionAddress:
+  case IrOpcode::AddressOfLocal:
   case IrOpcode::LoadLocal:
   case IrOpcode::AddI32:
   case IrOpcode::SubI32:

@@ -2,8 +2,6 @@
 #include "WasmEmitterSsaTypes.h"
 #include "WasmEmitterStructured.h"
 
-#include <cstdlib>
-
 #include <limits>
 #include <utility>
 
@@ -42,22 +40,22 @@ WasmLocalLayout computeLocalLayout(const IrFunction &function,
     if (inst.op == IrOpcode::PrintArgv || inst.op == IrOpcode::PrintArgvUnsafe) {
       layout.hasArgvHelpers = true;
     }
-    if (inst.op == IrOpcode::PrintI32 || inst.op == IrOpcode::PrintI64 || inst.op == IrOpcode::PrintU64 ||
-        inst.op == IrOpcode::PrintStringDynamic || inst.op == IrOpcode::FileOpenRead ||
-        inst.op == IrOpcode::FileOpenWrite || inst.op == IrOpcode::FileOpenAppend ||
-        inst.op == IrOpcode::FileOpenReadDynamic || inst.op == IrOpcode::FileOpenWriteDynamic ||
-        inst.op == IrOpcode::FileOpenAppendDynamic ||
-        inst.op == IrOpcode::FileReadByte || inst.op == IrOpcode::FileClose || inst.op == IrOpcode::FileFlush ||
-        inst.op == IrOpcode::FileWriteI32 ||
+    if (inst.op == IrOpcode::PrintI32 || inst.op == IrOpcode::PrintI64 ||
+        inst.op == IrOpcode::PrintU64 || inst.op == IrOpcode::PrintStringDynamic ||
+        inst.op == IrOpcode::FileOpenRead || inst.op == IrOpcode::FileOpenWrite ||
+        inst.op == IrOpcode::FileOpenAppend || inst.op == IrOpcode::FileOpenReadDynamic ||
+        inst.op == IrOpcode::FileOpenWriteDynamic || inst.op == IrOpcode::FileOpenAppendDynamic ||
+        inst.op == IrOpcode::FileReadByte || inst.op == IrOpcode::FileClose ||
+        inst.op == IrOpcode::FileFlush || inst.op == IrOpcode::FileWriteI32 ||
         inst.op == IrOpcode::FileWriteI64 || inst.op == IrOpcode::FileWriteU64 ||
         inst.op == IrOpcode::FileWriteString || inst.op == IrOpcode::FileWriteStringDynamic ||
         inst.op == IrOpcode::FileWriteByte || inst.op == IrOpcode::FileWriteNewline) {
       layout.hasFileHelpers = true;
     }
-    if (inst.op == IrOpcode::PrintI32 || inst.op == IrOpcode::PrintI64 || inst.op == IrOpcode::PrintU64 ||
-        inst.op == IrOpcode::PrintStringDynamic || inst.op == IrOpcode::FileWriteI32 ||
-        inst.op == IrOpcode::FileWriteI64 || inst.op == IrOpcode::FileWriteU64 ||
-        inst.op == IrOpcode::FileWriteStringDynamic) {
+    if (inst.op == IrOpcode::PrintI32 || inst.op == IrOpcode::PrintI64 ||
+        inst.op == IrOpcode::PrintU64 || inst.op == IrOpcode::PrintStringDynamic ||
+        inst.op == IrOpcode::FileWriteI32 || inst.op == IrOpcode::FileWriteI64 ||
+        inst.op == IrOpcode::FileWriteU64 || inst.op == IrOpcode::FileWriteStringDynamic) {
       layout.hasFileNumericHelpers = true;
     }
   }
@@ -106,8 +104,9 @@ WasmLocalLayout computeLocalLayout(const IrFunction &function,
   // the full range, since indices 0..parameterCount-1 remain valid IR
   // local references even though nothing needs to declare them again.
   if (totalCount < function.parameterCount) {
-    error = "internal error: wasm emitter local count inconsistent with parameterCount in function: " +
-            function.name;
+    error =
+        "internal error: wasm emitter local count inconsistent with parameterCount in function: " +
+        function.name;
     return WasmLocalLayout{};
   }
   layout.parameterCount = function.parameterCount;
@@ -137,15 +136,12 @@ WasmLocalLayout computeLocalLayout(const IrFunction &function,
 }
 
 // The local declarations of a function body: runs of equal types, for every local after the parameters (the signature
-// declares those) and the scratch locals the emitter allocated while it emitted.
+// declares those) and the extra locals allocated by the structured emitter.
 void appendLocalDecls(const WasmLocalLayout &layout,
                       const std::vector<uint8_t> &extraLocalTypes,
                       std::vector<uint8_t> &out) {
   std::vector<uint8_t> types(layout.localTypes.begin() + layout.parameterCount,
                              layout.localTypes.end());
-  for (const WasmScratchSlot &slot : layout.typeState.scratch) {
-    types.push_back(slot.type);
-  }
   types.insert(types.end(), extraLocalTypes.begin(), extraLocalTypes.end());
   std::vector<std::pair<uint32_t, uint8_t>> runs;
   for (uint8_t type : types) {
@@ -163,9 +159,8 @@ void appendLocalDecls(const WasmLocalLayout &layout,
   }
 }
 
-// The body of a function from index `start` on: the structure of its control flow when it has one, else the jump pattern.
+// The body of a function emitted directly from its SSA CFG structure.
 bool emitFunctionBody(const IrFunction &function,
-                      size_t start,
                       const WasmStructuredFunction *structured,
                       WasmLocalLayout &localLayout,
                       const std::vector<WasmFunctionType> &functionTypes,
@@ -174,26 +169,19 @@ bool emitFunctionBody(const IrFunction &function,
                       std::vector<uint8_t> &out,
                       std::string &error,
                       bool *endsInReturn) {
-  if (structured != nullptr && structured->structured) {
-    return emitStructuredBody(function,
-                              *structured,
-                              localLayout,
-                              functionTypes,
-                              runtime,
-                              extraLocalTypes,
-                              out,
-                              error,
-                              endsInReturn);
+  if (structured == nullptr || !structured->structured) {
+    error = "wasm emitter unsupported control-flow pattern in function: " + function.name;
+    return false;
   }
-  return emitInstructionRange(function,
-                              start,
-                              function.instructions.size(),
-                              localLayout,
-                              functionTypes,
-                              runtime,
-                              out,
-                              error,
-                              endsInReturn);
+  return emitStructuredBody(function,
+                            *structured,
+                            localLayout,
+                            functionTypes,
+                            runtime,
+                            extraLocalTypes,
+                            out,
+                            error,
+                            endsInReturn);
 }
 
 } // namespace
@@ -232,7 +220,6 @@ bool lowerFunctionCode(const IrFunction &function,
   // its instructions don't start with the expected shape - this is the
   // only place that shape is generated, so a mismatch means either this
   // function's assumptions or the lowering pipeline's have drifted.
-  size_t startIndex = 0;
   if (function.parameterCount > 0) {
     if (function.instructions.size() < function.parameterCount) {
       error = "wasm emitter: function " + function.name + " declares " +
@@ -250,7 +237,6 @@ bool lowerFunctionCode(const IrFunction &function,
         return false;
       }
     }
-    startIndex = function.parameterCount;
   }
 
   if (localLayout.addressed) {
@@ -259,7 +245,6 @@ bool lowerFunctionCode(const IrFunction &function,
   std::vector<uint8_t> extraLocalTypes;
   bool endsInReturn = false;
   if (!emitFunctionBody(function,
-                        startIndex,
                         structured,
                         localLayout,
                         functionTypes,
@@ -314,55 +299,38 @@ bool inferWasmLocalTypes(const IrModule &module,
         }
         layout.localTypes[k] = merged;
       }
-      layout.typeState.inferring = true;
       layout.typeState.observedParams = &observed;
-      std::vector<uint8_t> discarded;
-      const size_t start = function.parameterCount;
-      if (function.instructions.size() < start) {
+      if (function.instructions.size() < function.parameterCount) {
         error = "wasm emitter: function " + function.name +
                 " has too few instructions for its parameters";
         return false;
       }
-      // A structured function is read from its SsaFunction; the dry run of the emitter stays for the functions whose
-      // instructions the pass does not know, and as a check (PRIMEC_WASM_CHECK_SSA_TYPES) that both agree.
-      bool inferred = false;
-      bool checking = false;
-      WasmLocalLayout shadow;
-      std::vector<std::vector<uint8_t>> shadowObserved;
-      if (structured[f].structured) {
-        shadow = layout;
-        shadowObserved = observed;
-        shadow.typeState.observedParams = &shadowObserved;
-        bool supported = false;
-        if (!inferStructuredLocalTypes(
-                structured[f], shadow, functionTypes, runtime, function.name, error, supported)) {
-          return false;
+      if (!structured[f].structured) {
+        for (const IrInstruction &inst : function.instructions) {
+          if ((inst.op == IrOpcode::Jump || inst.op == IrOpcode::JumpIfZero) &&
+              inst.imm > function.instructions.size()) {
+            error = "wasm emitter malformed jump target in function: " + function.name;
+            return false;
+          }
         }
-        if (supported) {
-          checking = std::getenv("PRIMEC_WASM_CHECK_SSA_TYPES") != nullptr;
-          inferred = !checking;
+        for (const IrInstruction &inst : function.instructions) {
+          if (inst.op != IrOpcode::Jump && inst.op != IrOpcode::JumpIfZero &&
+              inst.op != IrOpcode::Pop && inst.op != IrOpcode::Dup &&
+              !isWasmSupportedOpcode(inst.op)) {
+            error = "wasm emitter unsupported opcode in function: " + function.name;
+            return false;
+          }
         }
-      }
-      if (inferred) {
-        layout = std::move(shadow);
-        observed = std::move(shadowObserved);
-        layout.typeState.observedParams = &observed;
-      } else if (!emitInstructionRange(function,
-                                       start,
-                                       function.instructions.size(),
-                                       layout,
-                                       functionTypes,
-                                       runtime,
-                                       discarded,
-                                       error,
-                                       nullptr)) {
+        error = "wasm emitter unsupported control-flow pattern in function: " + function.name;
         return false;
-      } else if (checking &&
-                 (shadow.localTypes != layout.localTypes || shadowObserved != observed ||
-                  shadow.typeState.changed != layout.typeState.changed)) {
-        error = "wasm emitter type inference from the SSA form differs from the emitter's in "
-                "function: " +
-                function.name;
+      }
+      bool supported = false;
+      if (!inferStructuredLocalTypes(
+              structured[f], layout, functionTypes, runtime, function.name, error, supported)) {
+        return false;
+      }
+      if (!supported) {
+        error = "wasm emitter unsupported opcode in function: " + function.name;
         return false;
       }
       std::vector<uint8_t> next(layout.localTypes.begin(),

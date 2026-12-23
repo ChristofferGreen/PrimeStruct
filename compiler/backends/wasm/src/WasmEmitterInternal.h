@@ -70,46 +70,14 @@ inline constexpr uint8_t WasmTypeUnknown = 0;
 // (`wasmValueTypeByte`).
 inline constexpr uint8_t WasmTypeSlot = 1;
 
-// A local the emitter allocates while it emits one instruction (a value waiting while a deeper operand is converted,
-// the copy of a `Dup`). Slots are reused by later instructions of the same function.
-struct WasmScratchSlot {
-  uint8_t type = WasmTypeUnknown;
-  uint32_t index = 0;
-  bool inUse = false;
-};
-
-// What the emitter knows about the wasm operand stack while it emits a function. IR is a typed stack machine whose
-// locals carry no type, so the emitter follows the type of every stack value and local (WasmEmitterTypes.cpp) and
-// converts an integer operand where an instruction wants the other integer width.
+// What the emitter tracks while inferring local and parameter types across a module (WasmEmitterSsaTypes.cpp).
 struct WasmTypeState {
-  // Dry runs (`inferring`) widen `WasmLocalLayout::localTypes` and record what each call passes; the real run emits.
-  bool inferring = false;
   bool changed = false;
-  std::vector<uint8_t> stack;
-  std::vector<WasmScratchSlot> scratch;
   // Per function, the type of the argument each call site passes for every parameter (inference only).
   std::vector<std::vector<uint8_t>> *observedParams = nullptr;
 };
 
-// A `block` the emitter opened around an `if`/`else` so that a jump inside it to the end of the construct (an early
-// exit of one arm) is a `br`. `depth` is the number of wasm control frames open inside the block's own frame.
-struct WasmJumpLabel {
-  size_t irTarget = 0;
-  uint32_t depth = 0;
-};
-
 struct WasmLocalLayout {
-  // The wasm control frames (`block`, `loop`, `if`) open around the instruction being emitted, and the labels of the
-  // enclosing structured constructs a jump may leave (WasmEmitterControlFlow.cpp).
-  uint32_t controlDepth = 0;
-  std::vector<WasmJumpLabel> jumpLabels;
-  // The IR index of the head of the loop whose body is being emitted without a guard (the instruction there is the
-  // first of the body, not the start of another loop), or -1.
-  size_t unguardedLoopHead = static_cast<size_t>(-1);
-  // How many values the code of the `if` arm being emitted popped from below the arm, where a wasm arm cannot reach: a
-  // value the operand stack held across the branch, which an arm that never falls out (it traps) drops before it does.
-  // The pop emits nothing; an arm that does fall out with such a pop is not wasm-expressible.
-  uint32_t outerPops = 0;
   uint32_t irLocalCount = 0;
   uint32_t parameterCount = 0;
   // The function takes the address of a local: all its IR locals live in a frame of the shadow stack
@@ -707,56 +675,6 @@ bool emitSimpleInstruction(const IrInstruction &inst,
                            std::string &error,
                            const std::string &functionName);
 
-// `outDiverges`, if non-null, is set to whether every path through
-// [start, end) provably ends in an explicit Return* - i.e. wasm code
-// immediately following this range is unreachable. Conservative: a loop
-// is never reported as diverging, and an `if` with no `else` never
-// diverges (the implicit empty else always reaches the end normally). See
-// TODO-4748 for why callers need this: wasm's own validator does not
-// infer that code after a void-typed if/else is unreachable just because
-// neither arm falls through normally, so callers that know both arms
-// diverge must emit an explicit `unreachable` opcode themselves.
-bool emitInstructionRange(const IrFunction &function,
-                          size_t start,
-                          size_t end,
-                          WasmLocalLayout &localLayout,
-                          const std::vector<WasmFunctionType> &functionTypes,
-                          const WasmRuntimeContext &runtime,
-                          std::vector<uint8_t> &out,
-                          std::string &error,
-                          bool *outDiverges = nullptr);
-
-// One operand of a short-circuit chain: the IR range [start, end) computes the condition, and the `JumpIfZero` at
-// `end` leaves the chain for the else-part when it is false.
-struct WasmShortCircuitOperand {
-  size_t start = 0;
-  size_t end = 0;
-};
-
-// A condition `first || (a && b && ...)` as the IR lowers it: `JumpIfZero -> second`, `Jump -> thenStart`, then the
-// operands of the chain, each ending in a `JumpIfZero -> elseStart`, then the then-part at `thenStart`.
-struct WasmShortCircuitCondition {
-  size_t thenStart = 0;
-  size_t elseStart = 0;
-  std::vector<WasmShortCircuitOperand> operands;
-};
-
-// Whether the `JumpIfZero` at `conditionIndex` (whose range ends at `end`) is the first operand of a short-circuit
-// `||` (WasmEmitterShortCircuit.cpp).
-bool findWasmShortCircuitCondition(const IrFunction &function,
-                                   size_t conditionIndex,
-                                   size_t end,
-                                   WasmShortCircuitCondition &condition);
-
-// Emits the condition as one `i32` value (the first operand is on the type stack; the value replaces it).
-bool emitWasmShortCircuitCondition(const IrFunction &function,
-                                   const WasmShortCircuitCondition &condition,
-                                   WasmLocalLayout &localLayout,
-                                   const std::vector<WasmFunctionType> &functionTypes,
-                                   const WasmRuntimeContext &runtime,
-                                   std::vector<uint8_t> &out,
-                                   std::string &error);
-
 // The code of the helper function behind `FmaF32` (`isF64` false; type (f32, f32, f32) -> f32) or `FmaF64`.
 WasmCodeBody buildWasmFmaHelperBody(bool isF64);
 
@@ -773,7 +691,8 @@ bool wasmModuleCallsFloatText(const IrModule &module);
 // `(i64 x parameterCount) -> i64` (a void result is 0) that converts its slots to the function's parameter types.
 std::vector<bool> wasmAddressTakenFunctions(const IrModule &module);
 // The distinct parameter counts of the module's indirect calls and of the functions whose address it takes, ascending.
-std::vector<uint32_t> wasmIndirectParameterCounts(const IrModule &module, const std::vector<bool> &addressTaken);
+std::vector<uint32_t> wasmIndirectParameterCounts(const IrModule &module,
+                                                  const std::vector<bool> &addressTaken);
 WasmFunctionType wasmIndirectSignature(uint32_t parameterCount);
 WasmCodeBody buildWasmIndirectThunkBody(const WasmFunctionType &callee, uint32_t calleeFunction);
 // The table of `entries` function references and its element segments (table index, wasm function index).
@@ -820,8 +739,8 @@ bool shiftWasmParameterLocals(IrFunction &function, std::string &error);
 
 struct WasmStructuredFunction;
 
-// `irLocalTypes` are the inferred types of the function's IR locals (inferWasmLocalTypes). `structured`, when it is set,
-// gives the control flow of the function (WasmEmitterStructured.h); otherwise it is read from the jump pattern.
+// `irLocalTypes` are the inferred types of the function's IR locals (inferWasmLocalTypes). `structured` provides the
+// SSA CFG structure for direct structured emission (WasmEmitterStructured.h).
 bool lowerFunctionCode(const IrFunction &function,
                        const std::vector<WasmFunctionType> &functionTypes,
                        const WasmRuntimeContext &runtime,
@@ -830,7 +749,7 @@ bool lowerFunctionCode(const IrFunction &function,
                        WasmCodeBody &outBody,
                        std::string &error);
 
-// Infers the wasm type of every IR local and parameter of the module by dry runs of the emitter to a fixed point,
+// Infers the wasm type of every IR local and parameter of the module from its SSA form to a fixed point,
 // and sets `functionTypes[i].params` to the parameter types. `irLocalTypes[i]` holds function i's IR local types.
 bool inferWasmLocalTypes(const IrModule &module,
                          std::vector<WasmFunctionType> &functionTypes,
@@ -839,31 +758,17 @@ bool inferWasmLocalTypes(const IrModule &module,
                          std::vector<std::vector<uint8_t>> &irLocalTypes,
                          std::string &error);
 
-// The operand types and the result type of an opcode with a fixed signature (false for an opcode the typed emitter
+// The operand types and the result type of an opcode with a fixed signature (false for an opcode the emitter
 // handles itself); `WasmTypeUnknown` is no result.
 bool wasmOpSignature(IrOpcode op, std::vector<uint8_t> &operands, uint8_t &result);
+// True when the structured Wasm emitter knows how to lower `op`.
+bool isWasmSupportedOpcode(IrOpcode op);
 // Records that a value of `type` is stored into IR local `index` while the types are inferred.
 bool observeWasmLocalStore(WasmLocalLayout &layout,
                            uint64_t index,
                            uint8_t type,
                            std::string &error,
                            const std::string &functionName);
-
-// Typed emission (WasmEmitterTypes.cpp). `emitTypedInstruction` converts the operands of `inst` to the types it wants,
-// emits it, and updates the tracked stack.
-bool emitTypedInstruction(const IrInstruction &inst,
-                          WasmLocalLayout &localLayout,
-                          const std::vector<WasmFunctionType> &functionTypes,
-                          const WasmRuntimeContext &runtime,
-                          std::vector<uint8_t> &out,
-                          std::string &error,
-                          const std::string &functionName);
-
-// Turns the value on top of the stack into the i32 an `if` or `br_if` takes and pops it from the tracked stack.
-bool consumeWasmCondition(WasmLocalLayout &localLayout,
-                          std::vector<uint8_t> &out,
-                          std::string &error,
-                          const std::string &functionName);
 
 // Local addresses and indirect memory access (WasmEmitterMemory.cpp).
 bool wasmFunctionTakesLocalAddress(const IrFunction &function);
@@ -923,17 +828,6 @@ WasmCodeBody buildWasmStatFaultHelperBody(const WasmRuntimeContext &runtime);
 WasmCodeBody buildWasmShadowGrowHelperBody(const WasmRuntimeContext &runtime);
 // The largest frame, in slots, the emitter accepts (a frame holds at most half of the 4 GiB a wasm memory can have).
 inline constexpr uint32_t WasmMaxFrameSlots = 1u << 28;
-
-// A structured block (`if`, `loop`) cannot reach the values below it: its code starts with an empty tracked stack and
-// the outer stack comes back at the end.
-// Converts the value on top of the tracked stack to `type` (an integer of the other width), emitting into `out`.
-bool coerceWasmTopValue(WasmLocalLayout &localLayout,
-                        uint8_t type,
-                        std::vector<uint8_t> &out,
-                        std::string &error,
-                        const std::string &functionName);
-std::vector<uint8_t> enterWasmBlock(WasmLocalLayout &localLayout);
-void leaveWasmBlock(WasmLocalLayout &localLayout, std::vector<uint8_t> &&outerStack);
 
 // The widest of two integer types, or false when they are different kinds (an integer and a float, f32 and f64).
 bool mergeWasmTypes(uint8_t current, uint8_t incoming, uint8_t &merged);

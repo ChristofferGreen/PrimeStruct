@@ -14,24 +14,6 @@ namespace {
 using Kind = SsaStructureNode::Kind;
 using Nodes = std::vector<SsaStructureNode>;
 
-bool hasEndTerminator(const SsaFunction &function) {
-  for (const SsaBlock &block : function.blocks) {
-    if (block.terminator.kind == SsaTerminatorKind::End) {
-      return true;
-    }
-  }
-  return false;
-}
-
-bool takesLocalAddress(const IrFunction &function) {
-  for (const IrInstruction &instruction : function.instructions) {
-    if (instruction.op == IrOpcode::AddressOfLocal) {
-      return true;
-    }
-  }
-  return false;
-}
-
 // A branch whose jump the structure drops: it leaves the end of the last frame it is in, which the code reaches by
 // falling through, so only the edge's stores remain.
 constexpr uint32_t FallsThrough = UINT32_MAX;
@@ -150,7 +132,7 @@ void structureWasmModule(IrModule &module,
     const IrFunction &original = module.functions[index];
     SsaFunction function = ssa.functions[index];
     if (std::find(names.begin(), names.end(), original.name) == names.end() || original.isImport ||
-        function.blocks.empty() || takesLocalAddress(original) || hasEndTerminator(function)) {
+        function.blocks.empty()) {
       continue;
     }
     WasmStructuredFunction result;
@@ -173,7 +155,7 @@ void groupStructuredLocalsByType(IrFunction &function,
                                  SsaFunction &ssa,
                                  std::vector<uint8_t> &localTypes) {
   const size_t first = function.parameterCount;
-  if (localTypes.size() <= first + 1) {
+  if (localTypes.size() <= first + 1 || wasmFunctionTakesLocalAddress(function)) {
     return;
   }
   const auto rank = [](uint8_t type) {

@@ -412,6 +412,14 @@ private:
         error_ = "wasm emitter local index out of range in function: " + ssa_.name;
         return false;
       }
+      if (layout_.addressed) {
+        resetPeephole();
+        const uint8_t localType = layout_.localTypes[static_cast<size_t>(def.imm)];
+        const uint8_t type = localType == WasmTypeUnknown ? WasmTypeSlot : localType;
+        emitWasmFrameLoad(def.imm, layout_, out_);
+        emitWasmSlotConversion(WasmTypeSlot, type, out_);
+        return true;
+      }
       emitLocalGet(static_cast<uint32_t>(def.imm));
       return true;
     }
@@ -438,7 +446,8 @@ private:
     if (isStructuredPureConstant(def.op)) {
       return true;
     }
-    if (def.op == IrOpcode::LoadLocal && meta.block == currentBlock && !usedOutsideBlock_[v]) {
+    if (!layout_.addressed && def.op == IrOpcode::LoadLocal && meta.block == currentBlock &&
+        !usedOutsideBlock_[v]) {
       const auto &writes = localWrittenInBlock_[currentBlock];
       if (writes.find(def.imm) == writes.end()) {
         return true;
@@ -914,11 +923,20 @@ private:
           return false;
         }
       }
+      if (layout_.addressed) {
+        emitWasmFrameEpilogue(layout_, out_);
+      }
       out_.push_back(0x0f); // return
       return true;
     }
     case SsaTerminatorKind::RetVoid:
+      if (layout_.addressed) {
+        emitWasmFrameEpilogue(layout_, out_);
+      }
       out_.push_back(0x0f); // return
+      return true;
+    case SsaTerminatorKind::End:
+      out_.push_back(0x00); // unreachable
       return true;
     case SsaTerminatorKind::Trap:
       if (runtime_.hasProcExit) {

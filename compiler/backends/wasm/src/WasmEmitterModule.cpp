@@ -66,9 +66,9 @@ bool inferFunctionType(const IrFunction &function, WasmFunctionType &outType, st
       hasReturnVoid = true;
     }
   }
-  const uint32_t returnKindCount =
-      (hasReturnI32 ? 1u : 0u) + (hasReturnI64 ? 1u : 0u) + (hasReturnF32 ? 1u : 0u) +
-      (hasReturnF64 ? 1u : 0u) + (hasReturnVoid ? 1u : 0u);
+  const uint32_t returnKindCount = (hasReturnI32 ? 1u : 0u) + (hasReturnI64 ? 1u : 0u) +
+                                   (hasReturnF32 ? 1u : 0u) + (hasReturnF64 ? 1u : 0u) +
+                                   (hasReturnVoid ? 1u : 0u);
   if (returnKindCount > 1u) {
     error = "wasm emitter does not support mixed return kinds in function: " + function.name;
     return false;
@@ -98,34 +98,12 @@ bool inferFunctionType(const IrFunction &function, WasmFunctionType &outType, st
 bool WasmEmitter::emitModule(const IrModule &input,
                              std::vector<uint8_t> &out,
                              std::string &error) const {
-  // The pattern matching of the emitter refuses a function with the name of the function in the error; that function is
-  // emitted from its structure on the next attempt, until an attempt succeeds or fails otherwise.
-  const std::string refusal = "unsupported control-flow pattern in function: ";
   std::vector<std::string> structured;
-  if (structureAllFunctions) {
-    for (const IrFunction &function : input.functions) {
-      structured.push_back(function.name);
-    }
+  structured.reserve(input.functions.size());
+  for (const IrFunction &function : input.functions) {
+    structured.push_back(function.name);
   }
-  for (;;) {
-    if (emitModuleWith(input, structured, out, error)) {
-      return true;
-    }
-    const size_t at = error.find(refusal);
-    if (at == std::string::npos) {
-      return false;
-    }
-    const size_t nameStart = at + refusal.size();
-    const size_t nameEnd = error.find(" (IR instruction", nameStart);
-    if (nameEnd == std::string::npos) {
-      return false;
-    }
-    const std::string name = error.substr(nameStart, nameEnd - nameStart);
-    if (std::find(structured.begin(), structured.end(), name) != structured.end()) {
-      return false;
-    }
-    structured.push_back(name);
-  }
+  return emitModuleWith(input, structured, out, error);
 }
 
 bool WasmEmitter::emitModuleWith(const IrModule &input,
@@ -161,7 +139,8 @@ bool WasmEmitter::emitModuleWith(const IrModule &input,
   const IrModule &module = *current;
 
   if (!module.functions.empty() &&
-      (module.entryIndex < 0 || static_cast<size_t>(module.entryIndex) >= module.functions.size())) {
+      (module.entryIndex < 0 ||
+       static_cast<size_t>(module.entryIndex) >= module.functions.size())) {
     error = "invalid IR entry index";
     return false;
   }
@@ -251,7 +230,8 @@ bool WasmEmitter::emitModuleWith(const IrModule &input,
   // Calls through function addresses: a table with a thunk for every function whose address is taken, and the type of
   // `call_indirect` per parameter count.
   runtime.addressTaken = wasmAddressTakenFunctions(module);
-  const std::vector<uint32_t> indirectCounts = wasmIndirectParameterCounts(module, runtime.addressTaken);
+  const std::vector<uint32_t> indirectCounts =
+      wasmIndirectParameterCounts(module, runtime.addressTaken);
   if (!indirectCounts.empty()) {
     runtime.indirectTypeIndex.assign(indirectCounts.back() + 1, UINT32_MAX);
     for (const uint32_t count : indirectCounts) {
@@ -410,7 +390,8 @@ bool WasmEmitter::emitModuleWith(const IrModule &input,
   std::vector<WasmExport> exports;
   if (module.entryIndex >= 0) {
     WasmExport exportEntry;
-    exportEntry.name = wasmExportName(module.functions[static_cast<size_t>(module.entryIndex)].name);
+    exportEntry.name =
+        wasmExportName(module.functions[static_cast<size_t>(module.entryIndex)].name);
     exportEntry.kind = WasmFunctionKind;
     exportEntry.index = runtime.functionIndexOffset + static_cast<uint32_t>(module.entryIndex);
     exports.push_back(std::move(exportEntry));
@@ -431,10 +412,12 @@ bool WasmEmitter::emitModuleWith(const IrModule &input,
   out.insert(out.end(), std::begin(WasmVersion), std::end(WasmVersion));
 
   std::vector<uint8_t> payload;
-  if (!encodeTypeSection(types, payload, error) || !appendSection(WasmSectionType, payload, out, error)) {
+  if (!encodeTypeSection(types, payload, error) ||
+      !appendSection(WasmSectionType, payload, out, error)) {
     return false;
   }
-  if (!encodeImportSection(imports, payload, error) || !appendSection(WasmSectionImport, payload, out, error)) {
+  if (!encodeImportSection(imports, payload, error) ||
+      !appendSection(WasmSectionImport, payload, out, error)) {
     return false;
   }
   if (!encodeFunctionSection(functionTypeIndexes, payload, error) ||
@@ -446,8 +429,8 @@ bool WasmEmitter::emitModuleWith(const IrModule &input,
        !appendSection(WasmSectionTable, payload, out, error))) {
     return false;
   }
-  if (!memories.empty() &&
-      (!encodeMemorySection(memories, payload, error) || !appendSection(WasmSectionMemory, payload, out, error))) {
+  if (!memories.empty() && (!encodeMemorySection(memories, payload, error) ||
+                            !appendSection(WasmSectionMemory, payload, out, error))) {
     return false;
   }
   std::vector<uint32_t> heapGlobalInitials;
@@ -488,18 +471,20 @@ bool WasmEmitter::emitModuleWith(const IrModule &input,
        !appendSection(WasmSectionGlobal, payload, out, error))) {
     return false;
   }
-  if (!encodeExportSection(exports, payload, error) || !appendSection(WasmSectionExport, payload, out, error)) {
+  if (!encodeExportSection(exports, payload, error) ||
+      !appendSection(WasmSectionExport, payload, out, error)) {
     return false;
   }
-  if (!tableElements.empty() &&
-      (!encodeElementSection(tableElements, payload, error) ||
-       !appendSection(WasmSectionElement, payload, out, error))) {
+  if (!tableElements.empty() && (!encodeElementSection(tableElements, payload, error) ||
+                                 !appendSection(WasmSectionElement, payload, out, error))) {
     return false;
   }
-  if (!encodeCodeSection(codeBodies, payload, error) || !appendSection(WasmSectionCode, payload, out, error)) {
+  if (!encodeCodeSection(codeBodies, payload, error) ||
+      !appendSection(WasmSectionCode, payload, out, error)) {
     return false;
   }
-  if (!encodeDataSection(dataSegments, payload, error) || !appendSection(WasmSectionData, payload, out, error)) {
+  if (!encodeDataSection(dataSegments, payload, error) ||
+      !appendSection(WasmSectionData, payload, out, error)) {
     return false;
   }
 

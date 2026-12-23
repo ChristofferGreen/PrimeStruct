@@ -191,44 +191,8 @@ private:
         if (instruction.kind == SsaInstructionKind::Cast) {
           continue;
         }
-        switch (instruction.op) {
-        case IrOpcode::LoadLocal:
-        case IrOpcode::StoreLocal:
-        case IrOpcode::Call:
-        case IrOpcode::CallVoid:
-        case IrOpcode::CallIndirect:
-        case IrOpcode::CallIndirectVoid:
-        case IrOpcode::CallHost:
-        case IrOpcode::LoadStringByte:
-        case IrOpcode::LoadStringLength:
-        case IrOpcode::FunctionAddress:
-        case IrOpcode::HeapAlloc:
-        case IrOpcode::HeapRealloc:
-        case IrOpcode::HeapFree:
-        case IrOpcode::HeapAllocBytes:
-        case IrOpcode::LoadU8:
-        case IrOpcode::StoreU8:
-        case IrOpcode::LoadIndirect:
-        case IrOpcode::StoreIndirect:
-        case IrOpcode::AtomicLoad:
-        case IrOpcode::AtomicStore:
-        case IrOpcode::AtomicAdd:
-        case IrOpcode::AtomicExchange:
-        case IrOpcode::AtomicCompareExchange:
-        case IrOpcode::MutexLock:
-        case IrOpcode::MutexUnlock:
-        case IrOpcode::ConditionWait:
-        case IrOpcode::ConditionNotify:
-          continue;
-        case IrOpcode::AddressOfLocal:
+        if (!isWasmSupportedOpcode(instruction.op)) {
           return false;
-        default: {
-          std::vector<uint8_t> operands;
-          uint8_t result = WasmTypeUnknown;
-          if (!wasmOpSignature(instruction.op, operands, result)) {
-            return false;
-          }
-        }
         }
       }
     }
@@ -417,6 +381,7 @@ private:
         break;
       case IrOpcode::LoadStringLength:
       case IrOpcode::FunctionAddress:
+      case IrOpcode::AddressOfLocal:
       case IrOpcode::HeapAlloc:
       case IrOpcode::HeapRealloc:
       case IrOpcode::HeapAllocBytes:
@@ -599,6 +564,7 @@ bool computeStructuredValueTypes(const SsaFunction &function,
             break;
           case IrOpcode::LoadStringLength:
           case IrOpcode::FunctionAddress:
+          case IrOpcode::AddressOfLocal:
           case IrOpcode::HeapAlloc:
           case IrOpcode::HeapRealloc:
           case IrOpcode::HeapAllocBytes:
