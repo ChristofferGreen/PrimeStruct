@@ -3637,7 +3637,11 @@ are left unarchived.
 | TODO-8045 | Add partial per-address `local-sroa` and intra-block indirect load forwarding (`mem-forward`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8058 | Scale `primec --lint=raise` to finish quickly on large multi-file apps like Lur (>12k LOC) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8059 | Add `primec-lsp` Language Server Protocol server over stdio (diagnostics, outline/symbols, go-to-definition... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8060 | Emit source-mapped `#line` directives in `optcpp`/`optexe` and Mach-O symbol/DWARF `__debug_line` info in A... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8061 | Add automated runtime, compile-time, and ratcheted Wasm byte-size regression benchmark harness | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8062 | Add deterministic differential source-level and malformed-input compiler fuzzing suite | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8063 | Burn down remaining 36 collection surface-audit exemptions and ratchet `BASELINE_EXEMPT_FILE_COUNT` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8064 | Add deterministic per-function parallel SSA optimization and content-addressed function optimization caching | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 
 <!-- INDEX-END -->
 
