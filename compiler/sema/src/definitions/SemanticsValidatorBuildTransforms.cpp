@@ -56,9 +56,29 @@ std::string ensureTransformDefinitionError(const Definition &def) {
              " may be called `result`";
     }
   }
+  const bool hasMutRefParam =
+      std::any_of(def.parameters.begin(), def.parameters.end(), [](const Expr &parameter) {
+        bool hasRef = false;
+        bool hasMut = false;
+        for (const Transform &t : parameter.transforms()) {
+          hasRef = hasRef || t.name == "Reference";
+          hasMut = hasMut || t.name == "mut";
+        }
+        return hasRef && hasMut;
+      });
+  const bool hasModifies = std::any_of(def.transforms.begin(),
+                                       def.transforms.end(),
+                                       [](const Transform &t) { return t.name == "modifies"; });
+  const bool hasProve = std::any_of(def.transforms.begin(),
+                                    def.transforms.end(),
+                                    [](const Transform &t) { return t.name == "prove"; });
   for (const Transform &transform : def.transforms) {
     if (transform.name == "return" && transform.templateArgs.size() == 1 &&
         (transform.templateArgs.front() == "void" || transform.templateArgs.front() == "never")) {
+      if (transform.templateArgs.front() == "void" &&
+          (hasModifies || (hasProve && hasMutRefParam))) {
+        continue;
+      }
       return "ensure needs a returned value to check, but " + def.fullPath + " returns " +
              transform.templateArgs.front();
     }
@@ -81,8 +101,7 @@ std::string generatedUnitVariantName(const Expr &stmt, const Definition &def) {
   if (!name.empty() && name.front() == '/') {
     name.erase(name.begin());
   }
-  if (name.find('/') == std::string::npos &&
-      name.find("__ov") == std::string::npos &&
+  if (name.find('/') == std::string::npos && name.find("__ov") == std::string::npos &&
       name.find("__t") == std::string::npos) {
     return {};
   }
@@ -107,8 +126,7 @@ bool isDirectRecursiveSumPayload(const Definition &def, const Transform &payload
   if (payload.name == def.fullPath || payload.name == def.name) {
     return true;
   }
-  if (!def.namespacePrefix.empty() &&
-      payload.name == def.namespacePrefix + "/" + def.name) {
+  if (!def.namespacePrefix.empty() && payload.name == def.namespacePrefix + "/" + def.name) {
     return true;
   }
   return false;
@@ -181,19 +199,23 @@ bool TypeChecker::validateDefinitionBuildTransforms(
   for (const auto &transform : def.transforms) {
     if (transform.name == "public" || transform.name == "private") {
       if (!transform.templateArgs.empty()) {
-        if (addTransformDiagnostic(transform.name + " transform does not accept template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic(transform.name +
+                                   " transform does not accept template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
       }
       if (!transform.arguments.empty()) {
-        if (addTransformDiagnostic(transform.name + " transform does not accept arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic(transform.name + " transform does not accept arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
       }
       if (sawVisibility) {
-        if (addTransformDiagnostic("definition visibility transforms are mutually exclusive: " + def.fullPath)) {
+        if (addTransformDiagnostic("definition visibility transforms are mutually exclusive: " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -214,7 +236,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       }
       sawSum = true;
       if (!transform.templateArgs.empty()) {
-        if (addTransformDiagnostic("sum transform does not accept template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("sum transform does not accept template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -229,13 +252,15 @@ bool TypeChecker::validateDefinitionBuildTransforms(
     }
     if (transform.name == "static") {
       if (!transform.templateArgs.empty()) {
-        if (addTransformDiagnostic("static transform does not accept template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("static transform does not accept template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
       }
       if (!transform.arguments.empty()) {
-        if (addTransformDiagnostic("static transform does not accept arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("static transform does not accept arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -248,7 +273,9 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       }
       sawStatic = true;
       if (!isStructHelper || isLifecycleHelper) {
-        if (addTransformDiagnostic("binding visibility/static transforms are only valid on bindings: " + def.fullPath)) {
+        if (addTransformDiagnostic(
+                "binding visibility/static transforms are only valid on bindings: " +
+                def.fullPath)) {
           return false;
         }
         break;
@@ -257,13 +284,16 @@ bool TypeChecker::validateDefinitionBuildTransforms(
     }
     if (transform.name == "no_padding" || transform.name == "platform_independent_padding") {
       if (!transform.templateArgs.empty()) {
-        if (addTransformDiagnostic(transform.name + " transform does not accept template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic(transform.name +
+                                   " transform does not accept template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
       }
       if (!transform.arguments.empty()) {
-        if (addTransformDiagnostic(transform.name + " transform does not accept arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic(transform.name + " transform does not accept arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -278,7 +308,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
         sawNoPadding = true;
       } else {
         if (sawPlatformPadding) {
-          if (addTransformDiagnostic("duplicate platform_independent_padding transform on " + def.fullPath)) {
+          if (addTransformDiagnostic("duplicate platform_independent_padding transform on " +
+                                     def.fullPath)) {
             return false;
           }
           break;
@@ -288,13 +319,15 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       continue;
     }
     if (isBindingQualifierName(transform.name)) {
-      if (addTransformDiagnostic("binding visibility/static transforms are only valid on bindings: " + def.fullPath)) {
+      if (addTransformDiagnostic(
+              "binding visibility/static transforms are only valid on bindings: " + def.fullPath)) {
         return false;
       }
       break;
     }
     if (transform.name == "copy") {
-      if (addTransformDiagnostic("copy transform is only supported on bindings and parameters: " + def.fullPath)) {
+      if (addTransformDiagnostic("copy transform is only supported on bindings and parameters: " +
+                                 def.fullPath)) {
         return false;
       }
       break;
@@ -308,20 +341,23 @@ bool TypeChecker::validateDefinitionBuildTransforms(
     }
     if (transform.name == "restrict") {
       if (sawRestrict) {
-        if (addTransformDiagnostic("duplicate restrict transform; combine predicates into one restrict<...>")) {
+        if (addTransformDiagnostic(
+                "duplicate restrict transform; combine predicates into one restrict<...>")) {
           return false;
         }
         break;
       }
       sawRestrict = true;
       if (transform.templateArgs.empty()) {
-        if (addTransformDiagnostic("restrict transform requires a template argument on " + def.fullPath)) {
+        if (addTransformDiagnostic("restrict transform requires a template argument on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
       }
       if (!transform.arguments.empty()) {
-        if (addTransformDiagnostic("restrict transform does not accept arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("restrict transform does not accept arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -330,7 +366,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
     }
     if (transform.name == "return") {
       if (!transform.arguments.empty()) {
-        if (addTransformDiagnostic("return transform does not accept arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("return transform does not accept arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -344,7 +381,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       }
       sawOnError = true;
       if (transform.templateArgs.size() != 2) {
-        if (addTransformDiagnostic("on_error requires exactly two template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("on_error requires exactly two template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -358,7 +396,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       }
       sawCompute = true;
       if (!transform.templateArgs.empty()) {
-        if (addTransformDiagnostic("compute does not accept template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("compute does not accept template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -393,20 +432,23 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       }
     } else if (transform.name == "require") {
       if (sawRequire) {
-        if (addTransformDiagnostic("duplicate require transform; combine predicates into one require(...)")) {
+        if (addTransformDiagnostic(
+                "duplicate require transform; combine predicates into one require(...)")) {
           return false;
         }
         break;
       }
       sawRequire = true;
       if (!transform.templateArgs.empty()) {
-        if (addTransformDiagnostic("require transform does not accept template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("require transform does not accept template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
       }
       if (transform.arguments.empty() && !hasContractClause(def, false)) {
-        if (addTransformDiagnostic("require transform requires at least one predicate on " + def.fullPath)) {
+        if (addTransformDiagnostic("require transform requires at least one predicate on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -450,7 +492,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       }
       sawAst = true;
       if (!transform.templateArgs.empty()) {
-        if (addTransformDiagnostic("ast transform does not accept template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("ast transform does not accept template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -470,7 +513,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       }
       sawWorkgroupSize = true;
       if (!transform.templateArgs.empty()) {
-        if (addTransformDiagnostic("workgroup_size does not accept template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("workgroup_size does not accept template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -484,7 +528,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       int value = 0;
       for (const auto &arg : transform.arguments) {
         if (!parsePositiveIntArg(arg, value)) {
-          if (addTransformDiagnostic("workgroup_size requires positive integer arguments on " + def.fullPath)) {
+          if (addTransformDiagnostic("workgroup_size requires positive integer arguments on " +
+                                     def.fullPath)) {
             return false;
           }
           break;
@@ -561,13 +606,15 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       }
       sawReflect = true;
       if (!transform.templateArgs.empty()) {
-        if (addTransformDiagnostic("reflect transform does not accept template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("reflect transform does not accept template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
       }
       if (!transform.arguments.empty()) {
-        if (addTransformDiagnostic("reflect transform does not accept arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("reflect transform does not accept arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -581,13 +628,15 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       }
       sawGenerate = true;
       if (!transform.templateArgs.empty()) {
-        if (addTransformDiagnostic("generate transform does not accept template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("generate transform does not accept template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
       }
       if (transform.arguments.empty()) {
-        if (addTransformDiagnostic("generate transform requires at least one generator on " + def.fullPath)) {
+        if (addTransformDiagnostic("generate transform requires at least one generator on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -596,19 +645,23 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       for (const auto &generator : transform.arguments) {
         if (!isSupportedReflectionGeneratorName(generator)) {
           if (generator == "ToString") {
-            if (addTransformDiagnostic("reflection generator ToString is deferred on " + def.fullPath +
-                                       ": dynamic string construction/runtime support is not available; use DebugPrint")) {
+            if (addTransformDiagnostic("reflection generator ToString is deferred on " +
+                                       def.fullPath +
+                                       ": dynamic string construction/runtime support is not "
+                                       "available; use DebugPrint")) {
               return false;
             }
             break;
           }
-          if (addTransformDiagnostic("unsupported reflection generator on " + def.fullPath + ": " + generator)) {
+          if (addTransformDiagnostic("unsupported reflection generator on " + def.fullPath + ": " +
+                                     generator)) {
             return false;
           }
           break;
         }
         if (!seenGenerators.insert(generator).second) {
-          if (addTransformDiagnostic("duplicate reflection generator on " + def.fullPath + ": " + generator)) {
+          if (addTransformDiagnostic("duplicate reflection generator on " + def.fullPath + ": " +
+                                     generator)) {
             return false;
           }
           break;
@@ -651,7 +704,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       }
       sawSendable = true;
       if (!transform.templateArgs.empty() || !transform.arguments.empty()) {
-        if (addTransformDiagnostic("sendable transform does not accept arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("sendable transform does not accept arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -660,33 +714,39 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       bool &seenCategory =
           transform.name == "collection_type" ? sawCollectionType : sawKeyValueType;
       if (seenCategory) {
-        if (addTransformDiagnostic("duplicate " + transform.name + " transform on " + def.fullPath)) {
+        if (addTransformDiagnostic("duplicate " + transform.name + " transform on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
       }
       seenCategory = true;
       if (!transform.templateArgs.empty()) {
-        if (addTransformDiagnostic(transform.name + " transform does not accept template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic(transform.name +
+                                   " transform does not accept template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
       }
       if (!transform.arguments.empty()) {
-        if (addTransformDiagnostic(transform.name + " transform does not accept arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic(transform.name + " transform does not accept arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
       }
     } else if (isStructTransformName(transform.name)) {
       if (!transform.templateArgs.empty()) {
-        if (addTransformDiagnostic("struct transform does not accept template arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("struct transform does not accept template arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
       }
       if (!transform.arguments.empty()) {
-        if (addTransformDiagnostic("struct transform does not accept arguments on " + def.fullPath)) {
+        if (addTransformDiagnostic("struct transform does not accept arguments on " +
+                                   def.fullPath)) {
           return false;
         }
         break;
@@ -698,13 +758,15 @@ bool TypeChecker::validateDefinitionBuildTransforms(
   }
   if (sawSum) {
     if (hasReturnTransform) {
-      if (addTransformDiagnostic("sum definitions cannot declare return transforms: " + def.fullPath)) {
+      if (addTransformDiagnostic("sum definitions cannot declare return transforms: " +
+                                 def.fullPath)) {
         return false;
       }
       return true;
     }
     if (!def.templateArgs.empty()) {
-      if (addTransformDiagnostic("sum definitions do not support template parameters yet: " + def.fullPath)) {
+      if (addTransformDiagnostic("sum definitions do not support template parameters yet: " +
+                                 def.fullPath)) {
         return false;
       }
       return true;
@@ -716,14 +778,16 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       return true;
     }
     if (def.hasReturnStatement || def.returnExpr.has_value()) {
-      if (addTransformDiagnostic("sum definitions cannot declare return statements: " + def.fullPath)) {
+      if (addTransformDiagnostic("sum definitions cannot declare return statements: " +
+                                 def.fullPath)) {
         return false;
       }
       return true;
     }
     for (const auto &transform : def.transforms) {
       if (isSumLayoutTransformName(transform.name)) {
-        if (addTransformDiagnostic("sum definitions cannot combine with struct layout transforms: " + def.fullPath)) {
+        if (addTransformDiagnostic(
+                "sum definitions cannot combine with struct layout transforms: " + def.fullPath)) {
           return false;
         }
         return true;
@@ -733,7 +797,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
           transform.name == "unsafe_api" || transform.name == "on_error" ||
           transform.name == "workgroup_size" || transform.name == "require" ||
           transform.name == "ast" || transform.name == "reflect" || transform.name == "generate") {
-        if (addTransformDiagnostic("sum definitions cannot combine with callable transforms: " + def.fullPath)) {
+        if (addTransformDiagnostic("sum definitions cannot combine with callable transforms: " +
+                                   def.fullPath)) {
           return false;
         }
         return true;
@@ -748,21 +813,24 @@ bool TypeChecker::validateDefinitionBuildTransforms(
           stmt.args().empty() && stmt.argNames().empty() && stmt.bodyArguments().empty() &&
           !stmt.hasBodyArguments && stmt.transforms().empty() && stmt.templateArgs().empty();
       if (!stmt.isBinding && !isUnitVariant && generatedUnitName.empty()) {
-        if (addTransformDiagnostic("sum variants require one payload envelope or bare unit variant on " +
-                                   def.fullPath)) {
+        if (addTransformDiagnostic(
+                "sum variants require one payload envelope or bare unit variant on " +
+                def.fullPath)) {
           return false;
         }
         return true;
       }
       const std::string variantName = generatedUnitName.empty() ? stmt.name() : generatedUnitName;
       if (!isLowerCamelIdentifier(variantName)) {
-        if (addTransformDiagnostic("sum variant name must be lowerCamelCase: " + def.fullPath + "/" + variantName)) {
+        if (addTransformDiagnostic("sum variant name must be lowerCamelCase: " + def.fullPath +
+                                   "/" + variantName)) {
           return false;
         }
         return true;
       }
       if (!seenVariants.insert(variantName).second) {
-        if (addTransformDiagnostic("duplicate sum variant: " + variantName + " on " + def.fullPath)) {
+        if (addTransformDiagnostic("duplicate sum variant: " + variantName + " on " +
+                                   def.fullPath)) {
           return false;
         }
         return true;
@@ -792,8 +860,7 @@ bool TypeChecker::validateDefinitionBuildTransforms(
         }
         return true;
       }
-      const std::string payloadTypeText =
-          sumPayloadTypeTextForBuildTransformValidation(payload);
+      const std::string payloadTypeText = sumPayloadTypeTextForBuildTransformValidation(payload);
       const Definition *payloadSum =
           isDirectRecursiveSumPayload(def, payload)
               ? &def
@@ -816,14 +883,17 @@ bool TypeChecker::validateDefinitionBuildTransforms(
       }
     }
     if (!hasCompute) {
-      if (addTransformDiagnostic("workgroup_size is only valid on compute definitions: " + def.fullPath)) {
+      if (addTransformDiagnostic("workgroup_size is only valid on compute definitions: " +
+                                 def.fullPath)) {
         return false;
       }
       return true;
     }
   }
   if (sawNoPadding && sawPlatformPadding) {
-    if (addTransformDiagnostic("no_padding and platform_independent_padding are mutually exclusive on " + def.fullPath)) {
+    if (addTransformDiagnostic(
+            "no_padding and platform_independent_padding are mutually exclusive on " +
+            def.fullPath)) {
       return false;
     }
     return true;
@@ -849,20 +919,22 @@ bool TypeChecker::validateDefinitionBuildTransforms(
     }
   }
   if (hasPod && (hasHandle || hasGpuLane)) {
-    if (addTransformDiagnostic("pod definitions cannot be tagged as handle or gpu_lane: " + def.fullPath)) {
+    if (addTransformDiagnostic("pod definitions cannot be tagged as handle or gpu_lane: " +
+                               def.fullPath)) {
       return false;
     }
     return true;
   }
   if (hasHandle && hasGpuLane) {
-    if (addTransformDiagnostic("handle definitions cannot be tagged as gpu_lane: " + def.fullPath)) {
+    if (addTransformDiagnostic("handle definitions cannot be tagged as gpu_lane: " +
+                               def.fullPath)) {
       return false;
     }
     return true;
   }
   bool isFieldOnlyStruct = false;
-  if (!sawSum && !isStruct && !hasReturnTransform && def.parameters.empty() && !def.hasReturnStatement &&
-      !def.returnExpr.has_value()) {
+  if (!sawSum && !isStruct && !hasReturnTransform && def.parameters.empty() &&
+      !def.hasReturnStatement && !def.returnExpr.has_value()) {
     isFieldOnlyStruct = true;
     for (const auto &stmt : def.statements) {
       if (!stmt.isBinding) {
@@ -875,7 +947,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
     state_.structNames.insert(def.fullPath);
   }
   if ((sawReflect || sawGenerate) && !isStruct && !isFieldOnlyStruct) {
-    if (addTransformDiagnostic("reflection transforms are only valid on struct definitions: " + def.fullPath)) {
+    if (addTransformDiagnostic("reflection transforms are only valid on struct definitions: " +
+                               def.fullPath)) {
       return false;
     }
     return true;
@@ -883,19 +956,23 @@ bool TypeChecker::validateDefinitionBuildTransforms(
   // `[sendable]` is an unchecked promise that a struct's pointers are owned (docs/architecture/MultithreadingPrototype.md, Sendable
   // Values): outside the stdlib it needs `unsafe` on the same definition.
   if (sawSendable && !isStruct && !isFieldOnlyStruct) {
-    if (addTransformDiagnostic("sendable transform is only valid on struct definitions: " + def.fullPath)) {
+    if (addTransformDiagnostic("sendable transform is only valid on struct definitions: " +
+                               def.fullPath)) {
       return false;
     }
     return true;
   }
   if (sawSendable && !sawUnsafe && def.fullPath.rfind("/std/", 0) != 0) {
-    if (addTransformDiagnostic("sendable transform outside the stdlib requires unsafe on " + def.fullPath)) {
+    if (addTransformDiagnostic("sendable transform outside the stdlib requires unsafe on " +
+                               def.fullPath)) {
       return false;
     }
     return true;
   }
   if ((sawCollectionType || sawKeyValueType) && !isStruct && !isFieldOnlyStruct) {
-    if (addTransformDiagnostic("collection category transforms are only valid on struct definitions: " + def.fullPath)) {
+    if (addTransformDiagnostic(
+            "collection category transforms are only valid on struct definitions: " +
+            def.fullPath)) {
       return false;
     }
     return true;
@@ -903,13 +980,15 @@ bool TypeChecker::validateDefinitionBuildTransforms(
   if (isStruct) {
     explicitStructs.insert(def.fullPath);
     if (hasReturnTransform) {
-      if (addTransformDiagnostic("struct definitions cannot declare return types: " + def.fullPath)) {
+      if (addTransformDiagnostic("struct definitions cannot declare return types: " +
+                                 def.fullPath)) {
         return false;
       }
       return true;
     }
     if (def.hasReturnStatement) {
-      if (addTransformDiagnostic("struct definitions cannot contain return statements: " + def.fullPath)) {
+      if (addTransformDiagnostic("struct definitions cannot contain return statements: " +
+                                 def.fullPath)) {
         return false;
       }
       return true;
@@ -928,7 +1007,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
     }
     for (const auto &stmt : def.statements) {
       if (!stmt.isBinding) {
-        if (addTransformDiagnostic("struct definitions may only contain field bindings: " + def.fullPath)) {
+        if (addTransformDiagnostic("struct definitions may only contain field bindings: " +
+                                   def.fullPath)) {
           return false;
         }
         return true;
@@ -953,7 +1033,8 @@ bool TypeChecker::validateDefinitionBuildTransforms(
         }
       }
       if (hasPod && (fieldHasHandle || fieldHasGpuLane)) {
-        if (addTransformDiagnostic("pod definitions cannot contain handle or gpu_lane fields: " + def.fullPath)) {
+        if (addTransformDiagnostic("pod definitions cannot contain handle or gpu_lane fields: " +
+                                   def.fullPath)) {
           return false;
         }
         return true;
@@ -965,13 +1046,15 @@ bool TypeChecker::validateDefinitionBuildTransforms(
         return true;
       }
       if (fieldHasPod && fieldHasGpuLane) {
-        if (addTransformDiagnostic("fields cannot be tagged as pod and gpu_lane: " + def.fullPath)) {
+        if (addTransformDiagnostic("fields cannot be tagged as pod and gpu_lane: " +
+                                   def.fullPath)) {
           return false;
         }
         return true;
       }
       if (fieldHasHandle && fieldHasGpuLane) {
-        if (addTransformDiagnostic("fields cannot be tagged as handle and gpu_lane: " + def.fullPath)) {
+        if (addTransformDiagnostic("fields cannot be tagged as handle and gpu_lane: " +
+                                   def.fullPath)) {
           return false;
         }
         return true;

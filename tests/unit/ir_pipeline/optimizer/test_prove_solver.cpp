@@ -50,6 +50,30 @@ TEST_CASE("the solver discharges extended_constructs") {
   CHECK(has(result.out, "10 obligations: 10 proved, 0 failed, 0 unknown, 0 unsupported\n"));
 }
 
+TEST_CASE("the solver discharges reverse_in_place and reverse_is_involution") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult result = prove("reverse_in_place.prime", "--prove-rlimit 20000000");
+  CHECK(result.exitCode == 0);
+  CHECK(has(result.out, "proved /reverse_is_involution: check:"));
+  CHECK(has(result.out, "20 obligations: 20 proved, 0 failed, 0 unknown, 0 unsupported\n"));
+}
+
+TEST_CASE("the solver discharges fill_range with modifies range framing") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult result = prove("fill_range.prime");
+  CHECK(result.exitCode == 0);
+  CHECK(has(result.out, "proved /fill_range: frame: modifies frame for /fill_range: values"));
+  CHECK(has(result.out, "20 obligations: 20 proved, 0 failed, 0 unknown, 0 unsupported\n"));
+}
+
+TEST_CASE("the solver rejects a broken reverse contract and involution check") {
+  REQUIRE_SOLVER_OR_SKIP();
+  const RunResult result = prove("reverse_broken.prime");
+  CHECK(result.exitCode == 1);
+  CHECK(has(result.out, "failed /broken_involution: check:"));
+  CHECK(has(result.out, "failed /broken_reverse: ensure:"));
+}
+
 TEST_CASE("the solver rejects the off-by-one binary search") {
   REQUIRE_SOLVER_OR_SKIP();
   const RunResult result = prove("binary_search_off_by_one.prime");

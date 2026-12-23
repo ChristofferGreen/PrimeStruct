@@ -55,7 +55,8 @@ TEST_CASE("a midpoint of (lo + hi) / 2 adds the operands before halving them") {
   CHECK(result.exitCode == 0);
   // The sum wraps (bit-vectors): `mid` can be negative, and the bounds check of `values[mid]` has to hold for that.
   CHECK(has(result.out, "(define-fun mid () (_ BitVec 32) (bvsdiv (bvadd lo hi_1) (_ bv2 32)))\n"));
-  CHECK(has(good, "(define-fun mid () (_ BitVec 32) (bvadd lo (bvsdiv (bvsub hi_1 lo) (_ bv2 32))))\n"));
+  CHECK(has(good,
+            "(define-fun mid () (_ BitVec 32) (bvadd lo (bvsdiv (bvsub hi_1 lo) (_ bv2 32))))\n"));
   CHECK(has(result.out, "(bounds): index of at(values, mid) is in bounds\n"));
 }
 
@@ -63,7 +64,8 @@ TEST_CASE("a loop without a decreases clause has an obligation no solver can pro
   const std::string good = readFile(fixture("binary_search.smt2"));
   const RunResult result = prove("binary_search_no_decreases.prime", "--emit-smt");
   CHECK(result.exitCode == 0);
-  CHECK(has(result.out, "(termination): the loop has no decreases clause, so its termination is not proved\n"));
+  CHECK(has(result.out,
+            "(termination): the loop has no decreases clause, so its termination is not proved\n"));
   CHECK(has(result.out, "(assert (not false))\n"));
   CHECK_FALSE(has(result.out, "(decreases-bounded)"));
   CHECK_FALSE(has(result.out, "(decreases): "));
@@ -71,7 +73,8 @@ TEST_CASE("a loop without a decreases clause has an obligation no solver can pro
 }
 
 TEST_CASE("a bounded proof unrolls the loop and says so") {
-  const RunResult result = proveSource("bounded/app.prime", R"([i32 pure prove(bounded(3)) ensure(result == n)]
+  const RunResult result = proveSource("bounded/app.prime",
+                                       R"([i32 pure prove(bounded(3)) ensure(result == n)]
 count_up([i32] n) {
   [i32 mut] i{0}
   while(i < n) {
@@ -84,9 +87,12 @@ count_up([i32] n) {
 main() {
   return(0)
 }
-)", fakeSolverFlags());
+)",
+                                       fakeSolverFlags());
   CHECK(result.exitCode == 0);
-  CHECK(has(result.out, "bounded /count_up: loops are unrolled 3 times; longer executions are not considered\n"));
+  CHECK(
+      has(result.out,
+          "bounded /count_up: loops are unrolled 3 times; longer executions are not considered\n"));
   CHECK(has(result.out, "1 obligations: 1 proved, 0 failed, 0 unknown, 0 unsupported\n"));
 }
 
@@ -94,6 +100,38 @@ TEST_CASE("--emit-smt of extended_constructs is the golden script") {
   const RunResult result = prove("extended_constructs.prime", "--emit-smt");
   CHECK(result.exitCode == 0);
   CHECK(result.out == readFile(fixture("extended_constructs.smt2")));
+}
+
+TEST_CASE("--emit-smt of reverse_in_place is the golden script") {
+  const RunResult result = prove("reverse_in_place.prime", "--emit-smt");
+  CHECK(result.exitCode == 0);
+  CHECK(result.out == readFile(fixture("reverse_in_place.smt2")));
+}
+
+TEST_CASE("--emit-smt of fill_range is the golden script") {
+  const RunResult result = prove("fill_range.prime", "--emit-smt");
+  CHECK(result.exitCode == 0);
+  CHECK(result.out == readFile(fixture("fill_range.smt2")));
+}
+
+TEST_CASE("modifies frames unmodified exclusive reference parameters") {
+  const RunResult result = proveSource("frame_unmodified/app.prime",
+                                       R"([void prove effects(none)
+ modifies(a)
+ ensure(dereference(a) == old(dereference(a)) + 1)]
+bump_only_a([Reference<i32> mut] a, [Reference<i32> mut] b) {
+  dereference(a) = dereference(a) + 1
+}
+
+[i32]
+main() {
+  return(0)
+}
+)",
+                                       "--emit-smt");
+  CHECK(result.exitCode == 0);
+  CHECK(has(result.out,
+            "(frame): modifies frame for /bump_only_a: b outside modifies(...) is unchanged"));
 }
 
 TEST_CASE("extended_constructs runs through the fake solver with zero unsupported obligations") {
@@ -198,7 +236,8 @@ main() {
 )",
                                        fakeSolverFlags());
   CHECK(result.exitCode == 1);
-  CHECK(has(result.out, "unsupported /half: unsupported: the type of parameter x is not supported in a proof"));
+  CHECK(has(result.out,
+            "unsupported /half: unsupported: the type of parameter x is not supported in a proof"));
   CHECK(has(
       result.out,
       "unsupported /str_len: unsupported: the type of parameter s is not supported in a proof"));

@@ -52,6 +52,7 @@ set(PRIMESTRUCT_DRIVER_SOURCES
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/TestCoverage.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/prove/ProveGen.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/prove/ProveGenExpr.cpp
+  ${CMAKE_SOURCE_DIR}/compiler/driver/src/prove/ProveGenFrame.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/prove/ProveGenStmt.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/prove/ProveCache.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/prove/ProveSolver.cpp

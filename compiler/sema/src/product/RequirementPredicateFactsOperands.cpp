@@ -12,28 +12,24 @@
 namespace primec::semantics {
 namespace requirementFacts {
 
-
-TypeOperandResolution resolveTypeOperand(
-    const RequirementPredicateDefinitionContext &context,
-    const RequirementPredicateOperandFact &operand,
-    std::string_view predicateName) {
+TypeOperandResolution resolveTypeOperand(const RequirementPredicateDefinitionContext &context,
+                                         const RequirementPredicateOperandFact &operand,
+                                         std::string_view predicateName) {
   if (operand.kind != "type_fact") {
     return {TypeOperandStatus::Invalid,
             {},
-            "unsupported operand for requirement predicate " +
-                std::string(predicateName) + ": " + operand.text};
+            "unsupported operand for requirement predicate " + std::string(predicateName) + ": " +
+                operand.text};
   }
 
   std::string text = trimRequirementText(operand.text);
   if (text.rfind("typeof<", 0) == 0 && text.size() > 8 && text.back() == '>') {
-    std::string symbol = trimRequirementText(
-        std::string_view(text).substr(7, text.size() - 8));
+    std::string symbol = trimRequirementText(std::string_view(text).substr(7, text.size() - 8));
     if (!isRequirementSymbolText(symbol) || symbol.find('/') != std::string::npos ||
         symbol.find('.') != std::string::npos || symbol.find(':') != std::string::npos) {
       return {TypeOperandStatus::Invalid,
               {},
-              "typeof operand in requirement predicate " +
-                  std::string(predicateName) +
+              "typeof operand in requirement predicate " + std::string(predicateName) +
                   " requires a local symbol: " + text};
     }
     if (const BindingInfo *binding = findParameterBinding(context, symbol)) {
@@ -49,8 +45,8 @@ TypeOperandResolution resolveTypeOperand(
     }
     return {TypeOperandStatus::Invalid,
             {},
-            "unknown type fact for requirement predicate " +
-                std::string(predicateName) + ": " + text};
+            "unknown type fact for requirement predicate " + std::string(predicateName) + ": " +
+                text};
   }
 
   if (isTemplateTypeParameter(context, text)) {
@@ -64,39 +60,33 @@ TypeOperandResolution resolveTypeOperand(
   if (isPrimitiveOrBuiltinTypeName(canonical) ||
       resolveNominalPath(context, canonical, context.structNames) == canonical ||
       resolveNominalPath(context, canonical, context.sumNames) == canonical ||
-      context.structNames.count(canonical) > 0 ||
-      context.sumNames.count(canonical) > 0) {
+      context.structNames.count(canonical) > 0 || context.sumNames.count(canonical) > 0) {
     return {TypeOperandStatus::Resolved, canonical, {}};
   }
 
   return {TypeOperandStatus::Invalid,
           {},
-          "unknown type fact for requirement predicate " +
-              std::string(predicateName) + ": " + text};
+          "unknown type fact for requirement predicate " + std::string(predicateName) + ": " +
+              text};
 }
 
-bool parseUnsignedRequirementInteger(std::string_view text,
-                                     std::uint64_t &valueOut) {
-  while (!text.empty() &&
-         std::isspace(static_cast<unsigned char>(text.front()))) {
+bool parseUnsignedRequirementInteger(std::string_view text, std::uint64_t &valueOut) {
+  while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) {
     text.remove_prefix(1);
   }
-  while (!text.empty() &&
-         std::isspace(static_cast<unsigned char>(text.back()))) {
+  while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) {
     text.remove_suffix(1);
   }
   if (text.empty()) {
     return false;
   }
   auto isSupportedIntegerSuffix = [](std::string_view suffix) {
-    return suffix.empty() || suffix == "int" || suffix == "uint" ||
-           suffix == "i8" || suffix == "i16" || suffix == "i32" ||
-           suffix == "i64" || suffix == "u8" || suffix == "u16" ||
-           suffix == "u32" || suffix == "u64";
+    return suffix.empty() || suffix == "int" || suffix == "uint" || suffix == "i8" ||
+           suffix == "i16" || suffix == "i32" || suffix == "i64" || suffix == "u8" ||
+           suffix == "u16" || suffix == "u32" || suffix == "u64";
   };
   std::uint64_t value = 0;
-  if (text.size() > 2 && text[0] == '0' &&
-      (text[1] == 'x' || text[1] == 'X')) {
+  if (text.size() > 2 && text[0] == '0' && (text[1] == 'x' || text[1] == 'X')) {
     bool sawDigit = false;
     std::size_t i = 2;
     for (; i < text.size(); ++i) {
@@ -150,10 +140,9 @@ bool parseUnsignedRequirementInteger(std::string_view text,
   return true;
 }
 
-ValueOperandResolution resolveValueOperand(
-    const RequirementPredicateDefinitionContext &context,
-    const RequirementPredicateOperandFact &operand,
-    std::string_view predicateName) {
+ValueOperandResolution resolveValueOperand(const RequirementPredicateDefinitionContext &context,
+                                           const RequirementPredicateOperandFact &operand,
+                                           std::string_view predicateName) {
   if (operand.kind == "literal_compile_time_argument") {
     std::uint64_t value = 0;
     if (!parseUnsignedRequirementInteger(operand.text, value)) {
@@ -165,9 +154,8 @@ ValueOperandResolution resolveValueOperand(
     return {ValueOperandStatus::Resolved, value, {}};
   }
   if (operand.kind == "compile_time_symbol") {
-    if (std::find(context.templateArgs.begin(),
-                  context.templateArgs.end(),
-                  operand.text) != context.templateArgs.end()) {
+    if (std::find(context.templateArgs.begin(), context.templateArgs.end(), operand.text) !=
+        context.templateArgs.end()) {
       return {ValueOperandStatus::Deferred,
               0,
               "requirement predicate " + std::string(predicateName) +
@@ -175,19 +163,29 @@ ValueOperandResolution resolveValueOperand(
     }
     return {ValueOperandStatus::Invalid,
             0,
-            "non-constant value operand for requirement predicate " +
-                std::string(predicateName) + ": " + operand.text};
+            "non-constant value operand for requirement predicate " + std::string(predicateName) +
+                ": " + operand.text};
   }
   return {ValueOperandStatus::Invalid,
           0,
-          "unsupported value operand for requirement predicate " +
-              std::string(predicateName) + ": " + operand.text};
+          "unsupported value operand for requirement predicate " + std::string(predicateName) +
+              ": " + operand.text};
 }
 
 bool isRuntimeCountableContractParameterType(const BindingInfo &binding) {
   const std::string normalized = normalizeBindingTypeName(binding.typeName);
-  return normalized == "vector" || normalized == "array" ||
-         normalized == "string";
+  if (normalized == "Reference" && !binding.typeTemplateArg.empty()) {
+    std::string innerBase;
+    std::string innerArgs;
+    if (splitTemplateTypeName(binding.typeTemplateArg, innerBase, innerArgs)) {
+      const std::string innerNormalized = normalizeBindingTypeName(innerBase);
+      return innerNormalized == "vector" || innerNormalized == "array" ||
+             innerNormalized == "string";
+    }
+    const std::string innerNormalized = normalizeBindingTypeName(binding.typeTemplateArg);
+    return innerNormalized == "string";
+  }
+  return normalized == "vector" || normalized == "array" || normalized == "string";
 }
 
 bool isRuntimeIntegerContractParameterType(const BindingInfo &binding) {
@@ -195,31 +193,26 @@ bool isRuntimeIntegerContractParameterType(const BindingInfo &binding) {
     return false;
   }
   const std::string normalized = normalizeBindingTypeName(binding.typeName);
-  return normalized == "int" || normalized == "uint" || normalized == "i8" ||
-         normalized == "i16" || normalized == "i32" || normalized == "i64" ||
-         normalized == "u8" || normalized == "u16" || normalized == "u32" ||
-         normalized == "u64";
+  return normalized == "int" || normalized == "uint" || normalized == "i8" || normalized == "i16" ||
+         normalized == "i32" || normalized == "i64" || normalized == "u8" || normalized == "u16" ||
+         normalized == "u32" || normalized == "u64";
 }
 
 // Classifies an operand that is not a compile-time fact as a runtime-checkable
 // contract operand. Returns the runtime operand kind, or an empty string when
 // the operand cannot be checked by a deterministic runtime precondition.
-std::string runtimeContractOperandKind(
-    const RequirementPredicateDefinitionContext &context,
-    const RequirementPredicateOperandFact &operand) {
+std::string runtimeContractOperandKind(const RequirementPredicateDefinitionContext &context,
+                                       const RequirementPredicateOperandFact &operand) {
   const std::string text = trimRequirementText(operand.text);
   if (text.rfind("count(", 0) == 0 && text.size() > 7 && text.back() == ')') {
-    const std::string inner = trimRequirementText(
-        std::string_view(text).substr(6, text.size() - 7));
-    if (!isRequirementSymbolText(inner) ||
-        inner.find('/') != std::string::npos ||
-        inner.find('.') != std::string::npos ||
-        inner.find(':') != std::string::npos) {
+    const std::string inner =
+        trimRequirementText(std::string_view(text).substr(6, text.size() - 7));
+    if (!isRequirementSymbolText(inner) || inner.find('/') != std::string::npos ||
+        inner.find('.') != std::string::npos || inner.find(':') != std::string::npos) {
       return {};
     }
     if (const BindingInfo *binding = findParameterBinding(context, inner);
-        binding != nullptr &&
-        isRuntimeCountableContractParameterType(*binding)) {
+        binding != nullptr && isRuntimeCountableContractParameterType(*binding)) {
       return "runtime_count_of_parameter";
     }
     return {};
@@ -245,11 +238,10 @@ std::string formatResolvedTypeFacts(const std::vector<TypeOperandResolution> &re
   return out.str();
 }
 
-std::string callableDisplaySignature(
-    std::string_view name,
-    const std::vector<TypeOperandResolution> &resolved,
-    std::size_t paramCount,
-    std::string_view returnType) {
+std::string callableDisplaySignature(std::string_view name,
+                                     const std::vector<TypeOperandResolution> &resolved,
+                                     std::size_t paramCount,
+                                     std::string_view returnType) {
   std::ostringstream out;
   out << name << "(";
   for (std::size_t i = 0; i < paramCount; ++i) {
@@ -276,8 +268,7 @@ bool parseCompileTimeNameOperand(const RequirementPredicateOperandFact &operand,
     std::string parseError;
     if (!parseStringLiteralToken(operand.text, parsed, parseError)) {
       diagnosticOut = "requirement predicate " + std::string(predicateName) +
-                      " requires utf8/ascii string literal " +
-                      std::string(label) + " argument";
+                      " requires utf8/ascii string literal " + std::string(label) + " argument";
       return false;
     }
     nameOut = parsed.decoded;
@@ -289,8 +280,7 @@ bool parseCompileTimeNameOperand(const RequirementPredicateOperandFact &operand,
     return true;
   }
   diagnosticOut = "requirement predicate " + std::string(predicateName) +
-                  " requires constant string or identifier " +
-                  std::string(label) + " argument";
+                  " requires constant string or identifier " + std::string(label) + " argument";
   return false;
 }
 
@@ -301,10 +291,9 @@ std::string typePathForCanonical(std::string_view canonicalType) {
   return "/" + std::string(canonicalType);
 }
 
-bool isVisibleFromRequirementDefinition(
-    const RequirementPredicateDefinitionContext &context,
-    std::string_view ownerPath,
-    bool isPrivate) {
+bool isVisibleFromRequirementDefinition(const RequirementPredicateDefinitionContext &context,
+                                        std::string_view ownerPath,
+                                        bool isPrivate) {
   if (!isPrivate) {
     return true;
   }
@@ -368,9 +357,9 @@ visibleCallableMatches(const RequirementPredicateDefinitionContext &context,
   return matches;
 }
 
-std::vector<std::string> userPredicatePathCandidates(
-    const RequirementPredicateDefinitionContext &context,
-    std::string_view predicateName) {
+std::vector<std::string>
+userPredicatePathCandidates(const RequirementPredicateDefinitionContext &context,
+                            std::string_view predicateName) {
   std::vector<std::string> candidates;
   const std::string name = trimRequirementText(predicateName);
   if (name.empty()) {
@@ -407,17 +396,14 @@ std::vector<RequirementPredicateDefinitionContext::CallableFact>
 visibleUserPredicateMatches(const RequirementPredicateDefinitionContext &context,
                             std::string_view predicateName) {
   std::vector<RequirementPredicateDefinitionContext::CallableFact> matches;
-  for (const std::string &candidatePath :
-       userPredicatePathCandidates(context, predicateName)) {
+  for (const std::string &candidatePath : userPredicatePathCandidates(context, predicateName)) {
     std::vector<RequirementPredicateDefinitionContext::CallableFact> pathMatches =
         visibleCallableMatches(context, candidatePath);
     matches.insert(matches.end(), pathMatches.begin(), pathMatches.end());
   }
-  std::stable_sort(matches.begin(),
-                   matches.end(),
-                   [](const auto &left, const auto &right) {
-                     return left.fullPath < right.fullPath;
-                   });
+  std::stable_sort(matches.begin(), matches.end(), [](const auto &left, const auto &right) {
+    return left.fullPath < right.fullPath;
+  });
   matches.erase(std::unique(matches.begin(),
                             matches.end(),
                             [](const auto &left, const auto &right) {
@@ -427,49 +413,41 @@ visibleUserPredicateMatches(const RequirementPredicateDefinitionContext &context
   return matches;
 }
 
-std::string compileTimeOperandDiagnostic(
-    const RequirementPredicateOperandFact &operand,
-    std::string_view predicateName) {
+std::string compileTimeOperandDiagnostic(const RequirementPredicateOperandFact &operand,
+                                         std::string_view predicateName) {
   if (operand.kind == "unsupported_runtime_only_expression") {
-    return "runtime-only operation in compile-time predicate " +
-           std::string(predicateName) + ": " + operand.text;
+    return "runtime-only operation in compile-time predicate " + std::string(predicateName) + ": " +
+           operand.text;
   }
-  if (operand.kind != "type_fact" &&
-      operand.kind != "compile_time_symbol" &&
+  if (operand.kind != "type_fact" && operand.kind != "compile_time_symbol" &&
       operand.kind != "literal_compile_time_argument") {
-    return "unsupported compile-time argument for predicate " +
-           std::string(predicateName) + ": " + operand.text;
+    return "unsupported compile-time argument for predicate " + std::string(predicateName) + ": " +
+           operand.text;
   }
   return {};
 }
 
-void evaluateUserDefinedRequirementPredicate(
-    RequirementPredicateFactDraft &fact,
-    const RequirementPredicateDefinitionContext &context) {
+void evaluateUserDefinedRequirementPredicate(RequirementPredicateFactDraft &fact,
+                                             const RequirementPredicateDefinitionContext &context) {
   const std::vector<RequirementPredicateDefinitionContext::CallableFact> matches =
       visibleUserPredicateMatches(context, fact.predicateName);
   if (matches.empty()) {
     fact.evaluationOutcome = "invalid_evaluation";
-    fact.evaluationDiagnostic =
-        "unknown requirement predicate: " + fact.predicateName;
+    fact.evaluationDiagnostic = "unknown requirement predicate: " + fact.predicateName;
     return;
   }
   if (matches.size() > 1) {
     fact.evaluationOutcome = "invalid_evaluation";
-    fact.evaluationDiagnostic =
-        "ambiguous user requirement predicate: " + fact.predicateName;
+    fact.evaluationDiagnostic = "ambiguous user requirement predicate: " + fact.predicateName;
     return;
   }
 
-  const RequirementPredicateDefinitionContext::CallableFact &callable =
-      matches.front();
+  const RequirementPredicateDefinitionContext::CallableFact &callable = matches.front();
   fact.predicateName = callable.fullPath;
-  const std::string canonicalReturn =
-      canonicalizeResolvedType(context, callable.returnType);
+  const std::string canonicalReturn = canonicalizeResolvedType(context, callable.returnType);
   if (canonicalReturn != "bool") {
     fact.evaluationOutcome = "invalid_evaluation";
-    fact.evaluationDiagnostic =
-        "user requirement predicate must return bool: " + callable.fullPath;
+    fact.evaluationDiagnostic = "user requirement predicate must return bool: " + callable.fullPath;
     return;
   }
   if (!callable.effectNames.empty()) {
@@ -480,32 +458,28 @@ void evaluateUserDefinedRequirementPredicate(
         continue;
       }
       fact.evaluationOutcome = "denied_effect";
-      fact.evaluationDiagnostic =
-          "denied compile-time effect in user requirement predicate " +
-          callable.fullPath + ": " + effectName +
-          " (missing effects<compiletime>(" + effectName + "))";
+      fact.evaluationDiagnostic = "denied compile-time effect in user requirement predicate " +
+                                  callable.fullPath + ": " + effectName +
+                                  " (missing effects<compiletime>(" + effectName + "))";
       return;
     }
   }
   if (!callable.parameterTypes.empty()) {
     fact.evaluationOutcome = "invalid_evaluation";
     fact.evaluationDiagnostic =
-        "runtime parameters are not supported in compile-time user predicate: " +
-        callable.fullPath;
+        "runtime parameters are not supported in compile-time user predicate: " + callable.fullPath;
     return;
   }
   if (fact.operands.size() != callable.templateArgs.size()) {
     fact.evaluationOutcome = "invalid_evaluation";
-    fact.evaluationDiagnostic =
-        "user requirement predicate " + callable.fullPath + " expects " +
-        std::to_string(callable.templateArgs.size()) +
-        " compile-time arguments, got " +
-        std::to_string(fact.operands.size());
+    fact.evaluationDiagnostic = "user requirement predicate " + callable.fullPath + " expects " +
+                                std::to_string(callable.templateArgs.size()) +
+                                " compile-time arguments, got " +
+                                std::to_string(fact.operands.size());
     return;
   }
   for (const RequirementPredicateOperandFact &operand : fact.operands) {
-    if (const std::string diagnostic =
-            compileTimeOperandDiagnostic(operand, callable.fullPath);
+    if (const std::string diagnostic = compileTimeOperandDiagnostic(operand, callable.fullPath);
         !diagnostic.empty()) {
       fact.evaluationOutcome = "invalid_evaluation";
       fact.evaluationDiagnostic = diagnostic;
@@ -515,23 +489,20 @@ void evaluateUserDefinedRequirementPredicate(
   if (!callable.hasReturnExpr || !callable.returnExprIsBoolLiteral) {
     fact.evaluationOutcome = "invalid_evaluation";
     fact.evaluationDiagnostic =
-        "unsupported pure user requirement predicate body: " +
-        callable.fullPath;
+        "unsupported pure user requirement predicate body: " + callable.fullPath;
     return;
   }
 
   fact.evaluationOutcome = callable.returnBoolValue ? "satisfied" : "unsatisfied";
-  fact.evaluationDiagnostic = callable.returnBoolValue
-                                  ? "user predicate returned true"
-                                  : "user predicate returned false";
+  fact.evaluationDiagnostic =
+      callable.returnBoolValue ? "user predicate returned true" : "user predicate returned false";
 }
 
-bool callableSignatureMatches(
-    const RequirementPredicateDefinitionContext &context,
-    std::string_view requestedPath,
-    const std::vector<TypeOperandResolution> &resolved,
-    std::size_t paramCount,
-    std::string_view expectedReturnType) {
+bool callableSignatureMatches(const RequirementPredicateDefinitionContext &context,
+                              std::string_view requestedPath,
+                              const std::vector<TypeOperandResolution> &resolved,
+                              std::size_t paramCount,
+                              std::string_view expectedReturnType) {
   const std::vector<RequirementPredicateDefinitionContext::CallableFact> matches =
       visibleCallableMatches(context, requestedPath);
   for (const auto &callable : matches) {
@@ -550,8 +521,7 @@ bool callableSignatureMatches(
     if (!paramsMatch) {
       continue;
     }
-    const std::string canonicalReturn =
-        canonicalizeResolvedType(context, callable.returnType);
+    const std::string canonicalReturn = canonicalizeResolvedType(context, callable.returnType);
     if (canonicalReturn == expectedReturnType) {
       return true;
     }
@@ -586,9 +556,8 @@ bool isNumericTraitType(std::string_view canonicalType) {
     return false;
   }
   const std::string normalized = normalizeBindingTypeName(std::string(canonicalType));
-  return normalized == "i32" || normalized == "i64" ||
-         normalized == "u64" || normalized == "u8" || normalized == "f32" ||
-         normalized == "f64" || normalized == "integer" ||
+  return normalized == "i32" || normalized == "i64" || normalized == "u64" || normalized == "u8" ||
+         normalized == "f32" || normalized == "f64" || normalized == "integer" ||
          normalized == "decimal" || normalized == "complex";
 }
 

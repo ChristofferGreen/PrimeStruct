@@ -1,4 +1,5 @@
 #include "rewrites/SemanticsProofConstructs.h"
+#include "rewrites/SemanticsProofFrame.h"
 
 #include "helpers/SemanticsHelpers.h"
 #include "rewrites/SemanticsProofSites.h"
@@ -25,49 +26,6 @@ namespace primec::semantics {
 namespace {
 
 constexpr int ImpureLevel = 2; // PurityLevel::MutatesArguments and worse
-
-bool hasTransformNamed(const std::vector<Transform> &transforms, std::string_view name) {
-  return std::any_of(transforms.begin(), transforms.end(), [&](const Transform &transform) {
-    return transform.name == name;
-  });
-}
-
-const Transform *findTransformNamed(const std::vector<Transform> &transforms, std::string_view name) {
-  for (const Transform &transform : transforms) {
-    if (transform.name == name) {
-      return &transform;
-    }
-  }
-  return nullptr;
-}
-
-size_t countTransformsNamed(const std::vector<Transform> &transforms, std::string_view name) {
-  return static_cast<size_t>(std::count_if(transforms.begin(), transforms.end(), [&](const Transform &transform) {
-    return transform.name == name;
-  }));
-}
-
-bool isGhostBinding(const Expr &expr) {
-  return expr.isCall() && expr.isBinding && hasTransformNamed(expr.transforms(), "ghost");
-}
-
-bool isAssignmentName(const std::string &name) {
-  return name == "assign" || name == "increment" || name == "decrement";
-}
-
-// The name a place is rooted at: `n`, `n.field`, `n[i]`; empty for anything else.
-std::string placeRoot(const Expr &place) {
-  if (place.isName()) {
-    return place.name();
-  }
-  if (!place.isCall() || place.args().empty()) {
-    return std::string();
-  }
-  if (place.isFieldAccess || place.name() == "at" || place.name() == "at_unsafe") {
-    return placeRoot(place.args().front());
-  }
-  return std::string();
-}
 
 std::string trimmed(const std::string &text) {
   size_t begin = 0;
@@ -175,7 +133,11 @@ void relocate(Expr &expr, int line, int column) {
 }
 
 // `[ghost bool] name{predicate}`.
-Expr makeGhostPredicate(const std::string &name, Expr predicate, const std::string &namespacePrefix, int line, int column) {
+Expr makeGhostPredicate(const std::string &name,
+                        Expr predicate,
+                        const std::string &namespacePrefix,
+                        int line,
+                        int column) {
   Expr binding = makeTypeBinding(name, "bool", namespacePrefix, false);
   Transform ghost;
   ghost.name = "ghost";
@@ -234,7 +196,8 @@ private:
 
   bool isFunctionLike(const Definition &def) const {
     return !hasTransformNamed(def.transforms, "namespace") && !isStructLikeDefinition(def) &&
-           !hasTransformNamed(def.transforms, "sum") && !hasTransformNamed(def.transforms, "test") &&
+           !hasTransformNamed(def.transforms, "sum") &&
+           !hasTransformNamed(def.transforms, "test") &&
            !hasTransformNamed(def.transforms, "extern") && !def.isGeneratedLambdaClosure;
   }
 
@@ -258,7 +221,8 @@ private:
       space.transforms.erase(std::remove_if(space.transforms.begin(),
                                             space.transforms.end(),
                                             [](const Transform &transform) {
-                                              return transform.name == "prove" || transform.name == "pure";
+                                              return transform.name == "prove" ||
+                                                     transform.name == "pure";
                                             }),
                              space.transforms.end());
       const std::string prefix = space.fullPath + "/";
@@ -284,7 +248,11 @@ private:
                       transform.name + " is only valid on a for or while loop, not on a " + what);
       }
       if (transform.name == "prove") {
-        return failAt(transform, "prove is only valid on a function or namespace, not on a " + what);
+        return failAt(transform,
+                      "prove is only valid on a function or namespace, not on a " + what);
+      }
+      if (transform.name == "modifies") {
+        return failAt(transform, "modifies is only valid on a function, not on a " + what);
       }
     }
     return true;
@@ -363,12 +331,23 @@ private:
   bool lowerDefinitionTransforms(Definition &def) {
     const size_t proveCount = countTransformsNamed(def.transforms, "prove");
     bool sawDecreases = false;
+    std::vector<Transform> modifiesTransforms;
     std::vector<Expr> decreasesMarkers;
     std::vector<Transform> kept;
     kept.reserve(def.transforms.size());
     for (Transform &transform : def.transforms) {
+      if (transform.name == "modifies") {
+        if (hasTransformNamed(def.transforms, "namespace") || isStructLikeDefinition(def) ||
+            hasTransformNamed(def.transforms, "sum")) {
+          return failAt(transform, "modifies is only valid on a function, not on " + def.fullPath);
+        }
+        modifiesTransforms.push_back(std::move(transform));
+        continue;
+      }
       if (transform.name == "invariant") {
-        return failAt(transform, transform.name + " is only valid on a for or while loop, not on " + def.fullPath);
+        return failAt(transform,
+                      transform.name + " is only valid on a for or while loop, not on " +
+                          def.fullPath);
       }
       if (transform.name == "decreases") {
         if (proveCount == 0 || hasTransformNamed(def.transforms, "namespace") ||
@@ -413,11 +392,26 @@ private:
         continue;
       }
       if (transform.name == "ghost") {
-        return failAt(transform, "ghost is only valid on a local or a parameter, not on " + def.fullPath);
+        return failAt(transform,
+                      "ghost is only valid on a local or a parameter, not on " + def.fullPath);
       }
       kept.push_back(std::move(transform));
     }
     def.transforms = std::move(kept);
+    if (!modifiesTransforms.empty() || proveCount > 0) {
+      auto recordFn = [&](const std::string &kind, const std::string &text, int line, int column) {
+        record(kind, def, text, "", line, column);
+      };
+      if (!lowerModifiesAndContracts(def,
+                                     modifiesTransforms,
+                                     proveCount > 0,
+                                     recordFn,
+                                     error_,
+                                     errorLine_,
+                                     errorColumn_)) {
+        return false;
+      }
+    }
     if (!decreasesMarkers.empty()) {
       def.statements.insert(def.statements.begin(),
                             std::make_move_iterator(decreasesMarkers.begin()),
@@ -441,12 +435,15 @@ private:
     if (!prove.arguments.empty()) {
       bound = boundedArgument(prove);
       if (bound.empty()) {
-        return failAt(prove,
-                      "prove accepts no arguments or bounded(N) with a positive integer literal N on " +
-                          def.fullPath);
+        return failAt(
+            prove,
+            "prove accepts no arguments or bounded(N) with a positive integer literal N on " +
+                def.fullPath);
       }
     }
-    if (!isDeclaredPure(def)) {
+    const bool isTestProve = hasTransformNamed(def.transforms, "test");
+    const bool isFramedMutation = !modifiesTransforms.empty() || hasExclusiveMutRefParam(def);
+    if (!isDeclaredPure(def) && !isTestProve && !isFramedMutation) {
       return failAt(prove, "prove requires a pure definition: add [pure] to " + def.fullPath);
     }
     record("prove", def, "", "", prove.sourceLine, prove.sourceColumn);
@@ -463,14 +460,16 @@ private:
     }
     const std::string &text = prove.arguments.front();
     constexpr std::string_view Prefix = "bounded(";
-    if (text.size() <= Prefix.size() + 1 || text.compare(0, Prefix.size(), Prefix) != 0 || text.back() != ')') {
+    if (text.size() <= Prefix.size() + 1 || text.compare(0, Prefix.size(), Prefix) != 0 ||
+        text.back() != ')') {
       return std::string();
     }
     std::string digits = text.substr(Prefix.size(), text.size() - Prefix.size() - 1);
     // The printer writes the type of an integer literal after it.
     for (const char *suffix : {"i32", "i64", "u64", "u32", "i16", "u16", "i8", "u8"}) {
       const std::string_view tail(suffix);
-      if (digits.size() > tail.size() && digits.compare(digits.size() - tail.size(), tail.size(), tail) == 0) {
+      if (digits.size() > tail.size() &&
+          digits.compare(digits.size() - tail.size(), tail.size(), tail) == 0) {
         digits.resize(digits.size() - tail.size());
         break;
       }
@@ -508,18 +507,20 @@ private:
 
   bool isProofStatement(const Expr &expr) const {
     return expr.isCall() && !expr.isBinding && !expr.isMethodCall && !expr.isFieldAccess &&
-           (expr.name() == "assert" || expr.name() == "assume") && userDefined_.count(expr.name()) == 0;
+           (expr.name() == "assert" || expr.name() == "assume") &&
+           userDefined_.count(expr.name()) == 0;
   }
 
   bool lowerProofStatement(Expr &statement, std::optional<Expr> &replacement) {
     const bool isAssume = statement.name() == "assume";
     const std::string word = isAssume ? "assume" : "assert";
     const size_t expected = isAssume ? 2 : 1;
-    if (statement.args().size() != expected || statement.hasBodyArguments || !statement.bodyArguments().empty() ||
-        !statement.templateArgs().empty()) {
+    if (statement.args().size() != expected || statement.hasBodyArguments ||
+        !statement.bodyArguments().empty() || !statement.templateArgs().empty()) {
       return failAt(statement,
-                    isAssume ? "assume takes a reason and a predicate: assume(\"reason\", predicate)"
-                             : "assert takes one predicate: assert(predicate)");
+                    isAssume
+                        ? "assume takes a reason and a predicate: assume(\"reason\", predicate)"
+                        : "assert takes one predicate: assert(predicate)");
     }
     std::string reason;
     if (isAssume) {
@@ -535,7 +536,12 @@ private:
       reason = parsedReason.decoded;
     }
     Expr predicate = std::move(statement.mutableArgs()[expected - 1]);
-    record(word, *current_, exprText(predicate), reason, statement.sourceLine, statement.sourceColumn);
+    if (!validateOldUsage(predicate, true, word, error_, errorLine_, errorColumn_)) {
+      return false;
+    }
+    record(
+        word, *current_, exprText(predicate), reason, statement.sourceLine, statement.sourceColumn);
+    stripOldCalls(predicate);
     replacement = makeGhostPredicate("__proof_" + word + "_" + std::to_string(nextId_++),
                                      std::move(predicate),
                                      statement.namespacePrefix(),
@@ -572,7 +578,8 @@ private:
         record("ghost", *current_, expr.name(), "", ghost->sourceLine, ghost->sourceColumn);
       }
     }
-    const bool isLoop = !expr.isMethodCall && !expr.isBinding && (expr.name() == "for" || expr.name() == "while");
+    const bool isLoop =
+        !expr.isMethodCall && !expr.isBinding && (expr.name() == "for" || expr.name() == "while");
     if (expr.isLambda) {
       for (const Expr &parameter : expr.args()) {
         if (const Transform *ghost = findTransformNamed(parameter.transforms(), "ghost")) {
@@ -588,7 +595,9 @@ private:
         return false;
       }
     } else if (!checkTransforms(expr.transforms(),
-                                 expr.isBinding ? "binding" : (expr.name() == "loop" ? "loop statement" : "call"))) {
+                                expr.isBinding
+                                    ? "binding"
+                                    : (expr.name() == "loop" ? "loop statement" : "call"))) {
       return false;
     }
     return walkArguments(expr);
@@ -609,8 +618,9 @@ private:
       }
       const bool isInvariant = transform.name == "invariant";
       if (!transform.templateArgs.empty() || transform.arguments.empty()) {
-        return failAt(transform, transform.name + " takes one or more predicates" + (isInvariant ? "" : " or terms") +
-                                     ": " + transform.name + "(...)");
+        return failAt(transform,
+                      transform.name + " takes one or more predicates" +
+                          (isInvariant ? "" : " or terms") + ": " + transform.name + "(...)");
       }
       if (!isInvariant) {
         if (sawDecreases) {
@@ -627,8 +637,18 @@ private:
           return failAt(transform, transform.name + " argument is not an expression: " + argument);
         }
         relocate(parsed, transform.sourceLine, transform.sourceColumn);
-        record(transform.name, *current_, exprText(parsed), "", transform.sourceLine, transform.sourceColumn);
+        if (!validateOldUsage(
+                parsed, isInvariant, transform.name, error_, errorLine_, errorColumn_)) {
+          return false;
+        }
+        record(transform.name,
+               *current_,
+               exprText(parsed),
+               "",
+               transform.sourceLine,
+               transform.sourceColumn);
         Expr predicate = std::move(parsed);
+        stripOldCalls(predicate);
         if (!isInvariant) {
           // A termination measure is a non-negative integer: `e >= 0` type-checks it as a number.
           Expr zero = makeI32LiteralExpr(0);
@@ -640,22 +660,28 @@ private:
           predicate.sourceLine = transform.sourceLine;
           predicate.sourceColumn = transform.sourceColumn;
         }
-        markers.push_back(makeGhostPredicate("__proof_" + transform.name + "_" + std::to_string(nextId_++),
-                                             std::move(predicate),
-                                             loop.namespacePrefix(),
-                                             transform.sourceLine,
-                                             transform.sourceColumn));
+        markers.push_back(
+            makeGhostPredicate("__proof_" + transform.name + "_" + std::to_string(nextId_++),
+                               std::move(predicate),
+                               loop.namespacePrefix(),
+                               transform.sourceLine,
+                               transform.sourceColumn));
       }
     }
     loop.mutableTransforms() = std::move(kept);
     if (markers.empty()) {
       return true;
     }
-    if (loop.args().empty() || !loop.args().back().isCall() || !loop.args().back().hasBodyArguments) {
-      return failAt(loop, "a loop with invariant or decreases needs a body: " + loop.name() + "(...) [...] { ... }");
+    if (loop.args().empty() || !loop.args().back().isCall() ||
+        !loop.args().back().hasBodyArguments) {
+      return failAt(loop,
+                    "a loop with invariant or decreases needs a body: " + loop.name() +
+                        "(...) [...] { ... }");
     }
     std::vector<Expr> &body = loop.mutableArgs().back().mutableBodyArguments();
-    body.insert(body.begin(), std::make_move_iterator(markers.begin()), std::make_move_iterator(markers.end()));
+    body.insert(body.begin(),
+                std::make_move_iterator(markers.begin()),
+                std::make_move_iterator(markers.end()));
     return true;
   }
 
@@ -676,10 +702,12 @@ bool mentionsIdentifier(const std::string &text, const std::string &name) {
   size_t at = 0;
   while ((at = text.find(name, at)) != std::string::npos) {
     const bool startsWord =
-        at == 0 || !(std::isalnum(static_cast<unsigned char>(text[at - 1])) != 0 || text[at - 1] == '_');
+        at == 0 ||
+        !(std::isalnum(static_cast<unsigned char>(text[at - 1])) != 0 || text[at - 1] == '_');
     const size_t end = at + name.size();
     const bool endsWord =
-        end >= text.size() || !(std::isalnum(static_cast<unsigned char>(text[end])) != 0 || text[end] == '_');
+        end >= text.size() ||
+        !(std::isalnum(static_cast<unsigned char>(text[end])) != 0 || text[end] == '_');
     if (startsWord && endsWord) {
       return true;
     }
@@ -704,9 +732,10 @@ void collectBindingNames(const Expr &expr, std::unordered_set<std::string> &name
 }
 
 bool isEffectfulBuiltinName(const std::string &name) {
-  return name == "print" || name == "print_line" || name == "print_error" || name == "print_line_error" ||
-         name == "push" || name == "pop" || name == "reserve" || name == "clear" || name == "remove_at" ||
-         name == "remove_swap" || name == "insert" || name == "take";
+  return name == "print" || name == "print_line" || name == "print_error" ||
+         name == "print_line_error" || name == "push" || name == "pop" || name == "reserve" ||
+         name == "clear" || name == "remove_at" || name == "remove_swap" || name == "insert" ||
+         name == "take";
 }
 
 class Eraser {
@@ -889,8 +918,8 @@ private:
   }
 
   bool isGhostAssignment(const Expr &statement) const {
-    if (!statement.isCall() || statement.isBinding || statement.isMethodCall || !isAssignmentName(statement.name()) ||
-        statement.args().empty()) {
+    if (!statement.isCall() || statement.isBinding || statement.isMethodCall ||
+        !isAssignmentName(statement.name()) || statement.args().empty()) {
       return false;
     }
     // A ghost field is ghost wherever its struct lives: writing it is ghost code, like writing a ghost local.
@@ -1012,7 +1041,8 @@ private:
       if (isGhostName(expr.name())) {
         return failAt(expr,
                       "ghost value " + expr.name() +
-                          " is used in a run-time expression; a ghost value may appear only in ghost code, assert, "
+                          " is used in a run-time expression; a ghost value may appear only in "
+                          "ghost code, assert, "
                           "assume, invariant and decreases");
       }
       return true;
@@ -1082,21 +1112,26 @@ private:
         if (purity != program_.purity.end()) {
           userCall = true;
           if (purity->second.level >= ImpureLevel) {
-            return failAt(expr,
-                          "a ghost expression calls " + path +
-                              ", which is not pure: a ghost expression is erased and must have no effects");
+            return failAt(
+                expr,
+                "a ghost expression calls " + path +
+                    ", which is not pure: a ghost expression is erased and must have no effects");
           }
         }
       }
       if (!userCall && isEffectfulBuiltinName(expr.name())) {
-        return failAt(expr, "a ghost expression calls " + expr.name() + ", which has effects and would be erased");
+        return failAt(expr,
+                      "a ghost expression calls " + expr.name() +
+                          ", which has effects and would be erased");
       }
       if (!expr.isMethodCall && isAssignmentName(expr.name()) && !expr.args().empty()) {
         const std::string root = placeRoot(expr.args().front());
         if (locals.count(root) == 0) {
           return failAt(expr,
-                        "a ghost expression assigns to " + (root.empty() ? std::string("a place") : root) +
-                            ", which it does not declare: a ghost expression is erased and must have no effects");
+                        "a ghost expression assigns to " +
+                            (root.empty() ? std::string("a place") : root) +
+                            ", which it does not declare: a ghost expression is erased and must "
+                            "have no effects");
         }
       }
     }

@@ -58,6 +58,13 @@ SVal Generator::evalLiteral(const Expr &expr, const SType *hint) {
 }
 
 SVal Generator::evalName(const Expr &expr) {
+  if (inOld_ > 0 && quantifierVars_.count(expr.name()) == 0) {
+    const std::map<std::string, SVal> &entry = oldEnv_ != nullptr ? *oldEnv_ : entryParams_;
+    const auto oldFound = entry.find(expr.name());
+    if (oldFound != entry.end()) {
+      return oldFound->second;
+    }
+  }
   const auto found = st_.env.find(expr.name());
   if (found == st_.env.end()) {
     fail(&expr, "unknown name in a proof: " + expr.name());
@@ -80,7 +87,8 @@ bool Generator::checkSameType(const SVal &a, const SVal &b, const Expr &at) {
   return true;
 }
 
-std::string Generator::compareTerm(const std::string &op, const SVal &a, const SVal &b, const Expr &at) {
+std::string
+Generator::compareTerm(const std::string &op, const SVal &a, const SVal &b, const Expr &at) {
   if (!checkSameType(a, b, at)) {
     return "false";
   }
@@ -121,8 +129,9 @@ std::string Generator::compareTerm(const std::string &op, const SVal &a, const S
 
 SVal Generator::evalBinary(const Expr &expr, const SType *hint) {
   const std::string name = builtinName(expr);
-  const bool isComparison = name == "equal" || name == "not_equal" || name == "less_than" || name == "less_equal" ||
-                            name == "greater_than" || name == "greater_equal";
+  const bool isComparison = name == "equal" || name == "not_equal" || name == "less_than" ||
+                            name == "less_equal" || name == "greater_than" ||
+                            name == "greater_equal";
   const SType *operandHint = isComparison ? nullptr : hint;
   const Expr &left = expr.args()[0];
   const Expr &right = expr.args()[1];
@@ -172,7 +181,8 @@ SVal Generator::evalBinary(const Expr &expr, const SType *hint) {
     term = "(bvxor " + a.term + " " + b.term + ")";
   } else if (name == "shl" || name == "shr") {
     // The count is taken modulo the bit width (docs/spec/host-and-core-library.md), which is a power of two.
-    const std::string count = "(bvand " + b.term + " " + bvLiteral(static_cast<uint64_t>(width - 1), width) + ")";
+    const std::string count =
+        "(bvand " + b.term + " " + bvLiteral(static_cast<uint64_t>(width - 1), width) + ")";
     const std::string op = name == "shl" ? "bvshl" : (isSigned ? "bvashr" : "bvlshr");
     term = "(" + op + " " + a.term + " " + count + ")";
   } else {
@@ -242,11 +252,12 @@ std::string Generator::inBounds(const SVal &sequence, const SVal &index, const E
     length = "((_ zero_extend " + std::to_string(width - 32) + ") " + sequence.len + ")";
   } else if (width < 32) {
     // A narrow index is widened to 32 bits, and compared there.
-    return "(and (bvsle " + bvLiteral(0, 32) + " " + indexTerm(index, at) + ") (bvslt " + indexTerm(index, at) + " " +
-           sequence.len + "))";
+    return "(and (bvsle " + bvLiteral(0, 32) + " " + indexTerm(index, at) + ") (bvslt " +
+           indexTerm(index, at) + " " + sequence.len + "))";
   }
   if (index.type.isSigned) {
-    return "(and (bvsle " + bvLiteral(0, width) + " " + index.term + ") (bvslt " + index.term + " " + length + "))";
+    return "(and (bvsle " + bvLiteral(0, width) + " " + index.term + ") (bvslt " + index.term +
+           " " + length + "))";
   }
   return "(bvult " + index.term + " " + length + ")";
 }
@@ -286,8 +297,8 @@ SVal Generator::evalConvert(const Expr &expr) {
     return SVal{};
   }
   SType target;
-  if (!resolveType(expr.templateArgs()[0], {}, expr.namespacePrefix(), target) || target.kind == SType::Kind::Struct ||
-      target.kind == SType::Kind::Seq) {
+  if (!resolveType(expr.templateArgs()[0], {}, expr.namespacePrefix(), target) ||
+      target.kind == SType::Kind::Struct || target.kind == SType::Kind::Seq) {
     fail(&expr, "convert to this type is not supported in a proof: " + expr.templateArgs()[0]);
     return SVal{};
   }
@@ -308,7 +319,9 @@ SVal Generator::evalConvert(const Expr &expr) {
     return scalar(target, value.term);
   }
   if (target.kind == SType::Kind::Int && value.type.kind == SType::Kind::Bool) {
-    return scalar(target, "(ite " + value.term + " " + bvLiteral(1, target.width) + " " + bvLiteral(0, target.width) + ")");
+    return scalar(target,
+                  "(ite " + value.term + " " + bvLiteral(1, target.width) + " " +
+                      bvLiteral(0, target.width) + ")");
   }
   if (target.kind == SType::Kind::Bool && value.type.kind == SType::Kind::Int) {
     return boolVal("(not (= " + value.term + " " + bvLiteral(0, value.type.width) + "))");
@@ -326,7 +339,8 @@ SVal Generator::evalFieldAccess(const Expr &expr) {
   if (base.isName() && st_.env.find(base.name()) == st_.env.end()) {
     // `Color.Red`: a value of an enum.
     const Definition *def = findDefinition(base.name(), base.namespacePrefix());
-    if (def != nullptr && std::any_of(def->transforms.begin(), def->transforms.end(),
+    if (def != nullptr && std::any_of(def->transforms.begin(),
+                                      def->transforms.end(),
                                       [](const Transform &t) { return t.name == "enum"; })) {
       SType type;
       if (resolveType(def->fullPath, {}, "", type)) {
@@ -359,8 +373,8 @@ SVal Generator::evalConstruct(const Expr &expr, const SType &type) {
   std::vector<const Expr *> values;
   std::vector<std::optional<std::string>> labels;
   const std::vector<Expr> &args = expr.args();
-  if (args.size() == 1 && args[0].isCall() && args[0].name() == "block" && args[0].hasBodyArguments &&
-      args[0].args().empty()) {
+  if (args.size() == 1 && args[0].isCall() && args[0].name() == "block" &&
+      args[0].hasBodyArguments && args[0].args().empty()) {
     for (const Expr &value : args[0].bodyArguments()) {
       values.push_back(&value);
       labels.emplace_back(std::nullopt);
@@ -568,8 +582,10 @@ SVal Generator::evalPick(const Expr &expr, const SType *hint) {
 
 SVal Generator::evalSequence(const Expr &expr) {
   SType elem;
-  if (expr.templateArgs().size() != 1 || !resolveType(expr.templateArgs()[0], {}, expr.namespacePrefix(), elem) ||
-      !(elem.kind == SType::Kind::Int || elem.kind == SType::Kind::Bool || elem.kind == SType::Kind::Enum)) {
+  if (expr.templateArgs().size() != 1 ||
+      !resolveType(expr.templateArgs()[0], {}, expr.namespacePrefix(), elem) ||
+      !(elem.kind == SType::Kind::Int || elem.kind == SType::Kind::Bool ||
+        elem.kind == SType::Kind::Enum)) {
     fail(&expr, "this collection is not supported in a proof: " + describe(expr));
     return SVal{};
   }
@@ -583,7 +599,8 @@ SVal Generator::evalSequence(const Expr &expr) {
     if (failed_) {
       return SVal{};
     }
-    text_ += "(assert (= (select " + result.term + " " + bvLiteral(i, 32) + ") " + element.term + "))\n";
+    text_ +=
+        "(assert (= (select " + result.term + " " + bvLiteral(i, 32) + ") " + element.term + "))\n";
   }
   return result;
 }
@@ -591,7 +608,8 @@ SVal Generator::evalSequence(const Expr &expr) {
 SVal Generator::evalIfValue(const Expr &expr, const SType *hint) {
   if (expr.args().size() != 3 || expr.args()[1].bodyArguments().size() != 1 ||
       expr.args()[2].bodyArguments().size() != 1) {
-    fail(&expr, "an if that gives a value must have one expression in each branch: " + describe(expr));
+    fail(&expr,
+         "an if that gives a value must have one expression in each branch: " + describe(expr));
     return SVal{};
   }
   const SVal condition = eval(expr.args()[0], nullptr);
@@ -608,7 +626,8 @@ SVal Generator::evalIfValue(const Expr &expr, const SType *hint) {
   if (failed_ || !checkSameType(whenTrue, whenFalse, expr)) {
     return SVal{};
   }
-  std::vector<std::pair<std::string, const SVal *>> choices = {{condition.term, &whenTrue}, {"true", &whenFalse}};
+  std::vector<std::pair<std::string, const SVal *>> choices = {{condition.term, &whenTrue},
+                                                               {"true", &whenFalse}};
   return mergeVals(choices, "if_value");
 }
 
@@ -633,11 +652,16 @@ SVal Generator::evalQuantifier(const Expr &expr) {
   }
   const std::string bound = uniqueName("q_" + variable);
   const auto saved = st_.env.find(variable);
-  const std::optional<SVal> shadowed = saved == st_.env.end() ? std::nullopt : std::optional<SVal>(saved->second);
+  const std::optional<SVal> shadowed =
+      saved == st_.env.end() ? std::nullopt : std::optional<SVal>(saved->second);
   st_.env[variable] = scalar(low.type, bound);
+  const bool insertedQuantifierVar = quantifierVars_.insert(variable).second;
   ++inPredicate_;
   const SVal predicate = eval(expr.bodyArguments()[0], nullptr);
   --inPredicate_;
+  if (insertedQuantifierVar) {
+    quantifierVars_.erase(variable);
+  }
   if (shadowed.has_value()) {
     st_.env[variable] = *shadowed;
   } else {
@@ -649,8 +673,8 @@ SVal Generator::evalQuantifier(const Expr &expr) {
   }
   const std::string cmpLow = low.type.isSigned ? "bvsle" : "bvule";
   const std::string cmpHigh = low.type.isSigned ? "bvslt" : "bvult";
-  const std::string range =
-      "(and (" + cmpLow + " " + low.term + " " + bound + ") (" + cmpHigh + " " + bound + " " + high.term + "))";
+  const std::string range = "(and (" + cmpLow + " " + low.term + " " + bound + ") (" + cmpHigh +
+                            " " + bound + " " + high.term + "))";
   const std::string binder = "((" + bound + " " + sortOf(low.type) + "))";
   if (expr.name() == "forall") {
     return boolVal("(forall " + binder + " (=> " + range + " " + predicate.term + "))");
@@ -667,8 +691,8 @@ SVal Generator::evalMinMaxAbs(const Expr &expr, const SType *hint) {
       return SVal{};
     }
     return scalar(a.type,
-                  "(ite (bvslt " + a.term + " " + bvLiteral(0, a.type.width) + ") (bvneg " + a.term + ") " + a.term +
-                      ")");
+                  "(ite (bvslt " + a.term + " " + bvLiteral(0, a.type.width) + ") (bvneg " +
+                      a.term + ") " + a.term + ")");
   }
   SVal a;
   SVal b;
@@ -683,9 +707,11 @@ SVal Generator::evalMinMaxAbs(const Expr &expr, const SType *hint) {
     fail(&expr, name + " needs integers of one type: " + describe(expr));
     return SVal{};
   }
-  const std::string less = std::string(a.type.isSigned ? "(bvslt " : "(bvult ") + a.term + " " + b.term + ")";
-  return scalar(a.type, name == "min" ? "(ite " + less + " " + a.term + " " + b.term + ")"
-                                       : "(ite " + less + " " + b.term + " " + a.term + ")");
+  const std::string less =
+      std::string(a.type.isSigned ? "(bvslt " : "(bvult ") + a.term + " " + b.term + ")";
+  return scalar(a.type,
+                name == "min" ? "(ite " + less + " " + a.term + " " + b.term + ")"
+                              : "(ite " + less + " " + b.term + " " + a.term + ")");
 }
 
 SVal Generator::evalUserCall(const Expr &expr, const Definition &callee, const SVal *receiver) {
@@ -708,29 +734,58 @@ SVal Generator::evalUserCall(const Expr &expr, const Definition &callee, const S
       return SVal{};
     }
   }
-  std::map<std::string, SVal> calleeEnv;
+  std::map<std::string, SVal> calleeEntryEnv;
+  std::map<std::string, SVal> calleeExitEnv;
   if (receiver != nullptr) {
-    calleeEnv["this"] = *receiver;
+    calleeEntryEnv["this"] = *receiver;
+    calleeExitEnv["this"] = *receiver;
   }
+  struct MutRefUpdate {
+    const Expr *place = nullptr;
+    SVal outVal;
+  };
+  std::vector<MutRefUpdate> mutUpdates;
   for (size_t i = 0; i < callee.parameters.size(); ++i) {
     SType parameterType;
     bool parameterFound = false;
-    if (!transformType(callee.parameters[i].transforms(), callee.namespacePrefix, parameterType, parameterFound) ||
+    if (!transformType(callee.parameters[i].transforms(),
+                       callee.namespacePrefix,
+                       parameterType,
+                       parameterFound) ||
         !parameterFound) {
-      fail(&expr, "a parameter of " + callee.fullPath + " has a type that is not supported in a proof");
+      fail(&expr,
+           "a parameter of " + callee.fullPath + " has a type that is not supported in a proof");
       return SVal{};
     }
-    calleeEnv[callee.parameters[i].name()] = eval(expr.args()[i + argOffset], &parameterType);
+    const bool isMutRef = isMutRefParameter(callee.parameters[i]);
+    const Expr &rawArg = expr.args()[i + argOffset];
+    const Expr &argExpr = isMutRef ? unwrapLocation(rawArg) : rawArg;
+    const SVal inVal = eval(argExpr, &parameterType);
+    const std::string &paramName = callee.parameters[i].name();
+    calleeEntryEnv[paramName] = inVal;
+    calleeExitEnv[paramName] = inVal;
+    if (isMutRef) {
+      SVal outVal;
+      {
+        const RoleScope role(role_, roleSource_, "callee_result", callee.fullPath);
+        outVal = freshVal(paramName + "_out", parameterType);
+      }
+      calleeExitEnv[paramName] = outVal;
+      mutUpdates.push_back(MutRefUpdate{&argExpr, outVal});
+    }
   }
   if (failed_) {
     return SVal{};
   }
   const std::map<std::string, SVal> callerEnv = st_.env;
   const std::string callerPrefix = prefix_;
-  st_.env = calleeEnv;
+  const std::map<std::string, SVal> *savedOldEnv = oldEnv_;
+  st_.env = calleeEntryEnv;
   prefix_ = callee.namespacePrefix;
   std::vector<std::pair<Clause, std::string>> requires_;
   std::vector<Clause> ensures;
+  std::vector<ModifiesTarget> calleeModifies;
+  const bool calleeHasModifies = parseModifies(callee, calleeModifies);
   for (const Transform &transform : callee.transforms) {
     for (const std::string &argument : transform.arguments) {
       if (transform.name != "require" && transform.name != "ensure") {
@@ -769,13 +824,30 @@ SVal Generator::evalUserCall(const Expr &expr, const Definition &callee, const S
     const RoleScope role(role_, roleSource_, "callee_result", callee.fullPath);
     result = freshVal("result_" + callee.name, returnType);
   }
-  calleeEnv["result"] = result;
-  st_.env = calleeEnv;
+  if (returnType.kind != SType::Kind::Unit) {
+    calleeExitEnv["result"] = result;
+  }
+  st_.env = calleeExitEnv;
+  oldEnv_ = &calleeEntryEnv;
   std::vector<std::string> facts;
   for (const Clause &ensure : ensures) {
     facts.push_back(eval(ensure.expr, nullptr).term);
   }
+  if (calleeHasModifies) {
+    for (size_t i = 0; i < callee.parameters.size(); ++i) {
+      if (!isMutRefParameter(callee.parameters[i])) {
+        continue;
+      }
+      const std::string &paramName = callee.parameters[i].name();
+      const std::string frame = frameConditionTerm(
+          paramName, calleeEntryEnv[paramName], calleeExitEnv[paramName], calleeModifies);
+      if (frame != "true") {
+        facts.push_back(frame);
+      }
+    }
+  }
   --inPredicate_;
+  oldEnv_ = savedOldEnv;
   st_.env = callerEnv;
   prefix_ = callerPrefix;
   if (failed_) {
@@ -817,6 +889,11 @@ SVal Generator::evalUserCall(const Expr &expr, const Definition &callee, const S
   for (const std::string &fact : facts) {
     assume(fact);
   }
+  for (const MutRefUpdate &update : mutUpdates) {
+    if (!assignTo(*update.place, update.outVal)) {
+      return SVal{};
+    }
+  }
   return result;
 }
 
@@ -833,7 +910,9 @@ bool Generator::isFieldOfStructValue(const Expr &expr) const {
       return false;
     }
     const auto &fields = found->second.type.fields;
-    return std::any_of(fields.begin(), fields.end(), [&](const auto &field) { return field.first == expr.name(); });
+    return std::any_of(fields.begin(), fields.end(), [&](const auto &field) {
+      return field.first == expr.name();
+    });
   }
   return base.isCall() && (base.isFieldAccess || base.isMethodCall) && expr.name() != "count";
 }
@@ -848,10 +927,21 @@ SVal Generator::evalCall(const Expr &expr, const SType *hint) {
     fail(&expr, "this expression is not supported in a proof: " + describe(expr));
     return SVal{};
   }
-  static const std::set<std::string> Binary = {
-      "plus",        "minus",      "multiply",   "divide",      "bit_and",        "bit_or",   "bit_xor",
-      "shl",         "shr",        "equal",      "not_equal",   "less_than",      "less_equal", "greater_than",
-      "greater_equal"};
+  static const std::set<std::string> Binary = {"plus",
+                                               "minus",
+                                               "multiply",
+                                               "divide",
+                                               "bit_and",
+                                               "bit_or",
+                                               "bit_xor",
+                                               "shl",
+                                               "shr",
+                                               "equal",
+                                               "not_equal",
+                                               "less_than",
+                                               "less_equal",
+                                               "greater_than",
+                                               "greater_equal"};
   if (Binary.count(name) != 0 && arity == 2) {
     return evalBinary(expr, hint);
   }
@@ -889,6 +979,12 @@ SVal Generator::evalCall(const Expr &expr, const SType *hint) {
   }
   if (name == "at") {
     return evalAt(expr);
+  }
+  if ((name == "location" || name == "dereference") && arity == 1 && !expr.isMethodCall) {
+    return eval(expr.args()[0], hint);
+  }
+  if (name == "old" && arity == 1 && !expr.isMethodCall) {
+    return evalOld(expr.args()[0], hint);
   }
   if (name == "convert") {
     return evalConvert(expr);

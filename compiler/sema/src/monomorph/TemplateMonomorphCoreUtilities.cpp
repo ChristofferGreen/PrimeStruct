@@ -27,25 +27,21 @@ bool isNonTypeTransformName(const std::string &name) {
          name == "spawn" || name == "Additive" || name == "Multiplicative" ||
          name == "Comparable" || name == "Indexable" || name == "sendable" || name == "pure" ||
          name == "prove" || name == "ghost" || name == "invariant" || name == "decreases" ||
-         name == "test";
+         name == "modifies" || name == "test";
 }
-
 
 bool isBuiltinTemplateContainer(const std::string &name) {
-  return name == "array" || name == "args" || name == "vector" || name == "soa" ||
-         name == "map" || name == "Result" || name == "File" || semantics::isBuiltinTemplateTypeName(name);
+  return name == "array" || name == "args" || name == "vector" || name == "soa" || name == "map" ||
+         name == "Result" || name == "File" || semantics::isBuiltinTemplateTypeName(name);
 }
-
 
 std::string templateMonomorphSoaReceiverTypeName() {
   return semantics::internalSoaCollectionTypeName();
 }
 
-
 bool isTemplateMonomorphSoaReceiverType(std::string_view receiverTypeName) {
   return receiverTypeName == templateMonomorphSoaReceiverTypeName();
 }
-
 
 std::string templateMonomorphSamePathSoaHelperPrefix(bool leadingSlash) {
   std::string prefix = semantics::samePathSoaHelperTargetPath("");
@@ -54,7 +50,6 @@ std::string templateMonomorphSamePathSoaHelperPrefix(bool leadingSlash) {
   }
   return prefix;
 }
-
 
 std::string templateMonomorphCompatibilitySoaHelperPrefix(bool leadingSlash) {
   std::string prefix = semantics::compatibilitySoaHelperTargetPath("");
@@ -65,7 +60,6 @@ std::string templateMonomorphCompatibilitySoaHelperPrefix(bool leadingSlash) {
   return prefix;
 }
 
-
 std::string templateMonomorphPublicSoaHelperPrefix(bool leadingSlash) {
   std::string prefix = semantics::publicSoaHelperTargetPath("");
   prefix += "/";
@@ -74,7 +68,6 @@ std::string templateMonomorphPublicSoaHelperPrefix(bool leadingSlash) {
   }
   return prefix;
 }
-
 
 std::string templateMonomorphExperimentalSoaHelperPrefix() {
   static const std::string prefix = [] {
@@ -88,7 +81,6 @@ std::string templateMonomorphExperimentalSoaHelperPrefix() {
   return prefix;
 }
 
-
 std::string templateMonomorphSoaToAosHelperName(bool borrowed) {
   std::string name = "to";
   name += "_";
@@ -99,7 +91,6 @@ std::string templateMonomorphSoaToAosHelperName(bool borrowed) {
   return name;
 }
 
-
 std::string templateMonomorphSoaToSoaHelperName() {
   std::string name = "to";
   name += "_";
@@ -107,12 +98,10 @@ std::string templateMonomorphSoaToSoaHelperName() {
   return name;
 }
 
-
 bool stripTemplateMonomorphSoaHelperPrefix(std::string_view path,
                                            std::string &helperNameOut,
                                            bool leadingSlash) {
-  const std::string samePathPrefix =
-      templateMonomorphSamePathSoaHelperPrefix(leadingSlash);
+  const std::string samePathPrefix = templateMonomorphSamePathSoaHelperPrefix(leadingSlash);
   if (path.rfind(samePathPrefix, 0) == 0) {
     helperNameOut = std::string(path.substr(samePathPrefix.size()));
     return true;
@@ -123,8 +112,7 @@ bool stripTemplateMonomorphSoaHelperPrefix(std::string_view path,
     helperNameOut = std::string(path.substr(compatibilityPrefix.size()));
     return true;
   }
-  const std::string publicPrefix =
-      templateMonomorphPublicSoaHelperPrefix(leadingSlash);
+  const std::string publicPrefix = templateMonomorphPublicSoaHelperPrefix(leadingSlash);
   if (path.rfind(publicPrefix, 0) == 0) {
     helperNameOut = std::string(path.substr(publicPrefix.size()));
     return true;
@@ -132,10 +120,8 @@ bool stripTemplateMonomorphSoaHelperPrefix(std::string_view path,
   return false;
 }
 
-
 bool isTemplateMonomorphMapImportAlias(std::string_view name) {
-  const primec::StdlibSurfaceMetadata *metadata =
-      keyValueConstructorSurfaceMetadataLocal();
+  const primec::StdlibSurfaceMetadata *metadata = keyValueConstructorSurfaceMetadataLocal();
   if (metadata == nullptr) {
     return false;
   }
@@ -148,18 +134,14 @@ bool isTemplateMonomorphMapImportAlias(std::string_view name) {
   return false;
 }
 
-
 bool isTemplateMonomorphMapConstructorCallPath(std::string_view path) {
-  const primec::StdlibSurfaceMetadata *metadata =
-      keyValueConstructorSurfaceMetadataLocal();
+  const primec::StdlibSurfaceMetadata *metadata = keyValueConstructorSurfaceMetadataLocal();
   if (metadata == nullptr) {
     return false;
   }
-  const std::string normalizedPath =
-      stripCollectionConstructorSuffixes(std::string(path));
+  const std::string normalizedPath = stripCollectionConstructorSuffixes(std::string(path));
   std::string memberName;
-  if (resolveKeyValueConstructorMemberPath(normalizedPath, memberName) &&
-      memberName == "map") {
+  if (resolveKeyValueConstructorMemberPath(normalizedPath, memberName) && memberName == "map") {
     return true;
   }
   const std::string unrootedPath = std::string(semantics::trimLeadingSlash(normalizedPath));
@@ -171,7 +153,6 @@ bool isTemplateMonomorphMapConstructorCallPath(std::string_view path) {
   return false;
 }
 
-
 bool isTemplateMonomorphMapEntryConstructorPath(std::string path) {
   const size_t generatedSuffix = path.find("__");
   if (generatedSuffix != std::string::npos) {
@@ -181,17 +162,20 @@ bool isTemplateMonomorphMapEntryConstructorPath(std::string path) {
          isExperimentalCollectionConstructorPathLocal(path, "map", "entry");
 }
 
-
 std::string normalizeBuiltinCollectionTemplateBase(const std::string &name) {
-  if (name == "array" || collection_helpers::isCollectionFamilyRoot(name, collection_helpers::CollectionFamily::Array)) {
+  if (name == "array" || collection_helpers::isCollectionFamilyRoot(
+                             name, collection_helpers::CollectionFamily::Array)) {
     return "array";
   }
-  if (name == "vector" || collection_helpers::isCollectionFamilyRoot(name, collection_helpers::CollectionFamily::Vector) ||
+  if (name == "vector" ||
+      collection_helpers::isCollectionFamilyRoot(name,
+                                                 collection_helpers::CollectionFamily::Vector) ||
       semantics::trimLeadingSlash(name) ==
           semantics::trimLeadingSlash(semantics::canonicalVectorCompatibilityPrefixOrFallback())) {
     return "vector";
   }
-  if (name == "soa" || collection_helpers::isCollectionFamilyRoot(name, collection_helpers::CollectionFamily::Soa) ||
+  if (name == "soa" ||
+      collection_helpers::isCollectionFamilyRoot(name, collection_helpers::CollectionFamily::Soa) ||
       name == semantics::publicSoaHelperTargetPath("") ||
       name == semantics::trimLeadingSlash(semantics::publicSoaHelperTargetPath(""))) {
     return templateMonomorphSoaReceiverTypeName();
@@ -201,7 +185,6 @@ std::string normalizeBuiltinCollectionTemplateBase(const std::string &name) {
   }
   return {};
 }
-
 
 bool isBuiltinCollectionTemplateBase(const std::string &name, size_t argumentCount) {
   const std::string normalized = normalizeBuiltinCollectionTemplateBase(name);
@@ -215,7 +198,6 @@ bool isBuiltinCollectionTemplateBase(const std::string &name, size_t argumentCou
   }
   return normalized == "map" && argumentCount == 2;
 }
-
 
 bool importPathCoversTarget(const std::string &importPath, const std::string &targetPath) {
   if (importPath.empty() || importPath.front() != '/') {
@@ -236,18 +218,14 @@ bool importPathCoversTarget(const std::string &importPath, const std::string &ta
   return false;
 }
 
-
 std::string helperOverloadInternalPath(const std::string &publicPath, size_t parameterCount) {
   return publicPath + "__ov" + std::to_string(parameterCount);
 }
 
-
 std::string helperOverloadDefinitionKey(const Definition &def) {
   return def.fullPath + "#" + std::to_string(def.sourceLine) + ":" +
-         std::to_string(def.sourceColumn) + ":" +
-         std::to_string(def.parameters.size());
+         std::to_string(def.sourceColumn) + ":" + std::to_string(def.parameters.size());
 }
-
 
 bool definitionHasRequireTransform(const Definition &def) {
   for (const auto &transform : def.transforms) {
@@ -258,12 +236,10 @@ bool definitionHasRequireTransform(const Definition &def) {
   return false;
 }
 
-
 std::string genericTypeOverloadInternalPath(const std::string &publicPath,
                                             size_t templateParameterCount) {
   return publicPath + "__arity" + std::to_string(templateParameterCount);
 }
-
 
 std::string helperOverloadDisplayPath(const std::string &path, const Context &ctx) {
   auto directIt = ctx.helperOverloadInternalToPublic.find(path);
@@ -286,7 +262,6 @@ std::string helperOverloadDisplayPath(const std::string &path, const Context &ct
   }
   return path;
 }
-
 
 bool selectGenericTypeOverloadPath(const std::string &resolvedPath,
                                    size_t templateArgumentCount,
@@ -313,12 +288,10 @@ bool selectGenericTypeOverloadPath(const std::string &resolvedPath,
     firstExpected = false;
     expected << entry.templateParameterCount;
   }
-  error = "template argument count mismatch for " + resolvedPath +
-          ": expected " + expected.str() + ", got " +
-          std::to_string(templateArgumentCount);
+  error = "template argument count mismatch for " + resolvedPath + ": expected " + expected.str() +
+          ", got " + std::to_string(templateArgumentCount);
   return false;
 }
-
 
 std::string bindingTypeTextForRequirementOverloadSelection(const semantics::BindingInfo &binding) {
   if (binding.typeTemplateArg.empty()) {
@@ -326,7 +299,6 @@ std::string bindingTypeTextForRequirementOverloadSelection(const semantics::Bind
   }
   return binding.typeName + "<" + binding.typeTemplateArg + ">";
 }
-
 
 std::optional<std::string>
 requirementOverloadArgumentTypeText(const Expr &arg,
@@ -363,14 +335,12 @@ requirementOverloadArgumentTypeText(const Expr &arg,
   return std::nullopt;
 }
 
-
 std::string requirementOverloadSourceLocation(int line, int column) {
   if (line <= 0) {
     return "unknown";
   }
   return std::to_string(line) + ":" + std::to_string(column > 0 ? column : 1);
 }
-
 
 std::string requirementOverloadExprDisplayText(const Expr &expr) {
   switch (expr.kind()) {
@@ -391,11 +361,10 @@ std::string requirementOverloadExprDisplayText(const Expr &expr) {
   return "<expr>";
 }
 
-
-std::string formatRequirementOverloadArgumentFacts(
-    const Expr &expr,
-    const LocalTypeMap *locals,
-    const std::vector<semantics::ParameterInfo> *params) {
+std::string
+formatRequirementOverloadArgumentFacts(const Expr &expr,
+                                       const LocalTypeMap *locals,
+                                       const std::vector<semantics::ParameterInfo> *params) {
   std::ostringstream out;
   out << "concrete inferred argument facts:";
   if (expr.args().empty()) {
@@ -406,19 +375,14 @@ std::string formatRequirementOverloadArgumentFacts(
     const Expr &arg = expr.args()[i];
     const std::optional<std::string> typeText =
         requirementOverloadArgumentTypeText(arg, locals, params);
-    out << "\n- arg" << i << " type="
-        << (typeText.has_value() ? *typeText : std::string("unknown"))
-        << " expr=" << requirementOverloadExprDisplayText(arg)
-        << " at "
-        << requirementOverloadSourceLocation(arg.sourceLine,
-                                             arg.sourceColumn);
+    out << "\n- arg" << i << " type=" << (typeText.has_value() ? *typeText : std::string("unknown"))
+        << " expr=" << requirementOverloadExprDisplayText(arg) << " at "
+        << requirementOverloadSourceLocation(arg.sourceLine, arg.sourceColumn);
   }
   return out.str();
 }
 
-
-std::string formatRequirementOverloadCallSite(const Expr &expr,
-                                              const std::string &resolvedPath) {
+std::string formatRequirementOverloadCallSite(const Expr &expr, const std::string &resolvedPath) {
   const std::string callee = expr.sourceName().empty()
                                  ? (expr.name().empty() ? resolvedPath : expr.name())
                                  : expr.sourceName();
@@ -426,25 +390,21 @@ std::string formatRequirementOverloadCallSite(const Expr &expr,
          requirementOverloadSourceLocation(expr.sourceLine, expr.sourceColumn);
 }
 
-
-std::string formatRequirementOverloadPredicateSummary(
-    const semantics::RequirementPredicateFactDraft &fact,
-    std::string_view originalArgument,
-    int sourceLine,
-    int sourceColumn) {
+std::string
+formatRequirementOverloadPredicateSummary(const semantics::RequirementPredicateFactDraft &fact,
+                                          std::string_view originalArgument,
+                                          int sourceLine,
+                                          int sourceColumn) {
   const std::string predicate =
-      fact.predicateName.empty() ? std::string(originalArgument)
-                                 : fact.predicateName;
+      fact.predicateName.empty() ? std::string(originalArgument) : fact.predicateName;
   std::ostringstream out;
-  out << predicate << " at "
-      << requirementOverloadSourceLocation(sourceLine, sourceColumn) << ": "
+  out << predicate << " at " << requirementOverloadSourceLocation(sourceLine, sourceColumn) << ": "
       << fact.evaluationDiagnostic;
   if (!fact.sourceText.empty()) {
     out << " (source: " << fact.sourceText << ")";
   }
   return out.str();
 }
-
 
 // A value's type is often the generated struct of a template instance (`/a/App__t1f2e`); the overload parameter
 // spells it `App<i32>`. Give the instance back as the template it came from with its arguments, and leave any other
@@ -465,7 +425,8 @@ std::string overloadSpecializationSourceText(const std::string &typeText, const 
 // The type of a call argument whose callee is one definition: a struct constructor is that struct, a function the
 // type it declares with `return<T>`. Anything else (an overloaded or templated callee, an inferred return type, a
 // method call) has no type here and keeps every overload viable.
-std::optional<std::string> callArgumentTypeTextForOverloadSelection(const Expr &arg, const Context &ctx) {
+std::optional<std::string> callArgumentTypeTextForOverloadSelection(const Expr &arg,
+                                                                    const Context &ctx) {
   if (arg.kind() != Expr::Kind::Call || arg.isBinding || arg.isMethodCall || arg.name().empty()) {
     return std::nullopt;
   }
@@ -575,7 +536,8 @@ evaluateRequirementOverloadViability(const Definition &def,
     extractExplicitBindingType(def.parameters[i], param.binding);
     if (i + argOffset < expr.args().size()) {
       const Expr &argExpr = expr.args()[i + argOffset];
-      std::optional<std::string> argType = requirementOverloadArgumentTypeText(argExpr, locals, params);
+      std::optional<std::string> argType =
+          requirementOverloadArgumentTypeText(argExpr, locals, params);
       if (!argType.has_value()) {
         argType = callArgumentTypeTextForOverloadSelection(argExpr, ctx);
       }
@@ -583,28 +545,22 @@ evaluateRequirementOverloadViability(const Definition &def,
         argType = methodCallArgumentTypeTextForOverloadSelection(argExpr, ctx, locals, params);
       }
       if (argType.has_value() &&
-          std::find(def.templateArgs.begin(),
-                    def.templateArgs.end(),
-                    param.binding.typeName) != def.templateArgs.end()) {
+          std::find(def.templateArgs.begin(), def.templateArgs.end(), param.binding.typeName) !=
+              def.templateArgs.end()) {
         const std::string templateParamName = param.binding.typeName;
         const std::string normalizedArgType = semantics::normalizeBindingTypeName(*argType);
-        auto inferredIt = std::find_if(
-            inferredTemplateParamTypes.begin(),
-            inferredTemplateParamTypes.end(),
-            [&](const auto &entry) {
-              return entry.first == templateParamName;
-            });
+        auto inferredIt =
+            std::find_if(inferredTemplateParamTypes.begin(),
+                         inferredTemplateParamTypes.end(),
+                         [&](const auto &entry) { return entry.first == templateParamName; });
         if (inferredIt == inferredTemplateParamTypes.end()) {
-          inferredTemplateParamTypes.emplace_back(templateParamName,
-                                                 normalizedArgType);
-        } else if (semantics::normalizeBindingTypeName(inferredIt->second) !=
-                   normalizedArgType) {
+          inferredTemplateParamTypes.emplace_back(templateParamName, normalizedArgType);
+        } else if (semantics::normalizeBindingTypeName(inferredIt->second) != normalizedArgType) {
           result.viable = false;
           result.decisive = true;
-          result.diagnostics.push_back(
-              "implicit template arguments conflict for " +
-              templateParamName + ": expected " + inferredIt->second +
-              " got " + normalizedArgType);
+          result.diagnostics.push_back("implicit template arguments conflict for " +
+                                       templateParamName + ": expected " + inferredIt->second +
+                                       " got " + normalizedArgType);
         }
         param.binding.typeName = *argType;
         param.binding.typeTemplateArg.clear();
@@ -643,23 +599,20 @@ evaluateRequirementOverloadViability(const Definition &def,
           if (!fits(actualType) && !referentFits) {
             result.viable = false;
             result.decisive = true;
-            result.diagnostics.push_back(
-                "argument type mismatch for " + def.fullPath +
-                " parameter " + param.name + ": expected " +
-                expectedType + " got " + actualType);
+            result.diagnostics.push_back("argument type mismatch for " + def.fullPath +
+                                         " parameter " + param.name + ": expected " + expectedType +
+                                         " got " + actualType);
           }
         } else {
           const semantics::ReturnKind expectedKind = semantics::returnKindForTypeName(expectedType);
           const semantics::ReturnKind actualKind = semantics::returnKindForTypeName(actualType);
           if (expectedKind != semantics::ReturnKind::Unknown &&
-              actualKind != semantics::ReturnKind::Unknown &&
-              expectedKind != actualKind) {
+              actualKind != semantics::ReturnKind::Unknown && expectedKind != actualKind) {
             result.viable = false;
             result.decisive = true;
-            result.diagnostics.push_back(
-                "argument type mismatch for " + def.fullPath +
-                " parameter " + param.name + ": expected " +
-                expectedType + " got " + actualType);
+            result.diagnostics.push_back("argument type mismatch for " + def.fullPath +
+                                         " parameter " + param.name + ": expected " + expectedType +
+                                         " got " + actualType);
           }
         }
       }
@@ -676,52 +629,37 @@ evaluateRequirementOverloadViability(const Definition &def,
     if (transform.name != "require") {
       continue;
     }
-    const int sourceLine = transform.sourceLine > 0 ? transform.sourceLine
-                                                    : def.sourceLine;
-    const int sourceColumn = transform.sourceColumn > 0 ? transform.sourceColumn
-                                                        : def.sourceColumn;
+    const int sourceLine = transform.sourceLine > 0 ? transform.sourceLine : def.sourceLine;
+    const int sourceColumn = transform.sourceColumn > 0 ? transform.sourceColumn : def.sourceColumn;
     for (const auto &argument : transform.arguments) {
-      semantics::RequirementPredicateFactDraft fact =
-          buildRequirementPredicateFactDraft(argument,
-                                             sourceLine,
-                                             sourceColumn,
-                                             requirementContext);
-      if (fact.evaluationDiagnostic.find("deferred for unresolved") !=
-          std::string::npos) {
+      semantics::RequirementPredicateFactDraft fact = buildRequirementPredicateFactDraft(
+          argument, sourceLine, sourceColumn, requirementContext);
+      if (fact.evaluationDiagnostic.find("deferred for unresolved") != std::string::npos) {
         continue;
       }
       result.decisive = true;
-      if (fact.evaluationOutcome == "satisfied" ||
-          fact.evaluationOutcome == "runtime_contract") {
+      if (fact.evaluationOutcome == "satisfied" || fact.evaluationOutcome == "runtime_contract") {
         result.satisfiedDiagnostics.push_back(
-            formatRequirementOverloadPredicateSummary(fact,
-                                                      argument,
-                                                      sourceLine,
-                                                      sourceColumn));
+            formatRequirementOverloadPredicateSummary(fact, argument, sourceLine, sourceColumn));
         continue;
       }
       result.viable = false;
       result.diagnostics.push_back(
-          formatRequirementOverloadPredicateSummary(fact,
-                                                    argument,
-                                                    sourceLine,
-                                                    sourceColumn));
+          formatRequirementOverloadPredicateSummary(fact, argument, sourceLine, sourceColumn));
     }
   }
   return result;
 }
 
-std::string formatRequirementOverloadCandidateSummary(
-    const HelperOverloadEntry &entry,
-    const Definition *def,
-    const Context &ctx,
-    const RequirementOverloadViability *viability) {
+std::string
+formatRequirementOverloadCandidateSummary(const HelperOverloadEntry &entry,
+                                          const Definition *def,
+                                          const Context &ctx,
+                                          const RequirementOverloadViability *viability) {
   std::ostringstream out;
   out << helperOverloadDisplayPath(entry.internalPath, ctx);
   if (def != nullptr) {
-    out << " at "
-        << requirementOverloadSourceLocation(def->sourceLine,
-                                             def->sourceColumn);
+    out << " at " << requirementOverloadSourceLocation(def->sourceLine, def->sourceColumn);
   }
 
   if (viability != nullptr && !viability->diagnostics.empty()) {
@@ -729,8 +667,7 @@ std::string formatRequirementOverloadCandidateSummary(
     for (const std::string &diagnostic : viability->diagnostics) {
       out << "\n  - " << diagnostic;
     }
-  } else if (viability != nullptr &&
-             !viability->satisfiedDiagnostics.empty()) {
+  } else if (viability != nullptr && !viability->satisfiedDiagnostics.empty()) {
     out << "\n  requirements satisfied:";
     for (const std::string &diagnostic : viability->satisfiedDiagnostics) {
       out << "\n  - " << diagnostic;
@@ -741,14 +678,13 @@ std::string formatRequirementOverloadCandidateSummary(
   return out.str();
 }
 
-
-std::string selectRequirementAwareHelperOverloadPath(
-    const Expr &expr,
-    const std::string &resolvedPath,
-    const Context &ctx,
-    const std::vector<const HelperOverloadEntry *> &candidates,
-    const LocalTypeMap *locals,
-    const std::vector<semantics::ParameterInfo> *params) {
+std::string
+selectRequirementAwareHelperOverloadPath(const Expr &expr,
+                                         const std::string &resolvedPath,
+                                         const Context &ctx,
+                                         const std::vector<const HelperOverloadEntry *> &candidates,
+                                         const LocalTypeMap *locals,
+                                         const std::vector<semantics::ParameterInfo> *params) {
   if (candidates.size() <= 1) {
     return candidates.empty() ? resolvedPath : candidates.front()->internalPath;
   }
@@ -777,27 +713,19 @@ std::string selectRequirementAwareHelperOverloadPath(
     if (defIt == ctx.sourceDefs.end()) {
       viable.push_back(entry);
       viableSummaries.push_back(
-          formatRequirementOverloadCandidateSummary(*entry,
-                                                    nullptr,
-                                                    ctx,
-                                                    nullptr));
+          formatRequirementOverloadCandidateSummary(*entry, nullptr, ctx, nullptr));
       continue;
     }
-    RequirementOverloadViability viability =
-        evaluateRequirementOverloadViability(defIt->second,
-                                             expr,
-                                             ctx,
-                                             locals,
-                                             params,
-                                             typeDifferentiatedGroup);
+    RequirementOverloadViability viability = evaluateRequirementOverloadViability(
+        defIt->second, expr, ctx, locals, params, typeDifferentiatedGroup);
     if (viability.viable) {
       viable.push_back(entry);
-      viableSummaries.push_back(formatRequirementOverloadCandidateSummary(
-          *entry, &defIt->second, ctx, &viability));
+      viableSummaries.push_back(
+          formatRequirementOverloadCandidateSummary(*entry, &defIt->second, ctx, &viability));
       continue;
     }
-    rejected.push_back(formatRequirementOverloadCandidateSummary(
-        *entry, &defIt->second, ctx, &viability));
+    rejected.push_back(
+        formatRequirementOverloadCandidateSummary(*entry, &defIt->second, ctx, &viability));
   }
 
   if (viable.size() == 1) {
@@ -886,9 +814,8 @@ std::string selectRequirementAwareHelperOverloadPath(
     // Wording is deliberately distinct between require-guarded families
     // (pinned verbatim by existing tests) and Phase 1 type-differentiated
     // families.
-    error << (typeDifferentiatedGroup
-                  ? "no viable overload for "
-                  : "no viable requirement overload for ")
+    error << (typeDifferentiatedGroup ? "no viable overload for "
+                                      : "no viable requirement overload for ")
           << resolvedPath << '\n';
     if (!rejected.empty()) {
       error << "rejected candidates:";
@@ -897,8 +824,7 @@ std::string selectRequirementAwareHelperOverloadPath(
       }
       error << '\n';
     }
-    error << formatRequirementOverloadArgumentFacts(expr, locals, params)
-          << '\n';
+    error << formatRequirementOverloadArgumentFacts(expr, locals, params) << '\n';
     if (typeDifferentiatedGroup) {
       error << "hint: pass argument types matching exactly one overload's "
                "parameter types.";
@@ -914,9 +840,7 @@ std::string selectRequirementAwareHelperOverloadPath(
     for (const std::string &candidate : viableSummaries) {
       error << "\n- " << candidate;
     }
-    error << '\n'
-          << formatRequirementOverloadArgumentFacts(expr, locals, params)
-          << '\n';
+    error << '\n' << formatRequirementOverloadArgumentFacts(expr, locals, params) << '\n';
     if (typeDifferentiatedGroup) {
       error << "hint: no overload is strictly more specific for these "
                "argument types; adjust the argument types or the overload "
@@ -929,7 +853,6 @@ std::string selectRequirementAwareHelperOverloadPath(
   ctx.requirementOverloadSelectionError = error.str();
   return resolvedPath;
 }
-
 
 std::string selectHelperOverloadPath(const Expr &expr,
                                      const std::string &resolvedPath,
@@ -1023,7 +946,6 @@ std::string selectHelperOverloadPath(const Expr &expr,
   return resolvedPath;
 }
 
-
 bool resolveHelperOverloadDefinitionIdentity(const Definition &def,
                                              const Context &ctx,
                                              std::string &internalPathOut,
@@ -1055,7 +977,6 @@ bool resolveHelperOverloadDefinitionIdentity(const Definition &def,
   return false;
 }
 
-
 bool resolveGenericTypeOverloadDefinitionIdentity(const Definition &def,
                                                   const Context &ctx,
                                                   std::string &internalPathOut,
@@ -1079,8 +1000,6 @@ bool resolveGenericTypeOverloadDefinitionIdentity(const Definition &def,
   return false;
 }
 
-
-
 std::string stripWhitespace(const std::string &text) {
   std::string out;
   out.reserve(text.size());
@@ -1091,6 +1010,5 @@ std::string stripWhitespace(const std::string &text) {
   }
   return out;
 }
-
 
 } // namespace primec

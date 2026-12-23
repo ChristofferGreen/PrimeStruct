@@ -1,0 +1,35 @@
+// Negative test: a broken contract on `broken_reverse` causes `[test prove] broken_involution` to fail.
+import /std/collections/*
+import /std/test/*
+
+[void prove effects(none)
+ modifies(values)
+ ensure(count(values) == old(count(values)),
+        forall(k in 0..count(values)) { values[k] == old(values[k]) })]
+broken_reverse([Reference<array<i32>> mut] values) {
+  [i32] n{count(values)}
+  [i32 mut] left{0}
+  [i32 mut] right{n - 1}
+
+  while(left < right)
+      [invariant(0 <= left, left + right == n - 1, count(values) == n)
+       decreases(right - left)] {
+    [i32] tmp{values[left]}
+    dereference(values)[left] = dereference(values)[right]
+    dereference(values)[right] = tmp
+    ++left
+    --right
+  }
+}
+
+[test prove effects(heap_alloc)]
+broken_involution([array<i32>] values) {
+  [array<i32> mut] copy{values}
+  broken_reverse(location(copy))
+  check(forall(k in 0..count(values)) { copy[k] == values[k] + 1 })
+}
+
+[return<int>]
+main() {
+  return(0)
+}

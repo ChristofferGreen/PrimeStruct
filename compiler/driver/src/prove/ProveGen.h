@@ -64,6 +64,17 @@ struct Clause {
   int column = 0;
 };
 
+struct ModifiesTarget {
+  std::string root;
+  std::vector<std::string> fields;
+  std::optional<Expr> index;
+  std::optional<Expr> rangeLow;
+  std::optional<Expr> rangeHigh;
+  std::string text;
+  int line = 0;
+  int column = 0;
+};
+
 class Generator {
 public:
   Generator(const std::vector<Definition> &definitions, const ProveSettings &settings);
@@ -116,9 +127,11 @@ private:
   void assume(const std::string &term);
   std::string conjoin(const std::string &a, const std::string &b);
   std::string describe(const Expr &expr) const;
-  bool parseClause(const std::string &text, const Transform &at, const std::string &prefix, Clause &out);
+  bool
+  parseClause(const std::string &text, const Transform &at, const std::string &prefix, Clause &out);
   std::string iteVal(const std::string &cond, const std::string &a, const std::string &b) const;
-  SVal mergeVals(const std::vector<std::pair<std::string, const SVal *>> &choices, const std::string &base);
+  SVal mergeVals(const std::vector<std::pair<std::string, const SVal *>> &choices,
+                 const std::string &base);
   void mergeStates(std::vector<State> &states);
 
   // ProveGenExpr.cpp
@@ -153,7 +166,11 @@ private:
   void assumeRequires(const Definition &def);
   // Vacuity: can the `require` clauses hold together, and can each `ensure` fail under them? (`sat` is the good answer.)
   void checkVacuity(const Definition &def);
-  void checkSat(const std::string &kind, const std::string &description, const std::string &term, int line, int column);
+  void checkSat(const std::string &kind,
+                const std::string &description,
+                const std::string &term,
+                int line,
+                int column);
   void checkEnsures(const Definition &def, const SVal &result, int line, int column);
   void execBlock(const std::vector<Expr> &statements);
   void execStatement(const Expr &statement);
@@ -166,10 +183,29 @@ private:
   void execReturn(const Expr &statement);
   void execAssert(const Expr &statement);
   void execAssume(const Expr &statement);
+  void execCheck(const Expr &statement);
+  // ProveGenFrame.cpp
+  static bool isMutRefParameter(const Expr &parameter);
+  static const Expr &unwrapLocation(const Expr &expr);
+  SVal evalOld(const Expr &expr, const SType *hint);
+  bool parseModifies(const Definition &def, std::vector<ModifiesTarget> &out);
+  std::string valueEqualsTerm(const SVal &a, const SVal &b) const;
+  std::string frameConditionTerm(const std::string &paramName,
+                                 const SVal &inVal,
+                                 const SVal &outVal,
+                                 const std::vector<ModifiesTarget> &modifies);
+  void checkFrameConditions(const Definition &def, int line, int column);
   bool assignTo(const Expr &place, const SVal &value);
-  void cutPointLoop(const Expr &loop, const Expr &condition, const Expr *step, const Expr &body,
-                    const std::vector<Clause> &invariants, const std::vector<Clause> &decreases);
-  void unrollLoop(const Expr &condition, const Expr *step, const Expr &body, const std::vector<Clause> &invariants);
+  void cutPointLoop(const Expr &loop,
+                    const Expr &condition,
+                    const Expr *step,
+                    const Expr &body,
+                    const std::vector<Clause> &invariants,
+                    const std::vector<Clause> &decreases);
+  void unrollLoop(const Expr &condition,
+                  const Expr *step,
+                  const Expr &body,
+                  const std::vector<Clause> &invariants);
   void collectModified(const Expr &expr, std::map<std::string, bool> &names) const;
   std::vector<Clause> loopClauses(const Expr &loop, const std::string &name);
   void havocModified(const std::map<std::string, bool> &names);
@@ -200,6 +236,14 @@ private:
   std::set<std::string> usedNames_;
   // Above zero while a contract or predicate is read: it is a statement of logic, with no obligations of its own.
   int inPredicate_ = 0;
+  // Above zero while evaluating `old(expr)`: names refer to entry state (`oldEnv_` or `entryParams_`).
+  int inOld_ = 0;
+  const std::map<std::string, SVal> *oldEnv_ = nullptr;
+  std::set<std::string> quantifierVars_;
+  std::set<std::string> mutRefParams_;
+  bool hasModifies_ = false;
+  std::vector<ModifiesTarget> modifies_;
+  bool isTestProve_ = false;
   // The script being written.
   std::string text_;
   std::vector<ProveObligation> obligations_;
@@ -223,7 +267,10 @@ private:
 // Sets the role of the constants declared while it lives.
 class RoleScope {
 public:
-  RoleScope(std::string &role, std::string &source, const std::string &newRole, const std::string &newSource)
+  RoleScope(std::string &role,
+            std::string &source,
+            const std::string &newRole,
+            const std::string &newSource)
       : role_(role), source_(source), savedRole_(role), savedSource_(source) {
     role_ = newRole;
     source_ = newSource;

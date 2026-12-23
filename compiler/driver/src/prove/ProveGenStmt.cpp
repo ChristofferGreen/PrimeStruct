@@ -16,11 +16,14 @@ int boundedArgument(const Transform &prove) {
   }
   const std::string &text = prove.arguments.front();
   constexpr std::string_view Prefix = "bounded(";
-  if (text.size() <= Prefix.size() + 1 || text.compare(0, Prefix.size(), Prefix) != 0 || text.back() != ')') {
+  if (text.size() <= Prefix.size() + 1 || text.compare(0, Prefix.size(), Prefix) != 0 ||
+      text.back() != ')') {
     return 0;
   }
   std::string digits;
-  for (size_t i = Prefix.size(); i + 1 < text.size() && std::isdigit(static_cast<unsigned char>(text[i])) != 0; ++i) {
+  for (size_t i = Prefix.size();
+       i + 1 < text.size() && std::isdigit(static_cast<unsigned char>(text[i])) != 0;
+       ++i) {
     digits += text[i];
   }
   return digits.empty() || digits.size() > 6 ? 0 : std::stoi(digits);
@@ -31,7 +34,8 @@ std::string placeRoot(const Expr &place) {
   if (place.isName()) {
     return place.name();
   }
-  if (place.isCall() && !place.args().empty() && (place.isFieldAccess || place.name() == "at")) {
+  if (place.isCall() && !place.args().empty() &&
+      (place.isFieldAccess || place.name() == "at" || place.name() == "dereference")) {
     return placeRoot(place.args().front());
   }
   return std::string();
@@ -41,7 +45,9 @@ std::string placeRoot(const Expr &place) {
 std::string reasonText(const Expr &literal) {
   ParsedStringLiteral parsed;
   std::string error;
-  std::string text = parseStringLiteralToken(literal.stringValue(), parsed, error) ? parsed.decoded : literal.stringValue();
+  std::string text = parseStringLiteralToken(literal.stringValue(), parsed, error)
+                         ? parsed.decoded
+                         : literal.stringValue();
   std::replace(text.begin(), text.end(), '\n', ' ');
   return text;
 }
@@ -62,7 +68,9 @@ bool Generator::readReturnType(const Definition &def) {
   for (const Transform &transform : def.transforms) {
     if (transform.name == "return" && transform.templateArgs.size() == 1 &&
         !resolveType(transform.templateArgs[0], {}, def.namespacePrefix, returnType_)) {
-      failAt(def.sourceLine, def.sourceColumn, "the result type is not supported in a proof: " + transform.templateArgs[0]);
+      failAt(def.sourceLine,
+             def.sourceColumn,
+             "the result type is not supported in a proof: " + transform.templateArgs[0]);
       return false;
     }
   }
@@ -95,10 +103,14 @@ bool Generator::bindParameters(const Definition &def) {
              "the type of parameter " + parameter.name() + " is not supported in a proof");
       return false;
     }
+    const bool isMutRef = isMutRefParameter(parameter);
+    if (isMutRef) {
+      mutRefParams_.insert(parameter.name());
+    }
     SVal value;
     {
       const RoleScope role(role_, roleSource_, "parameter", parameter.name());
-      value = freshVal(parameter.name(), type);
+      value = freshVal(isMutRef ? parameter.name() + "_in" : parameter.name(), type);
     }
     st_.env[parameter.name()] = value;
     entryParams_[parameter.name()] = value;
@@ -128,6 +140,12 @@ void Generator::assumeRequires(const Definition &def) {
 
 void Generator::checkEnsures(const Definition &def, const SVal &result, int line, int column) {
   std::map<std::string, SVal> env = entryParams_;
+  for (const std::string &paramName : mutRefParams_) {
+    const auto cur = st_.env.find(paramName);
+    if (cur != st_.env.end()) {
+      env[paramName] = cur->second;
+    }
+  }
   if (returnType_.kind != SType::Kind::Unit) {
     env["result"] = result;
   }
@@ -150,6 +168,7 @@ void Generator::checkEnsures(const Definition &def, const SVal &result, int line
       check("ensure", "ensure(" + argument + ")", term.term, line, column);
     }
   }
+  checkFrameConditions(def, line, column);
   st_.env = saved;
 }
 
@@ -163,7 +182,17 @@ void Generator::run(const Definition &def) {
     return;
   }
   if (!def.templateArgs.empty()) {
-    failAt(def.sourceLine, def.sourceColumn, "a generic function is proved through its instances, which this prover does not take yet");
+    failAt(
+        def.sourceLine,
+        def.sourceColumn,
+        "a generic function is proved through its instances, which this prover does not take yet");
+    return;
+  }
+  isTestProve_ = std::any_of(def.transforms.begin(), def.transforms.end(), [](const Transform &t) {
+    return t.name == "test";
+  });
+  hasModifies_ = parseModifies(def, modifies_);
+  if (failed_) {
     return;
   }
   if (!bindParameters(def)) {
@@ -206,7 +235,10 @@ void Generator::run(const Definition &def) {
   execBlock(def.statements);
   if (!failed_ && !st_.dead) {
     // The body ends without a `return`: a function without a result.
-    checkEnsures(def, SVal{}, def.sourceEndLine > 0 ? def.sourceEndLine : def.sourceLine, def.sourceEndColumn);
+    checkEnsures(def,
+                 SVal{},
+                 def.sourceEndLine > 0 ? def.sourceEndLine : def.sourceLine,
+                 def.sourceEndColumn);
   }
   checkVacuity(def);
 }
@@ -243,10 +275,20 @@ void Generator::checkVacuity(const Definition &def) {
   }
   // A function whose body is not read still has its contract checked, but an unreadable contract fails the script.
   if (entryPc_ != "true") {
-    checkSat("vacuity-require", "require clauses of " + def.fullPath, "true", def.sourceLine,
+    checkSat("vacuity-require",
+             "require clauses of " + def.fullPath,
+             "true",
+             def.sourceLine,
              def.sourceColumn);
   }
   std::map<std::string, SVal> env = entryParams_;
+  for (const std::string &paramName : mutRefParams_) {
+    const auto found = entryParams_.find(paramName);
+    if (found != entryParams_.end()) {
+      const RoleScope role(role_, roleSource_, "result", paramName);
+      env[paramName] = freshVal(paramName + "_exit", found->second.type);
+    }
+  }
   if (returnType_.kind != SType::Kind::Unit) {
     const RoleScope role(role_, roleSource_, "result", "result");
     env["result"] = freshVal("result", returnType_);
@@ -266,8 +308,11 @@ void Generator::checkVacuity(const Definition &def) {
       if (failed_ || term.type.kind != SType::Kind::Bool) {
         break;
       }
-      checkSat("vacuity-ensure", "ensure(" + argument + ")", "(not " + term.term + ")",
-               clause.line > 0 ? clause.line : def.sourceLine, clause.line > 0 ? clause.column : def.sourceColumn);
+      checkSat("vacuity-ensure",
+               "ensure(" + argument + ")",
+               "(not " + term.term + ")",
+               clause.line > 0 ? clause.line : def.sourceLine,
+               clause.line > 0 ? clause.column : def.sourceColumn);
     }
   }
   st_.env = saved;
@@ -319,8 +364,12 @@ void Generator::execStatement(const Expr &statement) {
     execAssert(statement);
   } else if (name == "assume") {
     execAssume(statement);
+  } else if (name == "check" && isTestProve_) {
+    execCheck(statement);
   } else if (name == "block" && statement.args().empty() && statement.hasBodyArguments) {
     execBlock(statement.bodyArguments());
+  } else if (findDefinition(name, prefix_) != nullptr) {
+    (void)evalCall(statement, nullptr);
   } else {
     fail(&statement, "this statement is not supported in a proof yet: " + describe(statement));
   }
@@ -348,8 +397,10 @@ void Generator::execBinding(const Expr &statement) {
       fail(&statement, "the value of " + statement.name() + " has another type than the binding");
       return;
     }
-    if (found && type.kind == SType::Kind::Int && (value.type.width != type.width || value.type.isSigned != type.isSigned)) {
-      fail(&statement, "the value of " + statement.name() + " has another integer type than the binding");
+    if (found && type.kind == SType::Kind::Int &&
+        (value.type.width != type.width || value.type.isSigned != type.isSigned)) {
+      fail(&statement,
+           "the value of " + statement.name() + " has another integer type than the binding");
       return;
     }
   } else if (found) {
@@ -373,6 +424,9 @@ bool Generator::assignTo(const Expr &place, const SVal &value) {
     }
     found->second = defineVal(place.name(), value);
     return true;
+  }
+  if (place.isCall() && place.name() == "dereference" && place.args().size() == 1) {
+    return assignTo(place.args()[0], value);
   }
   if (place.isCall() && place.isFieldAccess && place.args().size() == 1) {
     SVal base = evalQuiet(place.args()[0], nullptr);
@@ -651,7 +705,8 @@ void Generator::execReturn(const Expr &statement) {
       return;
     }
     if (value.type.kind != returnType_.kind) {
-      fail(&statement, "the returned value has another type than the result: " + describe(statement));
+      fail(&statement,
+           "the returned value has another type than the result: " + describe(statement));
       return;
     }
   }
@@ -669,7 +724,11 @@ void Generator::execAssert(const Expr &statement) {
     fail(&statement, "an assert needs a bool: " + describe(statement));
     return;
   }
-  check("assert", "assert(" + describe(statement.args()[0]) + ")", predicate.term, statement.sourceLine, statement.sourceColumn);
+  check("assert",
+        "assert(" + describe(statement.args()[0]) + ")",
+        predicate.term,
+        statement.sourceLine,
+        statement.sourceColumn);
   assume(predicate.term);
 }
 
@@ -712,8 +771,8 @@ void Generator::collectModified(const Expr &expr, std::map<std::string, bool> &n
     return;
   }
   const std::string &name = expr.name();
-  if (!expr.isBinding && !expr.isMethodCall && (name == "assign" || name == "increment" || name == "decrement") &&
-      !expr.args().empty()) {
+  if (!expr.isBinding && !expr.isMethodCall &&
+      (name == "assign" || name == "increment" || name == "decrement") && !expr.args().empty()) {
     const std::string root = placeRoot(expr.args().front());
     if (!root.empty()) {
       bool &whole = names[root];
@@ -758,15 +817,17 @@ void Generator::checkInvariants(const std::vector<Clause> &invariants, const std
   }
 }
 
-std::string Generator::lexLess(const std::vector<SVal> &after, const std::vector<SVal> &before) const {
+std::string Generator::lexLess(const std::vector<SVal> &after,
+                               const std::vector<SVal> &before) const {
   std::string result;
   for (size_t i = after.size(); i-- > 0;) {
-    const std::string less = std::string(after[i].type.isSigned ? "(bvslt " : "(bvult ") + after[i].term + " " +
-                             before[i].term + ")";
+    const std::string less = std::string(after[i].type.isSigned ? "(bvslt " : "(bvult ") +
+                             after[i].term + " " + before[i].term + ")";
     if (result.empty()) {
       result = less;
     } else {
-      result = "(or " + less + " (and (= " + after[i].term + " " + before[i].term + ") " + result + "))";
+      result =
+          "(or " + less + " (and (= " + after[i].term + " " + before[i].term + ") " + result + "))";
     }
   }
   return result;
@@ -775,7 +836,8 @@ std::string Generator::lexLess(const std::vector<SVal> &after, const std::vector
 void Generator::execLoop(const Expr &statement) {
   const bool isFor = statement.name() == "for";
   const size_t expected = isFor ? 4 : 2;
-  if (statement.args().size() != expected || !statement.args().back().isCall() || !statement.args().back().hasBodyArguments) {
+  if (statement.args().size() != expected || !statement.args().back().isCall() ||
+      !statement.args().back().hasBodyArguments) {
     fail(&statement, "this loop form is not supported in a proof yet: " + describe(statement));
     return;
   }

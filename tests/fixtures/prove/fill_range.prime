@@ -1,0 +1,27 @@
+// Framed range fill with `Reference<T> mut`, `old(...)`, and `modifies(...)`.
+import /std/collections/*
+
+[void prove effects(none)
+ require(lo >= 0, lo <= hi, hi <= count(values))
+ modifies(values[range(lo, hi)])
+ ensure(count(values) == old(count(values)),
+        forall(k in lo..hi) { values[k] == fill_val },
+        forall(k in 0..lo) { values[k] == old(values[k]) },
+        forall(k in hi..count(values)) { values[k] == old(values[k]) })]
+fill_range([Reference<array<i32>> mut] values, [i32] lo, [i32] hi, [i32] fill_val) {
+  [i32 mut] i{lo}
+  while(i < hi)
+      [invariant(lo <= i, i <= hi, count(values) == old(count(values)))
+       invariant(forall(k in lo..i) { values[k] == fill_val })
+       invariant(forall(k in 0..lo) { values[k] == old(values[k]) })
+       invariant(forall(k in hi..count(values)) { values[k] == old(values[k]) })
+       decreases(hi - i)] {
+    dereference(values)[i] = fill_val
+    ++i
+  }
+}
+
+[return<int>]
+main() {
+  return(0)
+}

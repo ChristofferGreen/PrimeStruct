@@ -44,7 +44,15 @@ Validated validate(const std::string &source) {
   result.program = parseProgram(source);
   const std::vector<std::string> defaults = {"io_out", "io_err"};
   primec::Semantics semantics;
-  result.ok = semantics.validate(result.program, "/main", result.error, defaults, defaults, {}, nullptr, false, &result.product);
+  result.ok = semantics.validate(result.program,
+                                 "/main",
+                                 result.error,
+                                 defaults,
+                                 defaults,
+                                 {},
+                                 nullptr,
+                                 false,
+                                 &result.product);
   return result;
 }
 
@@ -81,7 +89,8 @@ const primec::Definition *findDefinition(const primec::Program &program, const s
 
 bool mentionsGhost(const primec::Expr &expr) {
   for (const primec::Transform &transform : expr.transforms()) {
-    if (transform.name == "ghost" || transform.name == "invariant" || transform.name == "decreases") {
+    if (transform.name == "ghost" || transform.name == "invariant" ||
+        transform.name == "decreases") {
       return true;
     }
   }
@@ -143,7 +152,8 @@ TEST_CASE("proof annotations are published in the semantic product") {
   CHECK(result.product.proofAnnotations.front().kind == "prove");
   CHECK(result.product.proofAnnotations.front().definitionPath == "/sum_to");
   const std::string dump = primec::formatSemanticProgram(result.product);
-  CHECK(dump.find("proof_annotations[0]: kind=\"prove\" definition_path=\"/sum_to\"") != std::string::npos);
+  CHECK(dump.find("proof_annotations[0]: kind=\"prove\" definition_path=\"/sum_to\"") !=
+        std::string::npos);
   CHECK(dump.find("reason=\"the caller passes a limit\"") != std::string::npos);
   CHECK(primec::semanticProgramFactFamilyIsSemanticProductOwned("proofAnnotations"));
 }
@@ -153,7 +163,8 @@ TEST_CASE("a program without proof constructs publishes no proof annotations") {
   REQUIRE_MESSAGE(result.ok, result.error);
   CHECK(result.program.proofAnnotations.empty());
   CHECK(result.product.proofAnnotations.empty());
-  CHECK(primec::formatSemanticProgram(result.product).find("proof_annotations") == std::string::npos);
+  CHECK(primec::formatSemanticProgram(result.product).find("proof_annotations") ==
+        std::string::npos);
 }
 
 TEST_CASE("proof constructs are erased from the validated AST") {
@@ -210,29 +221,39 @@ main() { return(/math/twice(2i32)) }
 }
 
 TEST_CASE("prove needs pure") {
-  checkRejected("[return<int> prove]\nmain() { return(0i32) }\n", "prove requires a pure definition: add [pure] to /main");
+  checkRejected("[return<int> prove]\nmain() { return(0i32) }\n",
+                "prove requires a pure definition: add [pure] to /main");
 }
 
 TEST_CASE("prove accepts bounded with a positive integer only") {
-  checkRejected("[return<int> pure prove(bounded(0i32))]\nmain() { return(0i32) }\n", "prove accepts no arguments or bounded(N)");
-  checkRejected("[return<int> pure prove(bounded(n))]\nmain() { return(0i32) }\n", "prove accepts no arguments or bounded(N)");
-  checkRejected("[return<int> pure prove(unbounded)]\nmain() { return(0i32) }\n", "prove accepts no arguments or bounded(N)");
-  checkRejected("[return<int> pure prove prove]\nmain() { return(0i32) }\n", "duplicate prove transform on /main");
+  checkRejected("[return<int> pure prove(bounded(0i32))]\nmain() { return(0i32) }\n",
+                "prove accepts no arguments or bounded(N)");
+  checkRejected("[return<int> pure prove(bounded(n))]\nmain() { return(0i32) }\n",
+                "prove accepts no arguments or bounded(N)");
+  checkRejected("[return<int> pure prove(unbounded)]\nmain() { return(0i32) }\n",
+                "prove accepts no arguments or bounded(N)");
+  checkRejected("[return<int> pure prove prove]\nmain() { return(0i32) }\n",
+                "duplicate prove transform on /main");
 }
 
 TEST_CASE("assume without a reason is rejected") {
-  checkRejected("[return<int>]\nmain() {\n  assume(true)\n  return(0i32)\n}\n", "assume takes a reason and a predicate");
-  checkRejected("[return<int>]\nmain() {\n  assume(\"\"utf8, true)\n  return(0i32)\n}\n", "assume requires a non-empty reason string");
+  checkRejected("[return<int>]\nmain() {\n  assume(true)\n  return(0i32)\n}\n",
+                "assume takes a reason and a predicate");
+  checkRejected("[return<int>]\nmain() {\n  assume(\"\"utf8, true)\n  return(0i32)\n}\n",
+                "assume requires a non-empty reason string");
 }
 
 TEST_CASE("a ghost value in a run-time expression is rejected") {
-  checkRejected("[return<int>]\nmain() {\n  [ghost i32] g{3i32}\n  return(g)\n}\n", "ghost value g is used in a run-time expression");
-  checkRejected("[return<int>]\nf([i32] a, [ghost i32] g) {\n  return(plus(a, g))\n}\n[return<int>]\nmain() { return(f(1i32, 2i32)) }\n",
+  checkRejected("[return<int>]\nmain() {\n  [ghost i32] g{3i32}\n  return(g)\n}\n",
+                "ghost value g is used in a run-time expression");
+  checkRejected("[return<int>]\nf([i32] a, [ghost i32] g) {\n  return(plus(a, "
+                "g))\n}\n[return<int>]\nmain() { return(f(1i32, 2i32)) }\n",
                 "ghost value g is used in a run-time expression");
 }
 
 TEST_CASE("a non-pure prove function is rejected through its pure check") {
-  checkRejected("[return<int> pure prove effects(io_out)]\nmain() { return(0i32) }\n", "pure conflicts with effects(io_out)");
+  checkRejected("[return<int> pure prove effects(io_out)]\nmain() { return(0i32) }\n",
+                "pure conflicts with effects(io_out)");
 }
 
 TEST_CASE("a loop without invariant or decreases keeps its other transforms") {
@@ -356,4 +377,39 @@ TEST_CASE("ghost parameters keep their rejection on extern declarations") {
   checkRejected("[extern return<int>]\nforeign([i32] a, [ghost i32] g) {}\n[return<int>]\nmain() { "
                 "return(0i32) }\n",
                 "ghost parameters are not supported on extern declarations");
+}
+
+TEST_CASE("old is rejected in require and outside allowed proof contexts") {
+  checkRejected("[void prove effects(none) require(greater_than(old(x), 0i32)) modifies(x)]\n"
+                "f([Reference<i32> mut] x) {}\n"
+                "[return<int>]\nmain() { return(0i32) }\n",
+                "old(...) is not allowed in require");
+  checkRejected("[void prove effects(none) modifies(x) ensure(greater_than(old(x, x), 0i32))]\n"
+                "f([Reference<i32> mut] x) {}\n"
+                "[return<int>]\nmain() { return(0i32) }\n",
+                "old takes exactly one expression: old(expr)");
+}
+
+TEST_CASE("modifies validates exclusive mutable reference parameters") {
+  checkRejected("[void prove effects(none) modifies(x)]\nf([i32] x) {}\n"
+                "[return<int>]\nmain() { return(0i32) }\n",
+                "modifies target must be an exclusive Reference<T> mut parameter");
+  checkRejected("[void prove effects(none) modifies(missing)]\nf([Reference<i32> mut] x) {}\n"
+                "[return<int>]\nmain() { return(0i32) }\n",
+                "modifies target must refer to a parameter of /f");
+  const Validated ok = validate(
+      "[void prove effects(none) modifies(x) "
+      "ensure(equal(dereference(x), plus(old(dereference(x)), 1i32)))]\n"
+      "inc([Reference<i32> mut] x) {\n  assign(dereference(x), plus(dereference(x), 1i32))\n}\n"
+      "[return<int>]\nmain() { return(0i32) }\n");
+  CHECK_MESSAGE(ok.ok, ok.error);
+  CHECK(findAnnotation(ok.program.proofAnnotations, "modifies", "/inc", "x") != nullptr);
+}
+
+TEST_CASE("test prove is accepted without pure") {
+  const Validated ok = validate("[test prove effects(none)]\n"
+                                "id_prop([i32] x) {\n  assert(equal(x, x))\n}\n"
+                                "[return<int>]\nmain() { return(0i32) }\n");
+  CHECK_MESSAGE(ok.ok, ok.error);
+  CHECK(findAnnotation(ok.program.proofAnnotations, "prove", "/id_prop", "") != nullptr);
 }

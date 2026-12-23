@@ -31,8 +31,8 @@ bool isNonTypeTransformName(const std::string &name) {
          name == "stack" || name == "heap" || name == "buffer" || name == "spawn" ||
          name == "reflect" || name == "generate" || name == "Additive" ||
          name == "Multiplicative" || name == "Comparable" || name == "Indexable" ||
-         name == "sendable" || name == "pure" ||
-         name == "prove" || name == "ghost" || name == "invariant" || name == "decreases";
+         name == "sendable" || name == "pure" || name == "prove" || name == "ghost" ||
+         name == "invariant" || name == "decreases" || name == "modifies";
 }
 
 std::string formatTemplateArgs(const std::vector<std::string> &args) {
@@ -96,7 +96,8 @@ bool rewriteReflectionGeneratedHelpersImpl(Program &program,
       isExplicitOut = true;
       return true;
     }
-    if (hasReturnTransform || !def.parameters.empty() || def.hasReturnStatement || def.returnExpr.has_value()) {
+    if (hasReturnTransform || !def.parameters.empty() || def.hasReturnStatement ||
+        def.returnExpr.has_value()) {
       isExplicitOut = false;
       return false;
     }
@@ -115,9 +116,9 @@ bool rewriteReflectionGeneratedHelpersImpl(Program &program,
     });
   };
   auto transformHasArgument = [](const Transform &transform, const std::string &value) {
-    return std::any_of(transform.arguments.begin(), transform.arguments.end(), [&](const std::string &arg) {
-      return arg == value;
-    });
+    return std::any_of(transform.arguments.begin(),
+                       transform.arguments.end(),
+                       [&](const std::string &arg) { return arg == value; });
   };
 
   std::unordered_set<std::string> structNames;
@@ -132,7 +133,8 @@ bool rewriteReflectionGeneratedHelpersImpl(Program &program,
     definitionPaths.insert(def.fullPath);
   }
 
-  ReflectionMetadataRewriteContext reflectionMetadataContext = buildReflectionMetadataRewriteContext(program);
+  ReflectionMetadataRewriteContext reflectionMetadataContext =
+      buildReflectionMetadataRewriteContext(program);
   const std::unordered_map<std::string, uint32_t> emptyFieldOffsets;
 
   auto bindingTypeFromField = [](const Expr &fieldBindingExpr, bool &ambiguousOut) -> std::string {
@@ -156,21 +158,22 @@ bool rewriteReflectionGeneratedHelpersImpl(Program &program,
   };
   auto isCompareEligibleFieldType = [](const std::string &fieldTypeName) {
     const std::string normalized = semantics::normalizeBindingTypeName(fieldTypeName);
-    return normalized == "int" || normalized == "i32" || normalized == "i64" || normalized == "u64" || normalized == "u8" ||
-           normalized == "bool" || normalized == "float" || normalized == "f32" || normalized == "f64" ||
+    return normalized == "int" || normalized == "i32" || normalized == "i64" ||
+           normalized == "u64" || normalized == "u8" || normalized == "bool" ||
+           normalized == "float" || normalized == "f32" || normalized == "f64" ||
            normalized == "string" || normalized == "integer" || normalized == "decimal";
   };
   auto isHash64EligibleFieldType = [](const std::string &fieldTypeName) {
     const std::string normalized = semantics::normalizeBindingTypeName(fieldTypeName);
-    return normalized == "int" || normalized == "i32" || normalized == "i64" || normalized == "u64" || normalized == "u8" ||
-           normalized == "bool" || normalized == "float" || normalized == "f32" || normalized == "f64";
+    return normalized == "int" || normalized == "i32" || normalized == "i64" ||
+           normalized == "u64" || normalized == "u8" || normalized == "bool" ||
+           normalized == "float" || normalized == "f32" || normalized == "f64";
   };
   std::vector<Definition> rewrittenDefinitions;
   rewrittenDefinitions.reserve(program.definitions.size());
   for (auto &def : program.definitions) {
     const bool isStruct = structNames.count(def.fullPath) > 0;
-    const bool isPackSpecialization =
-        !def.templatePackBindings.empty() && def.templateArgs.empty();
+    const bool isPackSpecialization = !def.templatePackBindings.empty() && def.templateArgs.empty();
     const bool shouldRewriteThisDefinition =
         mode == ReflectionGeneratedHelperRewriteMode::PackSpecializationsOnly
             ? isPackSpecialization
@@ -195,28 +198,37 @@ bool rewriteReflectionGeneratedHelpersImpl(Program &program,
           continue;
         }
         shouldGenerateEqual = shouldGenerateEqual || transformHasArgument(transform, "Equal");
-        shouldGenerateNotEqual = shouldGenerateNotEqual || transformHasArgument(transform, "NotEqual");
+        shouldGenerateNotEqual =
+            shouldGenerateNotEqual || transformHasArgument(transform, "NotEqual");
         shouldGenerateDefault = shouldGenerateDefault || transformHasArgument(transform, "Default");
-        shouldGenerateIsDefault = shouldGenerateIsDefault || transformHasArgument(transform, "IsDefault");
+        shouldGenerateIsDefault =
+            shouldGenerateIsDefault || transformHasArgument(transform, "IsDefault");
         shouldGenerateClone = shouldGenerateClone || transformHasArgument(transform, "Clone");
-        shouldGenerateDebugPrint = shouldGenerateDebugPrint || transformHasArgument(transform, "DebugPrint");
+        shouldGenerateDebugPrint =
+            shouldGenerateDebugPrint || transformHasArgument(transform, "DebugPrint");
         shouldGenerateCompare = shouldGenerateCompare || transformHasArgument(transform, "Compare");
         shouldGenerateHash64 = shouldGenerateHash64 || transformHasArgument(transform, "Hash64");
         shouldGenerateClear = shouldGenerateClear || transformHasArgument(transform, "Clear");
-        shouldGenerateCopyFrom = shouldGenerateCopyFrom || transformHasArgument(transform, "CopyFrom");
-        shouldGenerateValidate = shouldGenerateValidate || transformHasArgument(transform, "Validate");
-        shouldGenerateSerialize = shouldGenerateSerialize || transformHasArgument(transform, "Serialize");
-        shouldGenerateDeserialize = shouldGenerateDeserialize || transformHasArgument(transform, "Deserialize");
-        shouldGenerateSoaSchema = shouldGenerateSoaSchema || transformHasArgument(transform, "SoaSchema");
+        shouldGenerateCopyFrom =
+            shouldGenerateCopyFrom || transformHasArgument(transform, "CopyFrom");
+        shouldGenerateValidate =
+            shouldGenerateValidate || transformHasArgument(transform, "Validate");
+        shouldGenerateSerialize =
+            shouldGenerateSerialize || transformHasArgument(transform, "Serialize");
+        shouldGenerateDeserialize =
+            shouldGenerateDeserialize || transformHasArgument(transform, "Deserialize");
+        shouldGenerateSoaSchema =
+            shouldGenerateSoaSchema || transformHasArgument(transform, "SoaSchema");
       }
     }
 
     std::vector<std::string> fieldNames;
     std::unordered_map<std::string, std::string> fieldTypeNames;
     std::unordered_map<std::string, std::string> fieldVisibilityNames;
-    if (shouldGenerateEqual || shouldGenerateNotEqual || shouldGenerateIsDefault || shouldGenerateClone ||
-        shouldGenerateDebugPrint || shouldGenerateCompare || shouldGenerateHash64 || shouldGenerateClear ||
-        shouldGenerateCopyFrom || shouldGenerateValidate || shouldGenerateSerialize || shouldGenerateDeserialize ||
+    if (shouldGenerateEqual || shouldGenerateNotEqual || shouldGenerateIsDefault ||
+        shouldGenerateClone || shouldGenerateDebugPrint || shouldGenerateCompare ||
+        shouldGenerateHash64 || shouldGenerateClear || shouldGenerateCopyFrom ||
+        shouldGenerateValidate || shouldGenerateSerialize || shouldGenerateDeserialize ||
         shouldGenerateSoaSchema) {
       fieldNames.reserve(def.statements.size());
       fieldTypeNames.reserve(def.statements.size());
@@ -251,8 +263,9 @@ bool rewriteReflectionGeneratedHelpersImpl(Program &program,
         }
       }
     }
-    auto ensureGeneratedHelperFieldEligibility = [&](const std::string &helperName,
-                                                     const std::function<bool(const std::string &)> &isEligible) -> bool {
+    auto ensureGeneratedHelperFieldEligibility =
+        [&](const std::string &helperName,
+            const std::function<bool(const std::string &)> &isEligible) -> bool {
       const std::string helperPath = def.fullPath + "/" + helperName;
       for (const auto &fieldName : fieldNames) {
         const auto typeIt = fieldTypeNames.find(fieldName);
@@ -262,139 +275,230 @@ bool rewriteReflectionGeneratedHelpersImpl(Program &program,
         if (isEligible(typeIt->second)) {
           continue;
         }
-        error = "generated reflection helper " + helperPath + " does not support field envelope: " +
-                fieldName + " (" + typeIt->second + ")";
+        error = "generated reflection helper " + helperPath +
+                " does not support field envelope: " + fieldName + " (" + typeIt->second + ")";
         return false;
       }
       return true;
     };
-    if (shouldGenerateCompare && !ensureGeneratedHelperFieldEligibility("Compare", isCompareEligibleFieldType)) {
+    if (shouldGenerateCompare &&
+        !ensureGeneratedHelperFieldEligibility("Compare", isCompareEligibleFieldType)) {
       return false;
     }
-    if (shouldGenerateHash64 && !ensureGeneratedHelperFieldEligibility("Hash64", isHash64EligibleFieldType)) {
+    if (shouldGenerateHash64 &&
+        !ensureGeneratedHelperFieldEligibility("Hash64", isHash64EligibleFieldType)) {
       return false;
     }
-    if (shouldGenerateSerialize && !ensureGeneratedHelperFieldEligibility("Serialize", isHash64EligibleFieldType)) {
+    if (shouldGenerateSerialize &&
+        !ensureGeneratedHelperFieldEligibility("Serialize", isHash64EligibleFieldType)) {
       return false;
     }
-    if (shouldGenerateDeserialize && !ensureGeneratedHelperFieldEligibility("Deserialize", isHash64EligibleFieldType)) {
+    if (shouldGenerateDeserialize &&
+        !ensureGeneratedHelperFieldEligibility("Deserialize", isHash64EligibleFieldType)) {
       return false;
     }
 
     const auto layoutIt = reflectionMetadataContext.structLayoutMetadata.find(def.fullPath);
-    const auto &fieldOffsetBytes =
-        layoutIt == reflectionMetadataContext.structLayoutMetadata.end() ? emptyFieldOffsets : layoutIt->second.fieldOffsetBytes;
+    const auto &fieldOffsetBytes = layoutIt == reflectionMetadataContext.structLayoutMetadata.end()
+                                       ? emptyFieldOffsets
+                                       : layoutIt->second.fieldOffsetBytes;
     const uint32_t elementStrideBytes =
-        layoutIt == reflectionMetadataContext.structLayoutMetadata.end() ? 0u : layoutIt->second.elementStrideBytes;
+        layoutIt == reflectionMetadataContext.structLayoutMetadata.end()
+            ? 0u
+            : layoutIt->second.elementStrideBytes;
 
     if (shouldGenerateEqual) {
-      ReflectionGeneratedHelperContext compareContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext compareContext{def,
+                                                      fieldNames,
+                                                      fieldTypeNames,
+                                                      fieldVisibilityNames,
+                                                      fieldOffsetBytes,
+                                                      elementStrideBytes,
+                                                      definitionPaths,
+                                                      rewrittenDefinitions,
+                                                      error};
       if (!emitReflectionComparisonHelper(compareContext, "Equal", "equal", "and", true)) {
         return false;
       }
     }
     if (shouldGenerateNotEqual) {
-      ReflectionGeneratedHelperContext compareContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext compareContext{def,
+                                                      fieldNames,
+                                                      fieldTypeNames,
+                                                      fieldVisibilityNames,
+                                                      fieldOffsetBytes,
+                                                      elementStrideBytes,
+                                                      definitionPaths,
+                                                      rewrittenDefinitions,
+                                                      error};
       if (!emitReflectionComparisonHelper(compareContext, "NotEqual", "not_equal", "or", false)) {
         return false;
       }
     }
     if (shouldGenerateCompare) {
-      ReflectionGeneratedHelperContext compareContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext compareContext{def,
+                                                      fieldNames,
+                                                      fieldTypeNames,
+                                                      fieldVisibilityNames,
+                                                      fieldOffsetBytes,
+                                                      elementStrideBytes,
+                                                      definitionPaths,
+                                                      rewrittenDefinitions,
+                                                      error};
       if (!emitReflectionCompareHelper(compareContext)) {
         return false;
       }
     }
     if (shouldGenerateHash64) {
-      ReflectionGeneratedHelperContext compareContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext compareContext{def,
+                                                      fieldNames,
+                                                      fieldTypeNames,
+                                                      fieldVisibilityNames,
+                                                      fieldOffsetBytes,
+                                                      elementStrideBytes,
+                                                      definitionPaths,
+                                                      rewrittenDefinitions,
+                                                      error};
       if (!emitReflectionHash64Helper(compareContext)) {
         return false;
       }
     }
     if (shouldGenerateClear) {
-      ReflectionGeneratedHelperContext stateContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext stateContext{def,
+                                                    fieldNames,
+                                                    fieldTypeNames,
+                                                    fieldVisibilityNames,
+                                                    fieldOffsetBytes,
+                                                    elementStrideBytes,
+                                                    definitionPaths,
+                                                    rewrittenDefinitions,
+                                                    error};
       if (!emitReflectionClearHelper(stateContext)) {
         return false;
       }
     }
     if (shouldGenerateCopyFrom) {
-      ReflectionGeneratedHelperContext stateContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext stateContext{def,
+                                                    fieldNames,
+                                                    fieldTypeNames,
+                                                    fieldVisibilityNames,
+                                                    fieldOffsetBytes,
+                                                    elementStrideBytes,
+                                                    definitionPaths,
+                                                    rewrittenDefinitions,
+                                                    error};
       if (!emitReflectionCopyFromHelper(stateContext)) {
         return false;
       }
     }
     if (shouldGenerateValidate) {
-      ReflectionGeneratedHelperContext validationContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext validationContext{def,
+                                                         fieldNames,
+                                                         fieldTypeNames,
+                                                         fieldVisibilityNames,
+                                                         fieldOffsetBytes,
+                                                         elementStrideBytes,
+                                                         definitionPaths,
+                                                         rewrittenDefinitions,
+                                                         error};
       if (!emitReflectionValidateHelper(validationContext)) {
         return false;
       }
     }
     if (shouldGenerateSerialize) {
-      ReflectionGeneratedHelperContext serializationContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext serializationContext{def,
+                                                            fieldNames,
+                                                            fieldTypeNames,
+                                                            fieldVisibilityNames,
+                                                            fieldOffsetBytes,
+                                                            elementStrideBytes,
+                                                            definitionPaths,
+                                                            rewrittenDefinitions,
+                                                            error};
       if (!emitReflectionSerializeHelper(serializationContext)) {
         return false;
       }
     }
     if (shouldGenerateDeserialize) {
-      ReflectionGeneratedHelperContext serializationContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext serializationContext{def,
+                                                            fieldNames,
+                                                            fieldTypeNames,
+                                                            fieldVisibilityNames,
+                                                            fieldOffsetBytes,
+                                                            elementStrideBytes,
+                                                            definitionPaths,
+                                                            rewrittenDefinitions,
+                                                            error};
       if (!emitReflectionDeserializeHelper(serializationContext)) {
         return false;
       }
     }
     if (shouldGenerateDefault) {
-      ReflectionGeneratedHelperContext stateContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext stateContext{def,
+                                                    fieldNames,
+                                                    fieldTypeNames,
+                                                    fieldVisibilityNames,
+                                                    fieldOffsetBytes,
+                                                    elementStrideBytes,
+                                                    definitionPaths,
+                                                    rewrittenDefinitions,
+                                                    error};
       if (!emitReflectionDefaultHelper(stateContext)) {
         return false;
       }
     }
     if (shouldGenerateIsDefault) {
-      ReflectionGeneratedHelperContext stateContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext stateContext{def,
+                                                    fieldNames,
+                                                    fieldTypeNames,
+                                                    fieldVisibilityNames,
+                                                    fieldOffsetBytes,
+                                                    elementStrideBytes,
+                                                    definitionPaths,
+                                                    rewrittenDefinitions,
+                                                    error};
       if (!emitReflectionIsDefaultHelper(stateContext)) {
         return false;
       }
     }
     if (shouldGenerateClone) {
-      ReflectionGeneratedHelperContext cloneDebugContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext cloneDebugContext{def,
+                                                         fieldNames,
+                                                         fieldTypeNames,
+                                                         fieldVisibilityNames,
+                                                         fieldOffsetBytes,
+                                                         elementStrideBytes,
+                                                         definitionPaths,
+                                                         rewrittenDefinitions,
+                                                         error};
       if (!emitReflectionCloneHelper(cloneDebugContext)) {
         return false;
       }
     }
     if (shouldGenerateDebugPrint) {
-      ReflectionGeneratedHelperContext cloneDebugContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext cloneDebugContext{def,
+                                                         fieldNames,
+                                                         fieldTypeNames,
+                                                         fieldVisibilityNames,
+                                                         fieldOffsetBytes,
+                                                         elementStrideBytes,
+                                                         definitionPaths,
+                                                         rewrittenDefinitions,
+                                                         error};
       if (!emitReflectionDebugPrintHelper(cloneDebugContext)) {
         return false;
       }
     }
     if (shouldGenerateSoaSchema) {
-      ReflectionGeneratedHelperContext validationContext{
-          def, fieldNames, fieldTypeNames, fieldVisibilityNames, fieldOffsetBytes, elementStrideBytes,
-          definitionPaths, rewrittenDefinitions, error};
+      ReflectionGeneratedHelperContext validationContext{def,
+                                                         fieldNames,
+                                                         fieldTypeNames,
+                                                         fieldVisibilityNames,
+                                                         fieldOffsetBytes,
+                                                         elementStrideBytes,
+                                                         definitionPaths,
+                                                         rewrittenDefinitions,
+                                                         error};
       if (!emitReflectionSoaSchemaHelpers(validationContext)) {
         return false;
       }

@@ -31,9 +31,9 @@ bool isNonTypeTransformName(const std::string &name) {
          name == "spawn" || name == "ast" || name == "reflect" || name == "generate" ||
          name == "Additive" || name == "Multiplicative" || name == "Comparable" ||
          name == "Indexable" || name == "collection_type" || name == "key_value_type" ||
-         name == "sendable" || name == "summary" || name == "pure" ||
-         name == "prove" || name == "ghost" || name == "invariant" || name == "decreases" || name == "test" ||
-         name == "extern" || name == "trusted" || name == "thread_safe" ||
+         name == "sendable" || name == "summary" || name == "pure" || name == "prove" ||
+         name == "ghost" || name == "invariant" || name == "decreases" || name == "modifies" ||
+         name == "test" || name == "extern" || name == "trusted" || name == "thread_safe" ||
          name == "main_thread_only" || name == "layout" || name == "packed" || name == "align";
 }
 
@@ -145,7 +145,8 @@ bool validateTransformPhaseList(const std::vector<Transform> &transforms,
     }
     if (transform.phase == TransformPhase::Semantic) {
       if (!isSemantic && isText) {
-        error = "text transform cannot appear in semantic(...) group on " + context + ": " + transform.name;
+        error = "text transform cannot appear in semantic(...) group on " + context + ": " +
+                transform.name;
         return false;
       }
       continue;
@@ -203,7 +204,8 @@ bool hasPublicVisibility(const Definition &def) {
   return hasTransformNamed(def.transforms, "public");
 }
 
-const Transform *findTransformNamed(const std::vector<Transform> &transforms, std::string_view name) {
+const Transform *findTransformNamed(const std::vector<Transform> &transforms,
+                                    std::string_view name) {
   for (const auto &transform : transforms) {
     if (transform.name == name) {
       return &transform;
@@ -266,18 +268,15 @@ bool astTransformHookHasSupportedSignature(const Definition &def, std::string &e
 
 bool isExecutableAstTransformHook(const Definition &def) {
   const Transform *returnTransform = findTransformNamed(def.transforms, "return");
-  return returnTransform != nullptr &&
-         returnTransform->templateArgs.size() == 1 &&
-         returnTransform->templateArgs.front() == "FunctionAst" &&
-         def.parameters.size() == 1;
+  return returnTransform != nullptr && returnTransform->templateArgs.size() == 1 &&
+         returnTransform->templateArgs.front() == "FunctionAst" && def.parameters.size() == 1;
 }
 
 std::string astTransformCtEvalUnsupportedShapeError(const Definition &hookDef,
                                                     const Definition &targetDef,
                                                     const std::string &reason) {
-  return "ast transform hook returned unsupported FunctionAst shape on " +
-         targetDef.fullPath + " via " + hookDef.fullPath +
-         " (ct-eval ast-transform adapter: " + reason + ")";
+  return "ast transform hook returned unsupported FunctionAst shape on " + targetDef.fullPath +
+         " via " + hookDef.fullPath + " (ct-eval ast-transform adapter: " + reason + ")";
 }
 
 bool astTransformCtEvalResolveHelperTarget(const Expr &result,
@@ -343,9 +342,7 @@ bool astTransformCtEvalReadReplacementLiteral(const Expr &result,
   if (result.args()[1].kind() != Expr::Kind::Literal || result.args()[1].intWidth != 32 ||
       result.args()[1].isUnsigned) {
     error = astTransformCtEvalUnsupportedShapeError(
-        hookDef,
-        targetDef,
-        "second FunctionAst helper argument must be a signed i32 literal");
+        hookDef, targetDef, "second FunctionAst helper argument must be a signed i32 literal");
     return false;
   }
   returnValueOut = result.args()[1];
@@ -368,8 +365,8 @@ bool applyExecutableAstTransformHook(const Definition &hookDef,
                                      Definition &targetDef,
                                      std::string &error) {
   if (!hookDef.returnExpr.has_value()) {
-    error = "ast transform hook did not return FunctionAst on " + targetDef.fullPath +
-            " via " + hookDef.fullPath;
+    error = "ast transform hook did not return FunctionAst on " + targetDef.fullPath + " via " +
+            hookDef.fullPath;
     return false;
   }
 
@@ -411,13 +408,11 @@ bool importTargetsOnlyPublicAstHooks(const Program &program, const std::string &
   }
 
   if (!isWildcard) {
-    const auto defIt = std::find_if(program.definitions.begin(),
-                                    program.definitions.end(),
-                                    [&](const Definition &def) {
-                                      return def.fullPath == importPath;
-                                    });
-    return defIt != program.definitions.end() &&
-           hasPublicVisibility(*defIt) &&
+    const auto defIt =
+        std::find_if(program.definitions.begin(),
+                     program.definitions.end(),
+                     [&](const Definition &def) { return def.fullPath == importPath; });
+    return defIt != program.definitions.end() && hasPublicVisibility(*defIt) &&
            hasTransformNamed(defIt->transforms, "ast");
   }
 
@@ -465,8 +460,7 @@ bool executeDefinitionAstTransformHooks(Program &program, std::string &error) {
       continue;
     }
     size_t retainedTransformCount = 0;
-    for (size_t transformIndex = 0; transformIndex < def.transforms.size();
-         ++transformIndex) {
+    for (size_t transformIndex = 0; transformIndex < def.transforms.size(); ++transformIndex) {
       auto &transform = def.transforms[transformIndex];
       if (!transform.isAstTransformHook || transform.resolvedPath.empty()) {
         if (retainedTransformCount != transformIndex) {
@@ -497,13 +491,12 @@ bool executeDefinitionAstTransformHooks(Program &program, std::string &error) {
   }
 
   pruneAstHookOnlyImports(program);
-  program.definitions.erase(
-      std::remove_if(program.definitions.begin(),
-                     program.definitions.end(),
-                     [](const Definition &def) {
-                       return hasTransformNamed(def.transforms, "ast");
-                     }),
-      program.definitions.end());
+  program.definitions.erase(std::remove_if(program.definitions.begin(),
+                                           program.definitions.end(),
+                                           [](const Definition &def) {
+                                             return hasTransformNamed(def.transforms, "ast");
+                                           }),
+                            program.definitions.end());
   return true;
 }
 
@@ -559,8 +552,7 @@ AstTransformResolutionIndex buildAstTransformResolutionIndex(const Program &prog
     if (isWildcard) {
       const std::string scopedPrefix = prefix + "/";
       for (const auto &def : program.definitions) {
-        if (!hasTransformNamed(def.transforms, "ast") ||
-            def.fullPath.rfind(scopedPrefix, 0) != 0) {
+        if (!hasTransformNamed(def.transforms, "ast") || def.fullPath.rfind(scopedPrefix, 0) != 0) {
           continue;
         }
         const std::string remainder = def.fullPath.substr(scopedPrefix.size());
@@ -602,9 +594,9 @@ void addLocalAstTransformAlias(const AstTransformResolutionIndex &index,
   addAstTransformAlias(aliases, alias, path);
 }
 
-std::unordered_map<std::string, std::vector<std::string>> collectVisibleAstTransformCandidates(
-    const AstTransformResolutionIndex &index,
-    const Definition &def) {
+std::unordered_map<std::string, std::vector<std::string>>
+collectVisibleAstTransformCandidates(const AstTransformResolutionIndex &index,
+                                     const Definition &def) {
   std::unordered_map<std::string, std::vector<std::string>> aliases = index.visibleHookAliases;
   for (const auto &[path, candidateDef] : index.astHookDefinitions) {
     if (candidateDef == nullptr || !hasTransformNamed(candidateDef->transforms, "ast")) {
@@ -753,9 +745,12 @@ bool shouldRewriteIndexedAccessSugar(const Expr &expr) {
   }
   std::string ignoredName;
   return isAssignCall(expr) || getBuiltinOperatorName(expr, ignoredName) ||
-         getBuiltinComparisonName(expr, ignoredName) || getBuiltinClampName(expr, ignoredName, true) ||
-         getBuiltinMinMaxName(expr, ignoredName, true) || getBuiltinAbsSignName(expr, ignoredName, true) ||
-         getBuiltinSaturateName(expr, ignoredName, true) || getBuiltinMathName(expr, ignoredName, true);
+         getBuiltinComparisonName(expr, ignoredName) ||
+         getBuiltinClampName(expr, ignoredName, true) ||
+         getBuiltinMinMaxName(expr, ignoredName, true) ||
+         getBuiltinAbsSignName(expr, ignoredName, true) ||
+         getBuiltinSaturateName(expr, ignoredName, true) ||
+         getBuiltinMathName(expr, ignoredName, true);
 }
 
 void rewriteIndexedAccessSugar(Expr &expr) {

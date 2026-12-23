@@ -12,7 +12,8 @@ namespace primec::prove {
 namespace {
 
 bool hasTransform(const std::vector<Transform> &transforms, const std::string &name) {
-  return std::any_of(transforms.begin(), transforms.end(), [&](const Transform &t) { return t.name == name; });
+  return std::any_of(
+      transforms.begin(), transforms.end(), [&](const Transform &t) { return t.name == name; });
 }
 
 // Splits `vector<i32>` into the name and its template arguments (one level; the arguments are kept as text).
@@ -45,7 +46,8 @@ void splitTypeText(const std::string &text, std::string &name, std::vector<std::
 }
 
 bool isScalar(const SType &type) {
-  return type.kind == SType::Kind::Int || type.kind == SType::Kind::Bool || type.kind == SType::Kind::Enum;
+  return type.kind == SType::Kind::Int || type.kind == SType::Kind::Bool ||
+         type.kind == SType::Kind::Enum;
 }
 
 std::string sanitizeIdent(const std::string &raw) {
@@ -123,9 +125,24 @@ SVal buildPayloadFromAccessors(const std::string &sumTerm,
 
 // The words SMT-LIB or a solver reads as syntax.
 bool isReservedSymbol(const std::string &name) {
-  static const std::set<std::string> Reserved = {
-      "and",    "or",       "not",    "ite",  "select", "store", "true",   "false",   "let",
-      "forall", "exists",   "assert", "distinct", "xor", "as",    "const",  "declare", "define"};
+  static const std::set<std::string> Reserved = {"and",
+                                                 "or",
+                                                 "not",
+                                                 "ite",
+                                                 "select",
+                                                 "store",
+                                                 "true",
+                                                 "false",
+                                                 "let",
+                                                 "forall",
+                                                 "exists",
+                                                 "assert",
+                                                 "distinct",
+                                                 "xor",
+                                                 "as",
+                                                 "const",
+                                                 "declare",
+                                                 "define"};
   return Reserved.count(name) != 0 || name.rfind("bv", 0) == 0;
 }
 
@@ -138,7 +155,8 @@ Generator::Generator(const std::vector<Definition> &definitions, const ProveSett
   }
 }
 
-const Definition *Generator::findDefinition(const std::string &name, const std::string &prefix) const {
+const Definition *Generator::findDefinition(const std::string &name,
+                                            const std::string &prefix) const {
   if (!name.empty() && name.front() == '/') {
     const auto found = byPath_.find(name);
     return found == byPath_.end() ? nullptr : found->second;
@@ -181,9 +199,15 @@ bool Generator::resolveType(const std::string &rawName,
   if (args.empty()) {
     splitTypeText(rawName, name, args);
   }
-  static const std::map<std::string, std::pair<int, bool>> Ints = {
-      {"i8", {8, true}},   {"i16", {16, true}},  {"i32", {32, true}},  {"i64", {64, true}},   {"int", {32, true}},
-      {"u8", {8, false}},  {"u16", {16, false}}, {"u32", {32, false}}, {"u64", {64, false}}};
+  static const std::map<std::string, std::pair<int, bool>> Ints = {{"i8", {8, true}},
+                                                                   {"i16", {16, true}},
+                                                                   {"i32", {32, true}},
+                                                                   {"i64", {64, true}},
+                                                                   {"int", {32, true}},
+                                                                   {"u8", {8, false}},
+                                                                   {"u16", {16, false}},
+                                                                   {"u32", {32, false}},
+                                                                   {"u64", {64, false}}};
   const auto integer = Ints.find(name);
   if (integer != Ints.end() && args.empty()) {
     out = SType{};
@@ -200,6 +224,9 @@ bool Generator::resolveType(const std::string &rawName,
   if (name == "void" && args.empty()) {
     out = SType{};
     return true;
+  }
+  if (name == "Reference" && args.size() == 1) {
+    return resolveType(args[0], {}, prefix, out);
   }
   if ((name == "vector" || name == "array") && args.size() == 1) {
     SType elem;
@@ -235,8 +262,7 @@ bool Generator::resolveType(const std::string &rawName,
       }
       SType fieldType;
       bool found = false;
-      if (!transformType(field.transforms(), def->namespacePrefix, fieldType, found) ||
-          !found) {
+      if (!transformType(field.transforms(), def->namespacePrefix, fieldType, found) || !found) {
         return false;
       }
       out.fields.emplace_back(field.name(), fieldType);
@@ -278,8 +304,9 @@ bool Generator::transformType(const std::vector<Transform> &transforms,
                               bool &found,
                               bool lenient) {
   static const std::set<std::string> Modifiers = {
-      "mut",     "ghost",  "public", "private", "static", "copy", "move",     "unsafe", "pure",  "prove",
-      "require", "ensure", "effects", "return",  "shared_scope", "auto", "capabilities", "visibility"};
+      "mut",     "ghost",  "public",       "private", "static",       "copy",      "move",
+      "unsafe",  "pure",   "prove",        "require", "ensure",       "modifies",  "test",
+      "effects", "return", "shared_scope", "auto",    "capabilities", "visibility"};
   found = false;
   for (const Transform &transform : transforms) {
     if (Modifiers.count(transform.name) != 0) {
@@ -426,7 +453,8 @@ std::string Generator::uniqueName(const std::string &rawBase) {
   for (const char c : rawBase) {
     base += (std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_') ? c : '_';
   }
-  if (base.empty() || std::isdigit(static_cast<unsigned char>(base.front())) != 0 || isReservedSymbol(base)) {
+  if (base.empty() || std::isdigit(static_cast<unsigned char>(base.front())) != 0 ||
+      isReservedSymbol(base)) {
     base = "v_" + base;
   }
   if (usedNames_.insert(base).second) {
@@ -450,9 +478,11 @@ std::string Generator::declare(const std::string &base, const std::string &sort)
   return name;
 }
 
-std::string Generator::define(const std::string &base, const std::string &sort, const std::string &term) {
+std::string
+Generator::define(const std::string &base, const std::string &sort, const std::string &term) {
   const bool atom = term.find(' ') == std::string::npos && term.find('(') == std::string::npos;
-  const bool literal = term.rfind("(_ bv", 0) == 0 && std::count(term.begin(), term.end(), '(') == 1;
+  const bool literal =
+      term.rfind("(_ bv", 0) == 0 && std::count(term.begin(), term.end(), '(') == 1;
   if (atom || literal) {
     return term;
   }
@@ -527,7 +557,8 @@ SVal Generator::freshVal(const std::string &base, const SType &type) {
     return value;
   case SType::Kind::Enum:
     value.term = declare(base, sortOf(type));
-    text_ += "(assert (bvult " + value.term + " " + bvLiteral(static_cast<uint64_t>(type.enumCount), 32) + "))\n";
+    text_ += "(assert (bvult " + value.term + " " +
+             bvLiteral(static_cast<uint64_t>(type.enumCount), 32) + "))\n";
     return value;
   case SType::Kind::Sum:
     ensureDatatype(type);
@@ -690,7 +721,8 @@ void Generator::check(const std::string &kind,
 std::string Generator::describe(const Expr &expr) const {
   switch (expr.kind()) {
   case Expr::Kind::Literal:
-    return expr.isUnsigned ? std::to_string(expr.literalValue()) : std::to_string(static_cast<int64_t>(expr.literalValue()));
+    return expr.isUnsigned ? std::to_string(expr.literalValue())
+                           : std::to_string(static_cast<int64_t>(expr.literalValue()));
   case Expr::Kind::BoolLiteral:
     return expr.boolValue ? "true" : "false";
   case Expr::Kind::Name:
@@ -713,7 +745,10 @@ std::string Generator::describe(const Expr &expr) const {
   return out;
 }
 
-bool Generator::parseClause(const std::string &text, const Transform &at, const std::string &prefix, Clause &out) {
+bool Generator::parseClause(const std::string &text,
+                            const Transform &at,
+                            const std::string &prefix,
+                            Clause &out) {
   Lexer lexer(text);
   Parser parser(lexer.tokenize());
   std::string error;
@@ -727,7 +762,8 @@ bool Generator::parseClause(const std::string &text, const Transform &at, const 
   return true;
 }
 
-SVal Generator::mergeVals(const std::vector<std::pair<std::string, const SVal *>> &choices, const std::string &base) {
+SVal Generator::mergeVals(const std::vector<std::pair<std::string, const SVal *>> &choices,
+                          const std::string &base) {
   const SVal &first = *choices.front().second;
   SVal merged = first;
   switch (first.type.kind) {
@@ -769,7 +805,8 @@ SVal Generator::mergeVals(const std::vector<std::pair<std::string, const SVal *>
 // Joins the states that fall through to one point (the arms of an `if`, the exits of an unrolled loop): a variable takes
 // the value of the arm whose facts hold, and the facts are the arms' alternatives.
 void Generator::mergeStates(std::vector<State> &states) {
-  states.erase(std::remove_if(states.begin(), states.end(), [](const State &s) { return s.dead; }), states.end());
+  states.erase(std::remove_if(states.begin(), states.end(), [](const State &s) { return s.dead; }),
+               states.end());
   if (states.empty()) {
     st_.dead = true;
     return;
@@ -809,7 +846,8 @@ const Transform *Generator::proveTransformOf(const Definition &def) const {
     }
   }
   std::string scope = def.fullPath;
-  for (size_t slash = scope.rfind('/'); slash != std::string::npos && slash > 0; slash = scope.rfind('/')) {
+  for (size_t slash = scope.rfind('/'); slash != std::string::npos && slash > 0;
+       slash = scope.rfind('/')) {
     scope = scope.substr(0, slash);
     const auto found = byPath_.find(scope);
     if (found == byPath_.end() || !hasTransform(found->second->transforms, "namespace")) {
@@ -840,6 +878,13 @@ ProveScript Generator::generate(const Definition &def) {
   nameCounts_.clear();
   usedNames_.clear();
   inPredicate_ = 0;
+  inOld_ = 0;
+  oldEnv_ = nullptr;
+  quantifierVars_.clear();
+  mutRefParams_.clear();
+  hasModifies_ = false;
+  modifies_.clear();
+  isTestProve_ = false;
   text_.clear();
   symbols_.clear();
   declaredNames_.clear();
@@ -885,10 +930,13 @@ std::vector<std::string> proveTargetPaths(const std::vector<Definition> &definit
   std::vector<std::string> paths;
   for (const Definition &def : definitions) {
     const auto has = [&](const char *name) {
-      return std::any_of(def.transforms.begin(), def.transforms.end(), [&](const Transform &t) { return t.name == name; });
+      return std::any_of(def.transforms.begin(), def.transforms.end(), [&](const Transform &t) {
+        return t.name == name;
+      });
     };
-    if (has("namespace") || has("struct") || has("enum") || has("sum") || has("test") || has("extern") ||
-        def.isGeneratedLambdaClosure || generator.proveTransformOf(def) == nullptr) {
+    if (has("namespace") || has("struct") || has("enum") || has("sum") ||
+        (has("test") && !has("prove")) || has("extern") || def.isGeneratedLambdaClosure ||
+        generator.proveTransformOf(def) == nullptr) {
       continue;
     }
     paths.push_back(def.fullPath);

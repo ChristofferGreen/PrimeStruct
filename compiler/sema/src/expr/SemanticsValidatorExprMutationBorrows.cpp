@@ -25,13 +25,12 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
   auto failMutationBorrowDiagnostic = [&](std::string message) -> bool {
     return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
-  auto failBorrowedBindingDiagnostic =
-      [&](const std::string &borrowRoot, const std::string &sinkName) -> bool {
-        const std::string sink = sinkName.empty() ? borrowRoot : sinkName;
-        return failMutationBorrowDiagnostic("borrowed binding: " + borrowRoot +
-                                            " (root: " + borrowRoot +
-                                            ", sink: " + sink + ")");
-      };
+  auto failBorrowedBindingDiagnostic = [&](const std::string &borrowRoot,
+                                           const std::string &sinkName) -> bool {
+    const std::string sink = sinkName.empty() ? borrowRoot : sinkName;
+    return failMutationBorrowDiagnostic("borrowed binding: " + borrowRoot +
+                                        " (root: " + borrowRoot + ", sink: " + sink + ")");
+  };
   // The binding a live view or reference holds on `root`, named as the sink so the user can find what to end.
   auto failBorrowedByLiveSink = [&](const std::string &root) -> bool {
     return failBorrowedBindingDiagnostic(
@@ -45,17 +44,14 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
     auto it = locals.find(name);
     return it != locals.end() && it->second.isMutable;
   };
-  const BuiltinCollectionDispatchResolverAdapters
-      builtinCollectionDispatchResolverAdapters;
+  const BuiltinCollectionDispatchResolverAdapters builtinCollectionDispatchResolverAdapters;
   const BuiltinCollectionDispatchResolvers builtinCollectionDispatchResolvers =
       nameResolver_.makeBuiltinCollectionDispatchResolvers(
           params, locals, builtinCollectionDispatchResolverAdapters);
   auto isVectorOrArrayIndexedTarget = [&](const Expr &target) -> bool {
     auto bindingTargetsVectorOrArray = [&](const BindingInfo &binding,
-                                           auto &&bindingTargetsVectorOrArrayRef)
-        -> bool {
-      const std::string normalizedTypeName =
-          normalizeBindingTypeName(binding.typeName);
+                                           auto &&bindingTargetsVectorOrArrayRef) -> bool {
+      const std::string normalizedTypeName = normalizeBindingTypeName(binding.typeName);
       if ((normalizedTypeName == "vector" || normalizedTypeName == "array") &&
           !binding.typeTemplateArg.empty()) {
         return true;
@@ -64,26 +60,22 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
       if (nameResolver_.extractCollectionVectorElementType(binding, experimentalVectorElemType)) {
         return true;
       }
-      if ((normalizedTypeName != "Reference" &&
-           normalizedTypeName != "Pointer") ||
+      if ((normalizedTypeName != "Reference" && normalizedTypeName != "Pointer") ||
           binding.typeTemplateArg.empty()) {
         return false;
       }
       BindingInfo pointeeBinding;
-      const std::string normalizedPointeeType =
-          normalizeBindingTypeName(binding.typeTemplateArg);
+      const std::string normalizedPointeeType = normalizeBindingTypeName(binding.typeTemplateArg);
       std::string pointeeBase;
       std::string pointeeArgs;
-      if (splitTemplateTypeName(normalizedPointeeType, pointeeBase,
-                                pointeeArgs)) {
+      if (splitTemplateTypeName(normalizedPointeeType, pointeeBase, pointeeArgs)) {
         pointeeBinding.typeName = normalizeBindingTypeName(pointeeBase);
         pointeeBinding.typeTemplateArg = pointeeArgs;
       } else {
         pointeeBinding.typeName = normalizedPointeeType;
         pointeeBinding.typeTemplateArg.clear();
       }
-      return bindingTargetsVectorOrArrayRef(
-          pointeeBinding, bindingTargetsVectorOrArrayRef);
+      return bindingTargetsVectorOrArrayRef(pointeeBinding, bindingTargetsVectorOrArrayRef);
     };
     std::string elemType;
     if (builtinCollectionDispatchResolvers.resolveVectorTarget(target, elemType) ||
@@ -95,6 +87,22 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
       if (nameResolver_.resolveStructFieldBinding(
               params, locals, target.args().front(), target.name(), fieldBinding) &&
           bindingTargetsVectorOrArray(fieldBinding, bindingTargetsVectorOrArray)) {
+        return true;
+      }
+    }
+    const Expr &unwrapped = (target.kind() == Expr::Kind::Call && target.args().size() == 1 &&
+                             isSimpleCallName(target, "dereference"))
+                                ? target.args().front()
+                                : target;
+    if (unwrapped.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *binding = findParamBinding(params, unwrapped.name());
+          binding != nullptr &&
+          bindingTargetsVectorOrArray(*binding, bindingTargetsVectorOrArray)) {
+        return true;
+      }
+      if (const auto localIt = locals.find(unwrapped.name());
+          localIt != locals.end() &&
+          bindingTargetsVectorOrArray(localIt->second, bindingTargetsVectorOrArray)) {
         return true;
       }
     }
@@ -124,8 +132,7 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
     }
     return nullptr;
   };
-  std::function<bool(const Expr &, std::string &)>
-      resolveLocationRootBindingName;
+  std::function<bool(const Expr &, std::string &)> resolveLocationRootBindingName;
   resolveLocationRootBindingName = [&](const Expr &pointerExpr, std::string &rootNameOut) -> bool {
     if (pointerExpr.kind() != Expr::Kind::Call) {
       return false;
@@ -185,7 +192,8 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
         if (nestedArg == nullptr || nestedParam.name != returnedValueExpr->name()) {
           continue;
         }
-        const std::string normalizedParamType = normalizeBindingTypeName(nestedParam.binding.typeName);
+        const std::string normalizedParamType =
+            normalizeBindingTypeName(nestedParam.binding.typeName);
         if (normalizedParamType != "Reference" && normalizedParamType != "Pointer") {
           return false;
         }
@@ -198,8 +206,7 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
     }
     return resolveLocationRootBindingName(pointerExpr.args().front(), rootNameOut);
   };
-  std::function<bool(const Expr &, std::string &, std::string &)>
-      resolveMutablePointerWriteTarget;
+  std::function<bool(const Expr &, std::string &, std::string &)> resolveMutablePointerWriteTarget;
   std::function<bool(const Expr &, std::string &, std::string &)>
       resolveMutableExperimentalSoaReceiverTarget;
   resolveMutablePointerWriteTarget = [&](const Expr &pointerExpr,
@@ -304,7 +311,8 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
         if (nestedArg == nullptr || nestedParam.name != returnedValueExpr->name()) {
           continue;
         }
-        const std::string normalizedParamType = normalizeBindingTypeName(nestedParam.binding.typeName);
+        const std::string normalizedParamType =
+            normalizeBindingTypeName(nestedParam.binding.typeName);
         if (normalizedParamType != "Reference" && normalizedParamType != "Pointer") {
           return false;
         }
@@ -328,15 +336,13 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
     return resolveMutablePointerWriteTarget(
         pointerExpr.args().front(), borrowRootOut, ignoreBorrowNameOut);
   };
-  auto resolveExperimentalSoaRefReceiverTarget =
-      [&](const Expr &refExpr, const Expr *&receiverTargetOut) -> bool {
-    auto isBuiltinSoaRefPath = [&](std::string_view resolvedPath,
-                                   bool methodForm) -> bool {
+  auto resolveExperimentalSoaRefReceiverTarget = [&](const Expr &refExpr,
+                                                     const Expr *&receiverTargetOut) -> bool {
+    auto isBuiltinSoaRefPath = [&](std::string_view resolvedPath, bool methodForm) -> bool {
       if (resolvedPath.empty()) {
         return false;
       }
-      const std::string canonicalResolvedPath =
-          canonicalizeLegacySoaRefHelperPath(resolvedPath);
+      const std::string canonicalResolvedPath = canonicalizeLegacySoaRefHelperPath(resolvedPath);
       if (isExperimentalSoaRefLikeHelperPath(canonicalResolvedPath)) {
         return true;
       }
@@ -364,8 +370,7 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
     }
 
     const bool isBareRefCall =
-        isSimpleCallName(refExpr, "ref") ||
-        isSimpleCallName(refExpr, collection_helpers::kRefRef);
+        isSimpleCallName(refExpr, "ref") || isSimpleCallName(refExpr, collection_helpers::kRefRef);
     const bool isCanonicalRefCall = isExperimentalSoaRefLikeHelperPath(refExpr.name());
     const std::string resolvedCallPath = !refExpr.resolvedCallPath().empty()
                                              ? refExpr.resolvedCallPath()
@@ -377,10 +382,9 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
     receiverTargetOut = &refExpr.args().front();
     return true;
   };
-  resolveMutableExperimentalSoaReceiverTarget =
-      [&](const Expr &receiverTarget,
-          std::string &borrowRootOut,
-          std::string &ignoreBorrowNameOut) -> bool {
+  resolveMutableExperimentalSoaReceiverTarget = [&](const Expr &receiverTarget,
+                                                    std::string &borrowRootOut,
+                                                    std::string &ignoreBorrowNameOut) -> bool {
     borrowRootOut.clear();
     ignoreBorrowNameOut.clear();
 
@@ -393,12 +397,9 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
       if (!nameResolver_.extractExperimentalSoaVectorElementType(*receiverBinding, elemType)) {
         return false;
       }
-      const std::string normalizedType =
-          normalizeBindingTypeName(receiverBinding->typeName);
+      const std::string normalizedType = normalizeBindingTypeName(receiverBinding->typeName);
       if (normalizedType == "Reference" || normalizedType == "Pointer") {
-        return resolveMutablePointerWriteTarget(receiverTarget,
-                                               borrowRootOut,
-                                               ignoreBorrowNameOut);
+        return resolveMutablePointerWriteTarget(receiverTarget, borrowRootOut, ignoreBorrowNameOut);
       }
       borrowRootOut = receiverTarget.name();
       return isMutableBinding(receiverTarget.name());
@@ -421,8 +422,7 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
     BindingInfo inferredBinding;
     std::string base;
     std::string argText;
-    const std::string normalizedTypeText =
-        normalizeBindingTypeName(inferredTypeText);
+    const std::string normalizedTypeText = normalizeBindingTypeName(inferredTypeText);
     if (splitTemplateTypeName(normalizedTypeText, base, argText)) {
       inferredBinding.typeName = normalizeBindingTypeName(base);
       inferredBinding.typeTemplateArg = argText;
@@ -437,9 +437,7 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
 
     if (normalizeBindingTypeName(inferredBinding.typeName) == "Reference" ||
         normalizeBindingTypeName(inferredBinding.typeName) == "Pointer") {
-      if (resolveMutablePointerWriteTarget(receiverTarget,
-                                           borrowRootOut,
-                                           ignoreBorrowNameOut)) {
+      if (resolveMutablePointerWriteTarget(receiverTarget, borrowRootOut, ignoreBorrowNameOut)) {
         return true;
       }
       if (isSimpleCallName(receiverTarget, "dereference") && receiverTarget.args().size() == 1) {
@@ -453,19 +451,16 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
   if (isSimpleCallName(expr, "move")) {
     handledOut = true;
     if (hasNamedArguments(expr.argNames())) {
-      return failMutationBorrowDiagnostic(
-          "named arguments not supported for builtin calls");
+      return failMutationBorrowDiagnostic("named arguments not supported for builtin calls");
     }
     if (expr.isMethodCall) {
       return failMutationBorrowDiagnostic("move does not support method-call syntax");
     }
     if (!expr.templateArgs().empty()) {
-      return failMutationBorrowDiagnostic(
-          "move does not accept template arguments");
+      return failMutationBorrowDiagnostic("move does not accept template arguments");
     }
     if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
-      return failMutationBorrowDiagnostic(
-          "move does not accept block arguments");
+      return failMutationBorrowDiagnostic("move does not accept block arguments");
     }
     if (expr.args().size() != 1) {
       return failMutationBorrowDiagnostic("move requires exactly one argument");
@@ -609,35 +604,33 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
       }
       return std::nullopt;
     };
-    auto resolveSoaFieldViewReceiverExpr =
-        [&](const Expr &fieldViewExpr,
-            std::string *fieldNameOut,
-            const Expr *&receiverExprOut) -> bool {
-          receiverExprOut = nullptr;
-          std::string fieldName;
-          if (nameResolver_.isBuiltinSoaFieldViewExpr(fieldViewExpr, params, locals, &fieldName)) {
-            if (fieldNameOut != nullptr) {
-              *fieldNameOut = fieldName;
-            }
-            if (!fieldViewExpr.args().empty()) {
-              receiverExprOut = &fieldViewExpr.args().front();
-              return true;
-            }
-            return false;
-          }
-          if (const auto rewrittenFieldName =
-                  pendingFieldViewNameFromRewrittenHelper(fieldViewExpr)) {
-            if (fieldNameOut != nullptr) {
-              *fieldNameOut = *rewrittenFieldName;
-            }
-            if (!fieldViewExpr.args().empty()) {
-              receiverExprOut = &fieldViewExpr.args().front();
-              return true;
-            }
-            return false;
-          }
-          return false;
-        };
+    auto resolveSoaFieldViewReceiverExpr = [&](const Expr &fieldViewExpr,
+                                               std::string *fieldNameOut,
+                                               const Expr *&receiverExprOut) -> bool {
+      receiverExprOut = nullptr;
+      std::string fieldName;
+      if (nameResolver_.isBuiltinSoaFieldViewExpr(fieldViewExpr, params, locals, &fieldName)) {
+        if (fieldNameOut != nullptr) {
+          *fieldNameOut = fieldName;
+        }
+        if (!fieldViewExpr.args().empty()) {
+          receiverExprOut = &fieldViewExpr.args().front();
+          return true;
+        }
+        return false;
+      }
+      if (const auto rewrittenFieldName = pendingFieldViewNameFromRewrittenHelper(fieldViewExpr)) {
+        if (fieldNameOut != nullptr) {
+          *fieldNameOut = *rewrittenFieldName;
+        }
+        if (!fieldViewExpr.args().empty()) {
+          receiverExprOut = &fieldViewExpr.args().front();
+          return true;
+        }
+        return false;
+      }
+      return false;
+    };
     std::string standaloneSoaFieldViewName;
     const bool targetIsBuiltinSoaFieldView = nameResolver_.isBuiltinSoaFieldViewExpr(
         target, params, locals, &standaloneSoaFieldViewName);
@@ -648,8 +641,8 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
         !hasNamedArguments(expr.argNames())) {
       std::string accessName;
       if (!(getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2)) {
-        return failMutationBorrowDiagnostic(soaUnavailableMethodDiagnostic(
-            soaFieldViewHelperPath(standaloneSoaFieldViewName)));
+        return failMutationBorrowDiagnostic(
+            soaUnavailableMethodDiagnostic(soaFieldViewHelperPath(standaloneSoaFieldViewName)));
       }
     }
     const bool targetIsName = target.kind() == Expr::Kind::Name;
@@ -689,13 +682,10 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
         std::string ignoreBorrowName;
         if (!resolveMutableExperimentalSoaReceiverTarget(
                 fieldTarget.args().front(), borrowRoot, ignoreBorrowName)) {
-          return failMutationBorrowDiagnostic(
-              "assign target must be a mutable binding");
+          return failMutationBorrowDiagnostic("assign target must be a mutable binding");
         }
-        if (!borrowRoot.empty() &&
-            hasActiveBorrowForBinding(borrowRoot, ignoreBorrowName)) {
-          const std::string borrowSink =
-              !ignoreBorrowName.empty() ? ignoreBorrowName : borrowRoot;
+        if (!borrowRoot.empty() && hasActiveBorrowForBinding(borrowRoot, ignoreBorrowName)) {
+          const std::string borrowSink = !ignoreBorrowName.empty() ? ignoreBorrowName : borrowRoot;
           return failBorrowedBindingDiagnostic(borrowRoot, borrowSink);
         }
         return true;
@@ -703,8 +693,7 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
       if (auto pendingPath =
               nameResolver_.builtinSoaDirectPendingHelperPath(fieldTarget, params, locals);
           pendingPath.has_value()) {
-        return failMutationBorrowDiagnostic(
-            soaUnavailableMethodDiagnostic(*pendingPath));
+        return failMutationBorrowDiagnostic(soaUnavailableMethodDiagnostic(*pendingPath));
       }
       if (!validateExpr(params, locals, fieldTarget)) {
         return false;
@@ -714,8 +703,7 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
       if (!nameResolver_.resolveStructFieldBinding(
               params, locals, fieldReceiver, fieldTarget.name(), fieldBinding)) {
         if (diagnostics_.error().empty()) {
-          return failMutationBorrowDiagnostic(
-              "assign target must be a mutable binding");
+          return failMutationBorrowDiagnostic("assign target must be a mutable binding");
         }
         return false;
       }
@@ -764,21 +752,17 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
       std::string ignoreBorrowName;
       bool allowMutableBorrowedFieldWrite = false;
       const Expr *soaRefReceiverTarget = nullptr;
-      if (resolveExperimentalSoaRefReceiverTarget(fieldReceiver,
-                                                  soaRefReceiverTarget) &&
+      if (resolveExperimentalSoaRefReceiverTarget(fieldReceiver, soaRefReceiverTarget) &&
           soaRefReceiverTarget != nullptr) {
-        allowMutableBorrowedFieldWrite =
-            resolveMutableExperimentalSoaReceiverTarget(*soaRefReceiverTarget,
-                                                       mutableBorrowRootName,
-                                                       ignoreBorrowName);
+        allowMutableBorrowedFieldWrite = resolveMutableExperimentalSoaReceiverTarget(
+            *soaRefReceiverTarget, mutableBorrowRootName, ignoreBorrowName);
       }
       const bool allowLifecycleFieldWrite =
           !fieldBinding.isMutable && isNamedFieldTarget(fieldTarget, "this") &&
           isLifecycleHelperPath(state_.currentValidationState.context.definitionPath);
-      if (!fieldBinding.isMutable && !allowLifecycleFieldWrite &&
-          !allowMutableReceiverFieldWrite && !allowMutableBorrowedFieldWrite) {
-        return failMutationBorrowDiagnostic(
-            "assign target must be a mutable binding");
+      if (!fieldBinding.isMutable && !allowLifecycleFieldWrite && !allowMutableReceiverFieldWrite &&
+          !allowMutableBorrowedFieldWrite) {
+        return failMutationBorrowDiagnostic("assign target must be a mutable binding");
       }
       if (!mutableBorrowRootName.empty() &&
           hasActiveBorrowForBinding(mutableBorrowRootName, ignoreBorrowName)) {
@@ -810,18 +794,15 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
         const Expr &collectionTarget = target.args().front();
         std::string fieldViewName;
         const Expr *fieldViewReceiver = nullptr;
-        if (resolveSoaFieldViewReceiverExpr(collectionTarget, &fieldViewName,
-                                            fieldViewReceiver)) {
+        if (resolveSoaFieldViewReceiverExpr(collectionTarget, &fieldViewName, fieldViewReceiver)) {
           std::string borrowRoot;
           std::string ignoreBorrowName;
           if (fieldViewReceiver == nullptr ||
               !resolveMutableExperimentalSoaReceiverTarget(
                   *fieldViewReceiver, borrowRoot, ignoreBorrowName)) {
-            return failMutationBorrowDiagnostic(
-                "assign target must be a mutable binding");
+            return failMutationBorrowDiagnostic("assign target must be a mutable binding");
           }
-          if (!borrowRoot.empty() &&
-              hasActiveBorrowForBinding(borrowRoot, ignoreBorrowName)) {
+          if (!borrowRoot.empty() && hasActiveBorrowForBinding(borrowRoot, ignoreBorrowName)) {
             const std::string borrowSink =
                 !ignoreBorrowName.empty() ? ignoreBorrowName : borrowRoot;
             return failBorrowedBindingDiagnostic(borrowRoot, borrowSink);
@@ -831,10 +812,8 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
           }
           assignSoaFieldViewReceiver = fieldViewReceiver;
           assignSoaFieldViewName = fieldViewName;
-        } else
-        if (!isVectorOrArrayIndexedTarget(collectionTarget)) {
-          return failMutationBorrowDiagnostic(
-              "assign target must be a mutable binding");
+        } else if (!isVectorOrArrayIndexedTarget(collectionTarget)) {
+          return failMutationBorrowDiagnostic("assign target must be a mutable binding");
         } else {
           const bool dereferenced = collectionTarget.args().size() == 1 &&
                                     collectionTarget.args().front().kind() == Expr::Kind::Name &&
@@ -854,8 +833,7 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
               return false;
             }
           } else {
-            return failMutationBorrowDiagnostic(
-                "assign target must be a mutable binding");
+            return failMutationBorrowDiagnostic("assign target must be a mutable binding");
           }
           if (!validateExpr(params, locals, target)) {
             return false;
@@ -870,13 +848,11 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
         std::string pointerName;
         if (!getBuiltinPointerName(target, pointerName) || pointerName != "dereference" ||
             target.args().size() != 1) {
-          return failMutationBorrowDiagnostic(
-              "assign target must be a mutable binding");
+          return failMutationBorrowDiagnostic("assign target must be a mutable binding");
         }
         const Expr &pointerExpr = target.args().front();
         if (pointerExpr.kind() == Expr::Kind::Name && !isMutableBinding(pointerExpr.name())) {
-          return failMutationBorrowDiagnostic(
-              "assign target must be a mutable binding");
+          return failMutationBorrowDiagnostic("assign target must be a mutable binding");
         }
         std::string pointerBorrowRoot;
         std::string ignoreBorrowName;
@@ -901,17 +877,15 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
         if (!throughReferenceField &&
             !resolveMutablePointerWriteTarget(pointerExpr, pointerBorrowRoot, ignoreBorrowName)) {
           if (pointerExpr.kind() == Expr::Kind::Name && !isMutableBinding(pointerExpr.name())) {
-            return failMutationBorrowDiagnostic(
-                "assign target must be a mutable binding");
+            return failMutationBorrowDiagnostic("assign target must be a mutable binding");
           }
           std::string locationRootName;
           if (resolveLocationRootBindingName(pointerExpr, locationRootName) &&
               !isMutableBinding(locationRootName)) {
-            return failMutationBorrowDiagnostic(
-                "assign target must be a mutable binding: " + locationRootName);
+            return failMutationBorrowDiagnostic("assign target must be a mutable binding: " +
+                                                locationRootName);
           }
-          return failMutationBorrowDiagnostic(
-              "assign target must be a mutable pointer binding");
+          return failMutationBorrowDiagnostic("assign target must be a mutable pointer binding");
         }
         if (!pointerBorrowRoot.empty() &&
             hasActiveBorrowForBinding(pointerBorrowRoot, ignoreBorrowName) &&
@@ -944,8 +918,7 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
           }
         }
         if (!hasEscapeSink && !pointerBorrowRoot.empty()) {
-          if (const BindingInfo *rootParam =
-                  findParamBinding(params, pointerBorrowRoot);
+          if (const BindingInfo *rootParam = findParamBinding(params, pointerBorrowRoot);
               rootParam != nullptr && rootParam->typeName == "Reference") {
             hasEscapeSink = true;
             escapeSink = pointerBorrowRoot;
@@ -959,8 +932,7 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
         }
       }
     } else {
-      return failMutationBorrowDiagnostic(
-          "assign target must be a mutable binding");
+      return failMutationBorrowDiagnostic("assign target must be a mutable binding");
     }
     if (targetIsName) {
       std::string escapeSink;
@@ -1024,8 +996,7 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
   if (getBuiltinMutationName(expr, mutateName)) {
     handledOut = true;
     if (expr.args().size() != 1) {
-      return failMutationBorrowDiagnostic(mutateName +
-                                          " requires exactly one argument");
+      return failMutationBorrowDiagnostic(mutateName + " requires exactly one argument");
     }
     const Expr &target = expr.args().front();
     if (target.kind() == Expr::Kind::Name) {
@@ -1040,27 +1011,23 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
       std::string pointerName;
       if (!getBuiltinPointerName(target, pointerName) || pointerName != "dereference" ||
           target.args().size() != 1) {
-        return failMutationBorrowDiagnostic(mutateName +
-                                            " target must be a mutable binding");
+        return failMutationBorrowDiagnostic(mutateName + " target must be a mutable binding");
       }
       const Expr &pointerExpr = target.args().front();
       std::string pointerBorrowRoot;
       std::string ignoreBorrowName;
-      if (!resolveMutablePointerWriteTarget(pointerExpr, pointerBorrowRoot,
-                                           ignoreBorrowName)) {
+      if (!resolveMutablePointerWriteTarget(pointerExpr, pointerBorrowRoot, ignoreBorrowName)) {
         if (pointerExpr.kind() == Expr::Kind::Name && !isMutableBinding(pointerExpr.name())) {
-          return failMutationBorrowDiagnostic(
-              mutateName + " target must be a mutable binding");
+          return failMutationBorrowDiagnostic(mutateName + " target must be a mutable binding");
         }
         std::string locationRootName;
         if (resolveLocationRootBindingName(pointerExpr, locationRootName) &&
             !isMutableBinding(locationRootName)) {
           return failMutationBorrowDiagnostic(
-              mutateName + " target must be a mutable binding: " +
-              locationRootName);
+              mutateName + " target must be a mutable binding: " + locationRootName);
         }
-        return failMutationBorrowDiagnostic(
-            mutateName + " target must be a mutable pointer binding");
+        return failMutationBorrowDiagnostic(mutateName +
+                                            " target must be a mutable pointer binding");
       }
       if (!pointerBorrowRoot.empty() &&
           hasActiveBorrowForBinding(pointerBorrowRoot, ignoreBorrowName) &&
@@ -1074,12 +1041,10 @@ bool TypeCheckerExprs::validateExprMutationBorrowBuiltins(
         return false;
       }
     } else {
-      return failMutationBorrowDiagnostic(mutateName +
-                                          " target must be a mutable binding");
+      return failMutationBorrowDiagnostic(mutateName + " target must be a mutable binding");
     }
     if (!isNumericExpr(params, locals, target)) {
-      return failMutationBorrowDiagnostic(mutateName +
-                                          " requires numeric operand");
+      return failMutationBorrowDiagnostic(mutateName + " requires numeric operand");
     }
     return true;
   }

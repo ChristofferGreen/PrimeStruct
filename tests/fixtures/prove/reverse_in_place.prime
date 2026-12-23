@@ -1,0 +1,41 @@
+// Framed mutation with `Reference<T> mut`, `old(...)`, `modifies(...)`, and `[test prove]` theorem promotion.
+import /std/collections/*
+import /std/test/*
+
+[void prove effects(none)
+ modifies(values)
+ ensure(count(values) == old(count(values)),
+        forall(k in 0..count(values)) { values[k] == old(values[count(values) - 1 - k]) })]
+reverse_in_place([Reference<array<i32>> mut] values) {
+  [i32] n{count(values)}
+  [i32 mut] left{0}
+  [i32 mut] right{n - 1}
+
+  while(left < right)
+      [invariant(0 <= left, left + right == n - 1, count(values) == n)
+       invariant(forall(k in 0..left) {
+         values[k] == old(values[n - 1 - k]) && values[n - 1 - k] == old(values[k])
+       })
+       invariant(forall(k in left..right + 1) { values[k] == old(values[k]) })
+       decreases(right - left)] {
+    [i32] tmp{values[left]}
+    dereference(values)[left] = dereference(values)[right]
+    dereference(values)[right] = tmp
+    ++left
+    --right
+  }
+}
+
+[test prove effects(heap_alloc)]
+reverse_is_involution([array<i32>] values) {
+  [array<i32> mut] copy{values}
+  reverse_in_place(location(copy))
+  reverse_in_place(location(copy))
+  check(count(copy) == count(values))
+  check(forall(k in 0..count(values)) { copy[k] == values[k] })
+}
+
+[return<int>]
+main() {
+  return(0)
+}
