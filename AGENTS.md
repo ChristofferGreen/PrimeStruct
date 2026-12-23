@@ -29,8 +29,7 @@ build and layout solidify.
 - Docs layout: `docs/PrimeStruct.md` (index) and `docs/spec/` (the specification); `docs/guides/` (contributor guides and
   references such as `CodeExamples.md`, `PrimeStruct_SyntaxSpec.md`, `Embedding.md`, `TestWatchdog.md`);
   `docs/architecture/` (design plans, prototypes and design notes); `docs/roadmap/` (`todo.md`, `todo_finished.md`,
-  `todo_log.md`, `todo_archive/`, inventories and generated tables). `docs/failing_tests.md` stays at the top level
-  because `scripts/compile.sh` writes that path (see `TODO-7334`).
+  `todo_log.md`, `todo_archive/`, `failing_tests.md`, inventories and generated tables).
 - Primary design doc: `docs/PrimeStruct.md` (the index of the split specification in `docs/spec/*.md`; each part is
   classified normative / design direction / implementation note / roadmap, and `scripts/checks/check_spec_docs.py` keeps the
   index and links consistent).
@@ -470,7 +469,7 @@ these steps when a release run fails:
 
 2. Record failures
    - Immediately add every failing case under "Open Failures" in
-     `docs/failing_tests.md` (``- `<exact ctest name>`: location, command, note``).
+     `docs/roadmap/failing_tests.md` (``- `<exact ctest name>`: location, command, note``).
      Keep only current failures there; history lives in `docs/roadmap/todo_archive/`.
      Remove an entry only after the fix is verified in a release-mode run
      (ctest `PrimeStruct_failing_tests_doc` fails on a listed test that passes).
@@ -488,14 +487,14 @@ these steps when a release run fails:
      — run it with the same args you saw in the failing `LastTest.log`.
    - Save backtrace artifacts alongside the failing test entry (e.g.,
      `build-release/backtrace-<test>.txt`). Link them from
-     `docs/failing_tests.md` if helpful.
+     `docs/roadmap/failing_tests.md` if helpful.
 
 5. Triage and implement a focused fix
    - Use the backtrace + doctest output to identify the smallest, correct
      change. Prefer guarding a dangling reference or null pointer over large
      refactors unless the root cause requires it.
    - Add or update unit tests when the fix closes a behavior gap.
-   - Keep changes minimal and localized; update `docs/failing_tests.md` and
+   - Keep changes minimal and localized; update `docs/roadmap/failing_tests.md` and
      `docs/roadmap/todo.md` with intent and follow-up work as needed.
 
 6. Verify locally and in release mode
@@ -510,7 +509,7 @@ these steps when a release run fails:
 7. Commit and document
    - Commit using the repository git commit conventions (imperative 50-char
      subject, blank line, wrapped body at 72 chars). Include a short note in
-     `docs/failing_tests.md` and any relevant `workspaces/agent-*/MERGE.md`.
+     `docs/roadmap/failing_tests.md` and any relevant `workspaces/agent-*/MERGE.md`.
 
 8. Optional CI / follow-up
    - If the fix requires follow-up performance or memory checks, run the
@@ -523,5 +522,5 @@ Notes and best practices
    edits. Backtraces avoid wasting time on incorrect fixes.
  - Use the `manage_todo_list` agent tool to keep triage steps visible and
    checkpointed for reviewers.
- - Keep `docs/failing_tests.md` minimal and authoritative; it is the single
+ - Keep `docs/roadmap/failing_tests.md` minimal and authoritative; it is the single
    source of truth for release-mode failures.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep docs/failing_tests.md to current failures only (TODO-5367).
+"""Keep docs/roadmap/failing_tests.md to current failures only (TODO-5367).
 
 Checks:
   * the file stays short (history belongs in docs/roadmap/todo_archive/);
@@ -56,7 +56,7 @@ def check(text: str, run_test) -> list[str]:
     problems = []
     lines = text.count("\n") + 1
     if lines > MAX_LINES:
-        problems.append(f"docs/failing_tests.md has {lines} lines (max {MAX_LINES}); move history to docs/roadmap/todo_archive/")
+        problems.append(f"docs/roadmap/failing_tests.md has {lines} lines (max {MAX_LINES}); move history to docs/roadmap/todo_archive/")
     managed = managed_failure_count(text)
     if managed > MAX_MANAGED_FAILURES:
         problems.append(
@@ -90,7 +90,7 @@ def main() -> int:
             )
         return result.returncode, result.stdout + result.stderr
 
-    text = (args.root / "docs" / "failing_tests.md").read_text(encoding="utf-8")
+    text = (args.root / "docs" / "roadmap" / "failing_tests.md").read_text(encoding="utf-8")
     problems = check(text, run_test)
     if problems:
         print("failing_tests.md check failed:")

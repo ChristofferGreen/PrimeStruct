@@ -781,7 +781,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       // duplicate re-derived here). When it reports "not resolved", the
       // dispatch must return Unknown rather than quietly re-deriving an
       // answer from semantic facts or raw locals - see TODO-5302 round 7
-      // (docs/failing_tests.md) for the bug this duplicate caused.
+      // (docs/roadmap/failing_tests.md) for the bug this duplicate caused.
       if (callReturnResolution == CallExpressionReturnKindResolution::MatchedButUnsupported) {
         return LocalInfo::ValueKind::Unknown;
       }

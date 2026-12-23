@@ -51,7 +51,7 @@ TEST_CASE("collection wildcard import transitively exposes legacy vector wrapper
   // helper names end up reachable from a bare `import /std/collections/*`
   // too — there is no current mechanism to scope a merged file's own
   // imports away from the top-level program's visible surface. This is a
-  // known architectural gap (see docs/failing_tests.md), not the originally
+  // known architectural gap (see docs/roadmap/failing_tests.md), not the originally
   // intended "helpers stay private" outcome, but it is what a bare
   // `import /std/collections/*` actually publishes today.
   const std::string source = R"(

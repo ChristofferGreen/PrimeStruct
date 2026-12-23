@@ -124,7 +124,7 @@ Pipeline operating rules:
 - `--lint=raise` replaces the emit with a report of the constructs that a plainer spelling lowers identically (an implied
   literal suffix, an operator written as a call), each with its replacement; see docs/spec/integration-and-tooling.md
   (Raise lint).
-- Release validation failures are tracked in `docs/failing_tests.md`. Every
+- Release validation failures are tracked in `docs/roadmap/failing_tests.md`. Every
   release test run must record newly failing doctest cases there before new
   implementation work starts, and the TODO queue must prioritize fixing those
   failures ahead of fresh feature work.

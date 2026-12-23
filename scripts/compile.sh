@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="$ROOT_DIR/build-debug"
 BUILD_TYPE="Debug"
 SKIP_TESTS=0
-FAILING_TESTS_DOC="$ROOT_DIR/docs/failing_tests.md"
+FAILING_TESTS_DOC="$ROOT_DIR/docs/roadmap/failing_tests.md"
 FAILING_TESTS_START_MARKER="<!-- compile.sh:failing-tests:start -->"
 FAILING_TESTS_END_MARKER="<!-- compile.sh:failing-tests:end -->"
 
@@ -210,7 +210,7 @@ CTEST_STATUS=$?
 set -e
 
 if ! update_failing_tests_doc "$CTEST_STATUS" "$CTEST_JOBS"; then
-  echo "Failed to update docs/failing_tests.md." >&2
+  echo "Failed to update docs/roadmap/failing_tests.md." >&2
   if [[ "$CTEST_STATUS" -eq 0 ]]; then
     exit 1
   fi

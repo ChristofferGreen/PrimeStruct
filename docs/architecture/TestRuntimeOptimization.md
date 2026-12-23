@@ -3,7 +3,7 @@
 Status: investigation started, not yet a plan. This doc exists to track
 findings and decisions as we work toward a fast, hang-proof test suite.
 Prerequisite: land the current `primestruct.semantics.type_resolution_graph`
-green-out sweep first (see `docs/failing_tests.md` for that work's status)
+green-out sweep first (see `docs/roadmap/failing_tests.md` for that work's status)
 before investing heavily here, since a moving test surface makes timing
 data stale.
 
@@ -31,7 +31,7 @@ unsharded, ad-hoc invocation of
 was left running as a background task and was discovered still spinning
 (100% CPU, not blocked) after **2 hours 13 minutes** — nowhere near the
 ~20-30 minute range this suite has historically taken end-to-end (see the
-"Methodology note" in `docs/failing_tests.md`). This is a genuine hang,
+"Methodology note" in `docs/roadmap/failing_tests.md`). This is a genuine hang,
 not just a slow suite, and it went undetected for that long specifically
 *because* the ad-hoc invocation had no timeout.
 
@@ -42,7 +42,7 @@ did its job: most shards complete in seconds, and shard
 while sibling shards launched around the same time finished and were
 replaced by new ones. This matches an existing historical note referencing
 that same shard range as previously timeout-prone
-(`docs/failing_tests.md` / earlier session history around shards
+(`docs/roadmap/failing_tests.md` / earlier session history around shards
 `181_190`, `191_200`, `201_210`).
 
 **Working conclusion so far:** always drive suite runs through CTest's own
@@ -127,7 +127,7 @@ by the normal queue rather than living only as prose in this doc:
   `--test-case=` bisection, determine real-cost vs. hang vs. environment
   artifact, fix or file the follow-up.
 - **TODO-4707** — fix the cross-test-case pollution documented in
-  `docs/failing_tests.md` (the ~114-case spurious-failure artifact in
+  `docs/roadmap/failing_tests.md` (the ~114-case spurious-failure artifact in
   `calls_flow.collections` and the `imports` wildcard-surface case) that's
   the reason suites are sharded into small 10-case chunks at all; a
   smaller shard count once this is proven clean is a natural follow-up,

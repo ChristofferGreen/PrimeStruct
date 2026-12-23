@@ -169,7 +169,7 @@ Per-milestone (hours; end of Step 1, end of Step 2, end of Step 3): the
 sharded CTest gate (`ctest --test-dir <build> --output-on-failure
 --parallel N`), which is the repository's authoritative green signal. Do
 NOT gate on running a whole doctest binary unsharded in one process:
-`docs/failing_tests.md` documents deterministic cross-test-case state
+`docs/roadmap/failing_tests.md` documents deterministic cross-test-case state
 pollution in that mode (100+ phantom failures in
 `semantics.calls_flow.collections` alone, byte-identical on unmodified
 baselines). If an unsharded corpus run is used for a quick comparison
