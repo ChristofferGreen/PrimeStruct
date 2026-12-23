@@ -2449,3 +2449,255 @@ TEST_CASE("sccp folds entry guard on float_series and aggregate shaped IR") {
     CHECK(outcome.result == 0);
   }
 }
+
+TEST_CASE("licm hoists pure loop-invariant arithmetic into preheader") {
+  // local 0 = a (2), local 1 = b (3), local 2 = c (4), local 3 = n (5)
+  // local 4 = 0 (i), local 5 = 0 (sum)
+  // while (i < n) {
+  //   sum = sum + (a * b + c);
+  //   i = i + 1;
+  // }
+  // return sum;
+  primec::IrModule module = moduleOf(assemble({"PushI32 2",
+                                               "StoreLocal 0",
+                                               "PushI32 3",
+                                               "StoreLocal 1",
+                                               "PushI32 4",
+                                               "StoreLocal 2",
+                                               "PushI32 5",
+                                               "StoreLocal 3",
+                                               "PushI32 0",
+                                               "StoreLocal 4",
+                                               "PushI32 0",
+                                               "StoreLocal 5",
+                                               // 12: loop header
+                                               "LoadLocal 4",
+                                               "LoadLocal 3",
+                                               "CmpLtI32",
+                                               "JumpIfZero 29",
+                                               // 16: loop body
+                                               "LoadLocal 5",
+                                               "LoadLocal 0",
+                                               "LoadLocal 1",
+                                               "MulI32",
+                                               "LoadLocal 2",
+                                               "AddI32",
+                                               "AddI32",
+                                               "StoreLocal 5",
+                                               "LoadLocal 4",
+                                               "PushI32 1",
+                                               "AddI32",
+                                               "StoreLocal 4",
+                                               "Jump 12",
+                                               // 29: exit
+                                               "LoadLocal 5",
+                                               "ReturnI32"}),
+                                     0);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"licm"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  // MulI32 must now appear before the loop header comparison (CmpLtI32).
+  const size_t mulPos = text.find("MulI32");
+  const size_t cmpPos = text.find("CmpLtI32");
+  REQUIRE(mulPos != std::string::npos);
+  REQUIRE(cmpPos != std::string::npos);
+  CHECK(mulPos < cmpPos);
+  // Verify runtime result: a=2, b=3, c=4, n=5 -> 5 * (2*3 + 4) = 50.
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 50);
+}
+
+TEST_CASE("licm hoists loop-invariant local load and leaves loop-modified local") {
+  // local 0 = x (7, invariant), local 1 = n (4, invariant)
+  // local 2 = 0 (i, modified), local 3 = 0 (sum, modified)
+  // while (i < n) {
+  //   sum = sum + x;
+  //   i = i + 1;
+  // }
+  // return sum;
+  primec::IrModule module = moduleOf(assemble({"PushI32 7",
+                                               "StoreLocal 0",
+                                               "PushI32 4",
+                                               "StoreLocal 1",
+                                               "PushI32 0",
+                                               "StoreLocal 2",
+                                               "PushI32 0",
+                                               "StoreLocal 3",
+                                               // 8: loop header
+                                               "LoadLocal 2",
+                                               "LoadLocal 1",
+                                               "CmpLtI32",
+                                               "JumpIfZero 21",
+                                               // 12: loop body
+                                               "LoadLocal 3",
+                                               "LoadLocal 0",
+                                               "AddI32",
+                                               "StoreLocal 3",
+                                               "LoadLocal 2",
+                                               "PushI32 1",
+                                               "AddI32",
+                                               "StoreLocal 2",
+                                               "Jump 8",
+                                               // 21: exit
+                                               "LoadLocal 3",
+                                               "ReturnI32"}),
+                                     0);
+
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"licm"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  // Loop-invariant LoadLocal local 0 and LoadLocal local 1 must be hoisted before CmpLtI32.
+  const size_t cmpPos = text.find("CmpLtI32");
+  REQUIRE(cmpPos != std::string::npos);
+  const size_t load0Pos = text.find("LoadLocal local 0");
+  REQUIRE(load0Pos != std::string::npos);
+  CHECK(load0Pos < cmpPos);
+  // Loop-modified LoadLocal local 2 must still be loaded inside the loop (before Jump back-edge).
+  const size_t load2InLoop = text.find("LoadLocal local 2", cmpPos);
+  CHECK(load2InLoop != std::string::npos);
+  // Verify runtime result: x=7, n=4 -> 28.
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 28);
+}
+
+TEST_CASE("licm does not hoist trapping DivI32 from inside a conditional branch") {
+  // local 0 = a (10), local 1 = b (0), local 2 = flag (0), local 3 = n (3)
+  // local 4 = 0 (i), local 5 = 0 (acc)
+  // while (i < n) {
+  //   if (flag != 0) {
+  //     acc = acc + (a / b);
+  //   }
+  //   i = i + 1;
+  // }
+  // return acc;
+  primec::IrModule module = moduleOf(assemble({"PushI32 10",
+                                               "StoreLocal 0",
+                                               "PushI32 0",
+                                               "StoreLocal 1",
+                                               "PushI32 0",
+                                               "StoreLocal 2",
+                                               "PushI32 3",
+                                               "StoreLocal 3",
+                                               "PushI32 0",
+                                               "StoreLocal 4",
+                                               "PushI32 0",
+                                               "StoreLocal 5",
+                                               // 12: loop header
+                                               "LoadLocal 4",
+                                               "LoadLocal 3",
+                                               "CmpLtI32",
+                                               "JumpIfZero 29",
+                                               // 16: if (flag != 0)
+                                               "LoadLocal 2",
+                                               "JumpIfZero 24",
+                                               // 18: then
+                                               "LoadLocal 5",
+                                               "LoadLocal 0",
+                                               "LoadLocal 1",
+                                               "DivI32",
+                                               "AddI32",
+                                               "StoreLocal 5",
+                                               // 24: i = i + 1
+                                               "LoadLocal 4",
+                                               "PushI32 1",
+                                               "AddI32",
+                                               "StoreLocal 4",
+                                               "Jump 12",
+                                               // 29: exit
+                                               "LoadLocal 5",
+                                               "ReturnI32"}),
+                                     0);
+  primec::OptimizationOptions options;
+  options.enabledPasses = {"licm"};
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+      error);
+  const std::string text = listing(module);
+  CAPTURE(text);
+  // DivI32 must NOT be hoisted before CmpLtI32.
+  const size_t divPos = text.find("DivI32");
+  const size_t cmpPos = text.find("CmpLtI32");
+  REQUIRE(divPos != std::string::npos);
+  REQUIRE(cmpPos != std::string::npos);
+  CHECK(divPos > cmpPos);
+  // With flag=0 and b=0, the loop must NOT divide by zero and must return 0.
+  const optimizer_test::Outcome outcome = optimizer_test::run(module);
+  REQUIRE(outcome.ok);
+  CHECK(outcome.result == 0);
+}
+
+TEST_CASE("licm preserves zero-trip loop semantics") {
+  const auto runWithN = [](const char *pushN) -> optimizer_test::Outcome {
+    primec::IrModule module = moduleOf(assemble({"PushI32 2",
+                                                 "StoreLocal 0",
+                                                 "PushI32 3",
+                                                 "StoreLocal 1",
+                                                 "PushI32 4",
+                                                 "StoreLocal 2",
+                                                 pushN,
+                                                 "StoreLocal 3",
+                                                 "PushI32 0",
+                                                 "StoreLocal 4",
+                                                 "PushI32 42",
+                                                 "StoreLocal 5",
+                                                 // 12: loop header
+                                                 "LoadLocal 4",
+                                                 "LoadLocal 3",
+                                                 "CmpLtI32",
+                                                 "JumpIfZero 29",
+                                                 // 16: loop body
+                                                 "LoadLocal 5",
+                                                 "LoadLocal 0",
+                                                 "LoadLocal 1",
+                                                 "MulI32",
+                                                 "LoadLocal 2",
+                                                 "AddI32",
+                                                 "AddI32",
+                                                 "StoreLocal 5",
+                                                 "LoadLocal 4",
+                                                 "PushI32 1",
+                                                 "AddI32",
+                                                 "StoreLocal 4",
+                                                 "Jump 12",
+                                                 // 29: exit
+                                                 "LoadLocal 5",
+                                                 "ReturnI32"}),
+                                       0);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"licm"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+        error);
+    return optimizer_test::run(module);
+  };
+  // Zero iterations: must return initial sum (42).
+  const optimizer_test::Outcome zeroOutcome = runWithN("PushI32 0");
+  REQUIRE(zeroOutcome.ok);
+  CHECK(zeroOutcome.result == 42);
+  // Non-zero iterations: 42 + 3 * (2*3 + 4) = 72.
+  const optimizer_test::Outcome nonzeroOutcome = runWithN("PushI32 3");
+  REQUIRE(nonzeroOutcome.ok);
+  CHECK(nonzeroOutcome.result == 72);
+}

@@ -125,6 +125,12 @@ const std::vector<IrOptimizationPass> &irOptimizationPasses() {
         IrTargetsNoGpu},
        nullptr,
        &ir_opt::runTailMergeSsa},
+      {{"licm",
+        "hoist pure non-trapping and loop-invariant local loads out of natural loops",
+        2,
+        IrTargetsNoGpu},
+       nullptr,
+       &ir_opt::runLicmSsa},
       {{"erase-proved-checks",
         "erase bounds, contract, and zero-guard checks proved infeasible by Tier 1 SSA range "
         "analysis (opt-in via --erase-proved-checks)",

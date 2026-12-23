@@ -15,6 +15,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassCfgSimplify.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassConstFold.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassIfConvert.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassLicm.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassLoopRotate.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassLocalSroa.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassSccp.cpp

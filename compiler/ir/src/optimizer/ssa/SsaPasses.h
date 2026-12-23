@@ -48,6 +48,12 @@ bool runLoopRotateSsa(SsaFunction &function,
                       bool &changed,
                       std::string &error);
 
+bool runLicmSsa(SsaFunction &function,
+                const SsaModule &module,
+                const IrPassContext &context,
+                bool &changed,
+                std::string &error);
+
 bool runIfConvertSsa(SsaFunction &function,
                      const SsaModule &module,
                      const IrPassContext &context,
