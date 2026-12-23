@@ -3,6 +3,7 @@ primestructUseComponentIncludeDirs()
 set(PRIMESTRUCT_SUPPORT_SOURCES
   src/BuiltinArrayAccessNameClassifier.cpp
   src/CallNames.cpp
+  src/CliUsage.cpp
   src/CollectionSpellingClassifier.cpp
   src/CompileArena.cpp
   src/CompileContext.cpp

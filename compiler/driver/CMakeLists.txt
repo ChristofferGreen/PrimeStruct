@@ -17,7 +17,6 @@ set(PRIMESTRUCT_DRIVER_SOURCES
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildScriptCache.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/CliDriver.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/DiagnosticSnippets.cpp
-  ${CMAKE_SOURCE_DIR}/compiler/driver/src/CliUsage.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/CompilePipeline.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/CompilePipelineSource.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/CompilePipelineStdlib.cpp

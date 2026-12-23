@@ -32,7 +32,7 @@ if(TARGET primec_generated_cpp_pch)
 endif()
 
 add_executable(primevm src/primevm_main.cpp)
-target_link_libraries(primevm PRIVATE primec_driver_lib primec_ir_lib primec_runtime_lib primec_native_jit_lib)
+target_link_libraries(primevm PRIVATE primec_ir_core_lib primec_runtime_lib primec_native_jit_lib primec_support_lib)
 if(PRIMESTRUCT_MIMALLOC_LINKED)
   target_link_libraries(primevm PRIVATE mimalloc)
 endif()

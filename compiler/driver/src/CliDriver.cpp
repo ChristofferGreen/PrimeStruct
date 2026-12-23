@@ -30,31 +30,6 @@ std::vector<DiagnosticRelatedSpan> normalizeRelatedSpanFiles(std::vector<Diagnos
 
 } // namespace
 
-std::string transformAvailability(const TransformInfo &info) {
-  std::string availability;
-  if (info.availableInPrimec) {
-    availability = "primec";
-  }
-  if (info.availableInPrimevm) {
-    if (!availability.empty()) {
-      availability += ",";
-    }
-    availability += "primevm";
-  }
-  if (availability.empty()) {
-    return "none";
-  }
-  return availability;
-}
-
-void printTransformList(std::ostream &out) {
-  out << "name\tphase\taliases\tavailability\n";
-  for (const auto &transform : listTransforms()) {
-    out << transform.name << '\t' << transformPhaseName(transform.phase) << '\t' << transform.aliases << '\t'
-        << transformAvailability(transform) << '\n';
-  }
-}
-
 int emitCliFailure(std::ostream &err, const Options &options, const CliFailure &failure) {
   std::vector<DiagnosticRecord> diagnostics;
   if (failure.diagnosticInfo.has_value() && !failure.diagnosticInfo->records.empty()) {

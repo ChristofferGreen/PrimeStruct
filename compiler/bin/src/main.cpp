@@ -21,7 +21,7 @@
 #include "primec/ir/IrPreparation.h"
 #include "primec/pipeline/LibraryLink.h"
 #include "primec/ir_lowerer/IrLowererLegacyCollectionBranchCounters.h"
-#include "primec/pipeline/CliUsage.h"
+#include "primec/support/CliUsage.h"
 #include "primec/support/Options.h"
 #include "primec/support/OptionsParser.h"
 

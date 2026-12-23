@@ -1,4 +1,4 @@
-#include "primec/pipeline/CliUsage.h"
+#include "primec/support/CliUsage.h"
 
 #include "primec/support/Diagnostics.h"
 #include "primec/support/EmitKind.h"
@@ -259,6 +259,31 @@ void printPrimevmUsage(std::ostream &err) {
 }
 
 } // namespace
+
+std::string transformAvailability(const TransformInfo &info) {
+  std::string availability;
+  if (info.availableInPrimec) {
+    availability = "primec";
+  }
+  if (info.availableInPrimevm) {
+    if (!availability.empty()) {
+      availability += ",";
+    }
+    availability += "primevm";
+  }
+  if (availability.empty()) {
+    return "none";
+  }
+  return availability;
+}
+
+void printTransformList(std::ostream &out) {
+  out << "name\tphase\taliases\tavailability\n";
+  for (const auto &transform : listTransforms()) {
+    out << transform.name << '\t' << transformPhaseName(transform.phase) << '\t'
+        << transform.aliases << '\t' << transformAvailability(transform) << '\n';
+  }
+}
 
 int reportArgumentError(std::ostream &err,
                         const Options &options,

@@ -29,9 +29,6 @@ struct CliFailure {
 
 using IrLoweringErrorNormalizer = void (*)(std::string &error);
 
-std::string transformAvailability(const TransformInfo &info);
-void printTransformList(std::ostream &out);
-
 int emitCliFailure(std::ostream &err, const Options &options, const CliFailure &failure);
 
 CliFailure describeCompilePipelineFailure(const CompilePipelineOutput &output);
