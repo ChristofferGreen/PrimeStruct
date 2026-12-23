@@ -3253,6 +3253,7 @@ are left unarchived.
 | TODO-7199 | The coverage document has no size for a definition no test reaches | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7205 | `PrimeStruct_native_ui_stdlib` and `PrimeStruct_native_ui_process` reach the hard cap in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-09 |
 | TODO-7210 | `--emit=interface` drops the `require(...)` and `ensure(...)` contracts of a public function | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
+| TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-7216 | A public non-generic function with a `require` or `ensure` contract cannot be compiled into a library | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7222 | A new debug session starts with the breakpoints of one file only | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7223 | A compiled program passes no pointer for an empty text argument of a UI call, the VM an empty string | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
@@ -3302,6 +3303,7 @@ are left unarchived.
 | TODO-7319 | Each target sees only the include directories of its component and its `depends` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7324 | `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7329 | `BuildRunner.cpp` forks and execs under `PRIMESTRUCT_EMBED_NO_PROCESS`, so the embed library references for... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-7340 | Docs cite scripts that do not exist (`scripts/measure_app_startup.sh`, `scripts/run_arena_poison_audit.sh`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7347 | `SsaModule` types and a deterministic text printer for the typed SSA IR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7348 | `SsaModule` verifier: dominance, block-parameter arity and types, operand and result types, terminators | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
@@ -3615,6 +3617,7 @@ are left unarchived.
 | TODO-8026 | Handle `End` terminators and `AddressOfLocal` in structured Wasm SSA emitter and retire legacy tracked-stac... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8027 | Split oversized stdlib `.prime` monoliths (`native.prime`, `image.prime`, `outline.prime`) and add stdlib f... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8028 | Burn down `surface_audit_exemptions.txt` (98 files) and retire dead legacy/compat/experimental collection f... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
+| TODO-8029 | Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 
 <!-- INDEX-END -->
 

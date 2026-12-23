@@ -130,7 +130,6 @@ of sync with them.
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
-| TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | claimed | dev-ide-12 |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
@@ -160,14 +159,12 @@ of sync with them.
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
-| TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | claimed | repo-architecture |
-| TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | ready | verify-ssa |
+| TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | claimed | verify-ssa |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
-| TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | ready | verify-agent-ux |
-| TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | ready | verify-advanced |
+| TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | claimed | verify-agent-ux |
+| TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | claimed | verify-advanced |
 | TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | ready | verify-advanced |
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | ready | ssa-lowerer |
-| TODO-8029 | Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings | claimed | build-hygiene |
 
 ### Ready Now
 
@@ -176,9 +173,6 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
 - TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
-- TODO-7722 (verify-ssa): Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule`
-- TODO-7727 (verify-agent-ux): Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens
-- TODO-7728 (verify-advanced): Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion
 - TODO-7729 (verify-advanced): Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers
 - TODO-8024 (ssa-lowerer): Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
 
@@ -188,10 +182,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 2. TODO-6862
 3. TODO-6866
 4. TODO-8024
-5. TODO-7722
-6. TODO-7727
-7. TODO-7728
-8. TODO-7729
+5. TODO-7729
 
 ### Priority Lanes
 
@@ -663,20 +654,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: deleting the compatibility expansion.
   - repro: `grep expandIndirectCalls src` finds the pass today.
 
-- [~] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7211), 2026-12-23
-  - created_at: 2026-12-09
-  - phase: Development mode follow-up (left by TODO-7140)
-  - parallel_track: dev-ide-12
-  - scope: `primec --format` refuses a file that has a comment (the lexer drops comments, TODO-7140's decision). Once the owner decides how comments are kept (the lexer hands them to the formatter as trivia, or comments stay out of the language in favor of `summary(...)`), keep them in the layout: a comment stays on its line and moves with its statement. Separately, `--format` could apply the raise lint's findings (`--lint=raise`) with the layout in one pass, each already proven to keep the canonical form.
-  - decision: retain comments (2026-12-23, user); keep `//` and `/* */` comments in place via lexer trivia and offer combined `--lint=raise` pass.
-  - acceptance:
-    - a file with `//` and `/* */` comments formats with the comments in place, idempotently, and keeps its canonical hash
-    - or the decision is to refuse, and this leaf is archived
-  - stop_rule: comments and the combined pass; no new layout rules.
-
 - [ ] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
   - owner: ai
   - status: ready
@@ -798,25 +775,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: numeric semantics unification and native stack-template deduplication only.
   - notes: split 2026-12-12 into TODO-7490 (differential matrix), TODO-7491 (arm64 shared encodings) and TODO-7492 (x86_64, blocked on an x86_64 machine); TODO-7490 and TODO-7491 landed. The first acceptance line already holds: `VmFastKernel`, `VmExecutionKernel` and `VmKernelBoundary` call `evalPureOpcode`, as the folder and the C++ emitters do.
 
-- [~] TODO-7334: Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant
+- [~] TODO-7722: Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule`
   - owner: ai
   - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7334), 2026-12-23
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 1 (docs organization), follow-up of TODO-6872
-  - parallel_track: repo-architecture
-  - decision: user approved updating the `failing_tests` path constant in `scripts/compile.sh` (2026-12-23).
-  - scope: `TODO-6872` moved every flat `docs/` file into `spec/`, `guides/`, `architecture/` or `roadmap/` except `docs/failing_tests.md`, because `scripts/compile.sh` (line 8, `FAILING_TESTS_DOC="$ROOT_DIR/docs/failing_tests.md"`, and the message at its end) writes that path and the compile.sh stability rule in `AGENTS.md` freezes the script. With the user's consent to touch compile.sh, change that one constant and message, `git mv docs/failing_tests.md docs/roadmap/failing_tests.md`, and update `scripts/checks/check_failing_tests_doc.py`, `tests/scripts/test_check_failing_tests_doc.py`, `cmake/ResetCTestLogs.cmake`, `AGENTS.md` and every doc that names the path.
-  - acceptance:
-    - top-level `docs/` contains only `PrimeStruct.md` and the four category directories
-    - `scripts/compile.sh --release` still rewrites the managed failing-tests block at the new path, and `PrimeStruct_failing_tests_doc` passes
-  - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
-  - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
-
-
-- [ ] TODO-7722: Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule`
-  - owner: ai
-  - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7722), 2026-12-23
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 6 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-ssa
@@ -842,9 +804,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - each wrong answer, syntax error from the solver or obligation that is `unknown` under the default budget gets its own leaf with the script (`--emit-smt`) attached
   - stop_rule: running and recording; fixes are their own leaves.
 
-- [ ] TODO-7727: Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens
+- [~] TODO-7727: Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7727), 2026-12-23
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 4 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-agent-ux
@@ -857,9 +820,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: outline schema extension and `/std/outline` Trust Lens display updates only.
 
-- [ ] TODO-7728: Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion
+- [~] TODO-7728: Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion
   - owner: ai
   - status: ready
+  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-7728), 2026-12-23
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 5 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-advanced
@@ -899,17 +863,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - unblocks `TODO-7381`
     - `./scripts/compile.sh --release` passes
   - stop_rule: direct `SsaModule` lowering from HIR in `compiler/ir/lowerer/` only.
-
-- [~] TODO-8029: Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8029), 2026-12-23
-  - created_at: 2026-12-23
-  - phase: Architecture audit (2026-12-23)
-  - parallel_track: build-hygiene
-  - scope: `compiler/bin/CMakeLists.txt` and test CMake files explicitly list `primec_backend_registry_lib`, `primec_driver_lib`, `primec_ir_lib`, and `primec_runtime_lib` even though `primec_driver_lib` already exports them `PUBLIC`, emitting `ld: warning: ignoring duplicate libraries` on every link. Clean up `target_link_libraries` across `compiler/` and `tests/` so links are warning-free.
-  - acceptance:
-    - building `primec`, `primevm`, and test binaries produces zero `ignoring duplicate libraries` linker warnings
-    - `check_include_layers.py` and `check_bindgen_isolation.py` pass
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: CMake `target_link_libraries` deduplication only.
