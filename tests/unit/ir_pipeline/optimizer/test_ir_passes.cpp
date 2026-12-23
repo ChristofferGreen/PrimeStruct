@@ -2876,14 +2876,18 @@ TEST_CASE("erase-proved-checks runs cleanly after mem2reg") {
   options.enabledPasses = {"mem2reg", "erase-proved-checks"};
   options.verifyEachPass = true;
   primec::IrOptimizationReport report;
+  std::optional<primec::SsaModule> ssa;
   std::string error;
-  REQUIRE_MESSAGE(
-      primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
-      error);
+  REQUIRE_MESSAGE(primec::optimizeIrModule(
+                      module, options, primec::IrValidationTarget::Vm, report, error, &ssa),
+                  error);
+  REQUIRE(ssa.has_value());
+  const std::string ssaText = primec::formatSsaModule(*ssa);
+  CAPTURE(ssaText);
+  CHECK(ssaText.find("StoreLocal") == std::string::npos);
+  CHECK(ssaText.find("LoadLocal") == std::string::npos);
   const std::string text = listing(module);
   CAPTURE(text);
-  CHECK(text.find("StoreLocal") == std::string::npos);
-  CHECK(text.find("LoadLocal") == std::string::npos);
   CHECK(text.find("Trap") == std::string::npos);
   const optimizer_test::Outcome outcome = optimizer_test::run(module);
   REQUIRE(outcome.ok);
