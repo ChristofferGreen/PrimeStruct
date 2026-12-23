@@ -168,7 +168,6 @@ of sync with them.
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
-| TODO-8010 | Let `primec --prove` read sums, struct methods, `loop` and recursion | claimed | verify-smt |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | deferred | verify-agent-ux |
 | TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | deferred | verify-advanced |
@@ -927,20 +926,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - a note in `docs/roadmap/todo_log.md` under `TODO-8009` with the solver version and the result of each run above
     - each wrong answer, syntax error from the solver or obligation that is `unknown` under the default budget gets its own leaf with the script (`--emit-smt`) attached
   - stop_rule: running and recording; fixes are their own leaves.
-
-- [~] TODO-8010: Let `primec --prove` read sums, struct methods, `loop` and recursion
-  - owner: ai
-  - status: ready
-  - claimed_by: agy-coordinator (../PrimeStruct-wt/todo-8010), 2026-12-23
-  - created_at: 2026-12-21
-  - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`, section 5.2)
-  - parallel_track: verify-smt
-  - scope: `TODO-7724` reports `unsupported` for sums (`pick`/variant values), methods of a struct, `loop(n)`, recursion (a `decreases` on the recursive call, as for loops), `f32`/`f64` and strings. Encode sums as an SMT datatype (tag plus payload per variant, `pick` as a case split), methods as functions with `this` as the first parameter, `loop(n)` as a counted loop, and recursive `[prove]` functions with a `decreases` check at each recursive call; `f32`/`f64` and strings stay unsupported (non-goal of v1, section 5).
-  - acceptance:
-    - golden SMT-LIB2 tests and fake-solver run tests for a function over a sum, a struct method, a `loop(n)` and a recursive function with `decreases`
-    - the `unsupported` cases of `tests/unit/ir_pipeline/optimizer/test_prove_command.cpp` are updated to the constructs that remain unsupported
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the constructs above in the VC generator only; no new solver features.
 
 - [ ] TODO-7727: Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens
   - owner: ai

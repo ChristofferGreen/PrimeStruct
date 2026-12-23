@@ -3592,6 +3592,7 @@ are left unarchived.
 | TODO-8006 | Read the single-type return spelling in a `require`/`ensure` clause with a quantifier | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-8007 | Support ghost parameters on struct methods, templates and lambdas, and ghost struct fields | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
 | TODO-8008 | A view of an owner bound by `pick` (`ok(owner)`) assigned to an outer binding is not rejected as an escape | [2026-12.md](todo_archive/2026-12.md) | 2026-12-21 |
+| TODO-8010 | Let `primec --prove` read sums, struct methods, `loop` and recursion | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8011 | Putting a struct value into a `map<i32, Struct>` stops VM and optexe lowering | [2026-12.md](todo_archive/2026-12.md) | 2026-12-22 |
 | TODO-8012 | A `map<string, Struct>` insert stops lowering with "unsupported operand types for not_equal" | [2026-12.md](todo_archive/2026-12.md) | 2026-12-22 |
 | TODO-8013 | A `map<K, V>` field of a struct stops lowering on every backend | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
