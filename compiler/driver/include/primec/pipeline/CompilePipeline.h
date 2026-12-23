@@ -9,10 +9,10 @@
 #include "primec/semantics/Semantics.h"
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <variant>
-#include <vector>
 #include <vector>
 
 namespace primec {
@@ -59,9 +59,15 @@ struct CompilePipelineBenchmarkConfig {
   bool semanticDisableGraphLocalAutoDependencyScratchPmr = false;
 };
 
+struct CompilePipelineSourceCache;
+
+std::shared_ptr<CompilePipelineSourceCache> makeCompilePipelineSourceCache();
+
 struct CompilePipelineRunConfig {
   bool skipSemanticProductForNonConsumingPath = false;
+  bool skipOutlineEmit = false;
   const CompilePipelineBenchmarkConfig *benchmark = nullptr;
+  std::shared_ptr<CompilePipelineSourceCache> sourceCache;
 };
 
 struct CompilePipelineOutput {

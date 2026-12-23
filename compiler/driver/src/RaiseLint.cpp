@@ -4,6 +4,13 @@
 #include "primec/frontend/SourceOverrides.h"
 
 #include <algorithm>
+#include <atomic>
+#include <condition_variable>
+#include <cstdint>
+#include <deque>
+#include <mutex>
+#include <optional>
+#include <thread>
 #include <tuple>
 
 namespace primec {
@@ -64,26 +71,84 @@ std::map<std::string, std::string> applyProposals(const std::vector<RaiseLintFil
   return overrides;
 }
 
+struct ProbeKey {
+  RaiseComparison comparison = RaiseComparison::Canonical;
+  std::map<std::string, std::string> overrides;
+
+  bool operator<(const ProbeKey &other) const {
+    return std::tie(comparison, overrides) < std::tie(other.comparison, other.overrides);
+  }
+};
+
+class ProbeCache {
+public:
+  ProbeCache(const RaiseCanonicalizer &canonicalize, std::atomic<int> &compiles)
+      : canonicalize_(canonicalize), compiles_(compiles) {
+  }
+
+  bool evaluate(const std::map<std::string, std::string> &overrides,
+                RaiseComparison comparison,
+                std::string &digest) {
+    ProbeKey key{comparison, overrides};
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      const auto found = entries_.find(key);
+      if (found != entries_.end()) {
+        if (!found->second.has_value()) {
+          return false;
+        }
+        digest = *found->second;
+        return true;
+      }
+    }
+    compiles_.fetch_add(1, std::memory_order_relaxed);
+    std::string computed;
+    const bool ok = canonicalize_(key.overrides, comparison, computed);
+    std::lock_guard<std::mutex> lock(mutex_);
+    entries_.emplace(std::move(key),
+                     ok ? std::optional<std::string>(computed) : std::optional<std::string>());
+    if (ok) {
+      digest = std::move(computed);
+    }
+    return ok;
+  }
+
+private:
+  const RaiseCanonicalizer &canonicalize_;
+  std::atomic<int> &compiles_;
+  std::mutex mutex_;
+  std::map<ProbeKey, std::optional<std::string>> entries_;
+};
+
+struct VerifyTask {
+  size_t ruleIndex = 0;
+  size_t first = 0;
+  size_t last = 0;
+};
+
+struct RuleVerificationState {
+  std::vector<Proposal> proposals;
+  std::vector<uint8_t> accepted;
+  std::string ruleDigest;
+  RaiseComparison comparison = RaiseComparison::Canonical;
+};
+
 // Marks the proposals [first, last) whose rewrite keeps the canonical form. All of them are tried at once; when that
 // changes the program, the range is halved until the culprits stand alone, so a clean program costs one compile.
-void verifyRange(const std::vector<RaiseLintFile> &files,
-                 const std::vector<Proposal> &proposals,
-                 size_t first,
-                 size_t last,
-                 const std::string &baseDigest,
-                 RaiseComparison comparison,
-                 const RaiseCanonicalizer &canonicalize,
-                 int &compiles,
-                 std::vector<bool> &accepted) {
+void verifyRangeSequential(const std::vector<RaiseLintFile> &files,
+                           RuleVerificationState &state,
+                           size_t first,
+                           size_t last,
+                           ProbeCache &probeCache) {
   if (first >= last) {
     return;
   }
   std::string digest;
-  ++compiles;
-  if (canonicalize(applyProposals(files, proposals, first, last), comparison, digest) &&
-      digest == baseDigest) {
+  if (probeCache.evaluate(
+          applyProposals(files, state.proposals, first, last), state.comparison, digest) &&
+      digest == state.ruleDigest) {
     for (size_t i = first; i < last; ++i) {
-      accepted[i] = true;
+      state.accepted[i] = 1;
     }
     return;
   }
@@ -91,10 +156,84 @@ void verifyRange(const std::vector<RaiseLintFile> &files,
     return;
   }
   const size_t middle = first + (last - first) / 2;
-  verifyRange(
-      files, proposals, first, middle, baseDigest, comparison, canonicalize, compiles, accepted);
-  verifyRange(
-      files, proposals, middle, last, baseDigest, comparison, canonicalize, compiles, accepted);
+  verifyRangeSequential(files, state, first, middle, probeCache);
+  verifyRangeSequential(files, state, middle, last, probeCache);
+}
+
+void verifyRulesParallel(const std::vector<RaiseLintFile> &files,
+                         std::vector<RuleVerificationState> &ruleStates,
+                         ProbeCache &probeCache,
+                         unsigned maxWorkers) {
+  std::mutex queueMutex;
+  std::condition_variable queueCv;
+  std::deque<VerifyTask> queue;
+  size_t activeTasks = 0;
+  bool done = false;
+
+  for (size_t ruleIndex = 0; ruleIndex < ruleStates.size(); ++ruleIndex) {
+    if (!ruleStates[ruleIndex].proposals.empty() && !ruleStates[ruleIndex].ruleDigest.empty()) {
+      queue.push_back(VerifyTask{ruleIndex, 0, ruleStates[ruleIndex].proposals.size()});
+    }
+  }
+  if (queue.empty()) {
+    return;
+  }
+
+  const size_t workerCount = std::max<size_t>(1, std::min<size_t>(maxWorkers, 16));
+  auto worker = [&]() {
+    while (true) {
+      VerifyTask task;
+      {
+        std::unique_lock<std::mutex> lock(queueMutex);
+        queueCv.wait(lock, [&]() { return done || !queue.empty(); });
+        if (done && queue.empty()) {
+          return;
+        }
+        task = queue.front();
+        queue.pop_front();
+        ++activeTasks;
+      }
+
+      RuleVerificationState &state = ruleStates[task.ruleIndex];
+      std::string digest;
+      const bool matched =
+          probeCache.evaluate(applyProposals(files, state.proposals, task.first, task.last),
+                              state.comparison,
+                              digest) &&
+          digest == state.ruleDigest;
+      if (matched) {
+        for (size_t i = task.first; i < task.last; ++i) {
+          state.accepted[i] = 1;
+        }
+      }
+
+      {
+        std::lock_guard<std::mutex> lock(queueMutex);
+        if (!matched && task.last - task.first > 1) {
+          const size_t middle = task.first + (task.last - task.first) / 2;
+          queue.push_back(VerifyTask{task.ruleIndex, task.first, middle});
+          queue.push_back(VerifyTask{task.ruleIndex, middle, task.last});
+        }
+        --activeTasks;
+        if (queue.empty() && activeTasks == 0) {
+          done = true;
+          queueCv.notify_all();
+          return;
+        }
+      }
+      queueCv.notify_all();
+    }
+  };
+
+  std::vector<std::thread> threads;
+  threads.reserve(workerCount - 1);
+  for (size_t i = 1; i < workerCount; ++i) {
+    threads.emplace_back(worker);
+  }
+  worker();
+  for (std::thread &thread : threads) {
+    thread.join();
+  }
 }
 
 RaiseFinding makeFinding(const RaiseLintFile &file, const Proposal &proposal) {
@@ -115,8 +254,11 @@ RaiseFinding makeFinding(const RaiseLintFile &file, const Proposal &proposal) {
 
 RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
                              const RaiseCanonicalizer &canonicalize,
-                             const std::unordered_set<std::string> *candidateMethodNames) {
+                             const std::unordered_set<std::string> *candidateMethodNames,
+                             unsigned maxWorkers) {
   RaiseLintResult result;
+  std::atomic<int> compiles{0};
+  ProbeCache probeCache(canonicalize, compiles);
   // The digest of the program as written in each canonical form, made when the first rule that needs it has a proposal.
   std::map<RaiseComparison, std::string> baseDigests;
   const auto baseDigestFor = [&](RaiseComparison comparison, std::string &digest) {
@@ -125,8 +267,7 @@ RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
       digest = found->second;
       return true;
     }
-    ++result.compiles;
-    if (!canonicalize({}, comparison, digest)) {
+    if (!probeCache.evaluate({}, comparison, digest)) {
       return false;
     }
     baseDigests.emplace(comparison, digest);
@@ -134,6 +275,7 @@ RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
   };
   std::string baseDigest;
   if (!baseDigestFor(RaiseComparison::Canonical, baseDigest)) {
+    result.compiles = compiles.load(std::memory_order_relaxed);
     result.error = "the program does not compile";
     return result;
   }
@@ -142,12 +284,17 @@ RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
   for (size_t i = 0; i < files.size(); ++i) {
     lintable[i] = !isRaiseLintExempt(files[i].path) && RaiseScan::make(files[i].text, scans[i]);
   }
-  for (const RaiseRule &rule : raiseRules()) {
-    std::vector<Proposal> proposals = collectProposals(rule, files, lintable, scans);
+  const std::vector<RaiseRule> &rules = raiseRules();
+  std::vector<RuleVerificationState> ruleStates;
+  ruleStates.reserve(rules.size());
+  for (const RaiseRule &rule : rules) {
+    RuleVerificationState state;
+    state.comparison = rule.comparison;
+    state.proposals = collectProposals(rule, files, lintable, scans);
     if (candidateMethodNames != nullptr && std::string(rule.code) == "PSL0008") {
       std::vector<Proposal> filtered;
-      filtered.reserve(proposals.size());
-      for (Proposal &proposal : proposals) {
+      filtered.reserve(state.proposals.size());
+      for (Proposal &proposal : state.proposals) {
         const std::string &text = files[proposal.file].text;
         const size_t openParen = text.find('(', proposal.candidate.begin);
         if (openParen != std::string::npos && openParen < proposal.candidate.end) {
@@ -158,27 +305,31 @@ RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
           }
         }
       }
-      proposals = std::move(filtered);
+      state.proposals = std::move(filtered);
     }
-    std::vector<bool> accepted(proposals.size(), false);
-    std::string ruleDigest;
-    if (!proposals.empty() && baseDigestFor(rule.comparison, ruleDigest)) {
-      verifyRange(files,
-                  proposals,
-                  0,
-                  proposals.size(),
-                  ruleDigest,
-                  rule.comparison,
-                  canonicalize,
-                  result.compiles,
-                  accepted);
+    state.accepted.assign(state.proposals.size(), 0);
+    if (!state.proposals.empty()) {
+      baseDigestFor(rule.comparison, state.ruleDigest);
     }
-    for (size_t i = 0; i < proposals.size(); ++i) {
-      if (accepted[i]) {
-        result.findings.push_back(makeFinding(files[proposals[i].file], proposals[i]));
+    ruleStates.push_back(std::move(state));
+  }
+  if (maxWorkers > 1) {
+    verifyRulesParallel(files, ruleStates, probeCache, maxWorkers);
+  } else {
+    for (RuleVerificationState &state : ruleStates) {
+      if (!state.proposals.empty() && !state.ruleDigest.empty()) {
+        verifyRangeSequential(files, state, 0, state.proposals.size(), probeCache);
       }
     }
   }
+  for (const RuleVerificationState &state : ruleStates) {
+    for (size_t i = 0; i < state.proposals.size(); ++i) {
+      if (state.accepted[i] != 0) {
+        result.findings.push_back(makeFinding(files[state.proposals[i].file], state.proposals[i]));
+      }
+    }
+  }
+  result.compiles = compiles.load(std::memory_order_relaxed);
   std::sort(result.findings.begin(),
             result.findings.end(),
             [](const RaiseFinding &a, const RaiseFinding &b) {

@@ -108,7 +108,8 @@ bool runCompilePipelineImportStage(const Options &options,
                                    CompilePipelineImportStageState &out,
                                    std::string &error,
                                    DiagnosticSink &diagnosticSink,
-                                   const std::vector<std::string> &forcedLazyPaths) {
+                                   const std::vector<std::string> &forcedLazyPaths,
+                                   CompilePipelineSourceCache *sourceCache) {
   ImportResolver importResolver;
   // `--library`: an `import</root>` of a root a library owns reads the interface of its archive.
   std::vector<LoadedLibrary> libraries;
@@ -356,7 +357,8 @@ bool runCompilePipelineImportStage(const Options &options,
                                    lazyKeys,
                                    &unresolvedImport,
                                    &ownedModules,
-                                   &lazyKeysImportedByModules)) {
+                                   &lazyKeysImportedByModules,
+                                   sourceCache)) {
       if (error.rfind("stdlib import requested but", 0) == 0) {
         error += describeStdlibSearch(options);
       }

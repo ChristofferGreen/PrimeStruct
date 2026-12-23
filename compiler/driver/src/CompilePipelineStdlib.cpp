@@ -101,7 +101,8 @@ bool appendStdlibModuleSources(const std::vector<std::string> &importPaths,
                                const std::unordered_set<std::string> &excludedKeys,
                                std::string *unresolvedImport,
                                const std::vector<OwnedStdlibModule> *ownedModules,
-                               std::unordered_set<std::string> *lazyKeysImportedByModules) {
+                               std::unordered_set<std::string> *lazyKeysImportedByModules,
+                               CompilePipelineSourceCache *sourceCache) {
   std::error_code ec;
   std::deque<std::string> pendingKeys;
   std::unordered_set<std::string> queuedKeys;
@@ -225,9 +226,21 @@ bool appendStdlibModuleSources(const std::vector<std::string> &importPaths,
     if (existing != moduleManifestCache.end()) {
       return &existing->second;
     }
+    if (sourceCache != nullptr) {
+      std::lock_guard<std::mutex> lock(sourceCache->mutex);
+      const auto cached = sourceCache->moduleManifests.find(cacheKey);
+      if (cached != sourceCache->moduleManifests.end()) {
+        auto inserted = moduleManifestCache.emplace(cacheKey, cached->second).first;
+        return &inserted->second;
+      }
+    }
     StdlibModuleManifest manifest;
     if (!readStdlibModuleManifest(root, manifest, error)) {
       return nullptr;
+    }
+    if (sourceCache != nullptr) {
+      std::lock_guard<std::mutex> lock(sourceCache->mutex);
+      sourceCache->moduleManifests.emplace(cacheKey, manifest);
     }
     auto inserted = moduleManifestCache.emplace(cacheKey, std::move(manifest)).first;
     return &inserted->second;
@@ -336,14 +349,36 @@ bool appendStdlibModuleSources(const std::vector<std::string> &importPaths,
         if (!seenFiles.insert(importsOnly ? absoluteText + "#imports" : absoluteText).second) {
           return true;
         }
-        std::ifstream file(absoluteText);
-        if (!file) {
-          error = "failed to read stdlib file: " + absoluteText;
-          return false;
+        std::string contents;
+        std::vector<std::string> nestedImports;
+        bool cacheHit = false;
+        if (sourceCache != nullptr) {
+          std::lock_guard<std::mutex> lock(sourceCache->mutex);
+          const auto cachedFile = sourceCache->stdlibFiles.find(absoluteText);
+          const auto cachedImports = sourceCache->stdlibNestedImports.find(absoluteText);
+          if (cachedFile != sourceCache->stdlibFiles.end() &&
+              cachedImports != sourceCache->stdlibNestedImports.end()) {
+            contents = cachedFile->second;
+            nestedImports = cachedImports->second;
+            cacheHit = true;
+          }
         }
-        std::ostringstream buffer;
-        buffer << file.rdbuf();
-        std::string contents = buffer.str();
+        if (!cacheHit) {
+          std::ifstream file(absoluteText);
+          if (!file) {
+            error = "failed to read stdlib file: " + absoluteText;
+            return false;
+          }
+          std::ostringstream buffer;
+          buffer << file.rdbuf();
+          contents = buffer.str();
+          nestedImports = collectStdImportPaths(contents);
+          if (sourceCache != nullptr) {
+            std::lock_guard<std::mutex> lock(sourceCache->mutex);
+            sourceCache->stdlibFiles.emplace(absoluteText, contents);
+            sourceCache->stdlibNestedImports.emplace(absoluteText, nestedImports);
+          }
+        }
         if (importsOnly) {
           std::string kept;
           std::istringstream lines(contents);
@@ -360,6 +395,7 @@ bool appendStdlibModuleSources(const std::vector<std::string> &importPaths,
             kept += '\n';
           }
           contents = std::move(kept);
+          nestedImports = collectStdImportPaths(contents);
         }
         // A file the import resolver already spliced (`import</std/math>` without a library) is in the source
         // once: appending it again would define everything in it twice. Its nested imports are
@@ -377,7 +413,6 @@ bool appendStdlibModuleSources(const std::vector<std::string> &importPaths,
         }
         appended = true;
 
-        const std::vector<std::string> nestedImports = collectStdImportPaths(contents);
         for (const auto &nestedImport : nestedImports) {
           // Same most-specific-key-only queuing as the top-level sourceImports
           // loop above (see TODO-5241/5242 comment there) - a stdlib file's

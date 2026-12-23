@@ -9,10 +9,12 @@
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/Sha256.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <set>
 #include <sstream>
+#include <thread>
 #include <unordered_set>
 #include <variant>
 
@@ -212,35 +214,54 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
   compileOptions.dumpDefinition.clear();
   compileOptions.skipSemanticProductForNonConsumingPath = false;
 
+  auto sourceCache = makeCompilePipelineSourceCache();
+  CompilePipelineRunConfig baseConfig;
+  baseConfig.sourceCache = sourceCache;
+  baseConfig.skipOutlineEmit = true;
+  baseConfig.skipSemanticProductForNonConsumingPath = false;
+
   CompilePipelineErrorStage stage = CompilePipelineErrorStage::None;
   std::string error;
-  CompilePipelineResult base = runCompilePipelineResult(compileOptions, stage, error);
+  CompilePipelineResult base = runCompilePipelineResult(compileOptions, baseConfig, stage, error);
   if (const auto *failure = std::get_if<CompilePipelineFailureResult>(&base)) {
     return emitCliFailure(err, options, describeCompilePipelineFailure(*failure));
   }
   const CompilePipelineOutput &baseOutput = std::get<CompilePipelineSuccessResult>(base).output;
   const std::vector<RaiseLintFile> files = userSourceFiles(baseOutput, options);
 
+  auto digestOf = [](const CompilePipelineOutput &output, RaiseComparison comparison) {
+    return sha256Hex(comparison == RaiseComparison::Inferred ? inferredCanonicalProgramText(output)
+                     : comparison == RaiseComparison::Calls  ? callCanonicalProgramText(output)
+                                                             : canonicalProgramText(output));
+  };
+
   const RaiseCanonicalizer canonicalize = [&](const std::map<std::string, std::string> &overrides,
                                               RaiseComparison comparison,
                                               std::string &digest) {
+    if (overrides.empty()) {
+      digest = digestOf(baseOutput, comparison);
+      return true;
+    }
     const ScopedSourceOverrides scope(overrides);
+    CompilePipelineRunConfig probeConfig;
+    probeConfig.sourceCache = sourceCache;
+    probeConfig.skipOutlineEmit = true;
+    probeConfig.skipSemanticProductForNonConsumingPath = (comparison != RaiseComparison::Inferred);
     CompilePipelineErrorStage variantStage = CompilePipelineErrorStage::None;
     std::string variantError;
     CompilePipelineResult variant =
-        runCompilePipelineResult(compileOptions, variantStage, variantError);
+        runCompilePipelineResult(compileOptions, probeConfig, variantStage, variantError);
     if (const auto *success = std::get_if<CompilePipelineSuccessResult>(&variant)) {
-      digest = sha256Hex(
-          comparison == RaiseComparison::Inferred ? inferredCanonicalProgramText(success->output)
-          : comparison == RaiseComparison::Calls  ? callCanonicalProgramText(success->output)
-                                                  : canonicalProgramText(success->output));
+      digest = digestOf(success->output, comparison);
       return true;
     }
     return false;
   };
   const std::unordered_set<std::string> candidateMethodNames =
       collectCandidateMethodNames(baseOutput);
-  const RaiseLintResult result = runRaiseLint(files, canonicalize, &candidateMethodNames);
+  const unsigned maxWorkers = std::clamp(std::thread::hardware_concurrency(), 1u, 8u);
+  const RaiseLintResult result =
+      runRaiseLint(files, canonicalize, &candidateMethodNames, maxWorkers);
   if (!result.error.empty()) {
     CliFailure failure;
     failure.code = DiagnosticCode::EmitError;

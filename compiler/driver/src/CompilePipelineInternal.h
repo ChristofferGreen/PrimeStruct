@@ -36,6 +36,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <sstream>
 #include <string_view>
@@ -181,17 +182,17 @@ bool sourceMentionsCaseInsensitive(const std::string &text, std::string_view nee
 bool shouldSkipMathWildcardStdlibModule(const std::vector<std::string> &sourceImports,
                                         const std::string &source);
 
-bool appendStdlibModuleSources(
-    const std::vector<std::string> &importPaths,
-    const std::vector<std::string> &sourceImports,
-    const std::vector<std::string> &implicitKeys,
-    std::string &source,
-    std::string &error,
-    ExpandedSource *expandedSource = nullptr,
-    const std::unordered_set<std::string> &excludedKeys = {},
-    std::string *unresolvedImport = nullptr,
-    const std::vector<OwnedStdlibModule> *ownedModules = nullptr,
-    std::unordered_set<std::string> *lazyKeysImportedByModules = nullptr);
+bool appendStdlibModuleSources(const std::vector<std::string> &importPaths,
+                               const std::vector<std::string> &sourceImports,
+                               const std::vector<std::string> &implicitKeys,
+                               std::string &source,
+                               std::string &error,
+                               ExpandedSource *expandedSource = nullptr,
+                               const std::unordered_set<std::string> &excludedKeys = {},
+                               std::string *unresolvedImport = nullptr,
+                               const std::vector<OwnedStdlibModule> *ownedModules = nullptr,
+                               std::unordered_set<std::string> *lazyKeysImportedByModules = nullptr,
+                               CompilePipelineSourceCache *sourceCache = nullptr);
 
 // PRIMESTRUCT_FORCE_LAZY_STDLIB_IMPORTS forces lazy expansion on
 // regardless of Options::experimentalLazyStdlibImports/the CLI flag, so the
@@ -324,7 +325,8 @@ bool runCompilePipelineImportStage(const Options &options,
                                    CompilePipelineImportStageState &out,
                                    std::string &error,
                                    DiagnosticSink &diagnosticSink,
-                                   const std::vector<std::string> &forcedLazyPaths = {});
+                                   const std::vector<std::string> &forcedLazyPaths = {},
+                                   CompilePipelineSourceCache *sourceCache = nullptr);
 
 bool runCompilePipelineTransformStage(
     const Options &options,
@@ -345,4 +347,12 @@ bool runCompilePipelineParseStage(const Options &options,
 void sortParserErrorsForStableOrdering(std::vector<Parser::ErrorInfo> &errors);
 
 } // namespace compile_pipeline_detail
+
+struct CompilePipelineSourceCache {
+  std::mutex mutex;
+  std::unordered_map<std::string, compile_pipeline_detail::StdlibModuleManifest> moduleManifests;
+  std::unordered_map<std::string, std::string> stdlibFiles;
+  std::unordered_map<std::string, std::vector<std::string>> stdlibNestedImports;
+};
+
 } // namespace primec

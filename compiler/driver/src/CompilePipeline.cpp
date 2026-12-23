@@ -126,6 +126,10 @@ void addDefaultStdlibInclude(const std::string &inputPath, std::vector<std::stri
   }
 }
 
+std::shared_ptr<CompilePipelineSourceCache> makeCompilePipelineSourceCache() {
+  return std::make_shared<CompilePipelineSourceCache>();
+}
+
 bool runCompilePipeline(const Options &options,
                         CompilePipelineOutput &output,
                         CompilePipelineErrorStage &errorStage,
@@ -281,8 +285,12 @@ static bool runCompilePipelineRound(const Options &options,
   }
 
   CompilePipelineImportStageState importStage;
-  if (!runCompilePipelineImportStage(
-          options, importStage, error, diagnosticSink, forcedLazyPaths)) {
+  if (!runCompilePipelineImportStage(options,
+                                     importStage,
+                                     error,
+                                     diagnosticSink,
+                                     forcedLazyPaths,
+                                     runConfig.sourceCache.get())) {
     return failPipeline(CompilePipelineErrorStage::Import, error, capturedDiagnosticInfo);
   }
   output.expandedSource = importStage.expandedSource;
@@ -671,6 +679,9 @@ static bool runCompilePipelineRound(const Options &options,
 
   // `--emit=lib` goes on to the library build of the driver (compiler/driver/src/LibraryBuild.cpp).
   if (interfaceEmit && options.emitKind == "outline") {
+    if (runConfig.skipOutlineEmit) {
+      return true;
+    }
     if (!output.hasSemanticProgram) {
       error = "outline emit requested without semantic product";
       diagnosticSink.setSummary(error);

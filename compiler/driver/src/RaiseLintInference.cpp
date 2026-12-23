@@ -2,6 +2,7 @@
 #include "RaiseLintRules.h"
 
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace primec {
@@ -86,13 +87,79 @@ bool splitWords(const RaiseScan &scan, size_t open, size_t close, std::vector<Wo
   return true;
 }
 
+bool isFieldTypeDefinition(const std::vector<Word> &words) {
+  for (const Word &word : words) {
+    if (word.name == "struct" || word.name == "pod" || word.name == "handle" ||
+        word.name == "gpu_lane" || word.name == "enum" || word.name == "sum") {
+      return true;
+    }
+  }
+  return false;
+}
+
+std::unordered_set<size_t> collectFieldBodyOpenBraces(const RaiseScan &scan) {
+  std::unordered_set<size_t> openBraces;
+  const std::vector<Token> &tokens = scan.tokens();
+  for (size_t i = 0; i + 4 < tokens.size(); ++i) {
+    if (tokens[i].kind != TokenKind::LBracket) {
+      continue;
+    }
+    if (i > 0 && tokens[i - 1].kind != TokenKind::LBrace &&
+        tokens[i - 1].kind != TokenKind::RBrace && tokens[i - 1].kind != TokenKind::Semicolon &&
+        !startsStatement(tokens, i)) {
+      // Allow `[struct]` immediately after `import /path/*` (where previous token is `*` or an identifier).
+      if (tokens[i - 1].kind != TokenKind::Star && tokens[i - 1].kind != TokenKind::Identifier) {
+        continue;
+      }
+    }
+    const size_t close = scan.closing(i);
+    if (close + 1 >= tokens.size() || tokens[close + 1].kind != TokenKind::Identifier) {
+      continue;
+    }
+    std::vector<Word> words;
+    if (!splitWords(scan, i, close, words) || !isFieldTypeDefinition(words)) {
+      continue;
+    }
+    size_t cursor = close + 2;
+    if (cursor < tokens.size() && tokens[cursor].kind == TokenKind::LAngle) {
+      cursor = afterAngles(tokens, cursor);
+    }
+    if (cursor >= tokens.size() || tokens[cursor].kind != TokenKind::LParen) {
+      continue;
+    }
+    const size_t paramsClose = scan.closing(cursor);
+    if (paramsClose + 1 < tokens.size() && tokens[paramsClose + 1].kind == TokenKind::LBrace) {
+      openBraces.insert(paramsClose + 1);
+    }
+  }
+  return openBraces;
+}
+
 } // namespace
 
 std::vector<RaiseCandidate> scanInferredBindingTypes(const RaiseScan &scan) {
   std::vector<RaiseCandidate> candidates;
   const std::vector<Token> &tokens = scan.tokens();
+  const std::unordered_set<size_t> fieldBodyOpenBraces = collectFieldBodyOpenBraces(scan);
+  std::vector<bool> braceIsFieldBody;
   for (size_t i = 0; i + 3 < tokens.size(); ++i) {
+    if (tokens[i].kind == TokenKind::LBrace) {
+      const bool inFieldBody = !braceIsFieldBody.empty() && braceIsFieldBody.back();
+      const bool isMethodBody = inFieldBody && i > 0 && tokens[i - 1].kind == TokenKind::RParen;
+      braceIsFieldBody.push_back(fieldBodyOpenBraces.count(i) != 0 ||
+                                 (inFieldBody && !isMethodBody));
+      continue;
+    }
+    if (tokens[i].kind == TokenKind::RBrace) {
+      if (!braceIsFieldBody.empty()) {
+        braceIsFieldBody.pop_back();
+      }
+      continue;
+    }
     if (tokens[i].kind != TokenKind::LBracket || !startsStatement(tokens, i)) {
+      continue;
+    }
+    if (!braceIsFieldBody.empty() && braceIsFieldBody.back()) {
       continue;
     }
     const size_t close = scan.closing(i);
@@ -145,7 +212,25 @@ std::vector<RaiseCandidate> scanInferredBindingTypes(const RaiseScan &scan) {
 std::vector<RaiseCandidate> scanInferredTemplateArguments(const RaiseScan &scan) {
   std::vector<RaiseCandidate> candidates;
   const std::vector<Token> &tokens = scan.tokens();
+  const std::unordered_set<size_t> fieldBodyOpenBraces = collectFieldBodyOpenBraces(scan);
+  std::vector<bool> braceIsFieldBody;
   for (size_t i = 0; i + 2 < tokens.size(); ++i) {
+    if (tokens[i].kind == TokenKind::LBrace) {
+      const bool inFieldBody = !braceIsFieldBody.empty() && braceIsFieldBody.back();
+      const bool isMethodBody = inFieldBody && i > 0 && tokens[i - 1].kind == TokenKind::RParen;
+      braceIsFieldBody.push_back(fieldBodyOpenBraces.count(i) != 0 ||
+                                 (inFieldBody && !isMethodBody));
+      continue;
+    }
+    if (tokens[i].kind == TokenKind::RBrace) {
+      if (!braceIsFieldBody.empty()) {
+        braceIsFieldBody.pop_back();
+      }
+      continue;
+    }
+    if (!braceIsFieldBody.empty() && braceIsFieldBody.back()) {
+      continue;
+    }
     if (tokens[i].kind != TokenKind::Identifier || tokens[i + 1].kind != TokenKind::LAngle) {
       continue;
     }

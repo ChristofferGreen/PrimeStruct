@@ -65,7 +65,8 @@ struct RaiseLintResult {
 // verifies free calls whose name appears in that set, avoiding wasted compiles on calls with no matching method.
 RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
                              const RaiseCanonicalizer &canonicalize,
-                             const std::unordered_set<std::string> *candidateMethodNames = nullptr);
+                             const std::unordered_set<std::string> *candidateMethodNames = nullptr,
+                             unsigned maxWorkers = 1);
 
 // Files classed as bridge or substrate code in docs/guides/CodeExamples.md (Stdlib Style Boundary) keep their explicit
 // spelling. The list is in `compiler/driver/src/RaiseLintExemptions.cpp`, and `scripts/checks/check_raise_lint_exemptions.py` keeps it
