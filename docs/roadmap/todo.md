@@ -130,11 +130,11 @@ of sync with them.
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
-| TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | deferred | dev-ide-12 |
+| TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | ready | dev-ide-12 |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-8001 | The AppKit canvas, audio and HTTP sections are built and checked on a Mac | ready | native-canvas |
-| TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
+| TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | ready | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
@@ -160,12 +160,12 @@ of sync with them.
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
-| TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
+| TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | ready | repo-architecture |
+| TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | ready | verify-ssa |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
-| TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | deferred | verify-agent-ux |
-| TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | deferred | verify-advanced |
-| TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | deferred | verify-advanced |
+| TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | ready | verify-agent-ux |
+| TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | ready | verify-advanced |
+| TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | ready | verify-advanced |
 
 ### Ready Now
 
@@ -175,6 +175,12 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
 - TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
 - TODO-8010 (verify-smt): Let `primec --prove` read sums, struct methods, `loop` and recursion
+- TODO-7211 (dev-ide-12): The formatter keeps comments and offers the raise lint's fixes with the layout
+- TODO-7334 (repo-architecture): Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant
+- TODO-7722 (verify-ssa): Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule`
+- TODO-7727 (verify-agent-ux): Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens
+- TODO-7728 (verify-advanced): Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion
+- TODO-7729 (verify-advanced): Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers
 
 ### Immediate Next 10
 
@@ -412,7 +418,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-6256: A named key of a menu shortcut reaches AppKit as its name, not as a key
   - owner: ai
-  - status: deferred
+  - status: ready
   - created_at: 2026-11-24
   - phase: Native UI and host calls (found while landing TODO-6239 and TODO-6237)
   - parallel_track: native-ui-shortcuts
@@ -422,7 +428,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the AppKit backend compiles and the headless contract and shortcut suites pass
   - stop_rule: the key equivalent of named keys in the AppKit backend; no change to the parser or to the headless backend.
   - repro: `primec/ui/NativeUiShortcut.h` accepts the key; read `parseShortcut` in `runtime/ui/src/appkit/NativeUiAppKit.mm` (a hand check on a Mac, not run here).
-  - notes: deferred: small, not on the critical path of an open goal.
+  - notes: promoted 2026-12-23, user; the AppKit key-equivalent table already landed 2026-11-25, so only the macOS hand check remains.
 
 - [ ] TODO-5533: Windows and Linux native UI backends
   - owner: ai
@@ -655,12 +661,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
   - owner: ai
-  - status: deferred
+  - status: ready
   - created_at: 2026-12-09
   - phase: Development mode follow-up (left by TODO-7140)
   - parallel_track: dev-ide-12
   - scope: `primec --format` refuses a file that has a comment (the lexer drops comments, TODO-7140's decision). Once the owner decides how comments are kept (the lexer hands them to the formatter as trivia, or comments stay out of the language in favor of `summary(...)`), keep them in the layout: a comment stays on its line and moves with its statement. Separately, `--format` could apply the raise lint's findings (`--lint=raise`) with the layout in one pass, each already proven to keep the canonical form.
-  - decision_needed: comments (docs/architecture/AiWorkflowPlan.md, section 10): refuse, or retain them.
+  - decision: retain comments (2026-12-23, user); keep `//` and `/* */` comments in place via lexer trivia and offer combined `--lint=raise` pass.
   - acceptance:
     - a file with `//` and `/* */` comments formats with the comments in place, idempotently, and keeps its canonical hash
     - or the decision is to refuse, and this leaf is archived
@@ -792,10 +798,11 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7334: Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant
   - owner: ai
-  - status: deferred
+  - status: ready
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 1 (docs organization), follow-up of TODO-6872
   - parallel_track: repo-architecture
+  - decision: user approved updating the `failing_tests` path constant in `scripts/compile.sh` (2026-12-23).
   - scope: `TODO-6872` moved every flat `docs/` file into `spec/`, `guides/`, `architecture/` or `roadmap/` except `docs/failing_tests.md`, because `scripts/compile.sh` (line 8, `FAILING_TESTS_DOC="$ROOT_DIR/docs/failing_tests.md"`, and the message at its end) writes that path and the compile.sh stability rule in `AGENTS.md` freezes the script. With the user's consent to touch compile.sh, change that one constant and message, `git mv docs/failing_tests.md docs/roadmap/failing_tests.md`, and update `scripts/checks/check_failing_tests_doc.py`, `tests/scripts/test_check_failing_tests_doc.py`, `cmake/ResetCTestLogs.cmake`, `AGENTS.md` and every doc that names the path.
   - acceptance:
     - top-level `docs/` contains only `PrimeStruct.md` and the four category directories
@@ -806,11 +813,11 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7722: Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule`
   - owner: ai
-  - status: deferred
+  - status: ready
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 6 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-ssa
-  - deferred_reason: moved to the last phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15): a bug in the analysis would turn a trap into silent memory corruption, so erasure waits until the proof pipeline is trusted.
+  - promoted: 2026-12-23, user
   - scope: Consume Tier 1 (and later Tier 2) proof discharge facts in an `SsaModule` optimization pass that erases statically proved bounds checks, division-by-zero traps, and redundant `require`/`ensure` runtime checks while preserving exact trapping behavior on all unproved checks. Erasure is opt-in behind an explicit flag and off by default.
   - acceptance:
     - golden SSA IR dump tests verify proved bounds and `require` checks disappear while unproved checks remain intact
@@ -834,12 +841,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7727: Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens
   - owner: ai
-  - status: deferred
+  - status: ready
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 4 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-agent-ux
   - depends_on: TODO-7720
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4).
+  - promoted: 2026-12-23, user
   - scope: Extend `primec --emit=outline` to publish `proof_status` (`none`, `property_tested`, `bounded(N)`, `proved`, `failed`), `vacuity_status`, and transitive `trust_debt` (counting `assume`, `bounded`, and unproved callees), aggregate them across `[namespace]` nodes, and update `/std/outline` and PrimeScroll's Box View Trust Lens so boxes only display green `Proved` when transitive `trust_debt` is zero.
   - acceptance:
     - outline JSON snapshot tests verify `proof_status`, `vacuity_status`, and transitive `trust_debt` propagation from leaf to caller and namespace
@@ -849,12 +856,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7728: Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion
   - owner: ai
-  - status: deferred
+  - status: ready
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 5 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-advanced
   - dependency_note: TODO-7724 (`primec --prove`, Tier 2 VCs) landed 2026-12-21; see `docs/architecture/FormalVerificationPlan.md` section 5.2.
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4).
+  - promoted: 2026-12-23, user
   - scope: Extend `[prove]` beyond `[pure]` to functions mutating exclusive `Reference<T> mut` parameters by translating exclusive borrows into pure input-to-output state transitions in VC generation, with `old(expr)` entry-state references, `modifies(place)` frame conditions (automatically framing immutable parameters and non-modified ranges as unchanged), and `[test prove]` promotion that verifies parameterized `[test require(...)]` `check(...)` assertions statically.
   - acceptance:
     - SMT-LIB2 golden and solver tests verify `reverse_in_place` and `fill_range` with `old(...)` and `modifies(...)`
@@ -864,12 +871,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7729: Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers
   - owner: ai
-  - status: deferred
+  - status: ready
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 5 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-advanced
   - depends_on: TODO-7728
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4).
+  - promoted: 2026-12-23, user
   - scope: Add `[struct invariant(...)]` (automatically proved at construction sites and mutating method exits, and assumed on entry whenever a value of the struct is received), erased refinement type aliases (`[type where(pred)] Alias { Base }` desugaring to boundary `require`/`ensure` obligations with zero runtime layout overhead), and `[lemma pure prove]` `void` inductive proof helpers erased before codegen.
   - acceptance:
     - `RingHeader` struct invariant example verifies division-by-zero safety of `% this.capacity` without repeating `require(this.capacity > 0)`
