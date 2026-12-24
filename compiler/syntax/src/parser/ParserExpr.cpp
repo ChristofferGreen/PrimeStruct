@@ -15,9 +15,8 @@ using namespace parser;
 
 namespace {
 bool isControlKeyword(const std::string &name) {
-  return name == "if" || name == "else" || name == "loop" ||
-         name == "while" || name == "for" || name == "match" ||
-         name == "ct_if";
+  return name == "if" || name == "else" || name == "loop" || name == "while" || name == "for" ||
+         name == "match" || name == "ct_if" || name == "ct_for";
 }
 
 bool isLoopFormKeyword(const std::string &name) {

@@ -13,7 +13,7 @@ namespace {
 
 bool isControlKeyword(const std::string &name) {
   return name == "if" || name == "else" || name == "loop" || name == "while" || name == "for" ||
-         name == "match" || name == "ct_if";
+         name == "match" || name == "ct_if" || name == "ct_for";
 }
 
 bool isNoReturnDefinitionTransform(const std::string &name) {
@@ -438,6 +438,11 @@ bool Parser::tryParseNestedDefinition(std::vector<Definition> &defs,
   Token name = consume(TokenKind::Identifier, "expected identifier");
   if (name.kind == TokenKind::End) {
     return false;
+  }
+  if (name.text == "ct_for" && transforms.empty() &&
+      (match(TokenKind::LParen) || match(TokenKind::LAngle))) {
+    pos_ = savedPos;
+    return true;
   }
   std::string nameError;
   if (!validateIdentifierText(name.text, nameError)) {

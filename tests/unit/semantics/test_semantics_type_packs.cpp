@@ -234,4 +234,103 @@ main() {
   CHECK(validateProgram(source, "/main", error));
 }
 
+TEST_CASE("mapped type pack field expansion and ct_for validate and specialize") {
+  const std::string source = R"(
+[struct]
+Box<T>() {
+  [public mut T] value{0i32}
+}
+
+[struct]
+Boxes<Ts...>() {
+  [public mut Box<Ts>...] items{Box<Ts>{}}
+}
+
+[return<i32> effects(none)]
+count_items<Ts...>([Reference<Boxes<Ts...>>] boxes) {
+  [i32 mut] total{0i32}
+  ct_for<Index, Ts...>() {
+    [Reference<Box<Ts[Index]>>] slot{pack_at<Index, items>(boxes)}
+    assign(total, plus(total, 1i32))
+  }
+  return(plus(total, pack_count<Ts...>()))
+}
+
+[return<i32>]
+main() {
+  [Boxes<i32, i32, i32>] boxes{Boxes<i32, i32, i32>{}}
+  return(count_items<i32, i32, i32>(location(boxes)))
+}
+)";
+  std::string error;
+  primec::Program program;
+  INFO(error);
+  REQUIRE(validateProgramCapturingProgram(source, "/main", error, program));
+
+  const primec::Definition *boxesSpec = nullptr;
+  for (const auto &def : program.definitions) {
+    if (def.fullPath.rfind("/Boxes__t", 0) == 0) {
+      boxesSpec = &def;
+      break;
+    }
+  }
+  REQUIRE(boxesSpec != nullptr);
+  REQUIRE(boxesSpec->statements.size() == 3);
+  CHECK(boxesSpec->statements[0].name() == "__pack_items_0");
+  CHECK(boxesSpec->statements[1].name() == "__pack_items_1");
+  CHECK(boxesSpec->statements[2].name() == "__pack_items_2");
+}
+
+TEST_CASE("mapped type pack expansion and ct_for reject non-variadic usage") {
+  SUBCASE("mapped pack expansion outside variadic struct") {
+    const std::string source = R"(
+[struct]
+Box<T>() {
+  [public T] value{0i32}
+}
+
+[struct]
+Bad() {
+  [Box<Ts>...] items
+}
+
+[return<i32>]
+main() {
+  [Bad] b{}
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("unknown type-pack parameter for field expansion") != std::string::npos);
+  }
+
+  SUBCASE("ct_for outside variadic function") {
+    const std::string source = R"(
+[return<i32>]
+main() {
+  ct_for<Index, Ts...>() {
+    [i32] x{0i32}
+  }
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("unknown type-pack parameter for ct_for: Ts") != std::string::npos);
+  }
+
+  SUBCASE("pack_count outside variadic function") {
+    const std::string source = R"(
+[return<i32>]
+main() {
+  return(pack_count<Ts...>())
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("unknown type-pack parameter for pack_count: Ts") != std::string::npos);
+  }
+}
+
 TEST_SUITE_END();

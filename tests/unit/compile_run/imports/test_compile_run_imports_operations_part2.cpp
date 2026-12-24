@@ -1017,17 +1017,17 @@ import /std/collections/soa_storage/*
 
 [effects(heap_alloc), return<int>]
 main() {
-  [SoaColumns2<i32, i32> mut] values{soaColumns2New<i32, i32>()}
-  soaColumns2Reserve<i32, i32>(values, 3i32)
-  soaColumns2Push<i32, i32>(values, 2i32, 5i32)
-  soaColumns2Push<i32, i32>(values, 7i32, 11i32)
-  soaColumns2Write<i32, i32>(values, 1i32, 13i32, 17i32)
-  [i32] total{plus(soaColumns2ReadFirst<i32, i32>(values, 0i32),
-                   plus(soaColumns2ReadSecond<i32, i32>(values, 1i32),
-                        plus(soaColumns2Count<i32, i32>(values),
-                             soaColumns2Capacity<i32, i32>(values))))}
-  soaColumns2Clear<i32, i32>(values)
-  return(plus(total, soaColumns2Count<i32, i32>(values)))
+  [SoaColumns<i32, i32> mut] values{soaColumnsNew<i32, i32>()}
+  soaColumnsReserve<i32, i32>(values, 3i32)
+  soaColumnsPush<i32, i32>(values, 2i32, 5i32)
+  soaColumnsPush<i32, i32>(values, 7i32, 11i32)
+  soaColumnsWrite<i32, i32>(values, 1i32, 13i32, 17i32)
+  [i32] total{plus(soaColumnsRead<0, i32, i32>(values, 0i32),
+                   plus(soaColumnsRead<1, i32, i32>(values, 1i32),
+                        plus(soaColumnsCount<i32, i32>(values),
+                             soaColumnsCapacity<i32, i32>(values))))}
+  soaColumnsClear<i32, i32>(values)
+  return(plus(total, soaColumnsCount<i32, i32>(values)))
 }
 )";
   const std::string srcPath = writeTemp("compile_soa_storage_two_columns_exe.prime", source);
@@ -1041,20 +1041,20 @@ import /std/collections/soa_storage/*
 
 [effects(heap_alloc), return<int>]
 main() {
-  [SoaColumns10<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32> mut] values{soaColumns10New<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>()}
-  soaColumns10Reserve<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 4i32)
-  soaColumns10Push<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 2i32, 3i32, 5i32, 7i32, 11i32, 13i32, 17i32, 19i32, 23i32, 29i32)
-  soaColumns10Push<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 31i32, 37i32, 41i32, 43i32, 47i32, 53i32, 59i32, 61i32, 67i32, 71i32)
-  soaColumns10Write<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32, 6i32, 3i32, 5i32, 7i32, 11i32, 13i32, 17i32, 19i32, 23i32, 29i32)
-  [i32 mut] total{soaColumns10ReadFirst<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 0i32)}
-  assign(total, plus(total, soaColumns10ReadSecond<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
-  assign(total, plus(total, soaColumns10ReadFifth<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
-  assign(total, plus(total, soaColumns10ReadNinth<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
-  assign(total, plus(total, soaColumns10ReadTenth<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
-  assign(total, plus(total, soaColumns10Count<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values)))
-  assign(total, plus(total, soaColumns10Capacity<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values)))
-  soaColumns10Clear<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values)
-  return(plus(total, soaColumns10Count<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values)))
+  [SoaColumns<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32> mut] values{soaColumnsNew<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>()}
+  soaColumnsReserve<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 4i32)
+  soaColumnsPush<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 2i32, 3i32, 5i32, 7i32, 11i32, 13i32, 17i32, 19i32, 23i32, 29i32)
+  soaColumnsPush<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 31i32, 37i32, 41i32, 43i32, 47i32, 53i32, 59i32, 61i32, 67i32, 71i32)
+  soaColumnsWrite<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32, 6i32, 3i32, 5i32, 7i32, 11i32, 13i32, 17i32, 19i32, 23i32, 29i32)
+  [i32 mut] total{soaColumnsRead<0, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 0i32)}
+  assign(total, plus(total, soaColumnsRead<1, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
+  assign(total, plus(total, soaColumnsRead<4, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
+  assign(total, plus(total, soaColumnsRead<8, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
+  assign(total, plus(total, soaColumnsRead<9, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
+  assign(total, plus(total, soaColumnsCount<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values)))
+  assign(total, plus(total, soaColumnsCapacity<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values)))
+  soaColumnsClear<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values)
+  return(plus(total, soaColumnsCount<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values)))
 }
 )";
   const std::string srcPath = writeTemp("compile_soa_storage_ten_columns_exe.prime", source);
@@ -1068,13 +1068,13 @@ import /std/collections/soa_storage/*
 
 [effects(heap_alloc), return<int>]
 main() {
-  [SoaColumns11<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32> mut] values{soaColumns11New<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>()}
-  soaColumns11Reserve<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 4i32)
-  soaColumns11Push<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 2i32, 3i32, 5i32, 7i32, 11i32, 13i32, 17i32, 19i32, 23i32, 29i32, 31i32)
-  soaColumns11Push<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 37i32, 41i32, 43i32, 47i32, 53i32, 59i32, 61i32, 67i32, 71i32, 73i32, 79i32)
-  soaColumns11Write<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32, 6i32, 3i32, 5i32, 7i32, 11i32, 13i32, 17i32, 19i32, 23i32, 29i32, 31i32)
-  [i32 mut] total{soaColumns11ReadSecond<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)}
-  assign(total, plus(total, soaColumns11ReadEleventh<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
+  [SoaColumns<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32> mut] values{soaColumnsNew<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>()}
+  soaColumnsReserve<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 4i32)
+  soaColumnsPush<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 2i32, 3i32, 5i32, 7i32, 11i32, 13i32, 17i32, 19i32, 23i32, 29i32, 31i32)
+  soaColumnsPush<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 37i32, 41i32, 43i32, 47i32, 53i32, 59i32, 61i32, 67i32, 71i32, 73i32, 79i32)
+  soaColumnsWrite<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32, 6i32, 3i32, 5i32, 7i32, 11i32, 13i32, 17i32, 19i32, 23i32, 29i32, 31i32)
+  [i32 mut] total{soaColumnsRead<1, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)}
+  assign(total, plus(total, soaColumnsRead<10, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
   return(total)
 }
 )";
@@ -1092,13 +1092,13 @@ import /std/collections/soa_storage/*
 
 [effects(heap_alloc), return<int>]
 main() {
-  [SoaColumns16<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32> mut] values{soaColumns16New<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>()}
-  soaColumns16Reserve<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 4i32)
-  soaColumns16Push<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 2i32, 3i32, 5i32, 7i32, 11i32, 13i32, 17i32, 19i32, 23i32, 29i32, 31i32, 37i32, 41i32, 43i32, 47i32, 53i32)
-  soaColumns16Push<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 59i32, 61i32, 67i32, 71i32, 73i32, 79i32, 83i32, 89i32, 97i32, 101i32, 103i32, 107i32, 109i32, 113i32, 127i32, 131i32)
-  soaColumns16Write<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32, 3i32, 6i32, 5i32, 7i32, 11i32, 13i32, 17i32, 19i32, 23i32, 29i32, 31i32, 41i32, 43i32, 47i32, 53i32, 137i32)
-  [i32 mut] total{soaColumns16ReadSecond<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)}
-  assign(total, plus(total, soaColumns16ReadSixteenth<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
+  [SoaColumns<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32> mut] values{soaColumnsNew<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>()}
+  soaColumnsReserve<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 4i32)
+  soaColumnsPush<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 2i32, 3i32, 5i32, 7i32, 11i32, 13i32, 17i32, 19i32, 23i32, 29i32, 31i32, 37i32, 41i32, 43i32, 47i32, 53i32)
+  soaColumnsPush<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 59i32, 61i32, 67i32, 71i32, 73i32, 79i32, 83i32, 89i32, 97i32, 101i32, 103i32, 107i32, 109i32, 113i32, 127i32, 131i32)
+  soaColumnsWrite<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32, 3i32, 6i32, 5i32, 7i32, 11i32, 13i32, 17i32, 19i32, 23i32, 29i32, 31i32, 41i32, 43i32, 47i32, 53i32, 137i32)
+  [i32 mut] total{soaColumnsRead<1, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)}
+  assign(total, plus(total, soaColumnsRead<15, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
   return(total)
 }
 )";
@@ -1108,6 +1108,42 @@ main() {
 
   const std::string emitCmd = "./primec --emit=cpp " + srcPath + " -o " + cppPath + " --entry /main";
   CHECK(runCommand(emitCmd) == 0);
+}
+
+TEST_CASE("runs variadic twenty-column soa storage across vm optexe and native") {
+  const std::string source = R"(
+import /std/collections/soa_storage/*
+
+[effects(heap_alloc), return<int>]
+main() {
+  [SoaColumns<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32> mut] values{
+    soaColumnsNew<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>()
+  }
+  soaColumnsReserve<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 4i32)
+  soaColumnsPush<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32, 2i32, 3i32, 4i32, 5i32, 6i32, 7i32, 8i32, 9i32, 10i32, 11i32, 12i32, 13i32, 14i32, 15i32, 16i32, 17i32, 18i32, 19i32, 20i32)
+  soaColumnsPush<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 21i32, 22i32, 23i32, 24i32, 25i32, 26i32, 27i32, 28i32, 29i32, 30i32, 31i32, 32i32, 33i32, 34i32, 35i32, 36i32, 37i32, 38i32, 39i32, 40i32)
+  soaColumnsWrite<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32, 2i32, 4i32, 6i32, 8i32, 10i32, 12i32, 14i32, 16i32, 18i32, 20i32, 22i32, 24i32, 26i32, 28i32, 30i32, 32i32, 34i32, 36i32, 38i32, 42i32)
+  [i32 mut] total{soaColumnsRead<0, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 0i32)}
+  assign(total, plus(total, soaColumnsRead<19, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values, 1i32)))
+  assign(total, plus(total, soaColumnsCount<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values)))
+  assign(total, plus(total, soaColumnsCapacity<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values)))
+  soaColumnsClear<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values)
+  return(plus(total, soaColumnsCount<i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32>(values)))
+}
+)";
+  const std::string srcPath = writeTemp("compile_soa_storage_twenty_columns.prime", source);
+  const std::string optExePath =
+      (testScratchPath("") / "primec_soa_storage_twenty_columns_optexe").string();
+  const std::string nativeExePath =
+      (testScratchPath("") / "primec_soa_storage_twenty_columns_native").string();
+
+  CHECK(runCommand("./primec --emit=vm " + srcPath + " --entry /main") == 49);
+  CHECK(runCommand("./primec --emit=optexe " + srcPath + " -o " + optExePath + " --entry /main") ==
+        0);
+  CHECK(runCommand(optExePath) == 49);
+  CHECK(runCommand("./primec --emit=native " + srcPath + " -o " + nativeExePath +
+                   " --entry /main") == 0);
+  CHECK(runCommand(nativeExePath) == 49);
 }
 
 TEST_CASE("compiles and runs string-keyed map constructors in C++ emitter") {

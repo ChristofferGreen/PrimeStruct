@@ -135,7 +135,7 @@ PrimeStruct unifies runtime design-by-contract with static SMT verification:
 ## 3.9 Compile-Time Genericity, Reflection, and AST Hooks
 
 - **Compile-time channel (`<...>`):** accepts types (`vector<int>`), trailing heterogeneous type packs (`tuple<Ts...>`), and non-negative integer constants (`get<0>(pair)`).
-- **Procedural compile-time primitives:** `typeof<symbol>`, `type_equals<A, B>()`, and `ct_if(cond, then_expr, else_expr)` enable type-directed specialization without preprocessor macros. Local generated `[type]` / `[struct]` definitions may be synthesized inside generic functions (and are prevented from escaping their lexical scope).
+- **Procedural compile-time primitives:** `typeof<symbol>`, `type_equals<A, B>()`, `ct_if(cond, then_expr, else_expr)`, `pack_count<Ts...>()`, and `ct_for<Index, Ts...>() { ... }` enable type-directed specialization and compile-time pack unrolling (including mapped type-pack field expansion such as `[Wrapper<Ts>...] name`) without preprocessor macros. Local generated `[type]` / `[struct]` definitions may be synthesized inside generic functions (and are prevented from escaping their lexical scope).
 - **Struct reflection:** `reflect` and `meta.*` queries inspect struct fields and metadata deterministically at compile time.
 - **AST transform hooks (`[ast]`):** public compile-time definitions marked `[ast]` accept and return `FunctionAst` values during semantic transformation and are stripped from the runtime binary.
 

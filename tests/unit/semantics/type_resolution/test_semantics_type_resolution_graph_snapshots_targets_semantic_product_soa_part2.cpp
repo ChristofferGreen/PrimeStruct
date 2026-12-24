@@ -808,8 +808,8 @@ import /std/collections/soa_storage/*
 
 [effects(heap_alloc), return<int>]
 main() {
-  [SoaColumns5<i32, i32, i32, i32, i32> mut] values{soaColumns5New<i32, i32, i32, i32, i32>()}
-  return(soaColumns5Capacity<i32, i32, i32, i32, i32>(values))
+  [SoaColumns<i32, i32, i32, i32, i32> mut] values{soaColumnsNew<i32, i32, i32, i32, i32>()}
+  return(soaColumnsCapacity<i32, i32, i32, i32, i32>(values))
 }
 )";
 
@@ -837,9 +837,9 @@ import /std/collections/soa_storage/*
 
 [effects(heap_alloc), return<int>]
 main() {
-  [SoaColumns5<i32, i32, i32, i32, i32> mut] values{soaColumns5New<i32, i32, i32, i32, i32>()}
-  soaColumns5Reserve<i32, i32, i32, i32, i32>(values, 4i32)
-  return(soaColumns5Capacity<i32, i32, i32, i32, i32>(values))
+  [SoaColumns<i32, i32, i32, i32, i32> mut] values{soaColumnsNew<i32, i32, i32, i32, i32>()}
+  soaColumnsReserve<i32, i32, i32, i32, i32>(values, 4i32)
+  return(soaColumnsCapacity<i32, i32, i32, i32, i32>(values))
 }
 )";
 

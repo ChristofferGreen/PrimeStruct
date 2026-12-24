@@ -462,13 +462,13 @@ import /std/collections/soa_storage/*
 
 [effects(heap_alloc), return<int>]
 main() {
-  [SoaColumns2<i32, i32> mut] values{soaColumns2New<i32, i32>()}
-  soaColumns2Reserve<i32, i32>(values, 3i32)
-  soaColumns2Push<i32, i32>(values, 2i32, 5i32)
-  soaColumns2Push<i32, i32>(values, 7i32, 11i32)
-  soaColumns2Write<i32, i32>(values, 1i32, 13i32, 17i32)
-  soaColumns2Clear<i32, i32>(values)
-  return(soaColumns2Count<i32, i32>(values))
+  [SoaColumns<i32, i32> mut] values{soaColumnsNew<i32, i32>()}
+  soaColumnsReserve<i32, i32>(values, 3i32)
+  soaColumnsPush<i32, i32>(values, 2i32, 5i32)
+  soaColumnsPush<i32, i32>(values, 7i32, 11i32)
+  soaColumnsWrite<i32, i32>(values, 1i32, 13i32, 17i32)
+  soaColumnsClear<i32, i32>(values)
+  return(soaColumnsCount<i32, i32>(values))
 }
 )";
   std::string error;
@@ -489,11 +489,11 @@ Mover() {
 
 [effects(heap_alloc), return<int>]
 main() {
-  [SoaColumns2<Mover, i32> mut] values{soaColumns2New<Mover, i32>()}
-  soaColumns2Push<Mover, i32>(values, Mover(3i32), 5i32)
-  soaColumns2Write<Mover, i32>(values, 0i32, Mover(8i32), 9i32)
-  soaColumns2Clear<Mover, i32>(values)
-  return(soaColumns2Count<Mover, i32>(values))
+  [SoaColumns<Mover, i32> mut] values{soaColumnsNew<Mover, i32>()}
+  soaColumnsPush<Mover, i32>(values, Mover(3i32), 5i32)
+  soaColumnsWrite<Mover, i32>(values, 0i32, Mover(8i32), 9i32)
+  soaColumnsClear<Mover, i32>(values)
+  return(soaColumnsCount<Mover, i32>(values))
 }
 )";
   std::string error;

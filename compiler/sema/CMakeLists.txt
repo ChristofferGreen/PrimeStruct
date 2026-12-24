@@ -42,6 +42,7 @@ set(_primestruct_semantics_sources
   src/monomorph/collections/TemplateMonomorphDefinitionExperimentalCollectionRewrites.cpp
   src/monomorph/rewrites/TemplateMonomorphExecutionRewrites.cpp
   src/monomorph/rewrites/TemplateMonomorphDefinitionRewrites.cpp
+  src/monomorph/rewrites/TemplateMonomorphPackExpansion.cpp
   src/monomorph/TemplateMonomorphTemplateSpecialization.cpp
   src/monomorph/TemplateMonomorphImplicitTemplateInference.cpp
   src/monomorph/TemplateMonomorphImplicitTemplateInferencePacks.cpp

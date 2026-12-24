@@ -778,17 +778,25 @@ Rules:
   parameters are distinct from ordinary template parameters in AST and
   semantic-product metadata. Pack binding records zero, one, or multiple
   trailing type arguments in source order on the generated specialization.
-- Struct fields may expand a bound type pack with `[Ts...] values`. During
-  monomorphization the expansion is replaced by ordinary stored fields named
-  `__pack_values_0`, `__pack_values_1`, etc. A zero-length pack contributes no
-  fields. Pack-expanded fields participate in brace construction, field type
-  validation, layout, and semantic-product field metadata like ordinary fields.
-  Pack-expanded field declarations do not accept field modifiers or default
-  initializers. Helper parameters and helper-local declarations may also expand
-  a bound type pack with `[Ts...] name`; helper-local expansion follows ordinary
-  omitted-initializer rules for each expanded concrete binding. Return/type
-  envelopes and call template argument lists may use `Ts...` to splice the bound
-  pack into nested concrete template arguments.
+- Struct fields may expand a bound type pack with `[Ts...] values`, or a mapped
+  wrapper with `[Wrapper<Ts>...] name` (for example `[public mut SoaColumn<Ts>...] columns`).
+  During monomorphization the expansion is replaced by ordinary stored fields named
+  `__pack_values_0`, `__pack_values_1`, etc. (or `__pack_columns_0`, etc.). A
+  zero-length pack contributes no fields. Pack-expanded fields participate in
+  brace construction, field type validation, layout, and semantic-product field
+  metadata like ordinary fields. Bare pack-expanded field declarations do not
+  accept field modifiers or default initializers. Helper parameters and
+  helper-local declarations may also expand a bound type pack with `[Ts...] name`
+  (parameters may include qualifiers such as `[move Ts...] items`); helper-local
+  expansion follows ordinary omitted-initializer rules for each expanded concrete
+  binding. Return/type envelopes and call template argument lists may use `Ts...`
+  to splice the bound pack into nested concrete template arguments.
+- Compile-time pack queries and unrolling: `pack_count<Ts...>()` resolves to the
+  `i32` length of the bound pack `Ts...` during monomorphization.
+  `ct_for<Index, Ts...>() { ... }` (and `ct_for<Index>(pack_count<Ts...>()) { ... }`)
+  unrolls its body once per pack element with `Index` substituted as `0`, `1`, ...,
+  `N - 1` inside scoped `block() { ... }` statements so `Ts[Index]` and
+  `pack_at<Index, stem>(receiver)` / `pack_at<Index, stem>()` specialize cleanly.
 - `(...)` is the runtime argument channel. A form may have compile-time
   arguments, runtime arguments, both, or neither.
 - A bare `name` in command or value position resolves to exactly one visible

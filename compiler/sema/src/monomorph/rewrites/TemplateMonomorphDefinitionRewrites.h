@@ -120,6 +120,25 @@ bool expandTypePackHelperBindings(Definition &def, std::string &error);
 
 bool rejectUnsupportedTypePackStatementExpansions(const Definition &def, std::string &error);
 
+std::string substituteIdentifierToken(const std::string &input,
+                                      const std::string &target,
+                                      const std::string &replacement);
+
+void substituteTypeTokenInExpr(Expr &expr,
+                               const std::string &target,
+                               const std::string &replacement);
+
+const TemplatePackBinding *
+findMappedPackBindingInTemplateArgs(const Definition &def,
+                                    const std::vector<std::string> &templateArgs,
+                                    std::string &error,
+                                    const std::string &contextLabel);
+
+bool expandCtForInStatements(std::vector<Expr> &statements,
+                             const Definition &def,
+                             const SubstMap &mapping,
+                             std::string &error);
+
 // A bare type name that reaches an imported struct (`StringView`) as its full path; any other text unchanged.
 std::string qualifiedImportedStructTypeText(const std::string &typeText,
                                             const std::string &namespacePrefix,

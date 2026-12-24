@@ -612,42 +612,76 @@ bool expandTypePackBindingList(Definition &def,
       continue;
     }
     const char *label = typePackBindingExpansionLabel(kind);
-    if (binding.transforms().size() != 1) {
+    size_t packTransformIndex = binding.transforms().size();
+    for (size_t tIdx = 0; tIdx < binding.transforms().size(); ++tIdx) {
+      if (binding.transforms()[tIdx].isPackExpansion) {
+        if (packTransformIndex != binding.transforms().size()) {
+          error = std::string("type-pack ") + label +
+                  " expansion accepts only one pack transform: " +
+                  typePackBindingExpansionPath(def, binding, kind);
+          return false;
+        }
+        packTransformIndex = tIdx;
+      }
+    }
+    const Transform &packTransform = binding.transforms()[packTransformIndex];
+    const bool isMappedExpansion =
+        !packTransform.templateArgs.empty() && packTransform.arguments.empty();
+    if (!isMappedExpansion && kind != TypePackBindingExpansionKind::Parameter &&
+        binding.transforms().size() != 1) {
       error = std::string("type-pack ") + label +
               " expansion does not accept modifiers: " +
               typePackBindingExpansionPath(def, binding, kind);
       return false;
     }
-    const Transform &packTransform = binding.transforms().front();
-    if (!packTransform.isPackExpansion ||
-        !packTransform.templateArgs.empty() ||
-        !packTransform.templateArgDetails.empty() ||
-        !packTransform.arguments.empty()) {
-      error = std::string("type-pack ") + label +
-              " expansion requires a bare pack parameter: " +
+    if (!isMappedExpansion &&
+        (!packTransform.isPackExpansion || !packTransform.templateArgs.empty() ||
+         !packTransform.templateArgDetails.empty() || !packTransform.arguments.empty())) {
+      error = std::string("type-pack ") + label + " expansion requires a bare pack parameter: " +
               typePackBindingExpansionPath(def, binding, kind);
       return false;
     }
-    if (!binding.args().empty() || !binding.argNames().empty()) {
+    if (isMappedExpansion && !packTransform.arguments.empty()) {
+      error = std::string("type-pack ") + label +
+              " expansion does not accept transform arguments: " +
+              typePackBindingExpansionPath(def, binding, kind);
+      return false;
+    }
+    if (!isMappedExpansion && (!binding.args().empty() || !binding.argNames().empty())) {
       error = std::string("type-pack ") + label +
               " expansion does not accept default initializers: " +
               typePackBindingExpansionPath(def, binding, kind);
       return false;
     }
-    const TemplatePackBinding *packBinding =
-        findTemplatePackBinding(def, packTransform.name);
-    if (packBinding == nullptr) {
-      error = std::string("unknown type-pack parameter for ") + label +
-              " expansion: " +
-              packTransform.name;
-      return false;
+    const TemplatePackBinding *packBinding = nullptr;
+    if (isMappedExpansion) {
+      std::string lookupError;
+      packBinding =
+          findMappedPackBindingInTemplateArgs(def,
+                                              packTransform.templateArgs,
+                                              lookupError,
+                                              std::string("type-pack ") + label + " expansion");
+      if (!lookupError.empty()) {
+        error = std::move(lookupError);
+        return false;
+      }
+      if (packBinding == nullptr) {
+        error = std::string("unknown type-pack parameter for ") + label +
+                " expansion: " + packTransform.name;
+        return false;
+      }
+    } else {
+      packBinding = findTemplatePackBinding(def, packTransform.name);
+      if (packBinding == nullptr) {
+        error = std::string("unknown type-pack parameter for ") + label +
+                " expansion: " + packTransform.name;
+        return false;
+      }
     }
     const std::string defTemplateBase = templateSpecializationBasePath(def.fullPath);
-    for (size_t packIndex = 0; packIndex < packBinding->arguments.size();
-         ++packIndex) {
-      if (kind == TypePackBindingExpansionKind::StructField &&
-          templateSpecializationBasePath(packBinding->arguments[packIndex]) ==
-          defTemplateBase) {
+    for (size_t packIndex = 0; packIndex < packBinding->arguments.size(); ++packIndex) {
+      if (!isMappedExpansion && kind == TypePackBindingExpansionKind::StructField &&
+          templateSpecializationBasePath(packBinding->arguments[packIndex]) == defTemplateBase) {
         error = "recursive pack-expanded storage not supported: " +
                 typePackBindingExpansionPath(def, binding, kind);
         return false;
@@ -655,9 +689,25 @@ bool expandTypePackBindingList(Definition &def,
       Expr expanded = binding;
       expanded.setName(generatedPackFieldName(binding.name(), packIndex));
       expanded.setSourceName(expanded.name());
-      expanded.mutableTransforms().clear();
-      expanded.mutableTransforms().push_back(Transform{});
-      expanded.mutableTransforms().back().name = packBinding->arguments[packIndex];
+      if (isMappedExpansion) {
+        expanded.mutableTransforms() = binding.transforms();
+        Transform &mapped = expanded.mutableTransforms()[packTransformIndex];
+        mapped.isPackExpansion = false;
+        for (std::string &arg : mapped.templateArgs) {
+          arg = substituteIdentifierToken(
+              arg, packBinding->parameterName, packBinding->arguments[packIndex]);
+        }
+        mapped.templateArgDetails.clear();
+        for (Expr &initArg : expanded.mutableArgs()) {
+          substituteTypeTokenInExpr(
+              initArg, packBinding->parameterName, packBinding->arguments[packIndex]);
+        }
+      } else {
+        expanded.mutableTransforms() = binding.transforms();
+        Transform &mapped = expanded.mutableTransforms()[packTransformIndex];
+        mapped = Transform{};
+        mapped.name = packBinding->arguments[packIndex];
+      }
       if (!bindingNames.insert(expanded.name()).second) {
         error = std::string("generated type-pack ") + label +
                 " conflicts with existing binding: " +
@@ -833,6 +883,10 @@ bool rewriteDefinition(Definition &def,
   };
   if (!rejectUnsupportedTypePackStatementExpansions(def, error) ||
       !expandTypePackHelperBindings(def, error)) {
+    restoreDefinitionPath();
+    return false;
+  }
+  if (!isStructDefinition(def) && !expandCtForInStatements(def.statements, def, mapping, error)) {
     restoreDefinitionPath();
     return false;
   }

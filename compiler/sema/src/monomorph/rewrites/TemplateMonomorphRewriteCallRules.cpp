@@ -217,10 +217,12 @@ PhaseStatus rewriteCollectionHelperTemplate(ExprRewriteContext &rc) {
     }
   }
   const bool isPackAtIntrinsic = !expr.isMethodCall && !expr.isBinding && expr.name() == "pack_at";
+  const bool isPackCountIntrinsic =
+      !expr.isMethodCall && !expr.isBinding && expr.name() == "pack_count";
   const bool isTypeofSymbolIntrinsic =
       !expr.isMethodCall && !expr.isBinding && expr.name() == "typeof";
   rc.allConcrete = true;
-  if (!isPackAtIntrinsic && !isTypeofSymbolIntrinsic &&
+  if (!isPackAtIntrinsic && !isPackCountIntrinsic && !isTypeofSymbolIntrinsic &&
       !resolveTemplateArgumentList(expr.mutableTemplateArgs(),
                                    mapping,
                                    allowedParams,
@@ -233,14 +235,44 @@ PhaseStatus rewriteCollectionHelperTemplate(ExprRewriteContext &rc) {
   if (expr.name().rfind("/__Function", 0) == 0) {
     writeFunctionTypeArgumentPathsOut(expr.mutableTemplateArgs(), namespacePrefix, ctx);
   }
+  if (isPackCountIntrinsic) {
+    if (expr.templateArgs().size() != 1) {
+      error = "pack_count requires one type-pack template argument";
+      return rc.done(false);
+    }
+    if (!expr.args().empty() || hasNamedCallArguments(expr) || expr.hasBodyArguments ||
+        !expr.bodyArguments().empty()) {
+      error = "pack_count does not accept arguments";
+      return rc.done(false);
+    }
+    std::string packName;
+    if (!splitTypePackExpansionText(expr.templateArgs()[0], packName)) {
+      packName = trimAscii(expr.templateArgs()[0]);
+    }
+    const TemplatePackBinding *packBinding =
+        findTemplatePackBindingForCurrentDefinition(ctx, packName);
+    if (packBinding == nullptr) {
+      error = "unknown type-pack parameter for pack_count: " + packName;
+      return rc.done(false);
+    }
+    expr.mutableTemplateArgs().clear();
+    expr.mutableTemplateArgDetails().clear();
+    expr.setName("");
+    expr.setSourceName("");
+    expr.setKind(Expr::Kind::Literal);
+    expr.setLiteralValue(static_cast<uint64_t>(packBinding->arguments.size()));
+    expr.intWidth = 32;
+    expr.isUnsigned = false;
+    return rc.done(true);
+  }
   if (isPackAtIntrinsic) {
     if (expr.templateArgs().size() != 2) {
       error = "pack_at requires integer index and field-stem template arguments";
       return rc.done(false);
     }
-    if (expr.args().size() != 1 || hasNamedCallArguments(expr) || expr.hasBodyArguments ||
+    if (expr.args().size() > 1 || hasNamedCallArguments(expr) || expr.hasBodyArguments ||
         !expr.bodyArguments().empty()) {
-      error = "pack_at requires exactly one receiver argument";
+      error = "pack_at requires zero or one receiver argument";
       return rc.done(false);
     }
     uint64_t packIndex = 0;
@@ -274,6 +306,19 @@ PhaseStatus rewriteCollectionHelperTemplate(ExprRewriteContext &rc) {
                   ctx.currentRewriteDefinition->templatePackBindings.front().arguments.size()) +
               " elements";
       return rc.done(false);
+    }
+    if (expr.args().empty()) {
+      const std::string targetName =
+          generatedPackFieldName(fieldStem, static_cast<size_t>(packIndex));
+      expr.mutableTemplateArgs().clear();
+      expr.mutableTemplateArgDetails().clear();
+      expr.isMethodCall = false;
+      expr.sourceIsMethodCall = false;
+      expr.isFieldAccess = false;
+      expr.setKind(Expr::Kind::Name);
+      expr.setName(targetName);
+      expr.setSourceName(targetName);
+      return rc.done(true);
     }
     if (!rewriteExpr(expr.mutableArgs().front(),
                      mapping,
