@@ -176,7 +176,6 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8066 | Replace hardcoded `SoaColumns2`..`SoaColumns16` overlays with variadic `SoaColumns<Ts...>` via mapped type packs and compile-time pack iteration | ready | stdlib-generics |
 
 ### Ready Now
 
@@ -1016,18 +1015,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8066: Replace hardcoded `SoaColumns2`..`SoaColumns16` overlays with variadic `SoaColumns<Ts...>` via mapped type packs and compile-time pack iteration
-  - owner: ai
-  - status: ready
-  - claimed_by: agent-variadic-soa (workspaces/agent-variadic-soa/PrimeStruct), 2026-12-24
-  - created_at: 2026-12-24
-  - phase: Generic Stdlib Consolidation (2026-12-24)
-  - parallel_track: stdlib-generics
-  - scope: Extend PrimeStruct's heterogeneous type-pack (`Ts...`) machinery (currently powering `stdlib/std/tuple/tuple.prime`) with mapped type-pack field expansion (`[SoaColumn<Ts>...] columns`) and compile-time pack iteration (`ct_for` / pack-fold over `0..pack_count<Ts...>()`), then replace the ~235 KB / ~340 arity-exploded `SoaColumns2`..`SoaColumns16` structs and `soaColumns<N>ReadFirst`..`ReadSixteenth` / `New`/`Push`/`Write`/`Reserve`/`Clear`/`Count`/`Capacity` helpers across `stdlib/std/collections/soa_storage.prime` and `stdlib/std/collections/soa_storage/*.prime` with a single arbitrary-width generic `SoaColumns<Ts...>` (retiring `soaArbitraryWidthPending`).
-  - acceptance:
-    - Mapped type-pack expansion (`[Wrapper<Ts>...]`) and compile-time pack iteration validate and lower deterministically across VM, `optexe`, native, and Wasm with positive and negative diagnostic tests
-    - `stdlib/std/collections/soa_storage*` collapses from 15 hardcoded arities (2..16) to a single generic `SoaColumns<Ts...>` supporting arbitrary column counts, deleting `SoaColumns2`..`SoaColumns16` and `soaColumns<N>Read*`
-    - Existing SoA and ECS tests pass, plus a new test covering >16-column SoA structs
-    - `scripts/checks/check_stdlib_manifests.py` and `./scripts/compile.sh --release` pass
-  - stop_rule: Mapped type-pack expansion, compile-time pack iteration, `soa_storage` variadic migration, and tests only.
