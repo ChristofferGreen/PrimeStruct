@@ -13,28 +13,40 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      CCACHE_DIR: ${{ runner.temp }}/ccache
+      CCACHE_MAXSIZE: 2G
+      CCACHE_COMPRESS: '1'
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_NOHASHDIR: '1'
     steps:
       - uses: actions/checkout@v4
 
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake clang ripgrep python3
+          sudo apt-get install -y cmake clang ccache z3 ripgrep python3
 
-      - name: Cache build directory
+      - name: Cache ccache
         uses: actions/cache@v4
         with:
-          path: build-release
-          key: build-release-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'cmake/**') }}-${{ github.sha }}
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('CMakeLists.txt', 'cmake/**') }}-${{ github.sha }}
           restore-keys: |
-            build-release-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'cmake/**') }}-
-            build-release-${{ runner.os }}-
+            ccache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('CMakeLists.txt', 'cmake/**') }}-
+            ccache-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Release gate
         env:
           CC: clang
           CXX: clang++
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: ./scripts/compile.sh --release
+
+      - name: ccache stats
+        if: always()
+        run: ccache -s
 
       - name: Upload failure logs
         if: failure()
@@ -48,26 +60,38 @@ jobs:
   gate-macos:
     runs-on: macos-latest
     timeout-minutes: 120
+    env:
+      CCACHE_DIR: ${{ runner.temp }}/ccache
+      CCACHE_MAXSIZE: 2G
+      CCACHE_COMPRESS: '1'
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_NOHASHDIR: '1'
     steps:
       - uses: actions/checkout@v4
 
       - name: Install toolchain
-        run: brew install cmake ripgrep
+        run: brew install cmake ccache z3 ripgrep
 
-      - name: Cache build directory
+      - name: Cache ccache
         uses: actions/cache@v4
         with:
-          path: build-release
-          key: build-release-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'cmake/**') }}-${{ github.sha }}
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('CMakeLists.txt', 'cmake/**') }}-${{ github.sha }}
           restore-keys: |
-            build-release-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'cmake/**') }}-
-            build-release-${{ runner.os }}-
+            ccache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('CMakeLists.txt', 'cmake/**') }}-
+            ccache-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Release gate
         env:
           CC: clang
           CXX: clang++
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: ./scripts/compile.sh --release
+
+      - name: ccache stats
+        if: always()
+        run: ccache -s
 
       - name: Upload failure logs
         if: failure()
