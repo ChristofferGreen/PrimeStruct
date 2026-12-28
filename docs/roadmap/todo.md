@@ -163,7 +163,6 @@ of sync with them.
 | TODO-8031 | Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam | ready | ssa-lowerer |
 | TODO-8032 | Emit typed signatures and local/slot types from `HirModule` during lowering | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
-| TODO-8047 | Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission | ready | ssa-opt-wasm-cfg |
 | TODO-8048 | Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir` | ready | ssa-opt-branch-inv |
 | TODO-8049 | Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills | ready | ssa-opt-coalesce |
 | TODO-8050 | Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2` | ready | ssa-opt-sext-elim |
@@ -192,18 +191,17 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 ### Immediate Next 10
 
 1. TODO-8031
-2. TODO-8047
-3. TODO-8048
-4. TODO-8049
-5. TODO-8050
-6. TODO-8051
-7. TODO-8052
+2. TODO-8048
+3. TODO-8049
+4. TODO-8050
+5. TODO-8051
+6. TODO-8052
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8047, TODO-8048, TODO-8049, TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8048, TODO-8049, TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
@@ -842,20 +840,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - lowered `SsaModule` passes `verifySsaModule` and differential parity across VM, `optexe`, `arm64` native, and Wasm
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
-
-- [~] TODO-8047: Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-lsp-phase2/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-23
-  - phase: SSA optimizer passes wave 3 (2026-12-23)
-  - parallel_track: ssa-opt-wasm-cfg
-  - scope: Update `cfg-simplify` (and `erase-proved-checks`) target masks in `IrOptimizer.cpp` from `IrTargetsUnstructured` to include Wasm/Wasm-browser now that the tracked-stack Wasm emitter is retired in favor of direct-SSA structured emission. Ensure `WasmEmitterStructured` handles merged/threaded blocks cleanly.
-  - acceptance:
-    - `primec --opt-list` lists Wasm targets for `cfg-simplify` and `erase-proved-checks`
-    - differential Wasm `-O2` check reports 0 differing and 0 emit-unsupported
-    - `struct_copy.prime` and total Wasm `-O2` benchmark sum improve or do not regress
-  - stop_rule: target-mask enablement, any minimal `WasmEmitterStructured` fix required, and tests only.
 
 - [ ] TODO-8048: Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir`
   - owner: ai
