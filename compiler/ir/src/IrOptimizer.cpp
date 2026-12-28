@@ -74,7 +74,7 @@ const std::vector<IrOptimizationPass> &irOptimizationPasses() {
         "fold constant branches, thread jumps, drop jumps to the next instruction and unreachable "
         "code",
         1,
-        IrTargetsUnstructured},
+        IrTargetsNoGpu},
        nullptr,
        &ir_opt::runCfgSimplifySsa,
        true,
@@ -216,7 +216,7 @@ const std::vector<IrOptimizationPass> &irOptimizationPasses() {
         "erase bounds, contract, and zero-guard checks proved infeasible by Tier 1 SSA range "
         "analysis (opt-in via --erase-proved-checks)",
         0,
-        IrTargetsUnstructured},
+        IrTargetsNoGpu},
        nullptr,
        nullptr,
        false,

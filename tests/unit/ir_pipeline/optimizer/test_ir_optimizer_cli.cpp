@@ -95,8 +95,8 @@ TEST_CASE("opt-list prints the pass manifest for primec and primevm without an i
     CHECK(cfg < fold);
     CHECK(fold < peephole);
     CHECK(peephole < deadStore);
-    // Control-flow rewriting is limited to the unstructured targets.
-    CHECK(contains(result.out, "cfg-simplify\t-O1\tany,serialized,vm,native\t"));
+    // Control-flow simplification runs on every non-GPU target, including wasm.
+    CHECK(contains(result.out, "cfg-simplify\t-O1\tany,serialized,vm,native,wasm,wasm-browser\t"));
   }
 }
 
@@ -115,9 +115,9 @@ TEST_CASE("unknown pass names and unsupported targets are diagnosed") {
   // Naming a pass for a target it cannot handle is an error; the level alone
   // just skips it for that target.
   const std::string wasmPath = primec::testing::testScratchPath("optimizer_cli/out.wasm").string();
-  result = run("./primec --emit=wasm " + source + " -o " + wasmPath + " --opt-pass=cfg-simplify");
+  result = run("./primec --emit=wasm " + source + " -o " + wasmPath + " --opt-pass=if-convert");
   CHECK(result.exitCode == 2);
-  CHECK(contains(result.err, "optimization pass cfg-simplify does not support the wasm target"));
+  CHECK(contains(result.err, "optimization pass if-convert does not support the wasm target"));
   result = run("./primec --emit=wasm " + source + " -o " + wasmPath + " -O1");
   CHECK(result.exitCode == 0);
 }
@@ -443,7 +443,8 @@ main() {
   // --opt-list lists the pass with default level "-".
   const CommandResult listResult = run("./primec --opt-list");
   CHECK(listResult.exitCode == 0);
-  CHECK(contains(listResult.out, "erase-proved-checks\t-\tany,serialized,vm,native\t"));
+  CHECK(contains(listResult.out,
+                 "erase-proved-checks\t-\tany,serialized,vm,native,wasm,wasm-browser\t"));
 
   // Off by default: not in selected_passes at -O2.
   const CommandResult defaultReport = run("./primevm " + source + " --opt-report");
