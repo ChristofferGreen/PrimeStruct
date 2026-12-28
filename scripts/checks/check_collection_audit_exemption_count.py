@@ -82,7 +82,9 @@ SCANNED_SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
 # StdlibCollectionPaths.h constants and dropped stale `soa` markers from 4
 # others (leaving the 4 canonical owners + 5 files still matched by
 # check_map_vector_compiler_knowledge.py): 36 -> 9.
-BASELINE_EXEMPT_FILE_COUNT = 9
+# Migrated the last 5 compiler/ir/lowerer/* files to StdlibCollectionPaths.h
+# helpers, leaving only the 4 canonical compiler/support/* owners: 9 -> 4.
+BASELINE_EXEMPT_FILE_COUNT = 4
 
 
 def _is_exempt(root: Path, rel_path: str, text: str) -> bool:

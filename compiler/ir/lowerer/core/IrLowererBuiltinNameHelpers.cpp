@@ -167,7 +167,8 @@ std::string normalizeInternalSoaStorageBuiltinAlias(std::string name) {
     }
     return alias;
   }
-  const std::string experimentalVectorPrefix = experimentalCollectionMemberRoot("vector", false);
+  const std::string experimentalVectorPrefix =
+      collection_paths::modulePrefixBare(collection_paths::kExperimentalVectorFolder);
   if (name.rfind(experimentalVectorPrefix, 0) == 0) {
     std::string alias = name.substr(experimentalVectorPrefix.size());
     const size_t slash = alias.find_last_of('/');
@@ -408,7 +409,7 @@ bool getBuiltinArrayAccessName(const HirExprView &expr, std::string &out) {
       rawName,
       stdCollectionsRoot(false) + "/",
       collectionMemberRoot("vector", false),
-      experimentalCollectionMemberRoot("vector", false),
+      collection_paths::modulePrefixBare(collection_paths::kExperimentalVectorFolder),
       collection_paths::modulePrefixBare(collection_paths::kVectorFolder),
       collection_paths::modulePrefixBare(collection_paths::kInternalSoaStorageFolder),
       unrootedStdlibVectorHelperPath("at"),
@@ -519,7 +520,8 @@ bool getExperimentalVectorConstructorElementTypeAliasFromPath(
   if (!path.empty() && path.front() == '/') {
     path.erase(path.begin());
   }
-  const std::string prefix = experimentalCollectionMemberRoot("vector", false);
+  const std::string prefix =
+      collection_paths::modulePrefixBare(collection_paths::kExperimentalVectorFolder);
   if (path.rfind(prefix, 0) != 0) {
     return false;
   }

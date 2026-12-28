@@ -56,10 +56,8 @@ bool isInternalSoaColumnTypeName(const std::string &typeName) {
 }
 
 bool isMapValueTypeName(const std::string &typeName) {
-  // Matches MapValue and specialized forms MapValue__t<hash>
-  return typeName.find("/MapValue") != std::string::npos ||
-         typeName == collection_paths::memberPath(collection_paths::kMapFolder, "MapValue") ||
-         typeName.rfind(collection_paths::memberPath(collection_paths::kMapFolder, "MapValue") + "__", 0) == 0;
+  // Matches the map value backing struct and its specialized forms.
+  return collection_paths::isMapValueTypePath(typeName);
 }
 
 std::string normalizeVectorStructPath(const std::string &typeName) {

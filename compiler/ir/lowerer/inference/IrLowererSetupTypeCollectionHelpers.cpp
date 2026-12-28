@@ -389,7 +389,8 @@ bool resolveVectorHelperAliasName(const HirExprView &expr, std::string &helperNa
       collection_paths::modulePrefixBare(collection_paths::kInternalSoaVectorFolder);
   const std::string experimentalSoaVectorPrefix =
       collection_paths::modulePrefixBare(collection_paths::kExperimentalSoaVectorFolder);
-  const std::string experimentalVectorPrefix = experimentalCollectionMemberRoot("vector", false);
+  const std::string experimentalVectorPrefix =
+      collection_paths::modulePrefixBare(collection_paths::kExperimentalVectorFolder);
   if (normalized.rfind(arrayPrefix, 0) == 0) {
     helperNameOut = classifierStripGeneratedHelperSuffix(normalized.substr(arrayPrefix.size()));
     if (classifierRemovedVectorCompatibilityHelper(helperNameOut)) {
@@ -583,7 +584,9 @@ std::string keyValueStorageStructRootPath(bool leadingSlash) {
 
 bool isKeyValueStorageStructPath(std::string_view path) {
   const std::string storageRoot = keyValueStorageStructRootPath();
-  const std::string experimentalStorageRoot = experimentalCollectionTypePath("map", "Map");
+  const std::string experimentalStorageRoot = collection_paths::memberPath(
+      collection_paths::typeIdentityFolder(collection_paths::kMapFolder),
+      collection_paths::kMapTypeName);
   return !storageRoot.empty() &&
          (path == storageRoot || path.rfind(storageRoot + "__", 0) == 0 ||
           path == experimentalStorageRoot || path.rfind(experimentalStorageRoot + "__", 0) == 0);
@@ -614,7 +617,9 @@ std::string normalizeCollectionHelperPath(const std::string &path) {
     if (normalizedPath.rfind("array/", 0) == 0 ||
         normalizedPath.rfind(std::string("vector") + "/", 0) == 0 ||
         normalizedPath.rfind(collectionMemberRoot("vector", false), 0) == 0 ||
-        normalizedPath.rfind(experimentalCollectionMemberRoot("vector", false), 0) == 0 ||
+        normalizedPath.rfind(
+            collection_paths::modulePrefixBare(collection_paths::kExperimentalVectorFolder), 0) ==
+            0 ||
         normalizedPath.rfind(keyValueCollectionAliasRoot(false) + "/", 0) == 0 ||
         normalizedPath.rfind(collectionMemberRoot("map", false), 0) == 0) {
       normalizedPath.insert(normalizedPath.begin(), '/');
@@ -640,7 +645,8 @@ bool isExplicitRemovedVectorMethodAliasPath(const std::string &methodName) {
   }
   const std::string arrayPrefix = "array/";
   const std::string stdVectorPrefix = collectionMemberRoot("vector", false);
-  const std::string experimentalVectorPrefix = experimentalCollectionMemberRoot("vector", false);
+  const std::string experimentalVectorPrefix =
+      collection_paths::modulePrefixBare(collection_paths::kExperimentalVectorFolder);
   if (normalized.rfind(arrayPrefix, 0) == 0) {
     return classifierRemovedVectorCompatibilityHelper(
         classifierStripGeneratedHelperSuffix(normalized.substr(arrayPrefix.size())));

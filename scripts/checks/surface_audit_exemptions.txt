@@ -6,8 +6,3 @@ compiler/support/include/primec/support/StdlibCollectionPaths.h collection,soa
 compiler/support/include/primec/support/CollectionHelperNames.h collection,map,soa,vector
 compiler/support/src/CollectionSpellingClassifier.cpp collection
 compiler/support/src/StdlibSurfaceRegistry.cpp collection
-compiler/ir/lowerer/access/IrLowererAccessLoadHelpersFileLocal.h collection
-compiler/ir/lowerer/core/IrLowererBuiltinNameHelpers.cpp collection
-compiler/ir/lowerer/inference/IrLowererSetupTypeCollectionHelpers.cpp collection
-compiler/ir/lowerer/inline/IrLowererInlineStructArgHelpers.cpp collection
-compiler/ir/lowerer/structs/IrLowererStructSlotLayoutHelpers.cpp collection

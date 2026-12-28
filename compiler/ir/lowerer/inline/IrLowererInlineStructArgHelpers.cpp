@@ -15,10 +15,11 @@ namespace primec::ir_lowerer {
 namespace {
 
 bool isVectorStructPath(const std::string &structPath) {
-  const std::string vectorTypePath = experimentalCollectionTypePath("vector", "Vector");
+  const std::string vectorTypePath = collection_paths::memberPath(
+      collection_paths::kVectorFolder, collection_paths::kVectorTypeName);
   return collection_helpers::isCollectionFamilyRoot(structPath,
                                                     collection_helpers::CollectionFamily::Vector) ||
-         structPath == vectorTypePath || structPath.rfind(vectorTypePath + "__", 0) == 0;
+         collection_paths::isTypePathOrSpecialization(structPath, vectorTypePath);
 }
 
 bool isSoaVectorStructPath(const std::string &structPath) {

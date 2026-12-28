@@ -145,4 +145,12 @@ inline bool isTypePathOrSpecialization(std::string_view path, std::string_view b
   return path.rfind(specializedPrefix, 0) == 0;
 }
 
+// True when typeName is the map value backing struct or a specialization of it.
+inline bool isMapValueTypePath(std::string_view typeName) {
+  const std::string canonical = memberPath(kMapFolder, kMapValueTypeName);
+  const std::string leafMarker = "/" + std::string(kMapValueTypeName);
+  return typeName.find(leafMarker) != std::string_view::npos ||
+         isTypePathOrSpecialization(typeName, canonical);
+}
+
 } // namespace primec::collection_paths

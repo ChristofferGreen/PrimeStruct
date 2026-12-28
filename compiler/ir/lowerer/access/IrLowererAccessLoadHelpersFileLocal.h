@@ -16,17 +16,17 @@ namespace ir_lowerer_access_load_helpers_file_local {
 inline bool usesVectorBackedKeyValueStorageLayout(std::string_view mapStructTypeName) {
   const std::string path(mapStructTypeName);
   const std::string experimentalRoot = mapBackingTypePath();
-  const std::string canonicalRoot =
-      collection_paths::memberPath(collection_paths::kMapFolder, "MapValue");
-  return path == experimentalRoot || path.rfind(experimentalRoot + "__", 0) == 0 ||
-         path == canonicalRoot || path.rfind(canonicalRoot + "__", 0) == 0;
+  const std::string canonicalRoot = collection_paths::memberPath(
+      collection_paths::kMapFolder, collection_paths::kMapValueTypeName);
+  return collection_paths::isTypePathOrSpecialization(path, experimentalRoot) ||
+         collection_paths::isTypePathOrSpecialization(path, canonicalRoot);
 }
 
 inline bool usesCanonicalMapValueStorageLayout(std::string_view mapStructTypeName) {
   const std::string path(mapStructTypeName);
-  const std::string canonicalRoot =
-      collection_paths::memberPath(collection_paths::kMapFolder, "MapValue");
-  return path == canonicalRoot || path.rfind(canonicalRoot + "__", 0) == 0;
+  const std::string canonicalRoot = collection_paths::memberPath(
+      collection_paths::kMapFolder, collection_paths::kMapValueTypeName);
+  return collection_paths::isTypePathOrSpecialization(path, canonicalRoot);
 }
 
 inline void emitExperimentalMapVectorDataPtrLoad(
