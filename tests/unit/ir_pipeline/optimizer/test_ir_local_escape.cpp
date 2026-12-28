@@ -1,6 +1,6 @@
 #include "primec/ir/IrLocalEscape.h"
 
-#include "compiler/ir/src/optimizer/ssa/SsaLocals.h"
+#include "tests/support/SsaLocals.h"
 #include "primec/ir/ssa/SsaModule.h"
 
 #include "../test_ir_pipeline_helpers.h"
