@@ -58,6 +58,12 @@ private:
   // With `emptyStackBetweenBlocks`: gives the slot of a block parameter to the argument an unconditional branch passes
   // it when nothing reads the parameter any more, so the edge has nothing to copy.
   void coalesceEdgeArguments();
+  // Coalesces cross-block LoadLocal(s) SSA values directly into slot s when s
+  // is unescaped, type-consistent, and not overwritten across the value's live range.
+  void coalesceLocalAliases();
+  // Compacts unused local slot indices after emission (skipped when any
+  // AddressOfLocal / AddressOfLocalBytes exists in the function).
+  void compactDeadLocalSlots();
   void emit(IrOpcode op, uint64_t imm, uint32_t debugId, bool isStringLiteral = false);
   void emitRematerialized(SsaValueId value, uint32_t debugId);
   // Loads `operands` from index `kept` on: the leading ones are already on the operand stack.
@@ -307,6 +313,11 @@ bool FunctionWriter::emitBlock(size_t orderIndex, std::string &error) {
         plan_.home[instruction.result] == SsaValueHome::Rematerialize) {
       continue;
     }
+    if (instruction.kind == SsaInstructionKind::Op && instruction.op == IrOpcode::LoadLocal &&
+        instruction.result != SsaNoValue && plan_.home[instruction.result] == SsaValueHome::Slot &&
+        fixedSlot_[instruction.result] == static_cast<int64_t>(instruction.imm)) {
+      continue; // coalesced directly into its source local slot
+    }
     if (argumentsInLocals_ && blockId == 0 && instruction.kind == SsaInstructionKind::Op &&
         instruction.op == IrOpcode::StoreLocal && instruction.operands.size() == 1 &&
         fixedSlot_[instruction.operands[0]] == static_cast<int64_t>(instruction.imm)) {
@@ -445,6 +456,286 @@ bool FunctionWriter::bindArguments(std::string &error) {
   return true;
 }
 
+void FunctionWriter::coalesceLocalAliases() {
+  if (slotBase_ == 0 || plan_.order.empty()) {
+    return;
+  }
+
+  // Conservatively skip functions that take any local address.
+  for (const SsaBlockId blockId : plan_.order) {
+    for (const SsaInstruction &instruction : ssa_.blocks[blockId].instructions) {
+      if (instruction.kind == SsaInstructionKind::Op &&
+          (instruction.op == IrOpcode::AddressOfLocal ||
+           instruction.op == IrOpcode::AddressOfLocalBytes)) {
+        return;
+      }
+    }
+  }
+
+  // Collect per-local type consistency, FileReadByte pins, and write positions.
+  const size_t localCount = static_cast<size_t>(slotBase_);
+  std::vector<uint8_t> hasType(localCount, 0);
+  std::vector<SsaType> localType(localCount, SsaType::Void);
+  std::vector<uint8_t> blocked(localCount, 0);
+
+  struct WriteSite {
+    SsaBlockId block;
+    uint32_t step;
+  };
+  std::vector<std::vector<WriteSite>> writes(localCount);
+
+  for (const SsaBlockId blockId : plan_.order) {
+    const SsaBlock &block = ssa_.blocks[blockId];
+    const auto &order = plan_.instructionOrder[blockId];
+    for (size_t step = 0; step < order.size(); ++step) {
+      const SsaInstruction &inst = block.instructions[order[step]];
+      if (inst.kind != SsaInstructionKind::Op) {
+        continue;
+      }
+      if (inst.op == IrOpcode::FileReadByte && inst.imm < slotBase_) {
+        blocked[static_cast<size_t>(inst.imm)] = 1;
+        continue;
+      }
+      if (inst.op == IrOpcode::StoreLocal && inst.imm < slotBase_) {
+        const size_t slot = static_cast<size_t>(inst.imm);
+        writes[slot].push_back({blockId, static_cast<uint32_t>(step)});
+        if (inst.operands.size() == 1 && inst.operands[0] < ssa_.values.size()) {
+          const SsaType t = ssa_.values[inst.operands[0]].type;
+          if (!hasType[slot]) {
+            hasType[slot] = 1;
+            localType[slot] = t;
+          } else if (localType[slot] != t) {
+            blocked[slot] = 1;
+          }
+        } else {
+          blocked[slot] = 1;
+        }
+      } else if (inst.op == IrOpcode::LoadLocal && inst.imm < slotBase_ &&
+                 inst.result != SsaNoValue && inst.result < ssa_.values.size()) {
+        const size_t slot = static_cast<size_t>(inst.imm);
+        const SsaType t = ssa_.values[inst.result].type;
+        if (!hasType[slot]) {
+          hasType[slot] = 1;
+          localType[slot] = t;
+        } else if (localType[slot] != t) {
+          blocked[slot] = 1;
+        }
+      }
+    }
+  }
+
+  // Build predecessors over the reachable blocks.
+  std::vector<std::vector<SsaBlockId>> preds(ssa_.blocks.size());
+  for (const SsaBlockId blockId : plan_.order) {
+    for (const SsaBlockId succ : ssaSuccessors(ssa_.blocks[blockId])) {
+      if (succ < preds.size()) {
+        preds[succ].push_back(blockId);
+      }
+    }
+  }
+
+  // Record the last step each value is read inside each block.
+  constexpr uint32_t TerminatorStep = std::numeric_limits<uint32_t>::max();
+  std::vector<std::vector<std::pair<SsaBlockId, uint32_t>>> valueUses(ssa_.values.size());
+  const auto noteUse = [&](SsaValueId value, SsaBlockId blockId, uint32_t step) {
+    if (value == SsaNoValue || value >= valueUses.size()) {
+      return;
+    }
+    auto &list = valueUses[value];
+    if (!list.empty() && list.back().first == blockId) {
+      list.back().second = std::max(list.back().second, step);
+    } else {
+      list.push_back({blockId, step});
+    }
+  };
+  for (const SsaBlockId blockId : plan_.order) {
+    const SsaBlock &block = ssa_.blocks[blockId];
+    const auto &order = plan_.instructionOrder[blockId];
+    for (size_t step = 0; step < order.size(); ++step) {
+      for (const SsaValueId operand : block.instructions[order[step]].operands) {
+        noteUse(operand, blockId, static_cast<uint32_t>(step));
+      }
+    }
+    for (const SsaValueId operand : ssaPlannedTerminatorOperands(block.terminator, empty_)) {
+      noteUse(operand, blockId, TerminatorStep);
+    }
+    if (empty_) {
+      for (const SsaBranchTarget *edge : {&block.terminator.onTrue, &block.terminator.onFalse}) {
+        for (const SsaValueId arg : edge->args) {
+          noteUse(arg, blockId, TerminatorStep);
+        }
+      }
+    }
+  }
+
+  // Reuse scratch buffers across candidates.
+  std::vector<uint8_t> liveIn(ssa_.blocks.size(), 0);
+  std::vector<uint8_t> liveOut(ssa_.blocks.size(), 0);
+  std::vector<SsaBlockId> touchedBlocks;
+  std::vector<SsaBlockId> worklist;
+
+  for (const SsaBlockId defBlock : plan_.order) {
+    const SsaBlock &block = ssa_.blocks[defBlock];
+    const auto &order = plan_.instructionOrder[defBlock];
+    for (size_t defStep = 0; defStep < order.size(); ++defStep) {
+      const SsaInstruction &inst = block.instructions[order[defStep]];
+      if (inst.kind != SsaInstructionKind::Op || inst.op != IrOpcode::LoadLocal ||
+          inst.imm >= slotBase_ || inst.result == SsaNoValue ||
+          plan_.home[inst.result] != SsaValueHome::Slot || fixedSlot_[inst.result] >= 0) {
+        continue;
+      }
+      const size_t slot = static_cast<size_t>(inst.imm);
+      if (blocked[slot]) {
+        continue;
+      }
+
+      // Compute block-local live-in / live-out for inst.result via backward walk from uses.
+      const SsaValueId value = inst.result;
+      bool liveOutDef = false;
+      uint32_t defLastUse = 0;
+      bool hasDefUse = false;
+      touchedBlocks.clear();
+      worklist.clear();
+
+      for (const auto &[useBlock, useStep] : valueUses[value]) {
+        if (useBlock == defBlock) {
+          if (!hasDefUse || useStep > defLastUse) {
+            defLastUse = useStep;
+            hasDefUse = true;
+          }
+          continue;
+        }
+        if (!liveIn[useBlock]) {
+          liveIn[useBlock] = 1;
+          touchedBlocks.push_back(useBlock);
+          worklist.push_back(useBlock);
+        }
+      }
+
+      while (!worklist.empty()) {
+        const SsaBlockId b = worklist.back();
+        worklist.pop_back();
+        for (const SsaBlockId p : preds[b]) {
+          if (p == defBlock) {
+            liveOutDef = true;
+            continue;
+          }
+          if (!liveOut[p]) {
+            liveOut[p] = 1;
+            if (!liveIn[p]) {
+              liveIn[p] = 1;
+              touchedBlocks.push_back(p);
+              worklist.push_back(p);
+            }
+          }
+        }
+      }
+
+      // Check whether any write to `slot` clobbers `value` while it is live.
+      bool clobbered = false;
+      for (const WriteSite &w : writes[slot]) {
+        if (w.block == defBlock) {
+          if (w.step > defStep && (liveOutDef || (hasDefUse && w.step < defLastUse))) {
+            clobbered = true;
+            break;
+          }
+        } else if (liveOut[w.block]) {
+          clobbered = true;
+          break;
+        } else if (liveIn[w.block]) {
+          // Find the last use in w.block (it must exist since liveIn && !liveOut).
+          uint32_t lastStep = 0;
+          for (const auto &[useBlock, useStep] : valueUses[value]) {
+            if (useBlock == w.block && useStep > lastStep) {
+              lastStep = useStep;
+            }
+          }
+          if (w.step < lastStep) {
+            clobbered = true;
+            break;
+          }
+        }
+      }
+
+      for (const SsaBlockId b : touchedBlocks) {
+        liveIn[b] = 0;
+        liveOut[b] = 0;
+      }
+
+      if (!clobbered) {
+        fixedSlot_[value] = static_cast<int64_t>(slot);
+      }
+    }
+  }
+}
+
+void FunctionWriter::compactDeadLocalSlots() {
+  uint64_t maxSlot = out_.parameterCount;
+  for (const IrInstruction &inst : out_.instructions) {
+    if (inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::AddressOfLocalBytes) {
+      return; // Never renumber slots when frame addresses exist.
+    }
+    if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
+        inst.op == IrOpcode::FileReadByte) {
+      maxSlot = std::max(maxSlot, inst.imm + 1);
+    }
+  }
+  for (const IrLocalDebugSlot &debugSlot : out_.localDebugSlots) {
+    maxSlot = std::max<uint64_t>(maxSlot, uint64_t{debugSlot.slotIndex} + 1);
+  }
+  if (maxSlot == 0) {
+    return;
+  }
+
+  std::vector<uint8_t> used(static_cast<size_t>(maxSlot), 0);
+  for (uint32_t param = 0; param < out_.parameterCount; ++param) {
+    used[param] = 1;
+  }
+  for (const IrInstruction &inst : out_.instructions) {
+    if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
+        inst.op == IrOpcode::FileReadByte) {
+      used[static_cast<size_t>(inst.imm)] = 1;
+    }
+  }
+  for (const IrLocalDebugSlot &debugSlot : out_.localDebugSlots) {
+    used[debugSlot.slotIndex] = 1;
+  }
+
+  std::vector<uint32_t> remap(static_cast<size_t>(maxSlot), std::numeric_limits<uint32_t>::max());
+  uint32_t nextSlot = 0;
+  bool changed = false;
+  for (size_t oldSlot = 0; oldSlot < used.size(); ++oldSlot) {
+    if (!used[oldSlot]) {
+      continue;
+    }
+    remap[oldSlot] = nextSlot;
+    if (nextSlot != oldSlot) {
+      changed = true;
+    }
+    ++nextSlot;
+  }
+  if (!changed) {
+    return;
+  }
+
+  for (IrInstruction &inst : out_.instructions) {
+    if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
+        inst.op == IrOpcode::FileReadByte) {
+      inst.imm = remap[static_cast<size_t>(inst.imm)];
+    }
+  }
+  for (IrLocalDebugSlot &debugSlot : out_.localDebugSlots) {
+    debugSlot.slotIndex = remap[debugSlot.slotIndex];
+  }
+  if (layout_ != nullptr) {
+    for (int64_t &slot : layout_->valueSlot) {
+      if (slot >= 0 && static_cast<size_t>(slot) < remap.size()) {
+        slot = static_cast<int64_t>(remap[static_cast<size_t>(slot)]);
+      }
+    }
+  }
+}
+
 bool FunctionWriter::write(std::string &error) {
   out_.name = ssa_.name;
   out_.metadata = ssa_.metadata;
@@ -476,6 +767,9 @@ bool FunctionWriter::write(std::string &error) {
   fixedSlot_.assign(ssa_.values.size(), -1);
   if (argumentsInLocals_ && !bindArguments(error)) {
     return false;
+  }
+  if (!empty_) {
+    coalesceLocalAliases();
   }
   if (empty_) {
     coalesceEdgeArguments();
@@ -532,6 +826,9 @@ bool FunctionWriter::write(std::string &error) {
         layout_->valueSlot[value] = static_cast<int64_t>(slotOf(static_cast<SsaValueId>(value)));
       }
     }
+  }
+  if (!empty_) {
+    compactDeadLocalSlots();
   }
   return true;
 }

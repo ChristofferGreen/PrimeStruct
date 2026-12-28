@@ -663,3 +663,155 @@ TEST_CASE("SsaToPsir inverts single-use integer branches for fallthrough") {
     CHECK(sawInverted);
   }
 }
+
+TEST_CASE("SsaToPsir coalesces unmodified local aliases and compacts dead slots") {
+  const auto countOp = [](const IrFunction &out, IrOpcode op) {
+    size_t count = 0;
+    for (const IrInstruction &inst : out.instructions) {
+      count += inst.op == op ? 1 : 0;
+    }
+    return count;
+  };
+  const auto maxLocal = [](const IrFunction &out) {
+    uint64_t maxSlot = 0;
+    bool any = false;
+    for (const IrInstruction &inst : out.instructions) {
+      if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
+          inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::AddressOfLocalBytes) {
+        maxSlot = any ? std::max(maxSlot, inst.imm) : inst.imm;
+        any = true;
+      }
+    }
+    return std::pair<bool, uint64_t>{any, maxSlot};
+  };
+
+  SUBCASE("unmodified LoadLocal alias coalesces into its source slot") {
+    primec::SsaFunction fn;
+    fn.name = "/main";
+    fn.returnType = primec::SsaType::I32;
+    fn.blocks.resize(2);
+
+    const primec::SsaValueId init = fn.addValue(primec::SsaType::I32, false, 0, 0);
+    fn.blocks[0].instructions.push_back(
+        {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 7, 0, false, {}, init});
+    fn.blocks[0].instructions.push_back({primec::SsaInstructionKind::Op,
+                                         IrOpcode::StoreLocal,
+                                         0,
+                                         0,
+                                         false,
+                                         {init},
+                                         primec::SsaNoValue});
+    const primec::SsaValueId alias = fn.addValue(primec::SsaType::I32, false, 0, 2);
+    fn.blocks[0].instructions.push_back(
+        {primec::SsaInstructionKind::Op, IrOpcode::LoadLocal, 0, 0, false, {}, alias});
+    fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::Br;
+    fn.blocks[0].terminator.onTrue.block = 1;
+
+    const primec::SsaValueId sum = fn.addValue(primec::SsaType::I32, false, 1, 0);
+    fn.blocks[1].instructions.push_back(
+        {primec::SsaInstructionKind::Op, IrOpcode::AddI32, 0, 0, false, {alias, alias}, sum});
+    fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::Ret;
+    fn.blocks[1].terminator.value = sum;
+
+    IrFunction out;
+    std::string error;
+    REQUIRE_MESSAGE(primec::convertSsaFunctionToPsir(fn, out, error), error);
+    // Only the initial StoreLocal 0 remains; no spill StoreLocal for `alias`.
+    CHECK(countOp(out, IrOpcode::StoreLocal) == 1);
+  }
+
+  SUBCASE("clobbered local is not coalesced") {
+    primec::SsaFunction fn;
+    fn.name = "/main";
+    fn.returnType = primec::SsaType::I32;
+    fn.blocks.resize(2);
+
+    const primec::SsaValueId init = fn.addValue(primec::SsaType::I32, false, 0, 0);
+    fn.blocks[0].instructions.push_back(
+        {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 7, 0, false, {}, init});
+    fn.blocks[0].instructions.push_back({primec::SsaInstructionKind::Op,
+                                         IrOpcode::StoreLocal,
+                                         0,
+                                         0,
+                                         false,
+                                         {init},
+                                         primec::SsaNoValue});
+    const primec::SsaValueId alias = fn.addValue(primec::SsaType::I32, false, 0, 2);
+    fn.blocks[0].instructions.push_back(
+        {primec::SsaInstructionKind::Op, IrOpcode::LoadLocal, 0, 0, false, {}, alias});
+    const primec::SsaValueId overwrite = fn.addValue(primec::SsaType::I32, false, 0, 3);
+    fn.blocks[0].instructions.push_back(
+        {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 99, 0, false, {}, overwrite});
+    fn.blocks[0].instructions.push_back({primec::SsaInstructionKind::Op,
+                                         IrOpcode::StoreLocal,
+                                         0,
+                                         0,
+                                         false,
+                                         {overwrite},
+                                         primec::SsaNoValue});
+    fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::Br;
+    fn.blocks[0].terminator.onTrue.block = 1;
+
+    fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::Ret;
+    fn.blocks[1].terminator.value = alias;
+
+    IrFunction out;
+    std::string error;
+    REQUIRE_MESSAGE(primec::convertSsaFunctionToPsir(fn, out, error), error);
+    // Must spill `alias` to its own slot because slot 0 is overwritten before Ret.
+    CHECK(countOp(out, IrOpcode::StoreLocal) == 3);
+  }
+
+  SUBCASE("dead local slots are compacted densely") {
+    primec::SsaFunction fn;
+    fn.name = "/main";
+    fn.returnType = primec::SsaType::I32;
+    fn.blocks.resize(1);
+
+    const primec::SsaValueId v = fn.addValue(primec::SsaType::I32, false, 0, 0);
+    fn.blocks[0].instructions.push_back(
+        {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 5, 0, false, {}, v});
+    fn.blocks[0].instructions.push_back({primec::SsaInstructionKind::Op,
+                                         IrOpcode::StoreLocal,
+                                         12,
+                                         0,
+                                         false,
+                                         {v},
+                                         primec::SsaNoValue});
+    const primec::SsaValueId r = fn.addValue(primec::SsaType::I32, false, 0, 2);
+    fn.blocks[0].instructions.push_back(
+        {primec::SsaInstructionKind::Op, IrOpcode::LoadLocal, 12, 0, false, {}, r});
+    fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::Ret;
+    fn.blocks[0].terminator.value = r;
+
+    IrFunction out;
+    std::string error;
+    REQUIRE_MESSAGE(primec::convertSsaFunctionToPsir(fn, out, error), error);
+    const auto [any, slot] = maxLocal(out);
+    REQUIRE(any);
+    CHECK(slot == 0);
+  }
+
+  SUBCASE("AddressOfLocal disables dead-slot compaction") {
+    primec::SsaFunction fn;
+    fn.name = "/main";
+    fn.returnType = primec::SsaType::I32;
+    fn.blocks.resize(1);
+
+    const primec::SsaValueId addr = fn.addValue(primec::SsaType::Ptr, false, 0, 0);
+    fn.blocks[0].instructions.push_back(
+        {primec::SsaInstructionKind::Op, IrOpcode::AddressOfLocal, 7, 0, false, {}, addr});
+    const primec::SsaValueId r = fn.addValue(primec::SsaType::I32, false, 0, 1);
+    fn.blocks[0].instructions.push_back(
+        {primec::SsaInstructionKind::Op, IrOpcode::LoadIndirect, 0, 0, false, {addr}, r});
+    fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::Ret;
+    fn.blocks[0].terminator.value = r;
+
+    IrFunction out;
+    std::string error;
+    REQUIRE_MESSAGE(primec::convertSsaFunctionToPsir(fn, out, error), error);
+    const auto [any, slot] = maxLocal(out);
+    REQUIRE(any);
+    CHECK(slot == 7);
+  }
+}

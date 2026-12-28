@@ -1846,13 +1846,13 @@ TEST_CASE("local-sroa turns accesses through a local address into local accesses
                  "Pop",          "LoadLocal 3",  "PushI64 32", "AddI64",       "LoadIndirect",
                  "AddI64",       "ReturnI64"}),
        assemble({"PushI64 3",
-                 "StoreLocal 1",
+                 "StoreLocal 0",
                  "PushI64 4",
-                 "StoreLocal 2",
-                 "LoadLocal 1",
+                 "StoreLocal 1",
+                 "LoadLocal 0",
                  "PushI64 9",
-                 "StoreLocal 2",
-                 "LoadLocal 2",
+                 "StoreLocal 1",
+                 "LoadLocal 1",
                  "AddI64",
                  "ReturnI64"})});
   expectGolden("local-sroa",
@@ -1870,10 +1870,10 @@ TEST_CASE("local-sroa turns accesses through a local address into local accesses
                           "ReturnI64"}),
                 assemble({"PushI64 5",
                           "Dup",
-                          "StoreLocal 1",
+                          "StoreLocal 0",
                           "PushI64 1",
                           "AddI64",
-                          "LoadLocal 1",
+                          "LoadLocal 0",
                           "AddI64",
                           "ReturnI64"})});
   // The address is stored before a loop and read in it; a negative step that
@@ -2821,13 +2821,12 @@ TEST_CASE("licm hoists loop-invariant local load and leaves loop-modified local"
       error);
   const std::string text = listing(module);
   CAPTURE(text);
-  // Loop-invariant LoadLocal local 0 and LoadLocal local 1 must be hoisted before CmpLtI32.
+  // Local-home coalescing folds the hoisted invariant load alias back into local 0 without a
+  // pre-loop spill slot; the loop-modified LoadLocal local 2 still loads inside the loop.
   const size_t cmpPos = text.find("CmpLtI32");
   REQUIRE(cmpPos != std::string::npos);
-  const size_t load0Pos = text.find("LoadLocal local 0");
-  REQUIRE(load0Pos != std::string::npos);
-  CHECK(load0Pos < cmpPos);
-  // Loop-modified LoadLocal local 2 must still be loaded inside the loop (before Jump back-edge).
+  CHECK(text.find("locals=4") != std::string::npos);
+  CHECK(text.find("LoadLocal local 0") != std::string::npos);
   const size_t load2InLoop = text.find("LoadLocal local 2", cmpPos);
   CHECK(load2InLoop != std::string::npos);
   // Verify runtime result: x=7, n=4 -> 28.
@@ -3292,7 +3291,10 @@ TEST_CASE("gvn eliminates un-clobbered LoadLocal and resets on StoreLocal") {
   runGvnOnly(module);
   const std::string text = listing(module);
   CAPTURE(text);
-  CHECK(countOccurrences(text, "LoadLocal local 0") == 2);
+  // Local-home coalescing folds the GVN-cached alias back into local 0 so no spill slot is
+  // allocated (only the two original stores remain, locals=1).
+  CHECK(text.find("locals=1") != std::string::npos);
+  CHECK(countOccurrences(text, "StoreLocal") == 2);
   const optimizer_test::Outcome after = optimizer_test::run(module);
   REQUIRE(after.ok);
   CHECK(after.result == before.result);
