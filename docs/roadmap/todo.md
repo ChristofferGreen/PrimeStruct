@@ -176,7 +176,6 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8071 | Fix `primec-lsp` mid-edit symbol retention, cross-file diagnostics, hover fallback, UTF-16 positions, protocol guards, and naming | ready | lsp-reliability |
 | TODO-8072 | Fix GitHub Actions CI `ccache` caching, `api-docs.yml` compiler triggers, and `z3` solver provisioning | ready | ci-workflows |
 
 ### Ready Now
@@ -201,7 +200,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Repo, LSP, and CI bug fixes (lsp-reliability, ci-workflows): claimed TODO-8071; ready TODO-8072
+- Repo, LSP, and CI bug fixes (lsp-reliability, ci-workflows): ready TODO-8072
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048; deferred queue wave TODO-8049, TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
@@ -1018,21 +1017,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8071: Fix `primec-lsp` mid-edit symbol retention, cross-file diagnostics, hover fallback, UTF-16 positions, protocol guards, and naming
-  - owner: ai
-  - status: ready
-  - claimed_by: coordinator (workspaces/agent-lsp-reliability/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-28
-  - phase: Repository audit bug fixes (2026-12-28)
-  - parallel_track: lsp-reliability
-  - scope: Fix six concrete defects in `tools/lsp/`: (1) retain last-known-good `OutlineSymbol`s in `DocumentState` when a `didChange` edit fails to parse or validate so `documentSymbol`, `hover`, and `definition` continue working while typing; (2) filter/route diagnostics by `diag.file` so errors originating in imported files do not place wrong-file line/col squiggles onto the active buffer (attach imported errors at line 0 or the matching import line with the imported file named, or publish only diagnostics matching the document); (3) stop `findDefinitionForPosition` from falling back to `findEnclosingSymbol` when the cursor is on body whitespace, keywords, literals, or non-outline locals (only match the enclosing symbol when the cursor is on its declaration header/name); (4) convert between UTF-8 byte offsets and LSP UTF-16 `character` code units in `tokenAtPosition`, `spanToRange`, and `fullDocumentRange` (including `\r\n` handling); (5) cap `Content-Length` (`MaxLspMessageBytes`) in `LspTransport.cpp`, replace `std::regex`/`std::stoi` in `tryParseLineColFromMessage` with non-throwing `std::from_chars` scanning, and reject requests after `shutdown` with `-32600 InvalidRequest`; (6) rename `k`-prefixed constants and trailing-underscore fields across `tools/lsp/*` to follow `AGENTS.md` C++ naming (`PascalCase` constants, `lowerCamelCase` fields).
-  - repro: inspect `tools/lsp/LspWorkspace.{h,cpp}`, `tools/lsp/LspServer.{h,cpp}`, `tools/lsp/LspTransport.cpp`, and `tests/unit/misc/test_lsp_server.cpp`.
-  - acceptance:
-    - unit tests in `tests/unit/misc/test_lsp_server.cpp` verify mid-edit symbol retention across syntax/semantic errors, imported-file diagnostic isolation, no spurious enclosing-function hover on body literals/keywords, UTF-16 column accuracy on multi-byte UTF-8 text (e.g. Mandarin/emoji) and CRLF lines, oversized `Content-Length` rejection, and post-`shutdown` `-32600` rejection
-    - zero `k`-prefixed constants, `std::stoi`/`std::regex` exception paths, or trailing-underscore member fields remain in `tools/lsp/*`
-    - `tests/test_shard_counts.json` and `tests/TEST_INVENTORY.md` are regenerated if `TEST_CASE` count changes
-  - stop_rule: `tools/lsp/*` bug fixes, naming alignment, and `test_lsp_server.cpp` coverage only.
 
 - [ ] TODO-8072: Fix GitHub Actions CI `ccache` caching, `api-docs.yml` compiler triggers, and `z3` solver provisioning
   - owner: ai
