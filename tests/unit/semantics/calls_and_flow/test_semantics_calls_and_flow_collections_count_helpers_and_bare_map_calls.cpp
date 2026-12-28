@@ -787,7 +787,8 @@ TEST_CASE("canonical stdlib map helpers use standalone stdlib implementation") {
   CHECK(source.find("Standalone canonical stdlib-owned map implementation.") !=
         std::string::npos);
   CHECK(source.find("internal_map") == std::string::npos);
-  CHECK(source.find("[public struct key_value_type]\n  MapValue<K, V>()") !=
+  CHECK(source.find("[public struct key_value_type summary(\"Associative key-value map container "
+                    "mapping Comparable keys K to values V.\")]\n  MapValue<K, V>()") !=
         std::string::npos);
   CHECK(source.find("mapCount<K, V>([MapValue<K, V>] entries)") !=
         std::string::npos);

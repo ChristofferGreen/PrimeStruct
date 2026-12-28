@@ -521,9 +521,9 @@ TEST_CASE("wasm emitter gives an if that yields a value the type of its arms") {
   mainFn.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
   const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
 
-  // Three i32 locals; i32.const 1, then an `if` that yields an i32: each arm leaves its value on the stack, and the code
-  // after the `if` returns it.
-  CHECK(containsByteSequence(bytes, {0x01, 0x03, 0x7f}));
+  // One i32 local (the join); i32.const 1, then an `if` that yields an i32: each arm leaves its value on the stack, and
+  // the code after the `if` returns it.
+  CHECK(containsByteSequence(bytes, {0x01, 0x01, 0x7f}));
   CHECK(containsByteSequence(bytes,
                              {0x41, 0x01, 0x04, 0x7f, 0x41, 0x07, 0x05, 0x41, 0x09, 0x0b, 0x0f}));
 }

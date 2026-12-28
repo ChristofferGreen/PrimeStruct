@@ -371,12 +371,9 @@ TEST_CASE("ir lowerer binding type helpers classify binding kind and string/file
   CHECK(bindingTypeHelpersSource.find(
             "soa_paths::isExperimentalColumnarVectorTypePath(name)") !=
         std::string::npos);
-  // TODO-4900: this source snippet no longer uses the split-string-literal
-  // spelling (a workaround for a collection-surface literal-string audit
-  // script) - it now spells these as plain literals directly.
-  CHECK(bindingTypeHelpersSource.find("name == \"SoaVector\"") !=
+  CHECK(bindingTypeHelpersSource.find("name == collection_paths::kSoaVectorTypeName") !=
         std::string::npos);
-  CHECK(bindingTypeHelpersSource.find("name == \"/SoaVector\"") !=
+  CHECK(bindingTypeHelpersSource.find("name == collection_helpers::kRootedSoaVectorType") !=
         std::string::npos);
 
   // The binding adapters read the string and FileError answers from the HIR type of the expression a binding names.
