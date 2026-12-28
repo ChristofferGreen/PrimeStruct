@@ -19,6 +19,7 @@ set(PRIMESTRUCT_RUNTIME_SOURCES
   src/VmThreadedSync.cpp
   src/VmSyncLog.cpp
   src/VmFastKernel.cpp
+  src/VmFastKernelFromSsa.cpp
   src/VmFastKernelPrepare.cpp
   src/VmKernelBoundary.cpp
   src/VmHeapHelpers.cpp

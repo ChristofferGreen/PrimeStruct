@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "primec/ir/Ir.h"
+#include "primec/ir/ssa/SsaModule.h"
 
 namespace primec::vm_detail {
 
@@ -187,7 +188,8 @@ VmKernelStepOutcome stepVmKernel(const IrModule &module,
 bool executeVmKernel(const IrModule &module,
                      VmKernelHost &host,
                      uint64_t &result,
-                     std::string &error);
+                     std::string &error,
+                     const SsaModule *ssa = nullptr);
 
 bool isVmKernelPrintOpcode(IrOpcode op);
 bool isVmKernelFileOpcode(IrOpcode op);

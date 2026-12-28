@@ -322,6 +322,35 @@ public:
     result.exitCode = static_cast<int>(static_cast<int32_t>(vmResult));
     return true;
   }
+
+  bool emitsFromSsa() const override {
+    return true;
+  }
+
+  bool emitSsa(const SsaModule &ssa,
+               const IrModule &psir,
+               const IrBackendEmitOptions &options,
+               IrBackendEmitResult &result,
+               std::string &error) const override {
+    Vm vm;
+    std::vector<std::string_view> args;
+    args.reserve(1 + options.programArgs.size());
+    args.push_back(options.inputPath);
+    for (const auto &arg : options.programArgs) {
+      args.push_back(arg);
+    }
+    vm.setScheduleSeed(options.vmScheduleSeed);
+    vm.setTaskThreads(options.vmThreads);
+    vm.setSyncRecordPath(options.vmRecordSyncPath);
+    vm.setSyncReplayPath(options.vmReplaySyncPath);
+    vm.setForeignLinkArgs(hostLinkArgs(options, &psir));
+    uint64_t vmResult = 0;
+    if (!vm.executeSsa(ssa, psir, vmResult, error, args, vmOsHostFunctions())) {
+      return false;
+    }
+    result.exitCode = static_cast<int>(static_cast<int32_t>(vmResult));
+    return true;
+  }
 };
 
 class NativeIrBackend final : public IrBackend {

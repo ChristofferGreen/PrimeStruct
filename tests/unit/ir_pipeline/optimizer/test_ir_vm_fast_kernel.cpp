@@ -1,4 +1,6 @@
 #include "primec/ir/IrOptimizer.h"
+#include "primec/ir/ssa/SsaFromPsir.h"
+#include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/runtime/VmHeapCore.h"
 #include "tests/support/TestScratch.h"
 #include "tests/support/VmKernelSelection.h"
@@ -793,4 +795,245 @@ TEST_CASE("a local only FileReadByte names still gets a frame slot in both kerne
   CHECK(both.step.ok);
   CHECK(both.step.result != 0);
   CHECK(both.fast == both.step);
+}
+
+namespace {
+
+Outcome runSsaDirect(const primec::SsaModule &ssa,
+                     const primec::IrModule &psir,
+                     const std::vector<std::string_view> &args = {}) {
+  Outcome out;
+  std::string output;
+  struct SinkState {
+    std::string *text = nullptr;
+  } sinkState{&output};
+  const auto write = [](int, std::string_view chunk, void *userData) {
+    static_cast<SinkState *>(userData)->text->append(chunk);
+  };
+  primec::Vm vm;
+  vm.setOutputSink({write, &sinkState});
+  primec::testing::setVmFastKernelEnabled(true);
+  out.ok = vm.executeSsa(ssa, psir, out.result, out.error, args, primec::VmHostFunctions{});
+  out.output = std::move(output);
+  return out;
+}
+
+void checkDirectSsaParity(const primec::IrModule &module,
+                          const std::vector<std::string_view> &args = {}) {
+  primec::SsaModule ssa;
+  std::string error;
+  REQUIRE_MESSAGE(primec::convertPsirToSsa(module, ssa, error), error);
+
+  primec::IrModule roundtripped;
+  REQUIRE_MESSAGE(primec::convertSsaToPsir(ssa, roundtripped, error), error);
+
+  const BothKernels ref = runBoth(roundtripped, args);
+  const Outcome direct = runSsaDirect(ssa, roundtripped, args);
+  INFO(ref.fast.error);
+  INFO(direct.error);
+  CHECK(direct == ref.fast);
+  CHECK(direct == ref.step);
+}
+
+} // namespace
+
+TEST_CASE("direct SsaModule fast kernel matches SsaToPsir fast and step kernels") {
+  using optimizer_test::assemble;
+  using optimizer_test::functionOf;
+  using optimizer_test::moduleOf;
+
+  SUBCASE("loop with block-param swap cycle") {
+    // Hand-built SSA module whose loop header swaps (a, b) -> (b, a + b) on the backedge
+    // to exercise cycle-safe parallel edge copy breaking.
+    primec::SsaModule ssa;
+    ssa.entryIndex = 0;
+    primec::SsaFunction fn;
+    fn.name = "/main";
+    fn.returnType = primec::SsaType::I32;
+
+    fn.blocks.resize(3);
+    // Block 0: entry -> br b1(a=0, b=1, i=0)
+    const primec::SsaValueId c0 = fn.addValue(primec::SsaType::I32, false, 0, 0);
+    const primec::SsaValueId c1 = fn.addValue(primec::SsaType::I32, false, 0, 1);
+    const primec::SsaValueId c0b = fn.addValue(primec::SsaType::I32, false, 0, 2);
+    fn.blocks[0].instructions = {
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::PushI32, 0, 0, false, {}, c0},
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::PushI32, 1, 0, false, {}, c1},
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::PushI32, 0, 0, false, {}, c0b},
+    };
+    fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::Br;
+    fn.blocks[0].terminator.onTrue = {1, {c0, c1, c0b}};
+
+    // Block 1: header(a, b, i) -> if (i < 10) br b1(b, a + b, i + 1) else br b2(a)
+    const primec::SsaValueId pA = fn.addValue(primec::SsaType::I32, true, 1, 0);
+    const primec::SsaValueId pB = fn.addValue(primec::SsaType::I32, true, 1, 1);
+    const primec::SsaValueId pI = fn.addValue(primec::SsaType::I32, true, 1, 2);
+    fn.blocks[1].params = {pA, pB, pI};
+    const primec::SsaValueId ten = fn.addValue(primec::SsaType::I32, false, 1, 0);
+    const primec::SsaValueId one = fn.addValue(primec::SsaType::I32, false, 1, 1);
+    const primec::SsaValueId sum = fn.addValue(primec::SsaType::I32, false, 1, 2);
+    const primec::SsaValueId nextI = fn.addValue(primec::SsaType::I32, false, 1, 3);
+    const primec::SsaValueId cond = fn.addValue(primec::SsaType::Bool, false, 1, 4);
+    fn.blocks[1].instructions = {
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::PushI32, 10, 0, false, {}, ten},
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::PushI32, 1, 0, false, {}, one},
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::AddI32, 0, 0, false, {pA, pB}, sum},
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::AddI32, 0, 0, false, {pI, one}, nextI},
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::CmpLtI32, 0, 0, false, {pI, ten}, cond},
+    };
+    fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::CondBr;
+    fn.blocks[1].terminator.value = cond;
+    fn.blocks[1].terminator.onTrue = {1, {pB, sum, nextI}};
+    fn.blocks[1].terminator.onFalse = {2, {pA}};
+
+    // Block 2: exit(res) -> ret res
+    const primec::SsaValueId pRes = fn.addValue(primec::SsaType::I32, true, 2, 0);
+    fn.blocks[2].params = {pRes};
+    fn.blocks[2].terminator.kind = primec::SsaTerminatorKind::Ret;
+    fn.blocks[2].terminator.value = pRes;
+
+    ssa.functions.push_back(std::move(fn));
+    // Use emptyStackBetweenBlocks=true for the reference roundtrip because default
+    // SsaToPsir stack-slot pooling reuses live block-param slots before the backedge
+    // arguments are pushed (producing 11 instead of 55 for this hand-built fib loop).
+    primec::IrModule psir;
+    psir.entryIndex = 0;
+    primec::IrFunction psirFn;
+    primec::SsaToPsirOptions opts;
+    opts.emptyStackBetweenBlocks = true;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::convertSsaFunctionToPsir(ssa.functions[0], psirFn, error, opts, nullptr), error);
+    psir.functions.push_back(std::move(psirFn));
+
+    const BothKernels ref = runBoth(psir);
+    const Outcome direct = runSsaDirect(ssa, psir);
+    REQUIRE_MESSAGE(direct.ok, direct.error);
+    CHECK(direct.result == 55);
+    CHECK(direct == ref.fast);
+    CHECK(direct == ref.step);
+  }
+
+  SUBCASE("explicit 2-cycle parallel edge copy (a, b) -> (b, a)") {
+    primec::SsaModule ssa;
+    ssa.entryIndex = 0;
+    primec::SsaFunction fn;
+    fn.name = "/main";
+    fn.returnType = primec::SsaType::I32;
+
+    fn.blocks.resize(3);
+    const primec::SsaValueId a0 = fn.addValue(primec::SsaType::I32, false, 0, 0);
+    const primec::SsaValueId b0 = fn.addValue(primec::SsaType::I32, false, 0, 1);
+    const primec::SsaValueId n0 = fn.addValue(primec::SsaType::I32, false, 0, 2);
+    fn.blocks[0].instructions = {
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::PushI32, 3, 0, false, {}, a0},
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::PushI32, 7, 0, false, {}, b0},
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::PushI32, 3, 0, false, {}, n0},
+    };
+    fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::Br;
+    fn.blocks[0].terminator.onTrue = {1, {a0, b0, n0}};
+
+    const primec::SsaValueId pA = fn.addValue(primec::SsaType::I32, true, 1, 0);
+    const primec::SsaValueId pB = fn.addValue(primec::SsaType::I32, true, 1, 1);
+    const primec::SsaValueId pN = fn.addValue(primec::SsaType::I32, true, 1, 2);
+    fn.blocks[1].params = {pA, pB, pN};
+    const primec::SsaValueId one = fn.addValue(primec::SsaType::I32, false, 1, 0);
+    const primec::SsaValueId nextN = fn.addValue(primec::SsaType::I32, false, 1, 1);
+    const primec::SsaValueId zero = fn.addValue(primec::SsaType::I32, false, 1, 2);
+    const primec::SsaValueId cond = fn.addValue(primec::SsaType::Bool, false, 1, 3);
+    fn.blocks[1].instructions = {
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::PushI32, 1, 0, false, {}, one},
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::SubI32, 0, 0, false, {pN, one}, nextN},
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::PushI32, 0, 0, false, {}, zero},
+        {primec::SsaInstructionKind::Op, primec::IrOpcode::CmpGtI32, 0, 0, false, {pN, zero}, cond},
+    };
+    fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::CondBr;
+    fn.blocks[1].terminator.value = cond;
+    fn.blocks[1].terminator.onTrue = {1, {pB, pA, nextN}}; // pure 2-cycle swap!
+    fn.blocks[1].terminator.onFalse = {2, {pA}};
+
+    const primec::SsaValueId pRes = fn.addValue(primec::SsaType::I32, true, 2, 0);
+    fn.blocks[2].params = {pRes};
+    fn.blocks[2].terminator.kind = primec::SsaTerminatorKind::Ret;
+    fn.blocks[2].terminator.value = pRes;
+
+    ssa.functions.push_back(std::move(fn));
+    primec::IrModule psir;
+    std::string error;
+    REQUIRE_MESSAGE(primec::convertSsaToPsir(ssa, psir, error), error);
+
+    const BothKernels ref = runBoth(psir);
+    const Outcome direct = runSsaDirect(ssa, psir);
+    REQUIRE_MESSAGE(direct.ok, direct.error);
+    CHECK(direct.result == 7);
+    CHECK(direct == ref.fast);
+    CHECK(direct == ref.step);
+  }
+
+  SUBCASE("locals, AddressOfLocal, indirect load/store, and calls") {
+    primec::IrModule module;
+    module.entryIndex = 0;
+    module.functions.push_back(functionOf("/main",
+                                          assemble({
+                                              "PushI32 10",
+                                              "StoreLocal 0",
+                                              "PushI32 20",
+                                              "StoreLocal 1",
+                                              "AddressOfLocal 0",
+                                              "CallVoid 1",
+                                              "LoadLocal 0",
+                                              "LoadLocal 1",
+                                              "AddI32",
+                                              "ReturnI32",
+                                          })));
+    module.functions.push_back(functionOf("/bump",
+                                          assemble({
+                                              "StoreLocal 0",
+                                              "LoadLocal 0",
+                                              "LoadLocal 0",
+                                              "LoadIndirect",
+                                              "PushI32 5",
+                                              "AddI32",
+                                              "StoreIndirect",
+                                              "Pop",
+                                              "ReturnVoid",
+                                          }),
+                                          1));
+    checkDirectSsaParity(module);
+  }
+
+  SUBCASE("indirect call and fault parity") {
+    checkDirectSsaParity(indirectCallModule(assemble({
+        "FunctionAddress 1",
+        "PushI32 21",
+        "CallIndirect 1",
+        "ReturnI32",
+    })));
+    checkDirectSsaParity(indirectCallModule(assemble({
+        "PushI64 0",
+        "PushI32 5",
+        "CallIndirect 1",
+        "ReturnI32",
+    })));
+  }
+
+  SUBCASE("trap and division-by-zero fault parity") {
+    checkDirectSsaParity(moduleOf(assemble({"Trap 42", "PushI32 0", "ReturnI32"})));
+    checkDirectSsaParity(moduleOf(assemble({"PushI32 10", "PushI32 0", "DivI32", "ReturnI32"})));
+  }
+
+  SUBCASE("flipped immediate comparison branch") {
+    checkDirectSsaParity(moduleOf(assemble({
+        "PushI32 5",
+        "StoreLocal 0",
+        "PushI32 3",
+        "LoadLocal 0",
+        "CmpLtI32",
+        "JumpIfZero 8",
+        "PushI32 11",
+        "ReturnI32",
+        "PushI32 22",
+        "ReturnI32",
+    })));
+  }
 }

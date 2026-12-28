@@ -493,7 +493,8 @@ bool executeVmModule(const IrModule &module,
                      std::optional<uint64_t> scheduleSeed,
                      bool taskThreads,
                      const VmSyncLogPaths *syncLog,
-                     const VmForeignBridge *foreignBridge) {
+                     const VmForeignBridge *foreignBridge,
+                     const SsaModule *ssa) {
   if (!module.hostImports.empty()) {
     // Not a function-local static: statics must not hold arena-allocated state.
     const VmHostFunctions noBindings;
@@ -511,7 +512,7 @@ bool executeVmModule(const IrModule &module,
                            taskThreads,
                            syncLog,
                            foreignBridge);
-  return executeVmKernel(module, host, result, error);
+  return executeVmKernel(module, host, result, error, ssa);
 }
 
 } // namespace primec::vm_detail

@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <algorithm>
 #include <cstdint>
+#include <deque>
 #include <string>
 #include <vector>
 
@@ -94,6 +95,8 @@ namespace primec::vm_detail {
 #define FAST_ENUM_JMP_CMP_LOCAL_LOCAL(N, O) FastOpJmpCmpLocalLocal##N,
 #define FAST_ENUM_JMP_CMP(N, O) FastOpJmpCmp##N,
 #define FAST_ENUM_STORE_JMP_CMP(N, O) FastOpStoreJmpCmpLocalImm##N,
+#define FAST_ENUM_SSA_JMP_CMP_LOCAL_IMM(N, O) FastOpSsaJmpCmpImm##N,
+#define FAST_ENUM_SSA_JMP_CMP_LOCAL_LOCAL(N, O) FastOpSsaJmpCmp##N,
 
 // Internal opcodes live above the IrOpcode range. Most are fused sequences of
 // IR instructions that stay inside one basic block (see fuseInstructions); a
@@ -170,13 +173,48 @@ enum FastOp : uint16_t {
   FAST_CMPS(FAST_ENUM_JMP_CMP)             // Cmp; JumpIfZero b
   // StoreLocal a; LoadLocal a; Push c; Cmp; JumpIfZero b: a value stored and tested at once (a
   // function's parameter store followed by its first test, `x = ...; if (x < c)`).
-  FAST_CMPS(FAST_ENUM_STORE_JMP_CMP) FastOpEnd,
+  FAST_CMPS(FAST_ENUM_STORE_JMP_CMP)
+  // Dense (stride-1 `++ip`) register-to-register opcodes emitted directly from SsaModule
+  // (VmFastKernelFromSsa.cpp), avoiding SsaToPsir stack-spills and dummy padding slots.
+  FastOpSsaCopy,                             // locals[b] = locals[a]
+  FastOpSsaImm,                              // locals[a] = imm
+  FastOpSsaJmpZero,                          // if (locals[a] == 0) goto b
+  FastOpSsaAdd,                              // locals[imm] = locals[a] + locals[b]
+  FastOpSsaSub,                              // locals[imm] = locals[a] - locals[b]
+  FastOpSsaMul,                              // locals[imm] = locals[a] * locals[b]
+  FastOpSsaAddSext,                          // locals[imm] = sext32(locals[a] + locals[b])
+  FastOpSsaSubSext,                          // locals[imm] = sext32(locals[a] - locals[b])
+  FastOpSsaMulSext,                          // locals[imm] = sext32(locals[a] * locals[b])
+  FastOpSsaAddImm,                           // locals[b] = locals[a] + imm
+  FastOpSsaSubImm,                           // locals[b] = locals[a] - imm
+  FastOpSsaMulImm,                           // locals[b] = locals[a] * imm
+  FastOpSsaAddImmSext,                       // locals[b] = sext32(locals[a] + imm)
+  FastOpSsaSubImmSext,                       // locals[b] = sext32(locals[a] - imm)
+  FastOpSsaMulImmSext,                       // locals[b] = sext32(locals[a] * imm)
+  FastOpSsaAddF64,                           // locals[imm] = pureF64(AddF64, locals[a], locals[b])
+  FastOpSsaSubF64,                           // locals[imm] = pureF64(SubF64, locals[a], locals[b])
+  FastOpSsaMulF64,                           // locals[imm] = pureF64(MulF64, locals[a], locals[b])
+  FastOpSsaDivF64,                           // locals[imm] = pureF64(DivF64, locals[a], locals[b])
+  FastOpSsaAddImmF64,                        // locals[b] = pureF64(AddF64, locals[a], imm)
+  FastOpSsaSubImmF64,                        // locals[b] = pureF64(SubF64, locals[a], imm)
+  FastOpSsaMulImmF64,                        // locals[b] = pureF64(MulF64, locals[a], imm)
+  FastOpSsaDivImmF64,                        // locals[b] = pureF64(DivF64, locals[a], imm)
+  FastOpSsaNegF64,                           // locals[b] = pureF64(NegF64, locals[a], locals[a])
+  FastOpSsaRetI32,                           // return sext32(locals[a])
+  FastOpSsaRetI64,                           // return locals[a] (also F64)
+  FastOpSsaRetF32,                           // return uint32_t(locals[a])
+  FastOpSsaLoadStringByte,                   // locals[b] = str[imm][locals[a]]
+  FAST_CMPS(FAST_ENUM_SSA_JMP_CMP_LOCAL_IMM) // if (!(locals[a] op imm)) goto b
+  FAST_CMPS(FAST_ENUM_SSA_JMP_CMP_LOCAL_LOCAL) // if (!(locals[a] op locals[b])) goto imm
+  FastOpEnd,
 };
 
 #undef FAST_ENUM_JMP_CMP_LOCAL_IMM
 #undef FAST_ENUM_JMP_CMP_LOCAL_LOCAL
 #undef FAST_ENUM_JMP_CMP
 #undef FAST_ENUM_STORE_JMP_CMP
+#undef FAST_ENUM_SSA_JMP_CMP_LOCAL_IMM
+#undef FAST_ENUM_SSA_JMP_CMP_LOCAL_LOCAL
 
 struct FastInst {
   uint16_t op = 0;
@@ -209,6 +247,9 @@ struct FastFunction {
   // Operand-stack slots the function needs above its arguments.
   size_t stackHeadroom = 0;
   std::vector<FastSwitch> switches;
+  // Synthesized source instructions kept alive for host handlers when prepared directly from SSA
+  // (deque preserves pointer stability across push_back).
+  std::deque<IrInstruction> ownedSourceInstructions;
 };
 
 // The slot value SextI32 produces: the low 32 bits sign-extended.

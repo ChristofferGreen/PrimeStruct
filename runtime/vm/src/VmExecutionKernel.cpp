@@ -3,6 +3,7 @@
 
 #include "VmControlFlowOpcodeShared.h"
 #include "VmFastKernel.h"
+#include "VmFastKernelFromSsa.h"
 #include "VmKernelLocalize.h"
 #include "VmSyncLog.h"
 #include "VmTaskScheduler.h"
@@ -668,7 +669,8 @@ VmKernelStepOutcome stepVmKernelUntracked(const IrModule &module,
 bool executeVmKernel(const IrModule &module,
                      VmKernelHost &host,
                      uint64_t &result,
-                     std::string &error) {
+                     std::string &error,
+                     const SsaModule *ssa) {
   if (module.entryIndex < 0 ||
       static_cast<size_t>(module.entryIndex) >= module.functions.size()) {
     error = "invalid IR entry index";
@@ -688,6 +690,13 @@ bool executeVmKernel(const IrModule &module,
   }
 
   if (vmFastKernelEnabled() && host.cancelFlag() == nullptr) {
+    if (ssa != nullptr && vmFastKernelUsesSsa()) {
+      bool executed = false;
+      const bool ok = executeVmFastKernelFromSsa(*ssa, module, host, result, error, executed);
+      if (executed) {
+        return ok;
+      }
+    }
     bool executed = false;
     const bool ok = executeVmFastKernel(module, host, result, error, executed);
     if (executed) {

@@ -76,6 +76,31 @@ bool Vm::execute(const IrModule &module,
                                     bridge.get());
 }
 
+bool Vm::executeSsa(const SsaModule &ssa,
+                    const IrModule &psir,
+                    uint64_t &result,
+                    std::string &error,
+                    const std::vector<std::string_view> &args,
+                    const VmHostFunctions &hostFunctions) const {
+  std::unique_ptr<VmForeignBridge> bridge;
+  if (!prepareForeignBridge(psir, bridge, error)) {
+    return false;
+  }
+  return vm_detail::executeVmModule(psir,
+                                    result,
+                                    error,
+                                    static_cast<uint64_t>(args.size()),
+                                    &args,
+                                    &hostFunctions,
+                                    sinkOrNull(outputSink_),
+                                    cancelFlag_,
+                                    scheduleSeed_,
+                                    taskThreads_,
+                                    syncLogOrNull(),
+                                    bridge.get(),
+                                    &ssa);
+}
+
 bool Vm::prepareForeignBridge(const IrModule &module,
                               std::unique_ptr<VmForeignBridge> &bridge,
                               std::string &error) const {

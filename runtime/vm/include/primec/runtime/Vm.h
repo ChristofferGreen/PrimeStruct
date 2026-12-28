@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "primec/ir/Ir.h"
+#include "primec/ir/ssa/SsaModule.h"
 #include "primec/runtime/VmAllocationTable.h"
 #include "primec/runtime/VmExecutionKernel.h"
 #include "primec/runtime/VmHeapCore.h"
@@ -280,6 +281,14 @@ public:
                std::string &error,
                const std::vector<std::string_view> &args,
                const VmHostFunctions &hostFunctions) const;
+  // Executes `ssa` directly on the fast VM kernel (bypassing SsaToPsir stack-spills), using
+  // `psir` for string/import/metadata lookup and falling back to the step kernel when ineligible.
+  bool executeSsa(const SsaModule &ssa,
+                  const IrModule &psir,
+                  uint64_t &result,
+                  std::string &error,
+                  const std::vector<std::string_view> &args,
+                  const VmHostFunctions &hostFunctions) const;
 
 private:
   const vm_detail::VmSyncLogPaths *syncLogOrNull() const;

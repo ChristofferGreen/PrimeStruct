@@ -299,9 +299,39 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
   table[FastOpStoreJmpCmpLocalImm##N] = &&lbl_FastOpStoreJmpCmpLocalImm##N;                        \
   table[FastOpJmpCmpLocalImm##N] = &&lbl_FastOpJmpCmpLocalImm##N;                                  \
   table[FastOpJmpCmpLocalLocal##N] = &&lbl_FastOpJmpCmpLocalLocal##N;                              \
-  table[FastOpJmpCmp##N] = &&lbl_FastOpJmpCmp##N;
+  table[FastOpJmpCmp##N] = &&lbl_FastOpJmpCmp##N;                                                  \
+  table[FastOpSsaJmpCmpImm##N] = &&lbl_FastOpSsaJmpCmpImm##N;                                      \
+  table[FastOpSsaJmpCmp##N] = &&lbl_FastOpSsaJmpCmp##N;
   FAST_CMPS(FAST_TABLE_CMP)
 #undef FAST_TABLE_CMP
+  table[FastOpSsaCopy] = &&lbl_FastOpSsaCopy;
+  table[FastOpSsaImm] = &&lbl_FastOpSsaImm;
+  table[FastOpSsaJmpZero] = &&lbl_FastOpSsaJmpZero;
+  table[FastOpSsaAdd] = &&lbl_FastOpSsaAdd;
+  table[FastOpSsaSub] = &&lbl_FastOpSsaSub;
+  table[FastOpSsaMul] = &&lbl_FastOpSsaMul;
+  table[FastOpSsaAddSext] = &&lbl_FastOpSsaAddSext;
+  table[FastOpSsaSubSext] = &&lbl_FastOpSsaSubSext;
+  table[FastOpSsaMulSext] = &&lbl_FastOpSsaMulSext;
+  table[FastOpSsaAddImm] = &&lbl_FastOpSsaAddImm;
+  table[FastOpSsaSubImm] = &&lbl_FastOpSsaSubImm;
+  table[FastOpSsaMulImm] = &&lbl_FastOpSsaMulImm;
+  table[FastOpSsaAddImmSext] = &&lbl_FastOpSsaAddImmSext;
+  table[FastOpSsaSubImmSext] = &&lbl_FastOpSsaSubImmSext;
+  table[FastOpSsaMulImmSext] = &&lbl_FastOpSsaMulImmSext;
+  table[FastOpSsaAddF64] = &&lbl_FastOpSsaAddF64;
+  table[FastOpSsaSubF64] = &&lbl_FastOpSsaSubF64;
+  table[FastOpSsaMulF64] = &&lbl_FastOpSsaMulF64;
+  table[FastOpSsaDivF64] = &&lbl_FastOpSsaDivF64;
+  table[FastOpSsaAddImmF64] = &&lbl_FastOpSsaAddImmF64;
+  table[FastOpSsaSubImmF64] = &&lbl_FastOpSsaSubImmF64;
+  table[FastOpSsaMulImmF64] = &&lbl_FastOpSsaMulImmF64;
+  table[FastOpSsaDivImmF64] = &&lbl_FastOpSsaDivImmF64;
+  table[FastOpSsaNegF64] = &&lbl_FastOpSsaNegF64;
+  table[FastOpSsaRetI32] = &&lbl_FastOpSsaRetI32;
+  table[FastOpSsaRetI64] = &&lbl_FastOpSsaRetI64;
+  table[FastOpSsaRetF32] = &&lbl_FastOpSsaRetF32;
+  table[FastOpSsaLoadStringByte] = &&lbl_FastOpSsaLoadStringByte;
   for (const IrOpcode switchOp : {IrOpcode::TaskSpawn,
                                   IrOpcode::TaskWait,
                                   IrOpcode::AtomicLoad,
@@ -677,6 +707,169 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
       locals[inst.b] = pureF64(IrOpcode::NegF64, locals[inst.a], locals[inst.a]);
       ip += 3;
       DISPATCH();
+
+    // Dense (stride-1) register-to-register opcodes emitted directly from SsaModule.
+    case FastOpSsaCopy:
+    lbl_FastOpSsaCopy:
+      locals[inst.b] = locals[inst.a];
+      ++ip;
+      DISPATCH();
+    case FastOpSsaImm:
+    lbl_FastOpSsaImm:
+      locals[inst.a] = inst.imm;
+      ++ip;
+      DISPATCH();
+    case FastOpSsaJmpZero:
+    lbl_FastOpSsaJmpZero:
+      COND_JUMP(locals[inst.a] != 0, 1, current->code.data() + inst.b);
+    case FastOpSsaAdd:
+    lbl_FastOpSsaAdd:
+      locals[inst.imm] = locals[inst.a] + locals[inst.b];
+      ++ip;
+      DISPATCH();
+    case FastOpSsaSub:
+    lbl_FastOpSsaSub:
+      locals[inst.imm] = locals[inst.a] - locals[inst.b];
+      ++ip;
+      DISPATCH();
+    case FastOpSsaMul:
+    lbl_FastOpSsaMul:
+      locals[inst.imm] = locals[inst.a] * locals[inst.b];
+      ++ip;
+      DISPATCH();
+    case FastOpSsaAddSext:
+    lbl_FastOpSsaAddSext:
+      locals[inst.imm] = sext32(locals[inst.a] + locals[inst.b]);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaSubSext:
+    lbl_FastOpSsaSubSext:
+      locals[inst.imm] = sext32(locals[inst.a] - locals[inst.b]);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaMulSext:
+    lbl_FastOpSsaMulSext:
+      locals[inst.imm] = sext32(locals[inst.a] * locals[inst.b]);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaAddImm:
+    lbl_FastOpSsaAddImm:
+      locals[inst.b] = locals[inst.a] + inst.imm;
+      ++ip;
+      DISPATCH();
+    case FastOpSsaSubImm:
+    lbl_FastOpSsaSubImm:
+      locals[inst.b] = locals[inst.a] - inst.imm;
+      ++ip;
+      DISPATCH();
+    case FastOpSsaMulImm:
+    lbl_FastOpSsaMulImm:
+      locals[inst.b] = locals[inst.a] * inst.imm;
+      ++ip;
+      DISPATCH();
+    case FastOpSsaAddImmSext:
+    lbl_FastOpSsaAddImmSext:
+      locals[inst.b] = sext32(locals[inst.a] + inst.imm);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaSubImmSext:
+    lbl_FastOpSsaSubImmSext:
+      locals[inst.b] = sext32(locals[inst.a] - inst.imm);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaMulImmSext:
+    lbl_FastOpSsaMulImmSext:
+      locals[inst.b] = sext32(locals[inst.a] * inst.imm);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaAddF64:
+    lbl_FastOpSsaAddF64:
+      locals[inst.imm] = pureF64(IrOpcode::AddF64, locals[inst.a], locals[inst.b]);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaSubF64:
+    lbl_FastOpSsaSubF64:
+      locals[inst.imm] = pureF64(IrOpcode::SubF64, locals[inst.a], locals[inst.b]);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaMulF64:
+    lbl_FastOpSsaMulF64:
+      locals[inst.imm] = pureF64(IrOpcode::MulF64, locals[inst.a], locals[inst.b]);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaDivF64:
+    lbl_FastOpSsaDivF64:
+      locals[inst.imm] = pureF64(IrOpcode::DivF64, locals[inst.a], locals[inst.b]);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaAddImmF64:
+    lbl_FastOpSsaAddImmF64:
+      locals[inst.b] = pureF64(IrOpcode::AddF64, locals[inst.a], inst.imm);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaSubImmF64:
+    lbl_FastOpSsaSubImmF64:
+      locals[inst.b] = pureF64(IrOpcode::SubF64, locals[inst.a], inst.imm);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaMulImmF64:
+    lbl_FastOpSsaMulImmF64:
+      locals[inst.b] = pureF64(IrOpcode::MulF64, locals[inst.a], inst.imm);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaDivImmF64:
+    lbl_FastOpSsaDivImmF64:
+      locals[inst.b] = pureF64(IrOpcode::DivF64, locals[inst.a], inst.imm);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaNegF64:
+    lbl_FastOpSsaNegF64:
+      locals[inst.b] = pureF64(IrOpcode::NegF64, locals[inst.a], locals[inst.a]);
+      ++ip;
+      DISPATCH();
+    case FastOpSsaRetI32:
+    lbl_FastOpSsaRetI32:
+      returnValue = sext32(locals[inst.a]);
+      goto return_to_caller;
+    case FastOpSsaRetI64:
+    lbl_FastOpSsaRetI64:
+      returnValue = locals[inst.a];
+      goto return_to_caller;
+    case FastOpSsaRetF32:
+    lbl_FastOpSsaRetF32:
+      returnValue = static_cast<uint64_t>(static_cast<uint32_t>(locals[inst.a]));
+      goto return_to_caller;
+    case FastOpSsaLoadStringByte:
+    lbl_FastOpSsaLoadStringByte:
+      {
+        const std::string *text = nullptr;
+        if (!resolveString(inst.imm, text)) {
+          return false;
+        }
+        const uint64_t position = locals[inst.a];
+        if (position >= text->size()) {
+          FAULT("string index out of bounds in IR");
+        }
+        locals[inst.b] = static_cast<uint8_t>((*text)[static_cast<size_t>(position)]);
+        ++ip;
+        DISPATCH();
+      }
+#define FAST_CASE_SSA_JMP_CMP_IMM(N, O)                                                            \
+  case FastOpSsaJmpCmpImm##N:                                                                      \
+    lbl_FastOpSsaJmpCmpImm##N                                                                      \
+        : COND_JUMP(static_cast<int64_t>(locals[inst.a]) O static_cast<int64_t>(inst.imm),         \
+                    1,                                                                             \
+                    current->code.data() + inst.b);
+#define FAST_CASE_SSA_JMP_CMP(N, O)                                                                \
+  case FastOpSsaJmpCmp##N:                                                                         \
+    lbl_FastOpSsaJmpCmp##N                                                                         \
+        : COND_JUMP(static_cast<int64_t>(locals[inst.a]) O static_cast<int64_t>(locals[inst.b]),   \
+                    1,                                                                             \
+                    current->code.data() + inst.imm);
+      FAST_CMPS(FAST_CASE_SSA_JMP_CMP_IMM)
+      FAST_CMPS(FAST_CASE_SSA_JMP_CMP)
+#undef FAST_CASE_SSA_JMP_CMP_IMM
+#undef FAST_CASE_SSA_JMP_CMP
 
     case FastOpSwitchLocal:
     lbl_FastOpSwitchLocal: {

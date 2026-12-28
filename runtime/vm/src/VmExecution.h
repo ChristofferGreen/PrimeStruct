@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "primec/ir/Ir.h"
+#include "primec/ir/ssa/SsaModule.h"
 #include "primec/runtime/Vm.h"
 #include "primec/runtime/VmStringLookup.h"
 #include "primec/runtime/VmTextHeap.h"
@@ -41,7 +42,8 @@ bool executeVmModule(const IrModule &module,
                      std::optional<uint64_t> scheduleSeed = std::nullopt,
                      bool taskThreads = false,
                      const VmSyncLogPaths *syncLog = nullptr,
-                     const VmForeignBridge *foreignBridge = nullptr);
+                     const VmForeignBridge *foreignBridge = nullptr,
+                     const SsaModule *ssa = nullptr);
 
 // Executes IrOpcode::CallHost against `hostFunctions` (null = nothing bound):
 // pops the import's parameters, invokes the binding and pushes its result. `hostLock`, when set, is held while a
