@@ -196,6 +196,21 @@ def test_cli_json_output(repo_root: Path, scratch_parent: Path | None) -> None:
     assert file_report["source_lock_inventory"]["count"] == 2
 
 
+def test_skips_ps_cache_files(module, scratch_parent: Path | None) -> None:
+  with make_temp_repo(scratch_parent, "ps_arch_dash_ps_cache") as temp:
+    fixture_root = Path(temp)
+    write_minimal_repo(fixture_root, with_budget_artifacts=False)
+    cache_dir = fixture_root / "tests" / "fixtures" / "build" / "project" / ".ps" / "cache"
+    cache_dir.mkdir(parents=True)
+    (cache_dir / "huge.ir").write_text("".join(f"line {index}\n" for index in range(100)),
+                                         encoding="utf-8")
+
+    largest = module.collect_largest_files(fixture_root, 10)
+    paths = [entry["path"] for entry in largest]
+    assert not any(".ps" in Path(path).parts for path in paths), paths
+    assert "compiler/syntax/src/Large.cpp" in paths
+
+
 def module_schema() -> str:
   return "primestruct_architecture_health_dashboard_v1"
 
@@ -211,6 +226,7 @@ def main() -> int:
   test_representative_parsing(module, scratch_parent)
   test_missing_optional_artifacts(module, scratch_parent)
   test_cli_json_output(repo_root, scratch_parent)
+  test_skips_ps_cache_files(module, scratch_parent)
   return 0
 
 

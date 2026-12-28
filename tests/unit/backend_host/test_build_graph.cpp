@@ -163,6 +163,25 @@ TEST_CASE("a build script runs under the build profile with heap_alloc only") {
 }
 
 namespace {
+// A copy of a fixture project in the scratch directory: a run writes its cache (`.ps/cache`) into the project, and the
+// checked-in fixtures stay as they are.
+std::string projectCopy(const std::string &name) {
+  const std::string dir = scratch("build_projects/" + name);
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(std::filesystem::path(dir).parent_path());
+  std::filesystem::copy(FixtureDir + name, dir, std::filesystem::copy_options::recursive);
+  std::error_code ec;
+  std::filesystem::remove_all(std::filesystem::path(dir) / ".ps", ec);
+  return dir;
+}
+
+// A fresh output directory for one `primec build` run.
+std::string freshOutDir(const std::string &name) {
+  const std::string dir = scratch(name);
+  std::filesystem::remove_all(dir);
+  return dir;
+}
+
 // Runs `primec build <arguments>` from `workingDir` (empty: the current directory); the standard output goes to
 // `out`, the diagnostics to `out + ".err"`.
 int primecBuild(const std::string &arguments,
@@ -177,7 +196,7 @@ int primecBuild(const std::string &arguments,
 
 TEST_CASE("primec build --dry-run prints the graph of make.prime") {
   const std::string out = scratch("dry_run.json");
-  const int status = primecBuild("--dry-run " + shellQuote(FixtureDir + "project"), out);
+  const int status = primecBuild("--dry-run " + shellQuote(projectCopy("project")), out);
   CHECK_MESSAGE(status == 0, readFile(out + ".err"));
   // The graph of a plain program that builds the same nodes prints the same text.
   CHECK(readFile(out) == readFile(FixtureDir + "build_graph.golden.json"));
@@ -185,35 +204,17 @@ TEST_CASE("primec build --dry-run prints the graph of make.prime") {
 
 TEST_CASE("primec build --dry-run accepts a local named like the build entry") {
   const std::string out = scratch("dry_run_local_run.json");
-  const int status = primecBuild("--dry-run " + shellQuote(FixtureDir + "project_local_run"), out);
+  const int status = primecBuild("--dry-run " + shellQuote(projectCopy("project_local_run")), out);
   CHECK_MESSAGE(status == 0, readFile(out + ".err"));
   CHECK(readFile(out) == readFile(FixtureDir + "build_graph.golden.json"));
 }
 
 TEST_CASE("primec build --dry-run finds make.prime in the working directory") {
   const std::string out = scratch("dry_run_cwd.json");
-  const int status = primecBuild("--dry-run", out, FixtureDir + "project");
+  const int status = primecBuild("--dry-run", out, projectCopy("project"));
   CHECK_MESSAGE(status == 0, readFile(out + ".err"));
   CHECK(readFile(out) == readFile(FixtureDir + "build_graph.golden.json"));
 }
-
-namespace {
-// A copy of a fixture project in the scratch directory: a run writes its cache (`.ps/cache`) into the project, and the
-// checked-in fixtures stay as they are.
-std::string projectCopy(const std::string &name) {
-  const std::string dir = scratch("project_" + name);
-  std::filesystem::remove_all(dir);
-  std::filesystem::copy(FixtureDir + name, dir, std::filesystem::copy_options::recursive);
-  return dir;
-}
-
-// A fresh output directory for one `primec build` run.
-std::string freshOutDir(const std::string &name) {
-  const std::string dir = scratch(name);
-  std::filesystem::remove_all(dir);
-  return dir;
-}
-} // namespace
 
 TEST_CASE("primec build runs two independent steps with --jobs 2") {
   const std::string outDir = freshOutDir("jobs_out");
@@ -244,13 +245,13 @@ TEST_CASE("primec build names a failing step and stops the steps after it") {
 
 TEST_CASE("primec build rejects a bad --jobs") {
   const std::string out = scratch("bad_jobs.txt");
-  CHECK(primecBuild(shellQuote(FixtureDir + "project_jobs") + " --jobs zero", out) != 0);
+  CHECK(primecBuild(shellQuote(projectCopy("project_jobs")) + " --jobs zero", out) != 0);
   CHECK(readFile(out + ".err").find("--jobs expects a number") != std::string::npos);
 }
 
 TEST_CASE("primec build reports the diagnostics of a broken script") {
   const std::string out = scratch("script_error.txt");
-  CHECK(primecBuild(shellQuote(FixtureDir + "project_type_error"), out) != 0);
+  CHECK(primecBuild(shellQuote(projectCopy("project_type_error")), out) != 0);
   CHECK(readFile(out + ".err").find("project_type_error/make.prime:6") != std::string::npos);
 }
 
@@ -266,14 +267,16 @@ TEST_CASE("building a make.prime with exe and optexe steps gives programs that r
 }
 
 TEST_CASE("primec build names make.prime when the directory has none") {
+  const std::string emptyDir = freshOutDir("empty_project");
+  std::filesystem::create_directories(emptyDir);
   const std::string out = scratch("missing.json");
-  CHECK(primecBuild("--dry-run " + shellQuote(FixtureDir), out) != 0);
+  CHECK(primecBuild("--dry-run " + shellQuote(emptyDir), out) != 0);
   CHECK(readFile(out + ".err").find("no make.prime in") != std::string::npos);
 }
 
 TEST_CASE("primec build names make.prime for a script with a type error") {
   const std::string out = scratch("type_error.json");
-  CHECK(primecBuild("--dry-run " + shellQuote(FixtureDir + "project_type_error"), out) != 0);
+  CHECK(primecBuild("--dry-run " + shellQuote(projectCopy("project_type_error")), out) != 0);
   const std::string diagnostics = readFile(out + ".err");
   CHECK_MESSAGE(diagnostics.find("project_type_error/make.prime:6") != std::string::npos,
                 diagnostics);
@@ -281,7 +284,7 @@ TEST_CASE("primec build names make.prime for a script with a type error") {
 
 TEST_CASE("primec build rejects an effect outside the ceiling and names make.prime") {
   const std::string out = scratch("effects.json");
-  CHECK(primecBuild("--dry-run " + shellQuote(FixtureDir + "project_effects"), out) != 0);
+  CHECK(primecBuild("--dry-run " + shellQuote(projectCopy("project_effects")), out) != 0);
   const std::string diagnostics = readFile(out + ".err");
   CHECK_MESSAGE(diagnostics.find("project_effects/make.prime") != std::string::npos, diagnostics);
   CHECK_MESSAGE(diagnostics.find("io_out") != std::string::npos, diagnostics);

@@ -49,6 +49,8 @@ std::string projectCopy(const std::string &name) {
   const std::string dir = scratch("project_" + name);
   std::filesystem::remove_all(dir);
   std::filesystem::copy(FixtureDir + name, dir, std::filesystem::copy_options::recursive);
+  std::error_code ec;
+  std::filesystem::remove_all(std::filesystem::path(dir) / ".ps", ec);
   return dir;
 }
 
@@ -151,7 +153,7 @@ TEST_CASE(
 TEST_CASE("library build: a foreign library graph exports exactly") {
   const std::string out = scratch("foreign_dry_run.txt");
   REQUIRE(run(shellQuote(Primec) + " build --dry-run " +
-              shellQuote(FixtureDir + "project_foreign_library") + " > " + shellQuote(out) +
+              shellQuote(projectCopy("project_foreign_library")) + " > " + shellQuote(out) +
               " 2> " + shellQuote(out + ".err")) == 0);
   CHECK(readFile(out) == readFile(FixtureDir + "project_foreign_library/expected_graph.json"));
 }

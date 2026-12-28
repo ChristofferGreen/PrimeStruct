@@ -6,7 +6,7 @@ TARGET_DIRS=("compiler" "runtime" "tests")
 
 count_files() {
   local dir="$1"
-  rg --files "$ROOT_DIR/$dir" | wc -l | awk '{ print $1 }'
+  rg --files -g '!**/.ps/**' "$ROOT_DIR/$dir" | wc -l | awk '{ print $1 }'
 }
 
 count_lines() {
@@ -15,7 +15,7 @@ count_lines() {
   local file
   while IFS= read -r file; do
     total=$((total + $(wc -l < "$file")))
-  done < <(rg --files "$ROOT_DIR/$dir")
+  done < <(rg --files -g '!**/.ps/**' "$ROOT_DIR/$dir")
   echo "$total"
 }
 

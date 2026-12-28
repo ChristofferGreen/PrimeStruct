@@ -135,6 +135,8 @@ def collect_largest_files(repo_root: Path, top_files: int) -> list[dict[str, Any
     for path in base.rglob("*"):
       if not path.is_file():
         continue
+      if ".ps" in path.relative_to(repo_root).parts:
+        continue
       relative = repo_relative(path, repo_root)
       files.append({
           "path": relative,

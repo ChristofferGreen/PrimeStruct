@@ -27,6 +27,6 @@ printf "%8s  %s\n" "lines" "file"
 while IFS= read -r file; do
   line_count="$(wc -l < "$file")"
   printf "%s\t%s\n" "$line_count" "${file#"$ROOT_DIR"/}"
-done < <(rg --files "${TARGET_DIRS[@]}") \
+done < <(rg --files -g '!**/.ps/**' "${TARGET_DIRS[@]}") \
   | sort -t $'\t' -k1,1nr -k2,2 \
   | awk -F $'\t' -v top="$TOP_N" 'NR <= top { printf "%8d  %s\n", $1, $2 }'
