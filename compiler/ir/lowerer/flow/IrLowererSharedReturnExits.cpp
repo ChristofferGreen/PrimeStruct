@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "flow/IrLowererSharedReturnExits.h"
 
 #include <algorithm>
@@ -89,13 +90,14 @@ bool SharedReturnExits::finish(std::vector<IrInstruction> &instructions,
       instructions.push_back({IrOpcode::Jump, 0});
     }
   }
+  IrLowererFunctionEmitter emitter(instructions);
   for (size_t index = 0; index < nodes_.size(); ++index) {
     if (hasJump[index]) {
-      instructions[jumpToParent[index]].imm = static_cast<uint64_t>(start[nodes_[index].parent]);
+      emitter.patchJump(jumpToParent[index], static_cast<uint64_t>(start[nodes_[index].parent]));
     }
   }
   for (const Exit &exit : exits_) {
-    instructions[exit.jumpIndex].imm = static_cast<uint64_t>(start[exit.node]);
+    emitter.patchJump(exit.jumpIndex, static_cast<uint64_t>(start[exit.node]));
   }
   return true;
 }

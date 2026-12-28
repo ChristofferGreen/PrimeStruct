@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "results/IrLowererResultFileCalls.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -267,7 +268,9 @@ RuleResult tryFileHandleMethod(const ResultFileCallServices &s,
       tempAllocator(s),
       instructionEmitter(s),
       [&]() { return instructions.size(); },
-      [&](size_t instructionIndex, int32_t imm) { instructions[instructionIndex].imm = imm; },
+      [&](size_t instructionIndex, int32_t imm) {
+        patchJumpTarget(instructions, instructionIndex, static_cast<uint64_t>(imm));
+      },
       s.error);
   return ruleResult(result == FileHandleMethodCallEmitResult::Emitted,
                     result == FileHandleMethodCallEmitResult::Error);

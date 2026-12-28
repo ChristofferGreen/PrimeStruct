@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "bindings/IrLowererBindingCopyInit.h"
 
 #include "statements/IrLowererReturnShapes.h"
@@ -42,7 +43,9 @@ bool emitStructArgsPackAccessInit(const BindingInitContext &context,
           services.emitArrayIndexOutOfBounds,
           [&]() { return instructions.size(); },
           [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-          [&](size_t indexToPatch, uint64_t target) { instructions[indexToPatch].imm = target; },
+          [&](size_t indexToPatch, uint64_t target) {
+            patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
+          },
           error)) {
     return false;
   }

@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "collections/IrLowererOwnedArrayField.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -193,13 +194,13 @@ void emitOwnedArrayClone(std::vector<IrInstruction> &instructions,
   emit(IrOpcode::AddI32, 0);
   emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
   emit(IrOpcode::Jump, static_cast<uint64_t>(loopStart));
-  instructions[loopExit].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, loopExit);
   storeToDest(false);
   const size_t jumpToEnd = instructions.size();
   emit(IrOpcode::Jump, 0);
-  instructions[jumpToNull].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, jumpToNull);
   storeToDest(true);
-  instructions[jumpToEnd].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, jumpToEnd);
 }
 
 void emitOwnedArrayFieldCopy(std::vector<IrInstruction> &instructions,
@@ -261,7 +262,7 @@ void emitOwnedArrayAssign(std::vector<IrInstruction> &instructions,
   emit(IrOpcode::JumpIfZero, 0);
   emit(IrOpcode::LoadLocal, static_cast<uint64_t>(oldBufferLocal));
   emit(IrOpcode::HeapFree, 0);
-  instructions[skipFree].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, skipFree);
   emit(IrOpcode::PushI32, copySource ? 1 : 0);
   emit(IrOpcode::StoreLocal, static_cast<uint64_t>(dropFlagLocal));
 }
@@ -331,8 +332,8 @@ bool emitOwnedArrayElementLoop(std::vector<IrInstruction> &instructions,
   emit(IrOpcode::AddI32, 0);
   emit(IrOpcode::StoreLocal, indexLocal);
   emit(IrOpcode::Jump, static_cast<int64_t>(loopStart));
-  instructions[loopExit].imm = static_cast<uint64_t>(instructions.size());
-  instructions[skipNull].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, loopExit);
+  patchJumpToHere(instructions, skipNull);
   return true;
 }
 
@@ -354,7 +355,7 @@ void emitOwnedArrayFieldDestroy(std::vector<IrInstruction> &instructions,
   instructions.push_back({IrOpcode::PushI64, 0});
   instructions.push_back({IrOpcode::StoreIndirect, 0});
   instructions.push_back({IrOpcode::Pop, 0});
-  instructions[skip].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, skip);
 }
 
 } // namespace primec::ir_lowerer

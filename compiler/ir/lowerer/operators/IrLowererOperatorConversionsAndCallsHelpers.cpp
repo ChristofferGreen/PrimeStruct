@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirExprView.h"
 #include "operators/IrLowererOperatorConversionsAndCallsHelpers.h"
@@ -228,7 +229,7 @@ bool emitConversionsAndCallsOperatorExpr(
       instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(range.minimum)});
       const size_t jumpEndLow = instructions.size();
       instructions.push_back({IrOpcode::Jump, 0});
-      instructions[jumpIfNotBelow].imm = static_cast<int32_t>(instructions.size());
+      patchJumpToHere(instructions, jumpIfNotBelow);
       instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue)});
       instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(range.maximum)});
       instructions.push_back({IrOpcode::CmpGtI64, 0});
@@ -237,10 +238,10 @@ bool emitConversionsAndCallsOperatorExpr(
       instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(range.maximum)});
       const size_t jumpEndHigh = instructions.size();
       instructions.push_back({IrOpcode::Jump, 0});
-      instructions[jumpIfNotAbove].imm = static_cast<int32_t>(instructions.size());
+      patchJumpToHere(instructions, jumpIfNotAbove);
       instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue)});
-      instructions[jumpEndLow].imm = static_cast<int32_t>(instructions.size());
-      instructions[jumpEndHigh].imm = static_cast<int32_t>(instructions.size());
+      patchJumpToHere(instructions, jumpEndLow);
+      patchJumpToHere(instructions, jumpEndHigh);
     }
     if (needsSextI32) {
       instructions.push_back({IrOpcode::SextI32, 0});
@@ -261,9 +262,9 @@ bool emitConversionsAndCallsOperatorExpr(
       instructions.push_back({IrOpcode::PushI64, 255});
       const size_t jumpEnd = instructions.size();
       instructions.push_back({IrOpcode::Jump, 0});
-      instructions[jumpIfInRange].imm = static_cast<int32_t>(instructions.size());
+      patchJumpToHere(instructions, jumpIfInRange);
       instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue)});
-      instructions[jumpEnd].imm = static_cast<int32_t>(instructions.size());
+      patchJumpToHere(instructions, jumpEnd);
     }
     if (targetKind == LocalInfo::ValueKind::UInt8) {
       instructions.push_back({IrOpcode::ZextU8, 0});

@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "inline/IrLowererInlineExpansion.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -151,7 +152,9 @@ bool InlineExpansion::bindParameters() {
           },
           .instructionCount = [&]() { return function.instructions.size(); },
           .patchInstructionImm =
-              [&](size_t index, uint64_t target) { function.instructions[index].imm = target; },
+              [&](size_t index, uint64_t target) {
+                patchJumpTarget(function, index, static_cast<uint64_t>(target));
+              },
           .emitArrayIndexOutOfBounds = emitArrayIndexOutOfBounds,
           .emitStructCopyHelper =
               [&](int32_t destPtrLocal,

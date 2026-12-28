@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "structs/IrLowererCLayoutStruct.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -739,7 +740,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
         const size_t jumpIndexNonNegative = instructions.size();
         instructions.push_back({IrOpcode::JumpIfZero, 0});
         emitPointerIndexOutOfBounds();
-        instructions[jumpIndexNonNegative].imm = static_cast<int32_t>(instructions.size());
+        patchJumpToHere(instructions, jumpIndexNonNegative);
       }
 
       if ((countKind != LocalInfo::ValueKind::UInt64 && countKind != LocalInfo::ValueKind::UInt8)) {
@@ -749,7 +750,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
         const size_t jumpCountNonNegative = instructions.size();
         instructions.push_back({IrOpcode::JumpIfZero, 0});
         emitPointerIndexOutOfBounds();
-        instructions[jumpCountNonNegative].imm = static_cast<int32_t>(instructions.size());
+        patchJumpToHere(instructions, jumpCountNonNegative);
       }
 
       instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
@@ -758,7 +759,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
       const size_t jumpIndexInRange = instructions.size();
       instructions.push_back({IrOpcode::JumpIfZero, 0});
       emitPointerIndexOutOfBounds();
-      instructions[jumpIndexInRange].imm = static_cast<int32_t>(instructions.size());
+      patchJumpToHere(instructions, jumpIndexInRange);
 
       int32_t slotCountMultiplier = 1;
       const std::string structTypeName = inferPointerStructTypePath(expr.args()[0],
@@ -1068,7 +1069,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
               const size_t jumpNonNegative = instructions.size();
               instructions.push_back({IrOpcode::JumpIfZero, 0});
               emitPointerIndexOutOfBounds();
-              instructions[jumpNonNegative].imm = static_cast<int32_t>(instructions.size());
+              patchJumpToHere(instructions, jumpNonNegative);
             }
             instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
             instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(basePtrLocal)});
@@ -1077,7 +1078,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
             const size_t jumpInRange = instructions.size();
             instructions.push_back({IrOpcode::JumpIfZero, 0});
             emitPointerIndexOutOfBounds();
-            instructions[jumpInRange].imm = static_cast<int32_t>(instructions.size());
+            patchJumpToHere(instructions, jumpInRange);
           }
           instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(basePtrLocal)});
           instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});

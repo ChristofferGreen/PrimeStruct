@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererLocalDebugNames.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -103,8 +104,8 @@ void addStructBlock(IrFunction &function,
 // the local's slot. -1 when the local only holds the address of a block that lives elsewhere.
 int32_t ownedBlockBase(const IrFunction &function, size_t firstInstruction, int32_t localSlot) {
   for (size_t i = firstInstruction; i + 1 < function.instructions.size(); ++i) {
-    const IrInstruction &address = function.instructions[i];
-    const IrInstruction &store = function.instructions[i + 1];
+    const IrInstruction &address = instructionAt(function, i);
+    const IrInstruction &store = instructionAt(function, i + 1);
     if (address.op == IrOpcode::AddressOfLocal && store.op == IrOpcode::StoreLocal &&
         static_cast<int32_t>(store.imm) == localSlot) {
       return static_cast<int32_t>(address.imm);

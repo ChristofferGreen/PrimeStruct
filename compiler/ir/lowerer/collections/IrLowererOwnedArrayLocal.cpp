@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "collections/IrLowererOwnedArrayLocal.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -52,7 +53,7 @@ void emitArrayElementsCopyInPlace(std::vector<IrInstruction> &instructions,
   const size_t skipMismatch = instructions.size();
   emit(IrOpcode::JumpIfZero, 0);
   emitCountMismatch();
-  instructions[skipMismatch].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, skipMismatch);
   // total = 1 + count * elementSlots; the slots are copied front to back.
   const int32_t totalLocal = allocTempLocal();
   const int32_t indexLocal = allocTempLocal();
@@ -88,7 +89,7 @@ void emitArrayElementsCopyInPlace(std::vector<IrInstruction> &instructions,
   emit(IrOpcode::AddI32, 0);
   emit(IrOpcode::StoreLocal, indexLocal);
   emit(IrOpcode::Jump, static_cast<int64_t>(loopStart));
-  instructions[loopExit].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, loopExit);
 }
 
 // Stores the address of local `index` in a new temporary and returns it: the element loops take the address of the
@@ -229,7 +230,7 @@ bool emitOwnedArrayLocalElementsAssign(std::vector<IrInstruction> &instructions,
             instructions, allocTempLocal, destPtrLocal, srcPtrLocal, elementSlots, helpers)) {
       return false;
     }
-    instructions[skipSelf].imm = static_cast<uint64_t>(instructions.size());
+    patchJumpToHere(instructions, skipSelf);
     return true;
   }
   // The source is read before the old elements go: `a = a` copies, then destroys the old elements.
@@ -280,8 +281,8 @@ bool emitOwnedArrayLocalRelease(std::vector<IrInstruction> &instructions,
   emit(IrOpcode::JumpIfZero, 0);
   emit(IrOpcode::LoadLocal, static_cast<uint64_t>(bufferLocal));
   emit(IrOpcode::HeapFree, 0);
-  instructions[skipFree].imm = static_cast<uint64_t>(instructions.size());
-  instructions[skipAll].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, skipFree);
+  patchJumpToHere(instructions, skipAll);
   return true;
 }
 

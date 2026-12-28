@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "flow/IrLowererFlowHelpers.h"
 
 namespace primec::ir_lowerer {
@@ -60,7 +61,7 @@ bool emitStructCopyFromPtrs(std::vector<IrInstruction> &instructions,
     instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(cursor)});
   }
   instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(loopStart)});
-  instructions[exitJump].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, exitJump);
   emitSlots(destCursor, srcCursor, slotCount - chunkCount * StructCopyLoopUnrollSlots);
   return true;
 }

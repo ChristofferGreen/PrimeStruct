@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "access/IrLowererVectorElementLocation.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -62,7 +63,9 @@ bool emitVectorElementLocation(const HirExprView &target,
       context.emitArrayIndexOutOfBounds,
       [&]() { return instructions.size(); },
       [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-      [&](size_t index, uint64_t imm) { instructions[index].imm = imm; });
+      [&](size_t index, uint64_t imm) {
+        patchJumpTarget(instructions, index, static_cast<uint64_t>(imm));
+      });
   return true;
 }
 

@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "inline/IrLowererLowerInlineCallCleanupStep.h"
 
 #include "primec/ir/IrCfg.h"
@@ -54,7 +55,7 @@ bool computeInlineBodyActiveOperandDepth(
       if (exitJumps.count(pc) != 0) {
         break;
       }
-      const IrInstruction &inst = function.instructions[pc];
+      const IrInstruction &inst = instructionAt(function, pc);
       IrStackEffect effect{0, 0, 0};
       bool hasEffect = false;
       if ((inst.op == IrOpcode::Call || inst.op == IrOpcode::CallVoid ||
@@ -148,8 +149,9 @@ bool runLowerInlineCallCleanupStep(const LowerInlineCallCleanupStepInput &input,
   const size_t cleanupIndex = input.function->instructions.size();
   input.emitCurrentFileScopeCleanup();
   input.popFileScope();
+  IrLowererFunctionEmitter emitter(*input.function);
   for (size_t jumpIndex : *input.returnJumps) {
-    input.function->instructions[jumpIndex].imm = static_cast<uint64_t>(cleanupIndex);
+    emitter.patchJump(jumpIndex, static_cast<uint64_t>(cleanupIndex));
   }
   return true;
 }

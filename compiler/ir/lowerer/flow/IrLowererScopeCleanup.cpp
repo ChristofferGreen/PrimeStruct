@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "flow/IrLowererScopeCleanup.h"
 
 #include <string>
@@ -34,7 +35,7 @@ bool emitBuiltinVectorDropEntry(const LowerSetupStageState::DropEntry &entry,
   instructions.push_back({IrOpcode::JumpIfZero, 0});
   const size_t toEndJump = instructions.size();
   instructions.push_back({IrOpcode::Jump, 0});
-  instructions[skipEmptyJump].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, skipEmptyJump);
   if (!entry.structPath.empty()) {
     const int32_t countLocal = allocTempLocal();
     const int32_t indexLocal = allocTempLocal();
@@ -81,11 +82,11 @@ bool emitBuiltinVectorDropEntry(const LowerSetupStageState::DropEntry &entry,
     function.instructions.push_back({IrOpcode::AddI32, 0});
     function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
     function.instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(loopStart)});
-    function.instructions[loopExitJump].imm = static_cast<uint64_t>(function.instructions.size());
+    patchJumpToHere(function, loopExitJump);
   }
   function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(dataLocal)});
   function.instructions.push_back({IrOpcode::HeapFree, 0});
-  function.instructions[toEndJump].imm = static_cast<uint64_t>(function.instructions.size());
+  patchJumpToHere(function, toEndJump);
   return true;
 }
 
@@ -129,18 +130,18 @@ bool emitDropEntryCleanup(const LowerSetupStageState::DropEntry &entry,
   if (entry.sumDef != nullptr) {
     const bool emitted =
         sumHelpers.emitActiveSumPayloadDestroyFromSumPtr(*entry.sumDef, entry.ptrLocal, LocalMap{});
-    function.instructions[skipJump].imm = static_cast<uint64_t>(function.instructions.size());
+    patchJumpToHere(function, skipJump);
     return emitted;
   }
   if (entry.ownedArrayBuffer) {
     function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(entry.ptrLocal)});
     function.instructions.push_back({IrOpcode::HeapFree, 0});
-    function.instructions[skipJump].imm = static_cast<uint64_t>(function.instructions.size());
+    patchJumpToHere(function, skipJump);
     return true;
   }
   if (entry.builtinVectorElementSlots > 0) {
     const bool emitted = emitBuiltinVectorDropEntry(entry, services);
-    function.instructions[skipJump].imm = static_cast<uint64_t>(function.instructions.size());
+    patchJumpToHere(function, skipJump);
     return emitted;
   }
   const bool emitted = ir_lowerer::emitStructDestroyHelpersFromPtr(
@@ -155,7 +156,7 @@ bool emitDropEntryCleanup(const LowerSetupStageState::DropEntry &entry,
       LocalMap{},
       emitInlineDefinitionCall,
       error);
-  function.instructions[skipJump].imm = static_cast<uint64_t>(function.instructions.size());
+  patchJumpToHere(function, skipJump);
   return emitted;
 }
 

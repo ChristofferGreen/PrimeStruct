@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "statements/IrLowererStatementCallHelpers.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -244,7 +245,12 @@ emitEntryCallableExecutionWithCleanup(const HirDefinitionView &entryDef,
         instructions.empty()) {
       return false;
     }
-    const IrOpcode lastOp = instructions.back().op;
+    const IrLowererFunctionEmitter emitter(instructions);
+    const std::optional<IrOpcode> lastOpOpt = emitter.lastOpcode();
+    if (!lastOpOpt.has_value()) {
+      return false;
+    }
+    const IrOpcode lastOp = *lastOpOpt;
     if (lastOp != IrOpcode::ReturnVoid && lastOp != IrOpcode::ReturnI32 &&
         lastOp != IrOpcode::ReturnI64 && lastOp != IrOpcode::ReturnF32 &&
         lastOp != IrOpcode::ReturnF64 && lastOp != IrOpcode::Jump) {
@@ -278,7 +284,8 @@ emitEntryCallableExecutionWithCleanup(const HirDefinitionView &entryDef,
         });
     const bool endsWithSharedExit =
         sharedReturnExits.endsWithExit && sharedReturnExits.endsWithExit();
-    if (instructions.empty() || (!isReturnOpcode(instructions.back().op) && !endsWithSharedExit) ||
+    const std::optional<IrOpcode> lastOpOpt = IrLowererFunctionEmitter(instructions).lastOpcode();
+    if (!lastOpOpt.has_value() || (!isReturnOpcode(*lastOpOpt) && !endsWithSharedExit) ||
         jumpReachesEnd) {
       instructions.push_back({IrOpcode::ReturnVoid, 0});
     }

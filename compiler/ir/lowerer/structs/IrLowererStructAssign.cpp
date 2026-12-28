@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "structs/IrLowererStructAssign.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -285,7 +286,7 @@ bool assignBuiltinVectorLocal(const StructAssignServices &services,
   if (!services.emitBuiltinVectorDrop(entry)) {
     return false;
   }
-  instructions[skipJump].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, skipJump);
   // The record the local holds from here on: not the temporary above, which the next run of this assignment
   // overwrites before the old vector is destroyed.
   int32_t &nextLocal = services.setupStage.nextLocal;
@@ -330,7 +331,7 @@ bool assignOwningSum(const StructAssignServices &services,
   if (!services.sumHelpers.emitActiveSumPayloadDestroyFromSumPtr(sumDef, destPtrLocal, locals)) {
     return false;
   }
-  instructions[skipJump].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, skipJump);
   if (!services.emitStructCopyFromPtrs(destPtrLocal, newPtrLocal, slotCount)) {
     return false;
   }
@@ -404,7 +405,7 @@ bool assignStruct(const StructAssignServices &services,
       return false;
     }
     if (destDropFlagLocal >= 0) {
-      instructions[skipJump].imm = static_cast<uint64_t>(instructions.size());
+      patchJumpToHere(instructions, skipJump);
     }
   }
   if (!services.emitStructCopyFromPtrs(destPtrLocal, newPtrLocal, slotCount)) {

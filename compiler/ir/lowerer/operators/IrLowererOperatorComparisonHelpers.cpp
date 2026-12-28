@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "operators/IrLowererOperatorComparisonHelpers.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererMadeStructNames.h"
@@ -137,7 +138,7 @@ bool emitStringEqualityComparison(const HirExprView &expr,
   instructions.push_back({IrOpcode::Jump, 0});
 
   const size_t continueIndex = instructions.size();
-  instructions[jumpToContinue].imm = static_cast<uint64_t>(continueIndex);
+  patchJumpTarget(instructions, jumpToContinue, static_cast<uint64_t>(continueIndex));
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
   instructions.push_back({IrOpcode::PushI32, 1});
   instructions.push_back({IrOpcode::AddI32, 0});
@@ -145,13 +146,13 @@ bool emitStringEqualityComparison(const HirExprView &expr,
   instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(loopStart)});
 
   const size_t lengthMismatchIndex = instructions.size();
-  instructions[jumpIfLengthMismatch].imm = static_cast<uint64_t>(lengthMismatchIndex);
+  patchJumpTarget(instructions, jumpIfLengthMismatch, static_cast<uint64_t>(lengthMismatchIndex));
   instructions.push_back({IrOpcode::PushI32, 0});
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
 
   const size_t endIndex = instructions.size();
-  instructions[jumpToEndNormal].imm = static_cast<uint64_t>(endIndex);
-  instructions[jumpToEndFromMismatch].imm = static_cast<uint64_t>(endIndex);
+  patchJumpTarget(instructions, jumpToEndNormal, static_cast<uint64_t>(endIndex));
+  patchJumpTarget(instructions, jumpToEndFromMismatch, static_cast<uint64_t>(endIndex));
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
 
   if (negate) {
@@ -228,10 +229,11 @@ emitComparisonOperatorExpr(const HirExprView &expr,
     size_t jumpEnd = instructions.size();
     instructions.push_back({IrOpcode::Jump, 0});
     size_t falseIndex = instructions.size();
-    instructions[jumpFalse].imm = static_cast<int32_t>(falseIndex);
+    patchJumpTarget(
+        instructions, jumpFalse, static_cast<uint64_t>(static_cast<int32_t>(falseIndex)));
     instructions.push_back({IrOpcode::PushI32, 0});
     size_t endIndex = instructions.size();
-    instructions[jumpEnd].imm = static_cast<int32_t>(endIndex);
+    patchJumpTarget(instructions, jumpEnd, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
     return OperatorComparisonEmitResult::Handled;
   }
 
@@ -253,7 +255,7 @@ emitComparisonOperatorExpr(const HirExprView &expr,
     size_t jumpEnd = instructions.size();
     instructions.push_back({IrOpcode::Jump, 0});
     size_t evalIndex = instructions.size();
-    instructions[jumpEval].imm = static_cast<int32_t>(evalIndex);
+    patchJumpTarget(instructions, jumpEval, static_cast<uint64_t>(static_cast<int32_t>(evalIndex)));
     if (!emitExpr(expr.args()[1], localsIn)) {
       return OperatorComparisonEmitResult::Error;
     }
@@ -262,7 +264,7 @@ emitComparisonOperatorExpr(const HirExprView &expr,
       return OperatorComparisonEmitResult::Error;
     }
     size_t endIndex = instructions.size();
-    instructions[jumpEnd].imm = static_cast<int32_t>(endIndex);
+    patchJumpTarget(instructions, jumpEnd, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
     return OperatorComparisonEmitResult::Handled;
   }
 

@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -230,7 +231,7 @@ private:
                 [&]() { return instructions.size(); },
                 [&](IrOpcode opcode, uint64_t imm) { instructions.push_back({opcode, imm}); },
                 [&](size_t instructionIndex, uint64_t imm) {
-                  instructions[instructionIndex].imm = imm;
+                  patchJumpTarget(instructions, instructionIndex, static_cast<uint64_t>(imm));
                 },
                 error)) {
           return false;

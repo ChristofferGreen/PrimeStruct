@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "flow/IrLowererLowerEmitExprTryHelpers.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -116,12 +117,12 @@ std::optional<bool> tryLowerEmitExprTryHelper(LowerSetupStageState &setupStage,
     size_t jumpEnd = function.instructions.size();
     function.instructions.push_back({IrOpcode::Jump, 0});
     size_t errorIndex = function.instructions.size();
-    function.instructions[jumpError].imm = static_cast<int32_t>(errorIndex);
+    patchJumpTarget(function, jumpError, static_cast<uint64_t>(static_cast<int32_t>(errorIndex)));
     if (!emitOnErrorReturn(errorLocal)) {
       return false;
     }
     size_t endIndex = function.instructions.size();
-    function.instructions[jumpEnd].imm = static_cast<int32_t>(endIndex);
+    patchJumpTarget(function, jumpEnd, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
     return true;
   }
   const int32_t errorLocal = allocTempLocal();
@@ -136,12 +137,12 @@ std::optional<bool> tryLowerEmitExprTryHelper(LowerSetupStageState &setupStage,
   size_t jumpEnd = function.instructions.size();
   function.instructions.push_back({IrOpcode::Jump, 0});
   size_t errorIndex = function.instructions.size();
-  function.instructions[jumpError].imm = static_cast<int32_t>(errorIndex);
+  patchJumpTarget(function, jumpError, static_cast<uint64_t>(static_cast<int32_t>(errorIndex)));
   if (!emitOnErrorReturn(errorLocal)) {
     return false;
   }
   size_t endIndex = function.instructions.size();
-  function.instructions[jumpEnd].imm = static_cast<int32_t>(endIndex);
+  patchJumpTarget(function, jumpEnd, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
   return true;
 }
 

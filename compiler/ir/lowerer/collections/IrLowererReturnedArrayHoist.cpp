@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "collections/IrLowererReturnedArrayHoist.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -217,7 +218,7 @@ void emitReturnedArrayAliasHandoff(std::vector<IrInstruction> &instructions,
     }
     instructions.push_back({IrOpcode::PushI32, 0});
     instructions.push_back({IrOpcode::StoreLocal, local(hidden.flagLocal)});
-    instructions[skipJump].imm = static_cast<uint64_t>(instructions.size());
+    patchJumpToHere(instructions, skipJump);
   }
   instructions.push_back({IrOpcode::LoadLocal, local(resultLocal)});
 }

@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -328,10 +329,10 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
         }
         endJumps.push_back(function.instructions.size());
         function.instructions.push_back({IrOpcode::Jump, 0});
-        function.instructions[nextVariantJump].imm = static_cast<uint64_t>(function.instructions.size());
+        patchJumpToHere(function, nextVariantJump);
       }
       for (size_t jumpIndex : endJumps) {
-        function.instructions[jumpIndex].imm = static_cast<uint64_t>(function.instructions.size());
+        patchJumpToHere(function, jumpIndex);
       }
       return true;
     }
@@ -361,8 +362,7 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
         if (!variant.hasPayload) {
           endJumps.push_back(function.instructions.size());
           function.instructions.push_back({IrOpcode::Jump, 0});
-          function.instructions[nextVariantJump].imm =
-              static_cast<uint64_t>(function.instructions.size());
+          patchJumpToHere(function, nextVariantJump);
           continue;
         }
         if (payloadInfo.isAggregate) {
@@ -399,10 +399,10 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
         }
         endJumps.push_back(function.instructions.size());
         function.instructions.push_back({IrOpcode::Jump, 0});
-        function.instructions[nextVariantJump].imm = static_cast<uint64_t>(function.instructions.size());
+        patchJumpToHere(function, nextVariantJump);
       }
       for (size_t jumpIndex : endJumps) {
-        function.instructions[jumpIndex].imm = static_cast<uint64_t>(function.instructions.size());
+        patchJumpToHere(function, jumpIndex);
       }
       return true;
     }
@@ -1079,12 +1079,10 @@ HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExpr
         }
         endJumps.push_back(function.instructions.size());
         function.instructions.push_back({IrOpcode::Jump, 0});
-        function.instructions[nextArmJump].imm =
-            static_cast<uint64_t>(function.instructions.size());
+        patchJumpToHere(function, nextArmJump);
       }
       for (size_t jumpIndex : endJumps) {
-        function.instructions[jumpIndex].imm =
-            static_cast<uint64_t>(function.instructions.size());
+        patchJumpToHere(function, jumpIndex);
       }
       if (ownsSubject) {
         endOwnedPickSubjectScope();

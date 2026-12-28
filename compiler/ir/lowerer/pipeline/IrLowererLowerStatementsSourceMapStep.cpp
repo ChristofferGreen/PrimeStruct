@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "pipeline/IrLowererLowerStatementsSourceMapStep.h"
 
 #include "strings/IrLowererStringPushMarks.h"
@@ -72,13 +73,15 @@ bool runLowerStatementsSourceMapStep(const LowerStatementsSourceMapStepInput &in
     // same order a full scan would meet them) instead of scanning every earlier range for every instruction.
     std::vector<const InstructionSourceRange *> activeRanges;
     size_t nextRange = 0;
-    for (size_t instructionIndex = 0; instructionIndex < loweredFunction.instructions.size(); ++instructionIndex) {
-      auto &instruction = loweredFunction.instructions[instructionIndex];
+    IrLowererFunctionEmitter emitter(loweredFunction);
+    for (size_t instructionIndex = 0; instructionIndex < emitter.currentPosition();
+         ++instructionIndex) {
       if (nextInstructionDebugId > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
         errorOut = "too many IR instructions for debug id metadata";
         return false;
       }
-      instruction.debugId = static_cast<uint32_t>(nextInstructionDebugId);
+      const uint32_t debugId = static_cast<uint32_t>(nextInstructionDebugId);
+      emitter.setDebugId(instructionIndex, debugId);
       uint32_t sourceLine = fallbackSourceLine;
       uint32_t sourceColumn = fallbackSourceColumn;
       std::string sourceUnit = fallbackSourceUnit;
@@ -117,7 +120,7 @@ bool runLowerStatementsSourceMapStep(const LowerStatementsSourceMapStepInput &in
         }
       }
       input.outModule->instructionSourceMap.push_back(
-          {instruction.debugId, sourceLine, sourceColumn, sourceProvenance, std::move(sourceUnit)});
+          {debugId, sourceLine, sourceColumn, sourceProvenance, std::move(sourceUnit)});
       ++nextInstructionDebugId;
     }
   }

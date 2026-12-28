@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -578,7 +579,7 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(xLocal)});
   instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(xCheck)});
   const size_t xEnd = instructions.size();
-  instructions[xJumpEnd].imm = static_cast<int32_t>(xEnd);
+  patchJumpTarget(instructions, xJumpEnd, static_cast<uint64_t>(static_cast<int32_t>(xEnd)));
 
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(yLocal)});
   instructions.push_back({IrOpcode::PushI32, 1});
@@ -586,7 +587,7 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(yLocal)});
   instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(yCheck)});
   const size_t yEnd = instructions.size();
-  instructions[yJumpEnd].imm = static_cast<int32_t>(yEnd);
+  patchJumpTarget(instructions, yJumpEnd, static_cast<uint64_t>(static_cast<int32_t>(yEnd)));
 
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(zLocal)});
   instructions.push_back({IrOpcode::PushI32, 1});
@@ -594,7 +595,7 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(zLocal)});
   instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(zCheck)});
   const size_t zEnd = instructions.size();
-  instructions[zJumpEnd].imm = static_cast<int32_t>(zEnd);
+  patchJumpTarget(instructions, zJumpEnd, static_cast<uint64_t>(static_cast<int32_t>(zEnd)));
 
   return DispatchStatementEmitResult::Emitted;
 }
@@ -754,7 +755,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const size_t okJump = instructions.size();
     instructions.push_back({IrOpcode::JumpIfZero, 0});
     emitArrayIndexOutOfBounds();
-    instructions[okJump].imm = instructions.size();
+    patchJumpToHere(instructions, okJump);
   };
   auto isInternalSoaMetadataSetterCallee = [](const HirDefinitionView &callee) {
     return callee.fullPath.rfind(

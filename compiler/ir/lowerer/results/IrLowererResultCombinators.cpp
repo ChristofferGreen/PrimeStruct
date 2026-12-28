@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "results/IrLowererResultCombinators.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -314,10 +315,10 @@ void finishWithErrorPassthrough(const ResultCombinatorServices &s,
   const size_t jumpEnd = instructions.size();
   instructions.push_back({IrOpcode::Jump, 0});
   const size_t errorIndex = instructions.size();
-  instructions[jumpError].imm = static_cast<int32_t>(errorIndex);
+  patchJumpTarget(instructions, jumpError, static_cast<uint64_t>(static_cast<int32_t>(errorIndex)));
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
   const size_t endIndex = instructions.size();
-  instructions[jumpEnd].imm = static_cast<int32_t>(endIndex);
+  patchJumpTarget(instructions, jumpEnd, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
 }
 
 // `Result.map(result, [value] ...)`: the lambda's value is packed into a Result of the new value.
@@ -464,18 +465,21 @@ RuleResult tryEmitResultMap2(const ResultCombinatorServices &s,
   instructions.push_back({IrOpcode::Jump, 0});
 
   const size_t leftErrorIndex = instructions.size();
-  instructions[jumpLeftError].imm = static_cast<int32_t>(leftErrorIndex);
+  patchJumpTarget(
+      instructions, jumpLeftError, static_cast<uint64_t>(static_cast<int32_t>(leftErrorIndex)));
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(leftResultLocal)});
   const size_t jumpAfterLeftError = instructions.size();
   instructions.push_back({IrOpcode::Jump, 0});
 
   const size_t rightErrorIndex = instructions.size();
-  instructions[jumpRightError].imm = static_cast<int32_t>(rightErrorIndex);
+  patchJumpTarget(
+      instructions, jumpRightError, static_cast<uint64_t>(static_cast<int32_t>(rightErrorIndex)));
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(rightResultLocal)});
 
   const size_t endIndex = instructions.size();
-  instructions[jumpEnd].imm = static_cast<int32_t>(endIndex);
-  instructions[jumpAfterLeftError].imm = static_cast<int32_t>(endIndex);
+  patchJumpTarget(instructions, jumpEnd, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
+  patchJumpTarget(
+      instructions, jumpAfterLeftError, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
   return true;
 }
 

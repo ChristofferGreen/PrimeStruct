@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirExprView.h"
 #include "operators/IrLowererOperatorConversionsAndCallsHelpers.h"
@@ -372,12 +373,14 @@ bool emitConversionsAndCallsControlExprTail(
     size_t jumpEndIndex = instructions.size();
     instructions.push_back({IrOpcode::Jump, 0});
     size_t elseIndex = instructions.size();
-    instructions[jumpIfZeroIndex].imm = static_cast<int32_t>(elseIndex);
+    patchJumpTarget(
+        instructions, jumpIfZeroIndex, static_cast<uint64_t>(static_cast<int32_t>(elseIndex)));
     if (!emitBranchValue(elseArg, localsIn)) {
       return false;
     }
     size_t endIndex = instructions.size();
-    instructions[jumpEndIndex].imm = static_cast<int32_t>(endIndex);
+    patchJumpTarget(
+        instructions, jumpEndIndex, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
     return true;
   }
 

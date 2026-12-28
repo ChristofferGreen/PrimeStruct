@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -24,9 +25,9 @@
 namespace primec::ir_lowerer {
 
 void dropInlinedStatementResult(std::vector<IrInstruction> &instructions, bool calleeReturnsVoid) {
-  if (!calleeReturnsVoid && !instructions.empty() &&
-      instructions.back().op == IrOpcode::LoadLocal) {
-    instructions.push_back({IrOpcode::Pop, 0});
+  IrLowererFunctionEmitter emitter(instructions);
+  if (!calleeReturnsVoid && emitter.lastOpcode() == IrOpcode::LoadLocal) {
+    emitter.emit(IrOpcode::Pop);
   }
 }
 

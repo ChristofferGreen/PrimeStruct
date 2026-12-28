@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -870,7 +871,7 @@ bool StatementsExprContext::tryEmitBuiltinKeyValueConstructor(const HirExprView 
             [&]() { return function.instructions.size(); },
             [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
             [&](size_t indexToPatch, uint64_t target) {
-              function.instructions[indexToPatch].imm = target;
+              patchJumpTarget(function, indexToPatch, static_cast<uint64_t>(target));
             })) {
       error = "failed to lower builtin canonical map constructor";
       handledOut = true;

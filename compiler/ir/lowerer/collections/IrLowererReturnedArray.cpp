@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "collections/IrLowererReturnedArray.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -59,7 +60,7 @@ void emitReturnedArrayViewHandoff(std::vector<IrInstruction> &instructions,
     instructions.push_back({IrOpcode::StoreLocal, local(resultFlagLocal)});
     instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(OwnedArrayLocalFlag::None)});
     instructions.push_back({IrOpcode::StoreLocal, local(owner->dropFlagLocal)});
-    instructions[skip].imm = static_cast<uint64_t>(instructions.size());
+    patchJumpToHere(instructions, skip);
   }
 }
 
@@ -179,7 +180,7 @@ bool emitReturnedArrayFieldInit(
   clearFlag();
   std::vector<size_t> jumpsToEnd{instructions.size()};
   instructions.push_back({IrOpcode::Jump, 0});
-  instructions[jumpToClone].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, jumpToClone);
   if (emitViewCopy) {
     // The elements of a returned frame array are the result's own: the field takes them over into a buffer of its
     // own. A view of a place copies the elements with their copy code.
@@ -191,7 +192,7 @@ bool emitReturnedArrayFieldInit(
     clearFlag();
     jumpsToEnd.push_back(instructions.size());
     instructions.push_back({IrOpcode::Jump, 0});
-    instructions[jumpToView].imm = static_cast<uint64_t>(instructions.size());
+    patchJumpToHere(instructions, jumpToView);
     if (!emitViewCopy()) {
       return false;
     }
@@ -200,7 +201,7 @@ bool emitReturnedArrayFieldInit(
         instructions, allocTempLocal, destFieldPtrLocal, srcArrayLocal, elementSlots);
   }
   for (const size_t jump : jumpsToEnd) {
-    instructions[jump].imm = static_cast<uint64_t>(instructions.size());
+    patchJumpToHere(instructions, jump);
   }
   return true;
 }
@@ -303,7 +304,7 @@ bool emitOwnedArrayFieldAssign(
   instructions.push_back({IrOpcode::JumpIfZero, 0});
   instructions.push_back({IrOpcode::LoadLocal, local(oldBufferLocal)});
   instructions.push_back({IrOpcode::HeapFree, 0});
-  instructions[skipFree].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, skipFree);
   return true;
 }
 
@@ -319,7 +320,7 @@ bool emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
   instructions.push_back({IrOpcode::JumpIfZero, 0});
   const size_t jumpToEnd = instructions.size();
   instructions.push_back({IrOpcode::Jump, 0});
-  instructions[jumpToCopy].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, jumpToCopy);
   const int32_t srcArrayLocal = allocTempLocal();
   instructions.push_back({IrOpcode::LoadLocal, local(localIndex)});
   instructions.push_back({IrOpcode::StoreLocal, local(srcArrayLocal)});
@@ -343,7 +344,7 @@ bool emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
   }
   instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(OwnedArrayLocalFlag::Buffer)});
   instructions.push_back({IrOpcode::StoreLocal, local(ownedFlagLocal)});
-  instructions[jumpToEnd].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, jumpToEnd);
   return true;
 }
 

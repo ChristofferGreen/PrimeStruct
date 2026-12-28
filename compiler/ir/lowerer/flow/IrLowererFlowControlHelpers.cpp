@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -26,7 +27,7 @@ void emitFileCloseIfValid(std::vector<IrInstruction> &instructions, int32_t loca
   instructions.push_back({IrOpcode::FileClose, 0});
   instructions.push_back({IrOpcode::Pop, 0});
   const size_t skipIndex = instructions.size();
-  instructions[jumpSkip].imm = static_cast<int32_t>(skipIndex);
+  patchJumpTarget(instructions, jumpSkip, static_cast<uint64_t>(static_cast<int32_t>(skipIndex)));
 }
 
 void emitSetI32Local(std::vector<IrInstruction> &instructions, int32_t localIndex, int32_t value) {
@@ -251,10 +252,10 @@ bool emitForActiveSumPayload(int32_t sumPtrLocal,
     }
     endJumps.push_back(instructions.size());
     instructions.push_back({IrOpcode::Jump, 0});
-    instructions[nextVariantJump].imm = static_cast<uint64_t>(instructions.size());
+    patchJumpToHere(instructions, nextVariantJump);
   }
   for (size_t jumpIndex : endJumps) {
-    instructions[jumpIndex].imm = static_cast<uint64_t>(instructions.size());
+    patchJumpToHere(instructions, jumpIndex);
   }
   return true;
 }
@@ -404,7 +405,7 @@ bool emitBuiltinVectorCopyAtDepth(
         emit(IrOpcode::AddI32, 0);
         emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
         emit(IrOpcode::Jump, static_cast<uint64_t>(loopStart));
-        instructions[loopExit].imm = static_cast<uint64_t>(instructions.size());
+        patchJumpToHere(instructions, loopExit);
         return true;
       };
   const int32_t countLocal = allocTempLocal();
@@ -732,14 +733,14 @@ bool emitBuiltinVectorDestroyAtDepth(
     emit(IrOpcode::AddI32, 0);
     emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
     emit(IrOpcode::Jump, static_cast<uint64_t>(loopStart));
-    instructions[loopExit].imm = static_cast<uint64_t>(instructions.size());
+    patchJumpToHere(instructions, loopExit);
   }
   emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dataLocal));
   emit(IrOpcode::HeapFree, 0);
-  instructions[skipEmpty].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, skipEmpty);
   storeZeroField(4);
   storeZeroField(3);
-  instructions[skipNotOwned].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, skipNotOwned);
   return true;
 }
 

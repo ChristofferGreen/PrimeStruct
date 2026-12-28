@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "statements/IrLowererStatementBindingInternal.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -75,7 +76,9 @@ bool emitStringStatementBindingInitializer(
           [&](const HirExprView &expr) { return inferExprKind(expr, localsIn); },
           allocTempLocal,
           [&]() { return instructions.size(); },
-          [&](size_t indexToPatch, int32_t target) { instructions[indexToPatch].imm = target; },
+          [&](size_t indexToPatch, int32_t target) {
+            patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
+          },
           emitArrayIndexOutOfBounds,
           source,
           index,
@@ -823,13 +826,14 @@ StatementMatchIfEmitResult tryEmitMatchIfStatement(const HirExprView &stmt,
   const size_t jumpIndex = instructions.size();
   instructions.push_back({IrOpcode::Jump, 0});
   const size_t elseIndex = instructions.size();
-  instructions[jumpIfZeroIndex].imm = static_cast<int32_t>(elseIndex);
+  patchJumpTarget(
+      instructions, jumpIfZeroIndex, static_cast<uint64_t>(static_cast<int32_t>(elseIndex)));
   LocalMap elseLocals = localsIn;
   if (!emitBranch(elseArg, elseLocals)) {
     return StatementMatchIfEmitResult::Error;
   }
   const size_t endIndex = instructions.size();
-  instructions[jumpIndex].imm = static_cast<int32_t>(endIndex);
+  patchJumpTarget(instructions, jumpIndex, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
   return StatementMatchIfEmitResult::Emitted;
 }
 

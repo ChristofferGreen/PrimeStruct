@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "collections/IrLowererLowerEmitExprCollectionHelpers.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -591,7 +592,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
               [&]() { return function.instructions.size(); },
               [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
               [&](size_t indexToPatch, uint64_t target) {
-                function.instructions[indexToPatch].imm = target;
+                patchJumpTarget(function, indexToPatch, static_cast<uint64_t>(target));
               },
               error);
         }

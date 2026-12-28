@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererRuntimeErrorHelpers.h"
 #include "core/IrLowererHirExprView.h"
 #include "strings/IrLowererStringPushMarks.h"
@@ -291,7 +292,7 @@ void emitFileErrorWhy(IrFunction &function, int32_t errorLocal, const InternRunt
     size_t jumpEnd = function.instructions.size();
     function.instructions.push_back({IrOpcode::Jump, 0});
     size_t nextIndex = function.instructions.size();
-    function.instructions[jumpNext].imm = static_cast<int32_t>(nextIndex);
+    patchJumpTarget(function, jumpNext, static_cast<uint64_t>(static_cast<int32_t>(nextIndex)));
     jumpToEnd.push_back(jumpEnd);
   };
 
@@ -313,7 +314,7 @@ void emitFileErrorWhy(IrFunction &function, int32_t errorLocal, const InternRunt
       {stringLiteralPushOp(IrOpcode::PushI64), static_cast<uint64_t>(unknownIndex)});
   const size_t endIndex = function.instructions.size();
   for (size_t jumpIndex : jumpToEnd) {
-    function.instructions[jumpIndex].imm = static_cast<int32_t>(endIndex);
+    patchJumpTarget(function, jumpIndex, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
   }
 }
 

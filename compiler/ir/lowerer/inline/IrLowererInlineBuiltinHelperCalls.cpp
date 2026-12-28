@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "inline/IrLowererInlineBuiltinHelperCalls.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -337,7 +338,7 @@ std::optional<bool> tryEmitSoaMetadataWriteCall(const InlineCallContext &context
       const size_t okJump = function.instructions.size();
       function.instructions.push_back({IrOpcode::JumpIfZero, 0});
       emitArrayIndexOutOfBounds();
-      function.instructions[okJump].imm = function.instructions.size();
+      patchJumpToHere(function, okJump);
     };
     auto emitReceiverAddress = [&](uint64_t slotOffset) {
       if (receiver.kind() == HirExprKind::Name) {

@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "core/IrLowererHirExprView.h"
 #include "emit/IrLowererLowerEmitExprPrintArg.h"
@@ -93,7 +94,9 @@ bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
             function.instructions.push_back({IrOpcode::JumpIfZero, 0});
             emitArrayIndexOutOfBounds();
             size_t nonNegativeIndex = function.instructions.size();
-            function.instructions[jumpNonNegative].imm = static_cast<int32_t>(nonNegativeIndex);
+            patchJumpTarget(function,
+                            jumpNonNegative,
+                            static_cast<uint64_t>(static_cast<int32_t>(nonNegativeIndex)));
           }
 
           function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
@@ -103,7 +106,8 @@ bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
           function.instructions.push_back({IrOpcode::JumpIfZero, 0});
           emitArrayIndexOutOfBounds();
           size_t inRangeIndex = function.instructions.size();
-          function.instructions[jumpInRange].imm = static_cast<int32_t>(inRangeIndex);
+          patchJumpTarget(
+              function, jumpInRange, static_cast<uint64_t>(static_cast<int32_t>(inRangeIndex)));
         }
 
         function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});

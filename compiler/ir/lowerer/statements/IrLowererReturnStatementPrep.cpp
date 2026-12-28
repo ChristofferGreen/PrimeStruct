@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "statements/IrLowererReturnStatementPrep.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -320,18 +321,17 @@ void cleanNestedScopesBeforeInlineReturn(
     size_t bodyScopeDepth,
     std::vector<size_t> &returnJumps,
     const std::function<void(const std::vector<int32_t> &)> &cleanupScope) {
-  std::vector<IrInstruction> &instructions = setupStage.function.instructions;
+  IrLowererFunctionEmitter emitter(setupStage.function);
   auto &fileScopeStack = setupStage.fileScopeStack;
-  if (fileScopeStack.size() > bodyScopeDepth && !instructions.empty() &&
-      instructions.back().op == IrOpcode::Jump && !returnJumps.empty() &&
-      returnJumps.back() + 1 == instructions.size()) {
-    const IrInstruction returnJump = instructions.back();
-    instructions.pop_back();
-    for (size_t depth = fileScopeStack.size(); depth > bodyScopeDepth; --depth) {
-      cleanupScope(fileScopeStack[depth - 1]);
+  if (fileScopeStack.size() > bodyScopeDepth && !returnJumps.empty()) {
+    if (const auto returnJump =
+            emitter.takeTrailingJumpIfMatches(IrOpcode::Jump, returnJumps.back())) {
+      for (size_t depth = fileScopeStack.size(); depth > bodyScopeDepth; --depth) {
+        cleanupScope(fileScopeStack[depth - 1]);
+      }
+      returnJumps.back() = emitter.currentPosition();
+      emitter.emit(returnJump->op, returnJump->imm);
     }
-    returnJumps.back() = instructions.size();
-    instructions.push_back(returnJump);
   }
 }
 

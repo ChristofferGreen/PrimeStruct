@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "emit/IrLowererEmitTailCallDispatch.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -290,7 +291,7 @@ std::optional<bool> tryEmitNativeCallTailRule(const HirExprView &nativeTailExpr,
                                  uint64_t imm) { function.instructions.push_back({op, imm}); },
           .patchInstructionImm =
               [&](size_t instructionIndex, uint64_t imm) {
-                function.instructions[instructionIndex].imm = imm;
+                patchJumpTarget(function, instructionIndex, static_cast<uint64_t>(imm));
               }},
       error);
   if (nativeTailResult == ir_lowerer::NativeCallTailDispatchResult::Emitted) {

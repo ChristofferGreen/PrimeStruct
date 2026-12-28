@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -997,7 +998,7 @@ bool SumHelpersContext::isStdlibResultSumDefinition(const HirDefinitionView &sum
       }
       const size_t jumpToEnd = instructions.size();
       instructions.push_back({IrOpcode::Jump, 0});
-      instructions[jumpToError].imm = static_cast<uint64_t>(instructions.size());
+      patchJumpToHere(instructions, jumpToError);
       instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(errorTag)});
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1)});
       if (errorVariant->hasPayload) {
@@ -1010,7 +1011,7 @@ bool SumHelpersContext::isStdlibResultSumDefinition(const HirDefinitionView &sum
         const int32_t errorPayloadSlot = baseLocal + 2 + std::max(errorFieldSlot, 0);
         instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(errorPayloadSlot)});
       }
-      instructions[jumpToEnd].imm = static_cast<uint64_t>(instructions.size());
+      patchJumpToHere(instructions, jumpToEnd);
       return true;
     }
 
@@ -1072,11 +1073,10 @@ bool SumHelpersContext::isStdlibResultSumDefinition(const HirDefinitionView &sum
         }
         endJumps.push_back(function.instructions.size());
         function.instructions.push_back({IrOpcode::Jump, 0});
-        function.instructions[nextVariantJump].imm =
-            static_cast<uint64_t>(function.instructions.size());
+        patchJumpToHere(function, nextVariantJump);
       }
       for (size_t jumpIndex : endJumps) {
-        function.instructions[jumpIndex].imm = static_cast<uint64_t>(function.instructions.size());
+        patchJumpToHere(function, jumpIndex);
       }
       return true;
     }

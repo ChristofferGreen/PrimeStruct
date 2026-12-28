@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -218,7 +219,7 @@ private:
               [&]() { return instructions.size(); },
               [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
               [&](size_t indexToPatch, uint64_t target) {
-                instructions[indexToPatch].imm = target;
+                patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
               },
               error);
         }
@@ -267,7 +268,7 @@ private:
               [&]() { return instructions.size(); },
               [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
               [&](size_t indexToPatch, uint64_t target) {
-                instructions[indexToPatch].imm = target;
+                patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
               },
               error);
         }
@@ -326,7 +327,7 @@ private:
               [&]() { return instructions.size(); },
               [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
               [&](size_t indexToPatch, uint64_t target) {
-                instructions[indexToPatch].imm = target;
+                patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
               },
               error);
         }
@@ -402,7 +403,7 @@ private:
               [&]() { return instructions.size(); },
               [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
               [&](size_t indexToPatch, uint64_t target) {
-                instructions[indexToPatch].imm = target;
+                patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
               },
               error);
         }
@@ -438,7 +439,7 @@ private:
                   [&]() { return instructions.size(); },
                   [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
                   [&](size_t indexToPatch, uint64_t target) {
-                    instructions[indexToPatch].imm = target;
+                    patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
                   },
                   error)) {
             return false;

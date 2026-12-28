@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererRequirementContractHelpers.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -24,12 +25,10 @@ bool emitContractChecks(const HirDefinitionView &definition,
       }
       return false;
     }
-    const std::size_t jumpToFailIndex = function.instructions.size();
-    function.instructions.push_back({IrOpcode::JumpIfZero, 0});
-    const std::size_t jumpOverFailIndex = function.instructions.size();
-    function.instructions.push_back({IrOpcode::Jump, 0});
-    function.instructions[jumpToFailIndex].imm =
-        static_cast<uint64_t>(function.instructions.size());
+    IrLowererFunctionEmitter emitter(function);
+    const std::size_t jumpToFailIndex = emitter.emitJumpPlaceholder(IrOpcode::JumpIfZero);
+    const std::size_t jumpOverFailIndex = emitter.emitJumpPlaceholder(IrOpcode::Jump);
+    emitter.patchJumpToHere(jumpToFailIndex);
     const std::string message =
         std::string(messagePrefix) + definition.fullPath + ": " + check.sourceText;
     const uint64_t flags = encodePrintFlags(true, true);
@@ -38,8 +37,7 @@ bool emitContractChecks(const HirDefinitionView &definition,
         {IrOpcode::PrintString,
          encodePrintStringImm(static_cast<uint64_t>(messageIndex), flags)});
     RuntimeErrorsTrapScope::emitExitWithCodeThree(function);
-    function.instructions[jumpOverFailIndex].imm =
-        static_cast<uint64_t>(function.instructions.size());
+    patchJumpToHere(function, jumpOverFailIndex);
   }
   return true;
 }
@@ -150,13 +148,9 @@ bool lowerRealCallEnsureContracts(const HirDefinitionView &callee,
     error = "ensure(...) on " + callee.fullPath + " needs an integer or bool result";
     return false;
   }
-  const uint64_t epilogue = function.instructions.size();
-  for (size_t i = bodyStart; i < function.instructions.size(); ++i) {
-    IrInstruction &inst = function.instructions[i];
-    if (inst.op == IrOpcode::ReturnI32 || inst.op == IrOpcode::ReturnI64) {
-      inst = {IrOpcode::Jump, epilogue};
-    }
-  }
+  IrLowererFunctionEmitter emitter(function);
+  const uint64_t epilogue = emitter.currentPosition();
+  emitter.rewriteReturnExitsToJump(bodyStart, epilogue);
   function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
   if (!lowerEnsureContracts(callee,
                             calleeLocals,

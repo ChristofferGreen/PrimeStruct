@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "core/IrLowererHirExprView.h"
 #include "statements/IrLowererLoopStatements.h"
@@ -147,7 +148,7 @@ std::optional<bool> tryEmitLoopStatement(const HirExprView &stmt,
           [&]() { return function.instructions.size(); },
           [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
           [&](size_t instructionIndex, int32_t imm) {
-            function.instructions[instructionIndex].imm = imm;
+            patchJumpTarget(function, instructionIndex, static_cast<uint64_t>(imm));
           },
           [&]() { emitLoopCountNegative(); },
           loopControl,
@@ -176,7 +177,7 @@ std::optional<bool> tryEmitLoopStatement(const HirExprView &stmt,
       loopControl,
       [&]() { return function.instructions.size(); },
       [&](size_t instructionIndex, int32_t imm) {
-        function.instructions[instructionIndex].imm = imm;
+        patchJumpTarget(function, instructionIndex, static_cast<uint64_t>(imm));
       });
   return true;
 }
@@ -240,7 +241,7 @@ std::optional<bool> tryEmitWhileStatement(const HirExprView &stmt,
 
   function.instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(checkIndex)});
   const size_t endIndex = function.instructions.size();
-  function.instructions[jumpEndIndex].imm = static_cast<int32_t>(endIndex);
+  patchJumpTarget(function, jumpEndIndex, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
   return true;
 }
 
@@ -337,7 +338,7 @@ std::optional<bool> tryEmitForStatement(const HirExprView &stmt,
 
   function.instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(checkIndex)});
   const size_t endIndex = function.instructions.size();
-  function.instructions[jumpEndIndex].imm = static_cast<int32_t>(endIndex);
+  patchJumpTarget(function, jumpEndIndex, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
   emitFileScopeCleanup(fileScopeStack.back());
   popFileScope();
   return true;
@@ -382,7 +383,7 @@ std::optional<bool> tryEmitRepeatStatement(const HirExprView &stmt,
           [&]() { return function.instructions.size(); },
           [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
           [&](size_t instructionIndex, int32_t imm) {
-            function.instructions[instructionIndex].imm = imm;
+            patchJumpTarget(function, instructionIndex, static_cast<uint64_t>(imm));
           },
           std::function<void()>{},
           loopControl,
@@ -406,7 +407,7 @@ std::optional<bool> tryEmitRepeatStatement(const HirExprView &stmt,
       loopControl,
       [&]() { return function.instructions.size(); },
       [&](size_t instructionIndex, int32_t imm) {
-        function.instructions[instructionIndex].imm = imm;
+        patchJumpTarget(function, instructionIndex, static_cast<uint64_t>(imm));
       });
   return true;
 }

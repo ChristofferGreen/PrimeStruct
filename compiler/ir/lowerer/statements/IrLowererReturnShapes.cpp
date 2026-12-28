@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "statements/IrLowererReturnShapes.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -111,14 +112,14 @@ void emitPackedResultBlockReturnValue(
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(callerBlockLocal)});
   const size_t jumpEnd = instructions.size();
   instructions.push_back({IrOpcode::Jump, 0});
-  instructions[jumpError].imm = static_cast<int32_t>(instructions.size());
+  patchJumpToHere(instructions, jumpError);
   // The error is rebuilt from its code: the frame-address validation follows adds and subtracts only.
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal)});
   instructions.push_back({IrOpcode::PushI64, HalfShift});
   instructions.push_back({IrOpcode::DivI64, 0});
   instructions.push_back({IrOpcode::PushI64, HalfShift});
   instructions.push_back({IrOpcode::MulI64, 0});
-  instructions[jumpEnd].imm = static_cast<int32_t>(instructions.size());
+  patchJumpToHere(instructions, jumpEnd);
 }
 
 ActionFn makePackedResultBlockReturnAdjust(

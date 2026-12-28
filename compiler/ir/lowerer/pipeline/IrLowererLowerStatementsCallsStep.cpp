@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "pipeline/IrLowererLowerStatementsCallsStep.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -343,7 +344,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
       instructions.push_back({IrOpcode::AddI32, 0});
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
       instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(loopStart)});
-      instructions[loopExit].imm = static_cast<uint64_t>(instructions.size());
+      patchJumpToHere(instructions, loopExit);
     }
 
     if (helperName == "clear") {
@@ -373,7 +374,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
     const size_t okJump = instructions.size();
     instructions.push_back({IrOpcode::JumpIfZero, 0});
     input.emitVectorPopOnEmpty();
-    instructions[okJump].imm = static_cast<uint64_t>(instructions.size());
+    patchJumpToHere(instructions, okJump);
 
     instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(valuesPtrLocal)});
     instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
@@ -521,7 +522,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
     const size_t okJump = instructions.size();
     instructions.push_back({IrOpcode::JumpIfZero, 0});
     emitTrap();
-    instructions[okJump].imm = static_cast<uint64_t>(instructions.size());
+    patchJumpToHere(instructions, okJump);
   };
   auto emitVectorShapeChecks = [&](int32_t valuesPtrLocal,
                                    int32_t countLocal,
@@ -628,7 +629,7 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
     const size_t skipGrowJump = instructions.size();
     instructions.push_back({IrOpcode::JumpIfZero, 0});
     emitReallocDataToCapacity(valuesPtrLocal, payloadLocal);
-    instructions[skipGrowJump].imm = static_cast<uint64_t>(instructions.size());
+    patchJumpToHere(instructions, skipGrowJump);
     return VectorMutationStatementEmitResult::Emitted;
   }
 
@@ -653,12 +654,12 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(nextCapacityLocal)});
   const size_t afterNextCapacityJump = instructions.size();
   instructions.push_back({IrOpcode::Jump, 0});
-  instructions[useDoubleJump].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, useDoubleJump);
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(capacityLocal)});
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(capacityLocal)});
   instructions.push_back({IrOpcode::AddI32, 0});
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(nextCapacityLocal)});
-  instructions[afterNextCapacityJump].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, afterNextCapacityJump);
   // A struct or vector payload is read through its address, which may lie in this vector's own
   // buffer (`a.push(a[0i32])`): growing moves the buffer, so such an address is moved with it.
   int32_t oldDataLocal = -1;
@@ -690,10 +691,10 @@ tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &inp
     instructions.push_back({IrOpcode::SubI64, 0});
     instructions.push_back({IrOpcode::AddI64, 0});
     instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(payloadLocal)});
-    instructions[belowJump].imm = static_cast<uint64_t>(instructions.size());
-    instructions[aboveJump].imm = static_cast<uint64_t>(instructions.size());
+    patchJumpToHere(instructions, belowJump);
+    patchJumpToHere(instructions, aboveJump);
   }
-  instructions[skipGrowJump].imm = static_cast<uint64_t>(instructions.size());
+  patchJumpToHere(instructions, skipGrowJump);
 
   if (elemSlotCountForBuffer > 1) {
     const int32_t targetAddrLocal = input.allocTempLocal();

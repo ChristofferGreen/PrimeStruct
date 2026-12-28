@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "structs/IrLowererCLayoutStruct.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -799,7 +800,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
           const size_t jumpNonNegative = instructions.size();
           instructions.push_back({IrOpcode::JumpIfZero, 0});
           emitArrayIndexOutOfBounds();
-          instructions[jumpNonNegative].imm = static_cast<uint64_t>(instructions.size());
+          patchJumpToHere(instructions, jumpNonNegative);
         }
 
         instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
@@ -808,7 +809,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         const size_t jumpInRange = instructions.size();
         instructions.push_back({IrOpcode::JumpIfZero, 0});
         emitArrayIndexOutOfBounds();
-        instructions[jumpInRange].imm = static_cast<uint64_t>(instructions.size());
+        patchJumpToHere(instructions, jumpInRange);
       }
 
       int32_t basePtrLocal = ptrLocal;
@@ -1042,7 +1043,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
           const size_t jumpNonNegative = instructions.size();
           instructions.push_back({IrOpcode::JumpIfZero, 0});
           emitArrayIndexOutOfBounds();
-          instructions[jumpNonNegative].imm = static_cast<uint64_t>(instructions.size());
+          patchJumpToHere(instructions, jumpNonNegative);
         }
 
         instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
@@ -1051,7 +1052,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         const size_t jumpInRange = instructions.size();
         instructions.push_back({IrOpcode::JumpIfZero, 0});
         emitArrayIndexOutOfBounds();
-        instructions[jumpInRange].imm = static_cast<uint64_t>(instructions.size());
+        patchJumpToHere(instructions, jumpInRange);
 
         instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(dataPtrLocal)});
         instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
