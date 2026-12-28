@@ -163,7 +163,6 @@ of sync with them.
 | TODO-8031 | Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam | ready | ssa-lowerer |
 | TODO-8032 | Emit typed signatures and local/slot types from `HirModule` during lowering | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
-| TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering | ready | ssa-opt-iv-switch |
 | TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | ready | ssa-vm-direct |
 | TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | blocked | ssa-loop-mem2reg |
 | TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering | deferred | simd-ir |
@@ -184,14 +183,13 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 ### Immediate Next 10
 
 1. TODO-8031
-2. TODO-8051
-3. TODO-8052
+2. TODO-8052
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
@@ -830,20 +828,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - lowered `SsaModule` passes `verifySsaModule` and differential parity across VM, `optexe`, `arm64` native, and Wasm
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
-
-- [~] TODO-8051: Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-lsp-phase2/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-23
-  - phase: SSA optimizer passes wave 3 (2026-12-23)
-  - parallel_track: ssa-opt-iv-switch
-  - scope: Add `iv-elim` (`-O2`) to eliminate redundant linear lockstep induction variables (e.g., `repeat(n)` countdown counters alongside linear user indices), and fold dense disjoint constant-equality chains over a byte/small int into a range + bitmask test or branchless `select` where supported (e.g., Wasm `if-convert`).
-  - acceptance:
-    - `json_scan.prime` `-O2` eliminates the redundant countdown counter and collapses the 7 consecutive byte-equality branches
-    - unit tests cover lockstep IV removal, non-linear/escaping IV preservation, and dense bitmask equivalence
-    - differential `-O2` parity reports 0 differing and Wasm `-O2` benchmark sum does not regress
-  - stop_rule: `iv-elim`, multi-way constant equality folding, registration, and tests only.
 
 - [ ] TODO-8052: Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
   - owner: ai
