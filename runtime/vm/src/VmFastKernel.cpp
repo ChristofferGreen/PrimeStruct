@@ -331,6 +331,9 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
   table[FastOpSsaRetI32] = &&lbl_FastOpSsaRetI32;
   table[FastOpSsaRetI64] = &&lbl_FastOpSsaRetI64;
   table[FastOpSsaRetF32] = &&lbl_FastOpSsaRetF32;
+  table[FastOpSsaLoadIndirect] = &&lbl_FastOpSsaLoadIndirect;
+  table[FastOpSsaStoreIndirect] = &&lbl_FastOpSsaStoreIndirect;
+  table[FastOpSsaCall1] = &&lbl_FastOpSsaCall1;
   table[FastOpSsaLoadStringByte] = &&lbl_FastOpSsaLoadStringByte;
   for (const IrOpcode switchOp : {IrOpcode::TaskSpawn,
                                   IrOpcode::TaskWait,
@@ -839,6 +842,35 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
     lbl_FastOpSsaRetF32:
       returnValue = static_cast<uint64_t>(static_cast<uint32_t>(locals[inst.a]));
       goto return_to_caller;
+    case FastOpSsaLoadIndirect:
+    lbl_FastOpSsaLoadIndirect:
+      {
+        uint64_t *slot = nullptr;
+        if (!indirectSlot(locals[inst.a], slot)) [[unlikely]] {
+          return false;
+        }
+        locals[inst.b] = *slot;
+        ++ip;
+        DISPATCH();
+      }
+    case FastOpSsaStoreIndirect:
+    lbl_FastOpSsaStoreIndirect:
+      {
+        uint64_t *slot = nullptr;
+        if (!indirectSlot(locals[inst.a], slot)) [[unlikely]] {
+          return false;
+        }
+        *slot = locals[inst.b];
+        ++ip;
+        DISPATCH();
+      }
+    case FastOpSsaCall1:
+    lbl_FastOpSsaCall1:
+      STOP_IF_REQUESTED();
+      *sp++ = locals[inst.a];
+      callee = &functions[static_cast<size_t>(inst.imm)];
+      calleeReturnsValue = true;
+      goto enter_call;
     case FastOpSsaLoadStringByte:
     lbl_FastOpSsaLoadStringByte:
       {

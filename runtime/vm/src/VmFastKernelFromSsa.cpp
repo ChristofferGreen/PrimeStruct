@@ -74,6 +74,25 @@ int flipComparisonKind(int kind) {
   }
 }
 
+int negateComparisonKind(int kind) {
+  switch (kind) {
+  case 0:
+    return 1; // Eq -> Ne
+  case 1:
+    return 0; // Ne -> Eq
+  case 2:
+    return 5; // Lt -> Ge
+  case 3:
+    return 4; // Le -> Gt
+  case 4:
+    return 3; // Gt -> Le
+  case 5:
+    return 2; // Ge -> Lt
+  default:
+    return kind;
+  }
+}
+
 int ssaIntArithKind(IrOpcode op) {
   switch (op) {
   case IrOpcode::AddI32:
@@ -288,6 +307,7 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
     }
   }
   uint32_t scratchReg = UINT32_MAX;
+  const uint64_t persistentEnd = nextSlot;
   std::vector<uint32_t> freeTempRegs;
   std::vector<uint32_t> remainingUses = useCount;
 
@@ -311,7 +331,7 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
       return;
     }
     --remainingUses[v];
-    if (remainingUses[v] == 0 && reg[v] != UINT32_MAX) {
+    if (remainingUses[v] == 0 && reg[v] != UINT32_MAX && reg[v] >= persistentEnd) {
       freeTempRegs.push_back(reg[v]);
     }
   };
@@ -364,8 +384,7 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
       if (intArith >= 0) {
         if (isIntegerConstDef(fn, inst.operands[1], c)) {
           ++immUseCount[inst.operands[1]];
-        } else if ((intArith == 0 || intArith == 2) &&
-                   isIntegerConstDef(fn, inst.operands[0], c)) {
+        } else if ((intArith == 0 || intArith == 2) && isIntegerConstDef(fn, inst.operands[0], c)) {
           ++immUseCount[inst.operands[0]];
         }
         continue;
@@ -376,9 +395,10 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
     }
   }
 
-  // Coalesce single-use values in a block directly into the target block-parameter register of
-  // `onTrue` (e.g., loop-carried `sum_next = sum + value; br header(sum_next, ...)`) whenever the
-  // parameter register is not read after the definition in that block or by another argument.
+  // Coalesce values defined in a block directly into the target block-parameter register of
+  // `onTrue` (including induction vars used by both the loop-exit compare and the backedge arg,
+  // e.g. `i_next = i - 1; cond = i_next > 0; cond_br cond, header(i_next)`) whenever the parameter
+  // register is not read after the definition in that block or by another outgoing edge argument.
   for (size_t b = 0; b < fn.blocks.size(); ++b) {
     const SsaBlock &block = fn.blocks[b];
     const SsaTerminator &term = block.terminator;
@@ -395,7 +415,7 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
       }
       const SsaValue &argDef = fn.values[arg];
       if (argDef.isBlockParam || argDef.block != static_cast<SsaBlockId>(b) ||
-          useCount[arg] != 1) {
+          reg[arg] != UINT32_MAX) {
         continue;
       }
       // Make sure argDef is not a constant push we might skip emitting.
@@ -405,9 +425,25 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
            defInst.op == IrOpcode::PushF32 || defInst.op == IrOpcode::PushF64)) {
         continue;
       }
-      // Ensure `param` is not read by any instruction after `argDef.index` or by any other arg on
-      // either outgoing edge, and no other arg on this edge was already coalesced into `reg[param]`.
-      bool safe = true;
+      // Only coalesce if `arg` is not used outside this block (other than on `edge` itself).
+      // Verify `param` is not read by any instruction after `argDef.index`, not read by the
+      // terminator condition, and not aliased to any other arg on either outgoing edge.
+      bool safe = (useCount[arg] == 1);
+      if (!safe && useCount[arg] == 2 && term.kind == SsaTerminatorKind::CondBr &&
+          block.instructions.size() > 0) {
+        const SsaInstruction &lastInst = block.instructions.back();
+        if (lastInst.kind == SsaInstructionKind::Op && ssaComparisonKind(lastInst.op) >= 0) {
+          for (const SsaValueId cmpOp : lastInst.operands) {
+            if (cmpOp == arg) {
+              safe = true;
+              break;
+            }
+          }
+        }
+      }
+      if (!safe) {
+        continue;
+      }
       for (size_t j = argDef.index + 1; j < block.instructions.size() && safe; ++j) {
         for (const SsaValueId op : block.instructions[j].operands) {
           if (op == param) {
@@ -435,6 +471,130 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
       if (safe) {
         reg[arg] = reg[param];
       }
+    }
+  }
+
+  // Check whether any local address escapes in this function (affects local-slot aliasing).
+  bool hasAddressOfLocal = false;
+  for (const SsaBlock &block : fn.blocks) {
+    for (const SsaInstruction &inst : block.instructions) {
+      if (inst.kind == SsaInstructionKind::Op &&
+          (inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::AddressOfLocalBytes)) {
+        hasAddressOfLocal = true;
+        break;
+      }
+    }
+    if (hasAddressOfLocal) {
+      break;
+    }
+  }
+
+  // Intra-block LoadLocal forwarding and StoreLocal sink coalescing: when a local slot is not
+  // clobbered between definition and use, read/write the frame slot directly and skip the copy.
+  std::vector<uint8_t> skipLoadLocal(valueCount, 0);
+  std::vector<std::vector<uint8_t>> skipStoreLocal(fn.blocks.size());
+  const auto mayClobberSlot = [&](const SsaInstruction &inst, uint64_t slot) -> bool {
+    if (inst.kind != SsaInstructionKind::Op) {
+      return false;
+    }
+    if ((inst.op == IrOpcode::StoreLocal || inst.op == IrOpcode::FileReadByte) &&
+        inst.imm == slot) {
+      return true;
+    }
+    if (hasAddressOfLocal &&
+        (inst.op == IrOpcode::StoreIndirect || inst.op == IrOpcode::StoreU8 ||
+         inst.op == IrOpcode::Call || inst.op == IrOpcode::CallVoid ||
+         inst.op == IrOpcode::CallIndirect || inst.op == IrOpcode::CallIndirectVoid ||
+         inst.op == IrOpcode::CallHost)) {
+      return true;
+    }
+    return false;
+  };
+  const auto mayReadSlot = [&](const SsaInstruction &inst, uint64_t slot) -> bool {
+    if (inst.kind != SsaInstructionKind::Op) {
+      return false;
+    }
+    if (inst.op == IrOpcode::LoadLocal && inst.imm == slot) {
+      return true;
+    }
+    if (hasAddressOfLocal &&
+        (inst.op == IrOpcode::LoadIndirect || inst.op == IrOpcode::LoadU8 ||
+         inst.op == IrOpcode::Call || inst.op == IrOpcode::CallVoid ||
+         inst.op == IrOpcode::CallIndirect || inst.op == IrOpcode::CallIndirectVoid ||
+         inst.op == IrOpcode::CallHost)) {
+      return true;
+    }
+    return false;
+  };
+
+  for (size_t b = 0; b < fn.blocks.size(); ++b) {
+    const SsaBlock &block = fn.blocks[b];
+    const size_t instCount = block.instructions.size();
+    skipStoreLocal[b].assign(instCount, 0);
+
+    // 1. Forward `v = LoadLocal(slot)` when `v` stays inside this block and `slot` is unchanged
+    //    until after the last instruction reading `v`.
+    for (size_t i = 0; i < instCount; ++i) {
+      const SsaInstruction &inst = block.instructions[i];
+      if (inst.kind != SsaInstructionKind::Op || inst.op != IrOpcode::LoadLocal ||
+          inst.result == SsaNoValue || crossBlockOrBranchArg[inst.result] != 0 ||
+          reg[inst.result] != UINT32_MAX) {
+        continue;
+      }
+      const uint64_t slot = inst.imm;
+      const SsaValueId v = inst.result;
+      size_t lastUse = i;
+      for (size_t j = i + 1; j < instCount; ++j) {
+        for (const SsaValueId op : block.instructions[j].operands) {
+          if (op == v) {
+            lastUse = j;
+          }
+        }
+      }
+      if (block.terminator.value == v) {
+        lastUse = instCount;
+      }
+      if (lastUse == i) {
+        continue;
+      }
+      bool safe = true;
+      for (size_t j = i + 1; j < lastUse && safe; ++j) {
+        if (mayClobberSlot(block.instructions[j], slot)) {
+          safe = false;
+        }
+      }
+      if (safe) {
+        reg[v] = static_cast<uint32_t>(slot);
+        skipLoadLocal[v] = 1;
+      }
+    }
+
+    // 2. Sink `StoreLocal(slot, v)` directly into the producer `v` when `v` is immediately
+    //    preceding (so `v`'s op writes directly to `slot` with zero intervening reads/writes).
+    for (size_t i = 1; i < instCount; ++i) {
+      const SsaInstruction &store = block.instructions[i];
+      if (store.kind != SsaInstructionKind::Op || store.op != IrOpcode::StoreLocal ||
+          store.operands.size() != 1) {
+        continue;
+      }
+      const SsaValueId v = store.operands[0];
+      const uint64_t slot = store.imm;
+      const SsaValue &vDef = fn.values[v];
+      if (vDef.isBlockParam || vDef.block != static_cast<SsaBlockId>(b) || vDef.index != i - 1 ||
+          useCount[v] != 1 || reg[v] != UINT32_MAX) {
+        continue;
+      }
+      const SsaInstruction &prod = block.instructions[i - 1];
+      if (prod.kind != SsaInstructionKind::Op || prod.op == IrOpcode::LoadLocal ||
+          prod.op == IrOpcode::PushI32 || prod.op == IrOpcode::PushI64 ||
+          prod.op == IrOpcode::PushF32 || prod.op == IrOpcode::PushF64) {
+        continue;
+      }
+      if (mayClobberSlot(prod, slot) || mayReadSlot(prod, slot)) {
+        continue;
+      }
+      reg[v] = static_cast<uint32_t>(slot);
+      skipStoreLocal[b][i] = 1;
     }
   }
 
@@ -615,9 +775,9 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
         continue;
       }
 
-      // Frame local reads/writes directly as register copies.
+      // Frame local reads/writes directly as register copies (skip when coalesced above).
       if (op == IrOpcode::LoadLocal) {
-        if (inst.result != SsaNoValue) {
+        if (inst.result != SsaNoValue && skipLoadLocal[inst.result] == 0) {
           if (!allocReg(inst.result)) {
             return false;
           }
@@ -629,7 +789,9 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
         if (inst.operands.size() != 1) {
           return false;
         }
-        emitCopy(reg[inst.operands[0]], static_cast<uint32_t>(inst.imm));
+        if (skipStoreLocal[b][i] == 0) {
+          emitCopy(reg[inst.operands[0]], static_cast<uint32_t>(inst.imm));
+        }
         releaseUse(inst.operands[0]);
         continue;
       }
@@ -656,24 +818,23 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
         uint64_t constVal = 0;
         if (isIntegerConstDef(fn, rhs, constVal)) {
           FastInst fast;
-          fast.op = static_cast<uint16_t>((hasSext ? FastOpSsaAddImmSext : FastOpSsaAddImm) +
-                                          intArith);
+          fast.op =
+              static_cast<uint16_t>((hasSext ? FastOpSsaAddImmSext : FastOpSsaAddImm) + intArith);
           fast.a = reg[lhs];
           fast.b = reg[dstValue];
           fast.imm = constVal;
           out.code.push_back(fast);
         } else if ((intArith == 0 || intArith == 2) && isIntegerConstDef(fn, lhs, constVal)) {
           FastInst fast;
-          fast.op = static_cast<uint16_t>((hasSext ? FastOpSsaAddImmSext : FastOpSsaAddImm) +
-                                          intArith);
+          fast.op =
+              static_cast<uint16_t>((hasSext ? FastOpSsaAddImmSext : FastOpSsaAddImm) + intArith);
           fast.a = reg[rhs];
           fast.b = reg[dstValue];
           fast.imm = constVal;
           out.code.push_back(fast);
         } else {
           FastInst fast;
-          fast.op =
-              static_cast<uint16_t>((hasSext ? FastOpSsaAddSext : FastOpSsaAdd) + intArith);
+          fast.op = static_cast<uint16_t>((hasSext ? FastOpSsaAddSext : FastOpSsaAdd) + intArith);
           fast.a = reg[lhs];
           fast.b = reg[rhs];
           fast.imm = reg[dstValue];
@@ -725,6 +886,44 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
         releaseUse(inst.operands[0]);
         continue;
       }
+      // Dense indirect load/store and 1-arg call.
+      if (op == IrOpcode::LoadIndirect && inst.operands.size() == 1 && inst.result != SsaNoValue) {
+        if (!allocReg(inst.result)) {
+          return false;
+        }
+        FastInst fast;
+        fast.op = FastOpSsaLoadIndirect;
+        fast.a = reg[inst.operands[0]];
+        fast.b = reg[inst.result];
+        out.code.push_back(fast);
+        releaseUse(inst.operands[0]);
+        continue;
+      }
+      if (op == IrOpcode::StoreIndirect && inst.operands.size() == 2 && inst.result == SsaNoValue) {
+        FastInst fast;
+        fast.op = FastOpSsaStoreIndirect;
+        fast.a = reg[inst.operands[0]];
+        fast.b = reg[inst.operands[1]];
+        out.code.push_back(fast);
+        releaseUse(inst.operands[0]);
+        releaseUse(inst.operands[1]);
+        continue;
+      }
+      if (op == IrOpcode::Call && inst.operands.size() == 1 && inst.result != SsaNoValue) {
+        maxStackDepth = std::max<size_t>(maxStackDepth, 1);
+        FastInst call;
+        call.op = FastOpSsaCall1;
+        call.a = reg[inst.operands[0]];
+        call.imm = inst.imm;
+        out.code.push_back(call);
+        if (!allocReg(inst.result)) {
+          return false;
+        }
+        emitStoreLocal(reg[inst.result]);
+        releaseUse(inst.operands[0]);
+        continue;
+      }
+
       if (op == IrOpcode::LoadStringByte && inst.operands.size() == 1 &&
           inst.result != SsaNoValue) {
         if (!allocReg(inst.result)) {
@@ -812,37 +1011,45 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
       const bool trueHasCopies = hasEdgeCopies(term.onTrue);
       const bool falseHasCopies = hasEdgeCopies(term.onFalse);
 
+      // Invert compare-and-branch when `onTrue` needs no edge copies and either `onFalse` falls
+      // through to the next block or `onTrue` is a loop backedge (`onTrue.block <= b`), turning
+      // `JmpCmp + Jump` (2 dispatches) into a single `JmpCmp` (1 dispatch).
+      const bool invertBranch = fusedCondCmpKind >= 0 && !trueHasCopies && !falseHasCopies &&
+                                (term.onFalse.block == nextBlock || term.onTrue.block <= b);
+
       const size_t branchIndex = out.code.size();
       if (fusedCondCmpKind >= 0) {
         const SsaInstruction &cmpInst = block.instructions[fusedCondCmpIndex];
         const SsaValueId lhs = cmpInst.operands[0];
         const SsaValueId rhs = cmpInst.operands[1];
+        const int emitKind =
+            invertBranch ? negateComparisonKind(fusedCondCmpKind) : fusedCondCmpKind;
+        const uint32_t branchTarget = invertBranch ? term.onTrue.block : term.onFalse.block;
         uint64_t constVal = 0;
         FastInst br;
         if (isIntegerConstDef(fn, rhs, constVal)) {
-          br.op = static_cast<uint16_t>(FastOpSsaJmpCmpImmEq + fusedCondCmpKind);
+          br.op = static_cast<uint16_t>(FastOpSsaJmpCmpImmEq + emitKind);
           br.a = reg[lhs];
           br.imm = constVal;
           out.code.push_back(br);
-          if (!falseHasCopies) {
-            fixups.push_back({branchIndex, term.onFalse.block, true});
+          if (invertBranch || !falseHasCopies) {
+            fixups.push_back({branchIndex, branchTarget, true});
           }
         } else if (isIntegerConstDef(fn, lhs, constVal)) {
-          br.op =
-              static_cast<uint16_t>(FastOpSsaJmpCmpImmEq + flipComparisonKind(fusedCondCmpKind));
+          br.op = static_cast<uint16_t>(FastOpSsaJmpCmpImmEq + flipComparisonKind(emitKind));
           br.a = reg[rhs];
           br.imm = constVal;
           out.code.push_back(br);
-          if (!falseHasCopies) {
-            fixups.push_back({branchIndex, term.onFalse.block, true});
+          if (invertBranch || !falseHasCopies) {
+            fixups.push_back({branchIndex, branchTarget, true});
           }
         } else {
-          br.op = static_cast<uint16_t>(FastOpSsaJmpCmpEq + fusedCondCmpKind);
+          br.op = static_cast<uint16_t>(FastOpSsaJmpCmpEq + emitKind);
           br.a = reg[lhs];
           br.b = reg[rhs];
           out.code.push_back(br);
-          if (!falseHasCopies) {
-            fixups.push_back({branchIndex, term.onFalse.block, false});
+          if (invertBranch || !falseHasCopies) {
+            fixups.push_back({branchIndex, branchTarget, false});
           }
         }
         releaseUse(lhs);
@@ -856,6 +1063,13 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
           fixups.push_back({branchIndex, term.onFalse.block, true});
         }
         releaseUse(term.value);
+      }
+
+      if (invertBranch) {
+        if (term.onFalse.block != nextBlock) {
+          emitJumpToBlock(term.onFalse.block);
+        }
+        break;
       }
 
       if (trueHasCopies) {

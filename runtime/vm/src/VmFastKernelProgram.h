@@ -203,6 +203,9 @@ enum FastOp : uint16_t {
   FastOpSsaRetI32,                           // return sext32(locals[a])
   FastOpSsaRetI64,                           // return locals[a] (also F64)
   FastOpSsaRetF32,                           // return uint32_t(locals[a])
+  FastOpSsaLoadIndirect,                     // locals[b] = *indirectSlot(locals[a])
+  FastOpSsaStoreIndirect,                    // *indirectSlot(locals[a]) = locals[b] (no result)
+  FastOpSsaCall1,                            // push locals[a]; call functions[imm] returning value
   FastOpSsaLoadStringByte,                   // locals[b] = str[imm][locals[a]]
   FAST_CMPS(FAST_ENUM_SSA_JMP_CMP_LOCAL_IMM) // if (!(locals[a] op imm)) goto b
   FAST_CMPS(FAST_ENUM_SSA_JMP_CMP_LOCAL_LOCAL) // if (!(locals[a] op locals[b])) goto imm
