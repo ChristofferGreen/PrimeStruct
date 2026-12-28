@@ -178,7 +178,6 @@ of sync with them.
 | TODO-8079 | Handle Z3 `push canceled` under tiny `--prove-rlimit` as `solver_timeout` instead of exit 2 | deferred | verify-smt |
 | TODO-8080 | Decide `binary_search.prime` `decreases` under default `--prove-rlimit` on Z3 5.3.3 | deferred | verify-smt |
 | TODO-8081 | Reject `bounded(N)` under `--prove-strict` even on functions without loops | deferred | verify-smt |
-| TODO-8082 | Add LSP Phase 2 in-memory outline, raise-lint codeAction, and references | ready | lsp-phase2 |
 
 ### Ready Now
 
@@ -1042,17 +1041,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `primec --prove --prove-strict` rejects `bounded(4)` on the minimal repro above (exit 1)
     - unit test covers `--prove-strict` rejection of `bounded(N)`
   - stop_rule: `--prove-strict` `bounded(N)` handling and test only.
-
-- [~] TODO-8082: Add LSP Phase 2 in-memory outline, raise-lint codeAction, and references
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-lsp-phase2/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-28
-  - parallel_track: lsp-phase2
-  - scope: Consume in-memory `ProgramOutline` directly in `tools/lsp/LspWorkspace.cpp` instead of serializing and re-parsing JSON on every `didChange`; implement `textDocument/codeAction` surfacing `primec --lint=raise` quick-fixes (advertised via `codeActionProvider` in `tools/lsp/LspServer.cpp`); and implement `textDocument/references` backed by `DefinitionReferences` (advertised via `referencesProvider` in `tools/lsp/LspServer.cpp`). Add unit tests in `tests/unit/misc/test_lsp_server.cpp` covering all three capabilities.
-  - acceptance:
-    - `LspWorkspace` builds outline state directly from in-memory `ProgramOutline` without JSON round-tripping
-    - `textDocument/codeAction` returns valid workspace edits for raise-lint quick-fixes and `codeActionProvider` is advertised
-    - `textDocument/references` returns references using `DefinitionReferences` (honoring `includeDeclaration`) and `referencesProvider` is advertised
-    - `primec-lsp` and `PrimeStruct_misc_tests --test-suite=*lsp*` build and pass in release mode; `check_format.py` passes
-  - stop_rule: `tools/lsp/*`, minimal `compiler/driver` exposure if needed, and `tests/unit/misc/test_lsp_server.cpp` only.
