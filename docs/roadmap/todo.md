@@ -168,44 +168,46 @@ of sync with them.
 | TODO-8047 | Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission | ready | ssa-opt-wasm-cfg |
 | TODO-8048 | Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir` | ready | ssa-opt-branch-inv |
 | TODO-8049 | Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills | ready | ssa-opt-coalesce |
-| TODO-8050 | Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2` | ready | ssa-opt-sext-elim |
-| TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering | ready | ssa-opt-iv-switch |
-| TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | ready | ssa-vm-direct |
+| TODO-8050 | Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2` | deferred | ssa-opt-sext-elim |
+| TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering | deferred | ssa-opt-iv-switch |
+| TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | deferred | ssa-vm-direct |
 | TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | blocked | ssa-loop-mem2reg |
 | TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering | deferred | simd-ir |
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
+| TODO-8074 | Split cross-block SSA values across CFG edges in `NativeEmitterRegAllocSsa` | ready | native-ssa-regalloc |
+| TODO-8075 | Update `[Reflection generate(SoaSchema)]` for variadic `SoaColumns` and add split `std/image` `.psmeta` manifests | ready | soa-reflection-image-meta |
+| TODO-8076 | Refresh stale outline/embed goldens and lowerer/map/Wasm unit locks on `master` | ready | gate-locks-goldens |
 
 ### Ready Now
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`, `TODO-8009`) are omitted here.
 
+- TODO-8075 (soa-reflection-image-meta): Update `[Reflection generate(SoaSchema)]` for variadic `SoaColumns` and add split `std/image` `.psmeta` manifests
+- TODO-8076 (gate-locks-goldens): Refresh stale outline/embed goldens and lowerer/map/Wasm unit locks on `master`
 - TODO-8031 (ssa-lowerer): Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam
 - TODO-8046 (ssa-opt-escape): Add SSA per-slot escape analysis in `ssaLocalEscape` so comparison-only and disjoint `AddressOfLocal`s stop pinning unrelated locals
 - TODO-8047 (ssa-opt-wasm-cfg): Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission
 - TODO-8048 (ssa-opt-branch-inv): Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir`
 - TODO-8049 (ssa-opt-coalesce): Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills
-- TODO-8050 (ssa-opt-sext-elim): Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2`
-- TODO-8051 (ssa-opt-iv-switch): Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
-- TODO-8052 (ssa-vm-direct): Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
 
 ### Immediate Next 10
 
-1. TODO-8031
-2. TODO-8046
-3. TODO-8047
-4. TODO-8048
-5. TODO-8049
-6. TODO-8050
-7. TODO-8051
-8. TODO-8052
+1. TODO-8075
+2. TODO-8076
+3. TODO-8031
+4. TODO-8046
+5. TODO-8047
+6. TODO-8048
+7. TODO-8049
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048, TODO-8049, TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
+- Release gate regressions (native-ssa-regalloc, soa-reflection-image-meta, gate-locks-goldens): claimed TODO-8074; ready TODO-8075, TODO-8076
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048, TODO-8049; deferred queue wave TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
@@ -912,7 +914,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8050: Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2`
   - owner: ai
-  - status: ready
+  - status: deferred
+  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
   - created_at: 2026-12-23
   - phase: SSA optimizer passes wave 3 (2026-12-23)
   - parallel_track: ssa-opt-sext-elim
@@ -925,7 +928,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8051: Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
   - owner: ai
-  - status: ready
+  - status: deferred
+  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
   - created_at: 2026-12-23
   - phase: SSA optimizer passes wave 3 (2026-12-23)
   - parallel_track: ssa-opt-iv-switch
@@ -938,7 +942,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8052: Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
   - owner: ai
-  - status: ready
+  - status: deferred
+  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
   - created_at: 2026-12-23
   - phase: Direct SSA backends (2026-12-23)
   - parallel_track: ssa-vm-direct
@@ -1017,3 +1022,42 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
+
+- [~] TODO-8074: Split cross-block SSA values across CFG edges in `NativeEmitterRegAllocSsa`
+  - owner: ai
+  - status: ready
+  - claimed_by: coordinator (workspaces/agent-native-ssa-regalloc/PrimeStruct), 2026-12-28
+  - created_at: 2026-12-28
+  - phase: Release gate bug fixes (2026-12-28)
+  - parallel_track: native-ssa-regalloc
+  - scope: `NativeEmitterRegAllocColor.cpp` assumes every `RegAlloc` value is defined and read strictly within a single basic block (`// Live ranges. Every value is written and read inside one block.`) with cross-block values carried via `RegAllocEdge` moves. Since `mem2reg`, `licm`, `gvn`, and `sccp` landed, SSA `ValueId`s can be defined in one basic block and read in dominated blocks (including inside loop bodies, across `Call` sites, and in non-RPO block indices). `SsaRegisterForm` in `compiler/backends/native/src/NativeEmitterRegAllocSsa.cpp` currently reads `planValue(operand)` directly across blocks without per-block splitting or edge moves, causing register clobbering and missing `Call` saves across ~102 ARM64 `-O2` native tests. Compute backward liveness for cross-block non-constant SSA values in `SsaRegisterForm`, allocate per-block entry values where live-in, rewrite uses in each block to its block-local value, and emit `RegAllocEdge` moves along CFG edges (allowing `allocateRegisters` class coalescing to assign a single register across the loop/blocks whenever free).
+  - repro: `./build-release/primec --emit=native -O2 tests/fixtures/quantifiers/bounded.prime -o /path/out && /path/out` exits `2` (while `-O1` and `--emit=vm`/`--emit=optexe` exit `0`), and ~102 `native` / `native-O2` CTest shards fail with `SIGSEGV`/`SIGBUS` or wrong outputs.
+  - acceptance:
+    - unit tests in `tests/unit/ir_pipeline/optimizer/test_ir_native_regalloc_ssa.cpp` cover cross-block SSA values live across loop back-edges, across `Call` instructions, across diamond branches, and into lower-numbered blocks
+    - `bounded.prime`, `proof_constructs`, `temporaries`, `native_ui_editor`, `cpp_host_calls_9_10`, and `program_matrix` `native-O2` shards pass on ARM64 macOS
+  - stop_rule: `NativeEmitterRegAllocSsa` cross-block SSA value liveness/splitting and tests only.
+
+- [ ] TODO-8075: Update `[Reflection generate(SoaSchema)]` for variadic `SoaColumns` and add split `std/image` `.psmeta` manifests
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-28
+  - phase: Release gate bug fixes (2026-12-28)
+  - parallel_track: soa-reflection-image-meta
+  - scope: Two stdlib refactor regressions fail 8 release-gate shards on `master`: (1) commit `e4ecc57e5` replaced `SoaColumns1..SoaColumns16` with variadic `SoaColumns<Ts...>`, but `SemanticsValidateReflectionGeneratedHelpersValidate.cpp` (`[Reflection generate(SoaSchema)]`) still emits numbered `SoaColumnsN<...>` names, failing 7 `SoaSchema` reflection semantics/compile-run shards; (2) commit `846db8fe1` split `stdlib/std/image/image.prime` into `image.prime`, `png_decode.prime`, `png_encode.prime`, and `png_inflate.prime` without generating `.psmeta` manifests for the new files, causing `import /std/image/*` under lazy stdlib imports to whole-file splice 5,335 calls (`callsVisited < 700` fails). Update `SoaSchema` reflection generation to emit variadic `SoaColumns<...>` and regenerate `.psmeta` manifests for `stdlib/std/image/*.prime` (plus `stdlib/std/modules.psmeta` if needed).
+  - repro: `(cd build-release && ./PrimeStruct_semantics_tests --test-case="generate SoaSchema emits reflected dynamic field-dispatch helpers")` and `(cd build-release && ./PrimeStruct_compile_run_tests --test-case="lazy stdlib imports drastically reduce semantic calls_visited for light usage")`.
+  - acceptance:
+    - all 7 `SoaSchema` reflection semantics and `reflection_codegen_21..26` runtime shards pass
+    - `stdlib/std/image/*.psmeta` and `check_stdlib_manifests.py` pass, and `PrimeStruct_primestruct_compile_run_lazy_stdlib_imports` passes (`callsVisited < 700`)
+  - stop_rule: `SoaSchema` variadic `SoaColumns` reflection emission and `std/image` `.psmeta` manifests only.
+
+- [ ] TODO-8076: Refresh stale outline/embed goldens and lowerer/map/Wasm unit locks on `master`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-28
+  - phase: Release gate bug fixes (2026-12-28)
+  - parallel_track: gate-locks-goldens
+  - scope: Fix the remaining 6 unit/golden test failures left behind by earlier `master` commits: (1) `MapValue<K, V>()` `summary(...)` lock in `test_semantics_calls_and_flow_collections_count_helpers_and_bare_map_calls.cpp:791` (from `0a61394f9`); (2) `IrLowererBindingTypeHelpers.cpp` `"SoaVector"` source lock in `test_ir_pipeline_validation_ir_lowerer_uninitialized_type_helpers_build_storage_resolver_from_definition_field_ind.cpp:378` (from `42473ae1a`); (3) `wasm emitter gives an if that yields a value the type of its arms` local-section byte sequence in `test_ir_pipeline_wasm.cpp:526` (from `bcf03a5d7` structured Wasm emission); (4) `tests/fixtures/outline/todo_web.outline.json` (`emit_outline_5_8`) and `coverage.outline.json` / `trust.outline.json` (`ir_test_command_cli`) after `fd1782822`/`7adf311c0`; and (5) `embed_fixture_bytecode.h` (`PrimeStruct_embed_script_engine`) after SSA `-O2` pass additions.
+  - repro: run CTest shards `614`, `626`, `822`, `2044`, `2534`, and `14`.
+  - acceptance:
+    - CTest shards `PrimeStruct_embed_script_engine`, `PrimeStruct_primestruct_ir_pipeline_validation_cases_1101_1110`, `PrimeStruct_primestruct_ir_pipeline_validation_cases_1221_1230`, `PrimeStruct_primestruct_semantics_calls_flow_collections_calls_flow_collections_261_270`, `PrimeStruct_primestruct_compile_run_text_filters_emit_outline_5_8`, and `PrimeStruct_primestruct_ir_test_command_cli` all pass
+  - stop_rule: the six unit locks and golden fixtures above only.
