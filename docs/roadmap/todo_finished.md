@@ -3639,6 +3639,7 @@ are left unarchived.
 | TODO-8046 | Add SSA per-slot escape analysis in `ssaLocalEscape` so comparison-only and disjoint `AddressOfLocal`s stop... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8047 | Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8048 | Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
+| TODO-8049 | Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8058 | Scale `primec --lint=raise` to finish quickly on large multi-file apps like Lur (>12k LOC) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8059 | Add `primec-lsp` Language Server Protocol server over stdio (diagnostics, outline/symbols, go-to-definition... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8060 | Emit source-mapped `#line` directives in `optcpp`/`optexe` and Mach-O symbol/DWARF `__debug_line` info in A... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
