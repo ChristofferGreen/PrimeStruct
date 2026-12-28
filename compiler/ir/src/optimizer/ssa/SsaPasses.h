@@ -122,6 +122,12 @@ bool runMemForwardSsa(SsaFunction &function,
                       bool &changed,
                       std::string &error);
 
+bool runIvElimSsa(SsaFunction &function,
+                  const SsaModule &module,
+                  const IrPassContext &context,
+                  bool &changed,
+                  std::string &error);
+
 // Module-level SSA pass: eliminates SextI32 instructions whose operand is proved in
 // [INT32_MIN, INT32_MAX] by Tier 1 SsaRangeAnalysis.
 bool runSextElimSsaModule(SsaModule &module,

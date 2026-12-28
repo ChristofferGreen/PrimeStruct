@@ -140,7 +140,7 @@ TEST_CASE("opt-report describes the selected passes and what changed") {
   CHECK(contains(result.err,
                  "level=2\nselected_passes=cfg-simplify,const-fold,peephole,inline,local-sroa,"
                  "mem2reg,sccp,cvp,gvn,mem-forward,copy-prop,dead-store,dce-funcs,"
-                 "tail-self-loop,tail-merge,licm,sext-elim,loop-rotate\n"));
+                 "tail-self-loop,tail-merge,licm,iv-elim,sext-elim,loop-rotate\n"));
 
   // At -O0 nothing is selected, but the report is still produced on request.
   result = run("./primevm " + source + " -O0 --opt-report");

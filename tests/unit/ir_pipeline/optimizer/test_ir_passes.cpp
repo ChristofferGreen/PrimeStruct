@@ -4639,3 +4639,192 @@ TEST_CASE("sext-elim removes proved in-range SextI32 and keeps unknown or out-of
     CHECK(runSextElim(unknownMod).find("SextI32") != std::string::npos);
   }
 }
+
+TEST_CASE("iv-elim removes lockstep countdown IV and folds dense equality chains") {
+  SUBCASE("lockstep countdown loop rewrites exit to index bound and unlocks sext-elim") {
+    primec::IrModule module = moduleOf(assemble({
+                                           "PushI32 0",
+                                           "StoreLocal 0", // idx = 0
+                                           "PushI32 10",
+                                           "StoreLocal 1", // rem = 10
+                                           "PushI32 0",
+                                           "StoreLocal 2", // acc = 0
+                                           // 6: header
+                                           "LoadLocal 2",
+                                           "LoadLocal 0",
+                                           "AddI32",
+                                           "StoreLocal 2",
+                                           "LoadLocal 0",
+                                           "PushI32 1",
+                                           "AddI32",
+                                           "SextI32",
+                                           "StoreLocal 0",
+                                           "LoadLocal 1",
+                                           "PushI32 1",
+                                           "SubI32",
+                                           "StoreLocal 1",
+                                           "LoadLocal 1",
+                                           "PushI32 0",
+                                           "CmpLeI32",
+                                           "JumpIfZero 6",
+                                           "LoadLocal 2",
+                                           "ReturnI32",
+                                       }),
+                                       0);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"iv-elim", "sext-elim", "dead-store", "peephole"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+        error);
+    const std::string text = listing(module);
+    CHECK(text.find("CmpGeI32") != std::string::npos);
+    CHECK(text.find("SubI32") == std::string::npos);
+    const optimizer_test::Outcome outcome = optimizer_test::run(module);
+    REQUIRE(outcome.ok);
+    CHECK(outcome.result == 45);
+  }
+
+  SUBCASE("pinned countdown IV is preserved untouched") {
+    primec::IrModule module = moduleOf(assemble({
+                                           "PushI32 0",
+                                           "StoreLocal 0",
+                                           "PushI32 5",
+                                           "StoreLocal 1",
+                                           "AddressOfLocal 1",
+                                           "LoadIndirect",
+                                           "Pop",
+                                           // 7: header
+                                           "LoadLocal 0",
+                                           "PushI32 1",
+                                           "AddI32",
+                                           "StoreLocal 0",
+                                           "LoadLocal 1",
+                                           "PushI32 1",
+                                           "SubI32",
+                                           "StoreLocal 1",
+                                           "LoadLocal 1",
+                                           "PushI32 0",
+                                           "CmpLeI32",
+                                           "JumpIfZero 7",
+                                           "LoadLocal 0",
+                                           "ReturnI32",
+                                       }),
+                                       0);
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"iv-elim"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+        error);
+    CHECK_FALSE(report.runs[0].changed);
+    const optimizer_test::Outcome outcome = optimizer_test::run(module);
+    REQUIRE(outcome.ok);
+    CHECK(outcome.result == 5);
+  }
+
+  SUBCASE("dense byte-equality increment chain folds to bitmask with exact equivalence") {
+    const auto makeSwitchMod = [](int32_t input) {
+      primec::IrModule mod = moduleOf(assemble({
+                                          "PushI32 0",
+                                          "StoreLocal 0",
+                                          "PushI64 0",
+                                          "StoreLocal 1",
+                                          "LoadLocal 0",
+                                          "PushI32 34",
+                                          "CmpEqI32",
+                                          "JumpIfZero 12",
+                                          "LoadLocal 1",
+                                          "PushI64 1",
+                                          "AddI64",
+                                          "StoreLocal 1",
+                                          // 12
+                                          "LoadLocal 0",
+                                          "PushI32 44",
+                                          "CmpEqI32",
+                                          "JumpIfZero 20",
+                                          "LoadLocal 1",
+                                          "PushI64 1",
+                                          "AddI64",
+                                          "StoreLocal 1",
+                                          // 20
+                                          "LoadLocal 0",
+                                          "PushI32 58",
+                                          "CmpEqI32",
+                                          "JumpIfZero 28",
+                                          "LoadLocal 1",
+                                          "PushI64 1",
+                                          "AddI64",
+                                          "StoreLocal 1",
+                                          // 28
+                                          "LoadLocal 0",
+                                          "PushI32 91",
+                                          "CmpEqI32",
+                                          "JumpIfZero 36",
+                                          "LoadLocal 1",
+                                          "PushI64 1",
+                                          "AddI64",
+                                          "StoreLocal 1",
+                                          // 36
+                                          "LoadLocal 0",
+                                          "PushI32 93",
+                                          "CmpEqI32",
+                                          "JumpIfZero 44",
+                                          "LoadLocal 1",
+                                          "PushI64 1",
+                                          "AddI64",
+                                          "StoreLocal 1",
+                                          // 44
+                                          "LoadLocal 0",
+                                          "PushI32 123",
+                                          "CmpEqI32",
+                                          "JumpIfZero 52",
+                                          "LoadLocal 1",
+                                          "PushI64 1",
+                                          "AddI64",
+                                          "StoreLocal 1",
+                                          // 52
+                                          "LoadLocal 0",
+                                          "PushI32 125",
+                                          "CmpEqI32",
+                                          "JumpIfZero 60",
+                                          "LoadLocal 1",
+                                          "PushI64 1",
+                                          "AddI64",
+                                          "StoreLocal 1",
+                                          // 60
+                                          "LoadLocal 1",
+                                          "ReturnI64",
+                                      }),
+                                      0);
+      mod.functions[0].instructions[0].imm = static_cast<uint64_t>(static_cast<int64_t>(input));
+      return mod;
+    };
+    const std::vector<int32_t> probes = {-100, -1, 0,  33, 34,  35,  44,  57,  58,  59, 90,
+                                         91,   92, 93, 94, 122, 123, 124, 125, 126, 500};
+    for (const int32_t probe : probes) {
+      CAPTURE(probe);
+      primec::IrModule module = makeSwitchMod(probe);
+      const optimizer_test::Outcome before = optimizer_test::run(module);
+      REQUIRE(before.ok);
+      primec::OptimizationOptions options;
+      options.enabledPasses = {"iv-elim", "cfg-simplify"};
+      options.verifyEachPass = true;
+      primec::IrOptimizationReport report;
+      std::string error;
+      REQUIRE_MESSAGE(
+          primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+          error);
+      const std::string text = listing(module);
+      CHECK(text.find("ShrU64") != std::string::npos);
+      CHECK(text.find("CmpLeU64") != std::string::npos);
+      const optimizer_test::Outcome after = optimizer_test::run(module);
+      REQUIRE(after.ok);
+      CHECK(after.result == before.result);
+    }
+  }
+}
