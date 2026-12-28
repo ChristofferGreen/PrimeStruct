@@ -71,6 +71,7 @@ private:
   void resolveAliases();
   void foldBlock(size_t block);
   bool buildEdges(size_t block, std::string &error);
+  bool splitCrossBlockValues(std::string &error);
 
   uint32_t newValue() {
     const uint32_t value = static_cast<uint32_t>(folded_.canonical.size());
@@ -533,6 +534,162 @@ bool SsaRegisterForm::buildEdges(size_t block, std::string &error) {
   }
 }
 
+bool SsaRegisterForm::splitCrossBlockValues(std::string &error) {
+  const size_t blocks = out_.blockIds.size();
+  const size_t initialValueCount = folded_.canonical.size();
+  std::vector<size_t> defBlock(initialValueCount, NoBlock);
+  if (blocks > 0) {
+    for (const uint32_t value : out_.plan.blocks[0].entryValues) {
+      defBlock[value] = 0;
+    }
+    for (const uint32_t value : out_.plan.blocks[0].zeroValues) {
+      defBlock[value] = 0;
+    }
+  }
+  for (size_t b = 0; b < blocks; ++b) {
+    for (const RegAllocInstruction &instruction : out_.plan.blocks[b].instructions) {
+      for (const uint32_t def : instruction.defs) {
+        defBlock[def] = b;
+      }
+    }
+    for (const RegAllocEdge &edge : out_.plan.blocks[b].edges) {
+      for (const RegAllocMove &move : edge.moves) {
+        defBlock[move.destination] = edge.successorBlock;
+      }
+    }
+  }
+
+  std::vector<uint32_t> crossRoots;
+  std::vector<size_t> crossIndex(initialValueCount, NoBlock);
+  const auto recordUse = [&](size_t b, uint32_t value) {
+    if (value < initialValueCount && canon(value) == value && !folded_.isConstant[value] &&
+        defBlock[value] != NoBlock && defBlock[value] != b && crossIndex[value] == NoBlock) {
+      crossIndex[value] = crossRoots.size();
+      crossRoots.push_back(value);
+    }
+  };
+  for (size_t b = 0; b < blocks; ++b) {
+    const RegAllocBlock &block = out_.plan.blocks[b];
+    for (const RegAllocInstruction &instruction : block.instructions) {
+      for (const uint32_t use : instruction.uses) {
+        recordUse(b, use);
+      }
+    }
+    for (const RegAllocEdge &edge : block.edges) {
+      for (const RegAllocMove &move : edge.moves) {
+        recordUse(b, move.source);
+      }
+    }
+  }
+  if (crossRoots.empty()) {
+    return true;
+  }
+
+  const size_t crossCount = crossRoots.size();
+  std::vector<std::vector<bool>> usedOutsideDef(blocks, std::vector<bool>(crossCount, false));
+  const auto markUse = [&](size_t b, uint32_t value) {
+    if (value < initialValueCount && crossIndex[value] != NoBlock && defBlock[value] != b) {
+      usedOutsideDef[b][crossIndex[value]] = true;
+    }
+  };
+  for (size_t b = 0; b < blocks; ++b) {
+    const RegAllocBlock &block = out_.plan.blocks[b];
+    for (const RegAllocInstruction &instruction : block.instructions) {
+      for (const uint32_t use : instruction.uses) {
+        markUse(b, use);
+      }
+    }
+    for (const RegAllocEdge &edge : block.edges) {
+      for (const RegAllocMove &move : edge.moves) {
+        markUse(b, move.source);
+      }
+    }
+  }
+
+  std::vector<std::vector<bool>> liveIn(blocks, std::vector<bool>(crossCount, false));
+  std::vector<std::vector<bool>> liveOut(blocks, std::vector<bool>(crossCount, false));
+  bool changed = true;
+  while (changed) {
+    changed = false;
+    for (size_t rev = blocks; rev > 0; --rev) {
+      const size_t b = rev - 1;
+      for (size_t k = 0; k < crossCount; ++k) {
+        bool out = false;
+        for (const RegAllocEdge &edge : out_.plan.blocks[b].edges) {
+          out = out || liveIn[edge.successorBlock][k];
+        }
+        const bool in = (defBlock[crossRoots[k]] != b) && (usedOutsideDef[b][k] || out);
+        if (out != liveOut[b][k] || in != liveIn[b][k]) {
+          liveOut[b][k] = out;
+          liveIn[b][k] = in;
+          changed = true;
+        }
+      }
+    }
+  }
+
+  for (size_t k = 0; k < crossCount; ++k) {
+    if (liveIn[0][k]) {
+      error = "cross-block SSA value " + std::to_string(crossRoots[k]) +
+              " is live at function entry without being defined";
+      return false;
+    }
+  }
+
+  constexpr uint32_t NoValue = static_cast<uint32_t>(-1);
+  std::vector<std::vector<uint32_t>> blockVal(blocks, std::vector<uint32_t>(crossCount, NoValue));
+  for (size_t k = 0; k < crossCount; ++k) {
+    blockVal[defBlock[crossRoots[k]]][k] = crossRoots[k];
+  }
+  for (size_t b = 0; b < blocks; ++b) {
+    for (size_t k = 0; k < crossCount; ++k) {
+      if (liveIn[b][k]) {
+        blockVal[b][k] = newValue();
+      }
+    }
+  }
+
+  const auto rewriteUse = [&](size_t b, uint32_t &value) {
+    if (value < initialValueCount && crossIndex[value] != NoBlock && defBlock[value] != b) {
+      value = blockVal[b][crossIndex[value]];
+    }
+  };
+  for (size_t b = 0; b < blocks; ++b) {
+    RegAllocBlock &block = out_.plan.blocks[b];
+    for (RegAllocInstruction &instruction : block.instructions) {
+      for (uint32_t &use : instruction.uses) {
+        rewriteUse(b, use);
+      }
+    }
+    for (RegAllocEdge &edge : block.edges) {
+      for (RegAllocMove &move : edge.moves) {
+        rewriteUse(b, move.source);
+      }
+    }
+  }
+
+  for (size_t b = 0; b < blocks; ++b) {
+    for (RegAllocEdge &edge : out_.plan.blocks[b].edges) {
+      const size_t succ = edge.successorBlock;
+      for (size_t k = 0; k < crossCount; ++k) {
+        if (!liveIn[succ][k]) {
+          continue;
+        }
+        const uint32_t src = blockVal[b][k];
+        const uint32_t dst = blockVal[succ][k];
+        if (src == NoValue) {
+          error = "cross-block SSA value " + std::to_string(crossRoots[k]) +
+                  " is live into block " + std::to_string(succ) +
+                  " but missing on edge from block " + std::to_string(b);
+          return false;
+        }
+        edge.moves.push_back({src, dst});
+      }
+    }
+  }
+  return true;
+}
+
 bool SsaRegisterForm::build(const std::vector<uint8_t> &pool,
                             const RegAllocFloatRegisters &floatRegisters,
                             std::string &error) {
@@ -570,6 +727,9 @@ bool SsaRegisterForm::build(const std::vector<uint8_t> &pool,
     if (!buildEdges(block, error)) {
       return false;
     }
+  }
+  if (!splitCrossBlockValues(error)) {
+    return false;
   }
 
   folded_.valueCount = folded_.canonical.size();

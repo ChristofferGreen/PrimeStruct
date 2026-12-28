@@ -188,3 +188,246 @@ TEST_CASE("SSA register plans match the PSIR plans of optimized random programs"
   }
   CHECK(counts.compared > 0);
 }
+
+TEST_CASE("cross-block SSA value in a multi-block loop splits and coalesces") {
+  // Block 0 (entry/preheader): param p0, v1 = p0 + 1 (cross-block value), br block 1(p0)
+  // Block 1 (header): param i, cond = i > 0, condbr cond, block 2, block 3
+  // Block 2 (body): next = i - v1, br block 1(next)
+  // Block 3 (exit): ret v1
+  primec::SsaFunction fn;
+  fn.name = "loop_cross_block";
+  fn.parameterTypes = {primec::SsaType::I32};
+  fn.returnType = primec::SsaType::I32;
+
+  auto addValue = [&](primec::SsaType type, bool isParam, primec::SsaBlockId block, uint32_t idx) {
+    const primec::SsaValueId id = static_cast<primec::SsaValueId>(fn.values.size());
+    fn.values.push_back({type, isParam, block, idx});
+    return id;
+  };
+  auto pushI32 = [&](primec::SsaBlock &b, primec::SsaBlockId bid, int32_t val) {
+    const uint32_t idx = static_cast<uint32_t>(b.instructions.size());
+    const primec::SsaValueId res = addValue(primec::SsaType::I32, false, bid, idx);
+    primec::SsaInstruction inst;
+    inst.op = IrOpcode::PushI32;
+    inst.imm = static_cast<uint64_t>(static_cast<uint32_t>(val));
+    inst.result = res;
+    b.instructions.push_back(std::move(inst));
+    return res;
+  };
+
+  fn.blocks.resize(4);
+  const auto p0 = addValue(primec::SsaType::I32, true, 0, 0);
+  fn.blocks[0].params = {p0};
+  const auto c1 = pushI32(fn.blocks[0], 0, 1);
+  const auto v1 = addValue(primec::SsaType::I32, false, 0, 1);
+  fn.blocks[0].instructions.push_back(
+      {primec::SsaInstructionKind::Op, IrOpcode::AddI32, 0, 0, false, {p0, c1}, v1});
+  fn.blocks[0].terminator = {
+      primec::SsaTerminatorKind::Br, primec::SsaNoValue, {1, {p0}}, {}, 0, 0};
+
+  const auto iVal = addValue(primec::SsaType::I32, true, 1, 0);
+  fn.blocks[1].params = {iVal};
+  const auto c0 = pushI32(fn.blocks[1], 1, 0);
+  const auto cond = addValue(primec::SsaType::Bool, false, 1, 1);
+  fn.blocks[1].instructions.push_back(
+      {primec::SsaInstructionKind::Op, IrOpcode::CmpGtI32, 0, 0, false, {iVal, c0}, cond});
+  fn.blocks[1].terminator = {primec::SsaTerminatorKind::CondBr, cond, {2, {}}, {3, {}}, 0, 0};
+
+  const auto next = addValue(primec::SsaType::I32, false, 2, 0);
+  fn.blocks[2].instructions.push_back(
+      {primec::SsaInstructionKind::Op, IrOpcode::SubI32, 0, 0, false, {iVal, v1}, next});
+  fn.blocks[2].terminator = {
+      primec::SsaTerminatorKind::Br, primec::SsaNoValue, {1, {next}}, {}, 0, 0};
+
+  fn.blocks[3].terminator = {primec::SsaTerminatorKind::Ret, v1, {}, {}, 0, 0};
+
+  primec::native_emitter::RegAllocSsaPlan planned;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::native_emitter::planNativeRegisterAllocationFromSsa(fn, WidePool, planned, error),
+      error);
+
+  const uint32_t v1Plan = planned.valueOf[v1];
+  REQUIRE(v1Plan < planned.plan.locations.size());
+  const RegAllocLocation &v1Loc = planned.plan.locations[v1Plan];
+  REQUIRE(v1Loc.kind == RegAllocLocationKind::Reg);
+
+  // Every non-defining block (1, 2, 3) should have a split local value coalesced into v1's register
+  // and receiving an edge move from each predecessor.
+  for (size_t b = 1; b <= 3; ++b) {
+    bool foundSameReg = false;
+    for (const uint32_t val : planned.plan.blocks[b].values) {
+      if (val != v1Plan && planned.plan.locations[val].kind == RegAllocLocationKind::Reg &&
+          planned.plan.locations[val].reg == v1Loc.reg) {
+        foundSameReg = true;
+      }
+    }
+    CHECK_MESSAGE(foundSameReg, "block ", b, " is missing a split value for v1");
+  }
+
+  // Edge 2 -> 1 (back-edge) must carry a move for v1 into block 1's split value.
+  bool foundBackEdgeMove = false;
+  for (const auto &edge : planned.plan.blocks[2].edges) {
+    if (edge.successorBlock == 1) {
+      for (const auto &move : edge.moves) {
+        if (planned.plan.locations[move.source].kind == RegAllocLocationKind::Reg &&
+            planned.plan.locations[move.source].reg == v1Loc.reg &&
+            planned.plan.locations[move.destination].kind == RegAllocLocationKind::Reg &&
+            planned.plan.locations[move.destination].reg == v1Loc.reg) {
+          foundBackEdgeMove = true;
+        }
+      }
+    }
+  }
+  CHECK(foundBackEdgeMove);
+
+  // The use of v1 in block 2 (SubI32) must use block 2's split value, not v1Plan.
+  const auto &subInst = planned.plan.blocks[2].instructions[0];
+  REQUIRE(subInst.uses.size() == 2);
+  CHECK(subInst.uses[1] != v1Plan);
+  CHECK(planned.plan.locations[subInst.uses[1]].kind == RegAllocLocationKind::Reg);
+  CHECK(planned.plan.locations[subInst.uses[1]].reg == v1Loc.reg);
+}
+
+TEST_CASE("cross-block SSA value live across a Call in a non-defining block is reported") {
+  // Block 0: param p0, v1 = p0 + 1, br block 1
+  // Block 1: call foo(), ret v1
+  primec::SsaFunction fn;
+  fn.name = "call_cross_block";
+  fn.parameterTypes = {primec::SsaType::I32};
+  fn.returnType = primec::SsaType::I32;
+
+  auto addValue = [&](primec::SsaType type, bool isParam, primec::SsaBlockId block, uint32_t idx) {
+    const primec::SsaValueId id = static_cast<primec::SsaValueId>(fn.values.size());
+    fn.values.push_back({type, isParam, block, idx});
+    return id;
+  };
+
+  fn.blocks.resize(2);
+  const auto p0 = addValue(primec::SsaType::I32, true, 0, 0);
+  fn.blocks[0].params = {p0};
+  const auto c1 = addValue(primec::SsaType::I32, false, 0, 0);
+  fn.blocks[0].instructions.push_back(
+      {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 1, 0, false, {}, c1});
+  const auto v1 = addValue(primec::SsaType::I32, false, 0, 1);
+  fn.blocks[0].instructions.push_back(
+      {primec::SsaInstructionKind::Op, IrOpcode::AddI32, 0, 0, false, {p0, c1}, v1});
+  fn.blocks[0].terminator = {primec::SsaTerminatorKind::Br, primec::SsaNoValue, {1, {}}, {}, 0, 0};
+
+  fn.blocks[1].instructions.push_back(
+      {primec::SsaInstructionKind::Op, IrOpcode::CallVoid, 0, 0, false, {}, primec::SsaNoValue});
+  fn.blocks[1].terminator = {primec::SsaTerminatorKind::Ret, v1, {}, {}, 0, 0};
+
+  primec::native_emitter::RegAllocSsaPlan planned;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::native_emitter::planNativeRegisterAllocationFromSsa(fn, WidePool, planned, error),
+      error);
+
+  const uint32_t v1Plan = planned.valueOf[v1];
+  const RegAllocLocation &v1Loc = planned.plan.locations[v1Plan];
+  REQUIRE(v1Loc.kind == RegAllocLocationKind::Reg);
+
+  // Block 1's instruction 0 is CallVoid. v1's split value must be reported live across it!
+  const size_t callIrIndex = planned.plan.blocks[1].instructions[0].irIndex;
+  const std::vector<uint8_t> live =
+      primec::native_emitter::regAllocRegistersLiveAcross(planned.plan, 1, callIrIndex);
+  CHECK(std::find(live.begin(), live.end(), v1Loc.reg) != live.end());
+}
+
+TEST_CASE("cross-block SSA value read in a lower-numbered plan block splits cleanly") {
+  // Block 0: br block 2
+  // Block 1 (lower index than block 2!): ret v1
+  // Block 2 (higher index): v1 = p0 + 1, br block 1
+  primec::SsaFunction fn;
+  fn.name = "non_rpo_cross_block";
+  fn.parameterTypes = {primec::SsaType::I32};
+  fn.returnType = primec::SsaType::I32;
+
+  auto addValue = [&](primec::SsaType type, bool isParam, primec::SsaBlockId block, uint32_t idx) {
+    const primec::SsaValueId id = static_cast<primec::SsaValueId>(fn.values.size());
+    fn.values.push_back({type, isParam, block, idx});
+    return id;
+  };
+
+  fn.blocks.resize(3);
+  const auto p0 = addValue(primec::SsaType::I32, true, 0, 0);
+  fn.blocks[0].params = {p0};
+  fn.blocks[0].terminator = {primec::SsaTerminatorKind::Br, primec::SsaNoValue, {2, {}}, {}, 0, 0};
+
+  const auto c1 = addValue(primec::SsaType::I32, false, 2, 0);
+  fn.blocks[2].instructions.push_back(
+      {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 1, 0, false, {}, c1});
+  const auto v1 = addValue(primec::SsaType::I32, false, 2, 1);
+  fn.blocks[2].instructions.push_back(
+      {primec::SsaInstructionKind::Op, IrOpcode::AddI32, 0, 0, false, {p0, c1}, v1});
+  fn.blocks[2].terminator = {primec::SsaTerminatorKind::Br, primec::SsaNoValue, {1, {}}, {}, 0, 0};
+
+  fn.blocks[1].terminator = {primec::SsaTerminatorKind::Ret, v1, {}, {}, 0, 0};
+
+  primec::native_emitter::RegAllocSsaPlan planned;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::native_emitter::planNativeRegisterAllocationFromSsa(fn, WidePool, planned, error),
+      error);
+
+  const uint32_t v1Plan = planned.valueOf[v1];
+  const RegAllocLocation &v1Loc = planned.plan.locations[v1Plan];
+  REQUIRE(v1Loc.kind == RegAllocLocationKind::Reg);
+
+  // Block 1's Ret must use block 1's split value, not v1Plan.
+  const auto &retInst = planned.plan.blocks[1].instructions[0];
+  REQUIRE(retInst.uses.size() == 1);
+  CHECK(retInst.uses[0] != v1Plan);
+  CHECK(planned.plan.locations[retInst.uses[0]].kind == RegAllocLocationKind::Reg);
+  CHECK(planned.plan.locations[retInst.uses[0]].reg == v1Loc.reg);
+
+  // Block 2 -> 1 edge must carry a move for v1.
+  bool foundMove = false;
+  for (const auto &edge : planned.plan.blocks[2].edges) {
+    if (edge.successorBlock == 1) {
+      for (const auto &move : edge.moves) {
+        if (move.source == v1Plan && move.destination == retInst.uses[0]) {
+          foundMove = true;
+        }
+      }
+    }
+  }
+  CHECK(foundMove);
+}
+
+TEST_CASE("cross-block folded PushI32 constant stays Imm with no edge moves") {
+  // Block 0: c = PushI32 42, br block 1
+  // Block 1: ret c
+  primec::SsaFunction fn;
+  fn.name = "const_cross_block";
+  fn.parameterTypes = {};
+  fn.returnType = primec::SsaType::I32;
+
+  auto addValue = [&](primec::SsaType type, bool isParam, primec::SsaBlockId block, uint32_t idx) {
+    const primec::SsaValueId id = static_cast<primec::SsaValueId>(fn.values.size());
+    fn.values.push_back({type, isParam, block, idx});
+    return id;
+  };
+
+  fn.blocks.resize(2);
+  const auto c = addValue(primec::SsaType::I32, false, 0, 0);
+  fn.blocks[0].instructions.push_back(
+      {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 42, 0, false, {}, c});
+  fn.blocks[0].terminator = {primec::SsaTerminatorKind::Br, primec::SsaNoValue, {1, {}}, {}, 0, 0};
+
+  fn.blocks[1].terminator = {primec::SsaTerminatorKind::Ret, c, {}, {}, 0, 0};
+
+  primec::native_emitter::RegAllocSsaPlan planned;
+  std::string error;
+  REQUIRE_MESSAGE(
+      primec::native_emitter::planNativeRegisterAllocationFromSsa(fn, WidePool, planned, error),
+      error);
+
+  const uint32_t cPlan = planned.valueOf[c];
+  CHECK(planned.plan.locations[cPlan].kind == RegAllocLocationKind::Imm);
+  CHECK(planned.plan.locations[cPlan].imm == 42);
+  CHECK(planned.plan.blocks[0].edges.size() == 1);
+  CHECK(planned.plan.blocks[0].edges[0].moves.empty());
+  CHECK(planned.plan.blocks[1].instructions[0].uses[0] == cPlan);
+}
