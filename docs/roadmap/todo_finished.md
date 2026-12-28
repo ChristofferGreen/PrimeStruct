@@ -3651,6 +3651,7 @@ are left unarchived.
 | TODO-8071 | Fix `primec-lsp` mid-edit symbol retention, cross-file diagnostics, hover fallback, UTF-16 positions, proto... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8072 | Fix GitHub Actions CI `ccache` caching, `api-docs.yml` compiler triggers, and `z3` solver provisioning | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8073 | Align stdlib source-lock tests with split `std/image` files and `summary(...)` attributes | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
+| TODO-8074 | Split cross-block SSA values across CFG edges in `NativeEmitterRegAllocSsa` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 
 <!-- INDEX-END -->
 

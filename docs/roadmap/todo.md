@@ -176,7 +176,6 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8074 | Split cross-block SSA values across CFG edges in `NativeEmitterRegAllocSsa` | ready | native-ssa-regalloc |
 | TODO-8075 | Update `[Reflection generate(SoaSchema)]` for variadic `SoaColumns` and add split `std/image` `.psmeta` manifests | ready | soa-reflection-image-meta |
 | TODO-8076 | Refresh stale outline/embed goldens and lowerer/map/Wasm unit locks on `master` | ready | gate-locks-goldens |
 
@@ -206,7 +205,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Release gate regressions (native-ssa-regalloc, soa-reflection-image-meta, gate-locks-goldens): claimed TODO-8074; ready TODO-8075, TODO-8076
+- Release gate regressions (native-ssa-regalloc, soa-reflection-image-meta, gate-locks-goldens): ready TODO-8075, TODO-8076
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048, TODO-8049; deferred queue wave TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
@@ -1022,20 +1021,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8074: Split cross-block SSA values across CFG edges in `NativeEmitterRegAllocSsa`
-  - owner: ai
-  - status: ready
-  - claimed_by: coordinator (workspaces/agent-native-ssa-regalloc/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-28
-  - phase: Release gate bug fixes (2026-12-28)
-  - parallel_track: native-ssa-regalloc
-  - scope: `NativeEmitterRegAllocColor.cpp` assumes every `RegAlloc` value is defined and read strictly within a single basic block (`// Live ranges. Every value is written and read inside one block.`) with cross-block values carried via `RegAllocEdge` moves. Since `mem2reg`, `licm`, `gvn`, and `sccp` landed, SSA `ValueId`s can be defined in one basic block and read in dominated blocks (including inside loop bodies, across `Call` sites, and in non-RPO block indices). `SsaRegisterForm` in `compiler/backends/native/src/NativeEmitterRegAllocSsa.cpp` currently reads `planValue(operand)` directly across blocks without per-block splitting or edge moves, causing register clobbering and missing `Call` saves across ~102 ARM64 `-O2` native tests. Compute backward liveness for cross-block non-constant SSA values in `SsaRegisterForm`, allocate per-block entry values where live-in, rewrite uses in each block to its block-local value, and emit `RegAllocEdge` moves along CFG edges (allowing `allocateRegisters` class coalescing to assign a single register across the loop/blocks whenever free).
-  - repro: `./build-release/primec --emit=native -O2 tests/fixtures/quantifiers/bounded.prime -o /path/out && /path/out` exits `2` (while `-O1` and `--emit=vm`/`--emit=optexe` exit `0`), and ~102 `native` / `native-O2` CTest shards fail with `SIGSEGV`/`SIGBUS` or wrong outputs.
-  - acceptance:
-    - unit tests in `tests/unit/ir_pipeline/optimizer/test_ir_native_regalloc_ssa.cpp` cover cross-block SSA values live across loop back-edges, across `Call` instructions, across diamond branches, and into lower-numbered blocks
-    - `bounded.prime`, `proof_constructs`, `temporaries`, `native_ui_editor`, `cpp_host_calls_9_10`, and `program_matrix` `native-O2` shards pass on ARM64 macOS
-  - stop_rule: `NativeEmitterRegAllocSsa` cross-block SSA value liveness/splitting and tests only.
 
 - [ ] TODO-8075: Update `[Reflection generate(SoaSchema)]` for variadic `SoaColumns` and add split `std/image` `.psmeta` manifests
   - owner: ai
