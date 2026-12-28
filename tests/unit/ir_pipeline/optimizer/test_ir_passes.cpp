@@ -655,9 +655,9 @@ TEST_CASE("pass selection follows level, explicit enables, and disables that win
   options.level = 1;
   CHECK(select(options, primec::IrValidationTarget::Vm) ==
         Names{"cfg-simplify", "const-fold", "peephole", "dead-store"});
-  // Structured targets skip control-flow rewriting silently at a level...
+  // Structured non-GPU targets (wasm) run cfg-simplify as well...
   CHECK(select(options, primec::IrValidationTarget::Wasm) ==
-        Names{"const-fold", "peephole", "dead-store"});
+        Names{"cfg-simplify", "const-fold", "peephole", "dead-store"});
   // ...and GPU targets run nothing.
   CHECK(select(options, primec::IrValidationTarget::Glsl).empty());
 

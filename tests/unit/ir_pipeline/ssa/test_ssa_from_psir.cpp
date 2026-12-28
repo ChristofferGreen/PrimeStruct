@@ -474,3 +474,192 @@ TEST_CASE("trivial constant rematerializes cleanly for Cast operands") {
   CHECK(loads == 0);
   CHECK(pushes == 1);
 }
+
+TEST_CASE("SsaToPsir inverts single-use integer branches for fallthrough") {
+  const auto buildBranchFn =
+      [](IrOpcode cmpOp, primec::SsaType operandType, IrOpcode pushOp, bool extraUse) {
+        primec::SsaFunction fn;
+        fn.name = "/main";
+        fn.returnType = primec::SsaType::I32;
+        fn.blocks.resize(3);
+
+        const primec::SsaValueId a = fn.addValue(operandType, false, 0, 0);
+        primec::SsaInstruction pushA;
+        pushA.op = pushOp;
+        pushA.imm = 1;
+        pushA.result = a;
+        fn.blocks[0].instructions.push_back(pushA);
+
+        const primec::SsaValueId b = fn.addValue(operandType, false, 0, 1);
+        primec::SsaInstruction pushB;
+        pushB.op = pushOp;
+        pushB.imm = 2;
+        pushB.result = b;
+        fn.blocks[0].instructions.push_back(pushB);
+
+        const primec::SsaValueId cmp = fn.addValue(primec::SsaType::Bool, false, 0, 2);
+        primec::SsaInstruction cmpInst;
+        cmpInst.op = cmpOp;
+        cmpInst.operands = {a, b};
+        cmpInst.result = cmp;
+        fn.blocks[0].instructions.push_back(cmpInst);
+
+        if (extraUse) {
+          primec::SsaInstruction store;
+          store.op = IrOpcode::StoreLocal;
+          store.imm = 0;
+          store.operands = {cmp};
+          fn.blocks[0].instructions.push_back(store);
+        }
+
+        // False edge is block 1 (fallthrough), true edge is block 2 (non-fallthrough).
+        fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::CondBr;
+        fn.blocks[0].terminator.value = cmp;
+        fn.blocks[0].terminator.onTrue.block = 2;
+        fn.blocks[0].terminator.onFalse.block = 1;
+
+        const primec::SsaValueId r1 = fn.addValue(primec::SsaType::I32, false, 1, 0);
+        primec::SsaInstruction pushR1;
+        pushR1.op = IrOpcode::PushI32;
+        pushR1.imm = 10;
+        pushR1.result = r1;
+        fn.blocks[1].instructions.push_back(pushR1);
+        fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::Ret;
+        fn.blocks[1].terminator.value = r1;
+
+        const primec::SsaValueId r2 = fn.addValue(primec::SsaType::I32, false, 2, 0);
+        primec::SsaInstruction pushR2;
+        pushR2.op = IrOpcode::PushI32;
+        pushR2.imm = 20;
+        pushR2.result = r2;
+        fn.blocks[2].instructions.push_back(pushR2);
+        fn.blocks[2].terminator.kind = primec::SsaTerminatorKind::Ret;
+        fn.blocks[2].terminator.value = r2;
+
+        return fn;
+      };
+
+  const auto hasTrampoline = [](const IrFunction &out) {
+    for (size_t i = 0; i + 1 < out.instructions.size(); ++i) {
+      if (out.instructions[i].op == IrOpcode::JumpIfZero && out.instructions[i].imm == i + 2 &&
+          out.instructions[i + 1].op == IrOpcode::Jump) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  SUBCASE("signed and unsigned integer comparisons are inverted") {
+    for (const auto &[op, inverted, type, pushOp] :
+         std::vector<std::tuple<IrOpcode, IrOpcode, primec::SsaType, IrOpcode>>{
+             {IrOpcode::CmpGtI32, IrOpcode::CmpLeI32, primec::SsaType::I32, IrOpcode::PushI32},
+             {IrOpcode::CmpEqI64, IrOpcode::CmpNeI64, primec::SsaType::I64, IrOpcode::PushI64},
+             {IrOpcode::CmpLtU64, IrOpcode::CmpGeU64, primec::SsaType::U64, IrOpcode::PushI64},
+         }) {
+      IrFunction out;
+      std::string error;
+      REQUIRE_MESSAGE(
+          primec::convertSsaFunctionToPsir(buildBranchFn(op, type, pushOp, false), out, error),
+          error);
+      CHECK_FALSE(hasTrampoline(out));
+      bool sawInverted = false;
+      for (const IrInstruction &inst : out.instructions) {
+        sawInverted |= inst.op == inverted;
+      }
+      CHECK(sawInverted);
+    }
+  }
+
+  SUBCASE("float comparisons are never inverted") {
+    IrFunction out;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::convertSsaFunctionToPsir(
+            buildBranchFn(IrOpcode::CmpLtF64, primec::SsaType::F64, IrOpcode::PushF64, false),
+            out,
+            error),
+        error);
+    CHECK(hasTrampoline(out));
+    bool sawOriginal = false;
+    for (const IrInstruction &inst : out.instructions) {
+      sawOriginal |= inst.op == IrOpcode::CmpLtF64;
+    }
+    CHECK(sawOriginal);
+  }
+
+  SUBCASE("multi-use integer comparisons are not inverted") {
+    IrFunction out;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::convertSsaFunctionToPsir(
+            buildBranchFn(IrOpcode::CmpGtI32, primec::SsaType::I32, IrOpcode::PushI32, true),
+            out,
+            error),
+        error);
+    CHECK(hasTrampoline(out));
+    bool sawOriginal = false;
+    for (const IrInstruction &inst : out.instructions) {
+      sawOriginal |= inst.op == IrOpcode::CmpGtI32;
+    }
+    CHECK(sawOriginal);
+  }
+
+  SUBCASE("asymmetric false-edge args are inverted to drop Jump trampoline") {
+    primec::SsaFunction fn;
+    fn.name = "/main";
+    fn.returnType = primec::SsaType::I32;
+    fn.blocks.resize(3);
+
+    const primec::SsaValueId a = fn.addValue(primec::SsaType::I32, false, 0, 0);
+    primec::SsaInstruction pushA;
+    pushA.op = IrOpcode::PushI32;
+    pushA.imm = 1;
+    pushA.result = a;
+    fn.blocks[0].instructions.push_back(pushA);
+
+    const primec::SsaValueId b = fn.addValue(primec::SsaType::I32, false, 0, 1);
+    primec::SsaInstruction pushB;
+    pushB.op = IrOpcode::PushI32;
+    pushB.imm = 2;
+    pushB.result = b;
+    fn.blocks[0].instructions.push_back(pushB);
+
+    const primec::SsaValueId cmp = fn.addValue(primec::SsaType::Bool, false, 0, 2);
+    primec::SsaInstruction cmpInst;
+    cmpInst.op = IrOpcode::CmpLtI32;
+    cmpInst.operands = {a, b};
+    cmpInst.result = cmp;
+    fn.blocks[0].instructions.push_back(cmpInst);
+
+    const primec::SsaValueId val = fn.addValue(primec::SsaType::I32, false, 0, 3);
+    primec::SsaInstruction pushVal;
+    pushVal.op = IrOpcode::PushI32;
+    pushVal.imm = 99;
+    pushVal.result = val;
+    fn.blocks[0].instructions.push_back(pushVal);
+
+    fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::CondBr;
+    fn.blocks[0].terminator.value = cmp;
+    fn.blocks[0].terminator.onTrue.block = 1; // panic/no args
+    fn.blocks[0].terminator.onFalse.block = 2;
+    fn.blocks[0].terminator.onFalse.args = {val};
+
+    fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::Trap;
+    fn.blocks[1].terminator.imm = 3;
+
+    const primec::SsaValueId param = fn.addValue(primec::SsaType::I32, true, 2, 0);
+    fn.blocks[2].params.push_back(param);
+    fn.blocks[2].terminator.kind = primec::SsaTerminatorKind::Ret;
+    fn.blocks[2].terminator.value = param;
+
+    IrFunction out;
+    std::string error;
+    REQUIRE_MESSAGE(primec::convertSsaFunctionToPsir(fn, out, error), error);
+    CHECK_FALSE(hasTrampoline(out));
+    bool sawInverted = false;
+    for (const IrInstruction &inst : out.instructions) {
+      sawInverted |= inst.op == IrOpcode::CmpGeI32;
+    }
+    CHECK(sawInverted);
+  }
+}

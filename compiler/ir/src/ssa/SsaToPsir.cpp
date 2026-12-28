@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <optional>
 
 namespace primec {
 namespace {
@@ -664,6 +665,160 @@ void forwardSinglePredecessorParameters(SsaFunction &function) {
   }
 }
 
+std::optional<IrOpcode> invertIntegerComparison(IrOpcode op) {
+  // Never invert float comparisons: !(NaN < x) is true whereas NaN >= x is false.
+  switch (op) {
+  case IrOpcode::CmpEqI32:
+    return IrOpcode::CmpNeI32;
+  case IrOpcode::CmpNeI32:
+    return IrOpcode::CmpEqI32;
+  case IrOpcode::CmpLtI32:
+    return IrOpcode::CmpGeI32;
+  case IrOpcode::CmpGeI32:
+    return IrOpcode::CmpLtI32;
+  case IrOpcode::CmpLeI32:
+    return IrOpcode::CmpGtI32;
+  case IrOpcode::CmpGtI32:
+    return IrOpcode::CmpLeI32;
+  case IrOpcode::CmpEqI64:
+    return IrOpcode::CmpNeI64;
+  case IrOpcode::CmpNeI64:
+    return IrOpcode::CmpEqI64;
+  case IrOpcode::CmpLtI64:
+    return IrOpcode::CmpGeI64;
+  case IrOpcode::CmpGeI64:
+    return IrOpcode::CmpLtI64;
+  case IrOpcode::CmpLeI64:
+    return IrOpcode::CmpGtI64;
+  case IrOpcode::CmpGtI64:
+    return IrOpcode::CmpLeI64;
+  case IrOpcode::CmpLtU64:
+    return IrOpcode::CmpGeU64;
+  case IrOpcode::CmpGeU64:
+    return IrOpcode::CmpLtU64;
+  case IrOpcode::CmpLeU64:
+    return IrOpcode::CmpGtU64;
+  case IrOpcode::CmpGtU64:
+    return IrOpcode::CmpLeU64;
+  default:
+    return std::nullopt;
+  }
+}
+
+std::vector<SsaBlockId> reachableBlockOrder(const SsaFunction &function) {
+  std::vector<SsaBlockId> order;
+  if (function.blocks.empty()) {
+    return order;
+  }
+  std::vector<bool> reachable(function.blocks.size(), false);
+  std::vector<SsaBlockId> work = {0};
+  reachable[0] = true;
+  while (!work.empty()) {
+    const SsaBlockId block = work.back();
+    work.pop_back();
+    for (const SsaBlockId next : ssaSuccessors(function.blocks[block])) {
+      if (next < reachable.size() && !reachable[next]) {
+        reachable[next] = true;
+        work.push_back(next);
+      }
+    }
+  }
+  for (SsaBlockId block = 0; block < reachable.size(); ++block) {
+    if (reachable[block]) {
+      order.push_back(block);
+    }
+  }
+  return order;
+}
+
+// Finds single-use integer comparisons feeding a CondBr whose false edge is the
+// fallthrough block (and true edge is not), so inverting the comparison and
+// swapping the edges eliminates `JumpIfZero -> +2; Jump -> target`.
+bool invertBranchesForFallthrough(const SsaFunction &input, SsaFunction &output) {
+  const std::vector<SsaBlockId> order = reachableBlockOrder(input);
+  if (order.size() < 2) {
+    return false;
+  }
+
+  std::vector<uint32_t> uses(input.values.size(), 0);
+  const auto noteUse = [&](SsaValueId value) {
+    if (value != SsaNoValue && value < uses.size()) {
+      ++uses[value];
+    }
+  };
+  for (const SsaBlock &block : input.blocks) {
+    for (const SsaInstruction &instruction : block.instructions) {
+      for (const SsaValueId operand : instruction.operands) {
+        noteUse(operand);
+      }
+    }
+    const SsaTerminator &terminator = block.terminator;
+    noteUse(terminator.value);
+    for (const SsaBranchTarget *edge : {&terminator.onTrue, &terminator.onFalse}) {
+      for (const SsaValueId arg : edge->args) {
+        noteUse(arg);
+      }
+    }
+  }
+
+  struct InversionCandidate {
+    SsaBlockId branchBlock;
+    SsaBlockId defBlock;
+    uint32_t defIndex;
+    IrOpcode invertedOp;
+  };
+  std::vector<InversionCandidate> candidates;
+
+  for (size_t orderIndex = 0; orderIndex + 1 < order.size(); ++orderIndex) {
+    const SsaBlockId blockId = order[orderIndex];
+    const SsaBlockId next = order[orderIndex + 1];
+    const SsaTerminator &terminator = input.blocks[blockId].terminator;
+    if (terminator.kind != SsaTerminatorKind::CondBr ||
+        terminator.onTrue.block == terminator.onFalse.block) {
+      continue;
+    }
+    const bool sharedFallthrough = ssaSharesEdgeArguments(terminator) &&
+                                   terminator.onTrue.block != next &&
+                                   terminator.onFalse.block == next;
+    // When only onFalse carries edge arguments, swapping eliminates the
+    // Jump -> onTrue trampoline emitted before the false edge arguments.
+    const bool asymmetricArgs = terminator.onTrue.args.empty() && !terminator.onFalse.args.empty();
+    if (!sharedFallthrough && !asymmetricArgs) {
+      continue;
+    }
+    const SsaValueId cond = terminator.value;
+    if (cond == SsaNoValue || cond >= input.values.size() || uses[cond] != 1) {
+      continue;
+    }
+    const SsaValue &defValue = input.values[cond];
+    if (defValue.isBlockParam || defValue.block >= input.blocks.size() ||
+        defValue.index >= input.blocks[defValue.block].instructions.size()) {
+      continue;
+    }
+    const SsaInstruction &def = input.blocks[defValue.block].instructions[defValue.index];
+    if (def.kind != SsaInstructionKind::Op) {
+      continue;
+    }
+    const std::optional<IrOpcode> inverted = invertIntegerComparison(def.op);
+    if (!inverted.has_value()) {
+      continue;
+    }
+    candidates.push_back({blockId, defValue.block, defValue.index, *inverted});
+  }
+
+  if (candidates.empty()) {
+    return false;
+  }
+
+  output = input;
+  for (const InversionCandidate &candidate : candidates) {
+    output.blocks[candidate.defBlock].instructions[candidate.defIndex].op = candidate.invertedOp;
+    SsaTerminator &terminator = output.blocks[candidate.branchBlock].terminator;
+    std::swap(terminator.onTrue, terminator.onFalse);
+  }
+  return true;
+}
+
 bool convertSsaFunctionToPsir(const SsaFunction &ssa,
                               IrFunction &out,
                               std::string &error,
@@ -674,6 +829,11 @@ bool convertSsaFunctionToPsir(const SsaFunction &ssa,
     SsaFunction forwarded = ssa;
     forwardSinglePredecessorParameters(forwarded);
     FunctionWriter writer(forwarded, out, options, layout);
+    return writer.write(error);
+  }
+  SsaFunction inverted;
+  if (invertBranchesForFallthrough(ssa, inverted)) {
+    FunctionWriter writer(inverted, out, options, layout);
     return writer.write(error);
   }
   FunctionWriter writer(ssa, out, options, layout);
