@@ -176,7 +176,6 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8077 | Convert `StoreIndirect` and `Atomic*` value operands to `WasmTypeSlot` in `WasmEmitterStructuredOps` | ready | wasm-slot-ops |
 
 ### Ready Now
 
@@ -206,7 +205,6 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Wasm structured emitter bug fix (wasm-slot-ops): claimed TODO-8077
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048, TODO-8049, TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
@@ -1019,17 +1017,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8077: Convert `StoreIndirect` and `Atomic*` value operands to `WasmTypeSlot` in `WasmEmitterStructuredOps`
-  - owner: ai
-  - status: ready
-  - claimed_by: coordinator (workspaces/agent-wasm-slot-ops/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-28
-  - phase: Release gate bug fixes (2026-12-28)
-  - parallel_track: wasm-slot-ops
-  - scope: `getStructuredOpWantedTypes` in `compiler/backends/wasm/src/WasmEmitterStructuredOps.cpp` currently specifies `WasmTypeUnknown` instead of `WasmTypeSlot` for the value operands of `StoreIndirect`, `AtomicStore`, `AtomicAdd`, `AtomicExchange`, and `AtomicCompareExchange`, whereas `StoreIndirect` (`acquireScratch(WasmTypeSlot)`) and `emitAtomicOp` (`i32WrapI64()` / `acquireScratch(WasmTypeSlot)`) consume 64-bit `WasmTypeSlot` operands from the Wasm stack. For `Atomic<i32>` (and `StoreIndirect` of `i32`/`f32`/`f64` SSA values), `WasmEmitterStructuredBody` leaves a raw `i32`/`f32`/`f64` on the Wasm stack, causing `WebAssembly.compile()` to reject the module (`i32.wrap_i64[0] expected type i64, found local.get of type i32` in `PrimeStruct_primestruct_program_matrix_atomics_3_3`). Change those operand entries to `WasmTypeSlot` (and verify `isConvertibleType` in `WasmEmitterStructuredBody.cpp` permits converting `i32`/`i64`/`f32`/`f64` to `WasmTypeSlot`).
-  - repro: `(cd build-release && ./PrimeStruct_program_matrix_tests --test-suite=primestruct.program_matrix.atomics --order-by=file --first=3 --last=3)` fails `atomic_operations on wasm-wasi`.
-  - acceptance:
-    - `PrimeStruct_primestruct_program_matrix_atomics_1_1`..`_3_3` and `PrimeStruct_backend_ir_tests` Wasm tests pass
-    - unit coverage in `tests/unit/ir_pipeline/wasm/test_ir_pipeline_wasm.cpp` verifies `Atomic<i32>` / `StoreIndirect` `i32` operand emission validates cleanly
-  - stop_rule: `WasmEmitterStructuredOps` / `WasmEmitterStructuredBody` slot operand conversion and tests only.
