@@ -457,7 +457,11 @@ bool FunctionWriter::bindArguments(std::string &error) {
 }
 
 void FunctionWriter::coalesceLocalAliases() {
-  if (slotBase_ == 0 || plan_.order.empty()) {
+  constexpr size_t MaxCoalesceBlocks = 512;
+  constexpr size_t MaxCoalesceLocals = 512;
+  constexpr size_t MaxTotalWalkVisits = 65536;
+  if (slotBase_ == 0 || plan_.order.empty() || ssa_.blocks.size() > MaxCoalesceBlocks ||
+      static_cast<size_t>(slotBase_) > MaxCoalesceLocals) {
     return;
   }
 
@@ -573,11 +577,18 @@ void FunctionWriter::coalesceLocalAliases() {
   std::vector<uint8_t> liveOut(ssa_.blocks.size(), 0);
   std::vector<SsaBlockId> touchedBlocks;
   std::vector<SsaBlockId> worklist;
+  size_t totalWalkVisits = 0;
 
   for (const SsaBlockId defBlock : plan_.order) {
+    if (totalWalkVisits >= MaxTotalWalkVisits) {
+      break;
+    }
     const SsaBlock &block = ssa_.blocks[defBlock];
     const auto &order = plan_.instructionOrder[defBlock];
     for (size_t defStep = 0; defStep < order.size(); ++defStep) {
+      if (totalWalkVisits >= MaxTotalWalkVisits) {
+        break;
+      }
       const SsaInstruction &inst = block.instructions[order[defStep]];
       if (inst.kind != SsaInstructionKind::Op || inst.op != IrOpcode::LoadLocal ||
           inst.imm >= slotBase_ || inst.result == SsaNoValue ||
@@ -613,6 +624,9 @@ void FunctionWriter::coalesceLocalAliases() {
       }
 
       while (!worklist.empty()) {
+        if (++totalWalkVisits >= MaxTotalWalkVisits) {
+          break;
+        }
         const SsaBlockId b = worklist.back();
         worklist.pop_back();
         for (const SsaBlockId p : preds[b]) {
@@ -632,8 +646,11 @@ void FunctionWriter::coalesceLocalAliases() {
       }
 
       // Check whether any write to `slot` clobbers `value` while it is live.
-      bool clobbered = false;
+      bool clobbered = totalWalkVisits >= MaxTotalWalkVisits;
       for (const WriteSite &w : writes[slot]) {
+        if (clobbered) {
+          break;
+        }
         if (w.block == defBlock) {
           if (w.step > defStep && (liveOutDef || (hasDefUse && w.step < defLastUse))) {
             clobbered = true;

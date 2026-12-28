@@ -48,16 +48,21 @@ bool runSextElimSsaModule(SsaModule &module,
     return true;
   }
 
-  const SsaRangeFacts facts = analyzeSsaRanges(module);
-  for (const SsaFunctionRangeFacts &fnFacts : facts.functions) {
-    if (fnFacts.function >= module.functions.size()) {
+  constexpr size_t MaxRangeBlocks = 256;
+  constexpr size_t MaxRangeValues = 4096;
+  SsaRangeOptions rangeOptions;
+  rangeOptions.maxBlockVisits = 16;
+
+  for (size_t fnIndex = 0; fnIndex < module.functions.size(); ++fnIndex) {
+    SsaFunction &function = module.functions[fnIndex];
+    if (function.isImport || function.blocks.empty() || !functionHasSextI32(function)) {
       continue;
     }
-    SsaFunction &function = module.functions[fnFacts.function];
-    if (!functionHasSextI32(function)) {
+    if (function.blocks.size() > MaxRangeBlocks || function.values.size() > MaxRangeValues) {
       continue;
     }
 
+    const SsaFunctionRangeFacts fnFacts = analyzeSsaFunctionRanges(module, fnIndex, rangeOptions);
     SsaEditor editor(function);
     bool fnChanged = false;
 

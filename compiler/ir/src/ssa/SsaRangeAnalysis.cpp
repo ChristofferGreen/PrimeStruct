@@ -332,6 +332,13 @@ SsaFunctionRangeFacts FunctionAnalysis::run() {
 
 } // namespace
 
+SsaFunctionRangeFacts analyzeSsaFunctionRanges(const SsaModule &module,
+                                               size_t functionIndex,
+                                               const SsaRangeOptions &options) {
+  FunctionAnalysis analysis(module, functionIndex, options);
+  return analysis.run();
+}
+
 SsaRangeFacts analyzeSsaRanges(const SsaModule &module, const SsaRangeOptions &options) {
   SsaRangeFacts facts;
   for (size_t index = 0; index < module.functions.size(); ++index) {
@@ -339,8 +346,7 @@ SsaRangeFacts analyzeSsaRanges(const SsaModule &module, const SsaRangeOptions &o
     if (function.isImport || function.blocks.empty()) {
       continue;
     }
-    FunctionAnalysis analysis(module, index, options);
-    facts.functions.push_back(analysis.run());
+    facts.functions.push_back(analyzeSsaFunctionRanges(module, index, options));
   }
   return facts;
 }

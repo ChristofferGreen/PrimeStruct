@@ -98,6 +98,11 @@ struct SsaRangeOptions {
   uint32_t maxBlockVisits = 64;
 };
 
+// Analyzes a single non-import function of a module that passes verifySsaModule.
+SsaFunctionRangeFacts analyzeSsaFunctionRanges(const SsaModule &module,
+                                               size_t functionIndex,
+                                               const SsaRangeOptions &options = {});
+
 // Analyzes every function of a module that passes verifySsaModule. Equal modules and options give equal facts.
 SsaRangeFacts analyzeSsaRanges(const SsaModule &module, const SsaRangeOptions &options = {});
 
