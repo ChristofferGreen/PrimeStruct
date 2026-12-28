@@ -176,7 +176,6 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8075 | Update `[Reflection generate(SoaSchema)]` for variadic `SoaColumns` and add split `std/image` `.psmeta` manifests | ready | soa-reflection-image-meta |
 | TODO-8076 | Refresh stale outline/embed goldens and lowerer/map/Wasm unit locks on `master` | ready | gate-locks-goldens |
 
 ### Ready Now
@@ -203,7 +202,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Release gate regressions (native-ssa-regalloc, soa-reflection-image-meta, gate-locks-goldens): claimed TODO-8075; ready TODO-8076
+- Release gate regressions (native-ssa-regalloc, soa-reflection-image-meta, gate-locks-goldens): ready TODO-8076
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048, TODO-8049; deferred queue wave TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
@@ -1019,20 +1018,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8075: Update `[Reflection generate(SoaSchema)]` for variadic `SoaColumns` and add split `std/image` `.psmeta` manifests
-  - owner: ai
-  - status: ready
-  - claimed_by: coordinator (workspaces/agent-soa-image/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-28
-  - phase: Release gate bug fixes (2026-12-28)
-  - parallel_track: soa-reflection-image-meta
-  - scope: Two stdlib refactor regressions fail 8 release-gate shards on `master`: (1) commit `e4ecc57e5` replaced `SoaColumns1..SoaColumns16` with variadic `SoaColumns<Ts...>`, but `SemanticsValidateReflectionGeneratedHelpersValidate.cpp` (`[Reflection generate(SoaSchema)]`) still emits numbered `SoaColumnsN<...>` names, failing 7 `SoaSchema` reflection semantics/compile-run shards; (2) commit `846db8fe1` split `stdlib/std/image/image.prime` into `image.prime`, `png_decode.prime`, `png_encode.prime`, and `png_inflate.prime` without generating `.psmeta` manifests for the new files, causing `import /std/image/*` under lazy stdlib imports to whole-file splice 5,335 calls (`callsVisited < 700` fails). Update `SoaSchema` reflection generation to emit variadic `SoaColumns<...>` and regenerate `.psmeta` manifests for `stdlib/std/image/*.prime` (plus `stdlib/std/modules.psmeta` if needed).
-  - repro: `(cd build-release && ./PrimeStruct_semantics_tests --test-case="generate SoaSchema emits reflected dynamic field-dispatch helpers")` and `(cd build-release && ./PrimeStruct_compile_run_tests --test-case="lazy stdlib imports drastically reduce semantic calls_visited for light usage")`.
-  - acceptance:
-    - all 7 `SoaSchema` reflection semantics and `reflection_codegen_21..26` runtime shards pass
-    - `stdlib/std/image/*.psmeta` and `check_stdlib_manifests.py` pass, and `PrimeStruct_primestruct_compile_run_lazy_stdlib_imports` passes (`callsVisited < 700`)
-  - stop_rule: `SoaSchema` variadic `SoaColumns` reflection emission and `std/image` `.psmeta` manifests only.
 
 - [ ] TODO-8076: Refresh stale outline/embed goldens and lowerer/map/Wasm unit locks on `master`
   - owner: ai
