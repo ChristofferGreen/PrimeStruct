@@ -33,23 +33,38 @@ bridge/substrate helpers, use the file-level boundary below instead of assuming
 the whole directory shares one style target.
 
 Style-aligned surface code:
+- `stdlib/std/acme/*`
 - `stdlib/std/math/*`
 - `stdlib/std/maybe/*`
 - `stdlib/std/file/*`
+- `stdlib/std/file_path/*`
+- `stdlib/std/dir/*`
+- `stdlib/std/glob/*`
+- `stdlib/std/cursor/*`
 - `stdlib/std/image/*`
+- `stdlib/std/json/*`
 - `stdlib/std/ui/native/*`
 - `stdlib/std/ui/events/*`
+- `stdlib/std/ui/canvas/*`
 - `stdlib/std/scene/*`
 - `stdlib/std/os/*`
 - `stdlib/std/net/*`
 - `stdlib/std/http/*`
 - `stdlib/std/html/*`
+- `stdlib/std/web/*`
 - `stdlib/std/outline/*`
+- `stdlib/std/outline_metadata/*`
 - `stdlib/std/inspector/*`
 - `stdlib/std/path/*`
+- `stdlib/std/panic/*`
+- `stdlib/std/result/*`
 - `stdlib/std/ffi/*`
 - `stdlib/std/build/*`
+- `stdlib/std/build_runner/*`
+- `stdlib/std/build_step/*`
 - `stdlib/std/sync/*`
+- `stdlib/std/test/*`
+- `stdlib/std/text/*`
 - `stdlib/std/collections/vector.prime`
 - `stdlib/std/collections/map.prime`
 - `stdlib/std/collections/errors.prime`
@@ -63,12 +78,6 @@ user-facing names whenever the current language surface already supports them.
 
 Internal implementation, bridge, or substrate-oriented code:
 - `stdlib/std/bench_non_math/*`
-- `stdlib/std/collections/collections.prime`
-- `stdlib/std/collections/experimental_vector.prime`
-- `stdlib/std/collections/experimental_map.prime`
-- `stdlib/std/collections/experimental_soa_vector.prime`
-- `stdlib/std/collections/experimental_soa_vector_conversions.prime`
-- `stdlib/std/collections/internal_*`
 - `stdlib/std/gfx/experimental.prime`
 
 These files may stay helper-heavy or bridge-oriented while they define

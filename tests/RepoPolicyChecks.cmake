@@ -647,6 +647,12 @@ add_test(
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_raise_lint_exemptions PROPERTIES TIMEOUT 60)
+add_test(
+  NAME PrimeStruct_raise_lint_exemptions_self_test
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/scripts/test_check_raise_lint_exemptions.py
+          --repo-root ${CMAKE_SOURCE_DIR}
+)
+set_tests_properties(PrimeStruct_raise_lint_exemptions_self_test PROPERTIES TIMEOUT 60)
 
 # TODO-5396: TODO-id citations in production comments must resolve.
 add_test(

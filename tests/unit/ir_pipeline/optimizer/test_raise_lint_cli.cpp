@@ -228,7 +228,7 @@ main() {
 
 TEST_CASE("the raise lint skips files classed as bridge or substrate code") {
   const std::string path =
-      writeSource("exempt/stdlib/std/collections/internal_probe.prime", R"([i32]
+      writeSource("exempt/stdlib/std/bench_non_math/benchmark_non_math.prime", R"([i32]
 main() {
   return(plus(1i32, 2i32))
 }

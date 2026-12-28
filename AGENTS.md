@@ -49,24 +49,26 @@ build and layout solidify.
   user-defined functions, lowerCamelCase for struct member functions, PascalCase
   for struct/enum/type names, and descriptive behavior-oriented names.
 - For stdlib style work, follow the exact file-level boundary in
-  `docs/guides/CodeExamples.md`. In summary, treat `stdlib/std/math/*`,
-  `stdlib/std/maybe/*`, `stdlib/std/file/*`, `stdlib/std/image/*`,
+  `docs/guides/CodeExamples.md`. In summary, treat `stdlib/std/acme/*`,
+  `stdlib/std/math/*`, `stdlib/std/maybe/*`, `stdlib/std/file/*`,
+  `stdlib/std/file_path/*`, `stdlib/std/dir/*`, `stdlib/std/glob/*`,
+  `stdlib/std/cursor/*`, `stdlib/std/image/*`, `stdlib/std/json/*`,
   `stdlib/std/ui/native/*`, `stdlib/std/ui/events/*`,
-  `stdlib/std/scene/*`, `stdlib/std/os/*`,
-  `stdlib/std/net/*`, `stdlib/std/http/*`, `stdlib/std/html/*`, `stdlib/std/outline/*`, `stdlib/std/inspector/*`, `stdlib/std/path/*`, `stdlib/std/ffi/*`, `stdlib/std/build/*`,
-  `stdlib/std/sync/*`,
+  `stdlib/std/ui/canvas/*`, `stdlib/std/scene/*`, `stdlib/std/os/*`,
+  `stdlib/std/net/*`, `stdlib/std/http/*`, `stdlib/std/html/*`,
+  `stdlib/std/web/*`, `stdlib/std/outline/*`,
+  `stdlib/std/outline_metadata/*`, `stdlib/std/inspector/*`,
+  `stdlib/std/path/*`, `stdlib/std/panic/*`, `stdlib/std/result/*`,
+  `stdlib/std/ffi/*`, `stdlib/std/build/*`, `stdlib/std/build_runner/*`,
+  `stdlib/std/build_step/*`, `stdlib/std/sync/*`, `stdlib/std/test/*`,
+  `stdlib/std/text/*`,
   `stdlib/std/collections/vector.prime`,
   `stdlib/std/collections/map.prime`,
   `stdlib/std/collections/errors.prime`,
   `stdlib/std/collections/soa.prime`,
   `stdlib/std/tuple/tuple.prime`, and
   `stdlib/std/gfx/gfx.prime` as style-aligned surface code; treat
-  `stdlib/std/bench_non_math/*`, `stdlib/std/collections/collections.prime`,
-  `stdlib/std/collections/experimental_vector.prime`,
-  `stdlib/std/collections/experimental_map.prime`,
-  `stdlib/std/collections/experimental_soa_vector.prime`,
-  `stdlib/std/collections/experimental_soa_vector_conversions.prime`,
-  `stdlib/std/collections/internal_*`, and
+  `stdlib/std/bench_non_math/*` and
   `stdlib/std/gfx/experimental.prime` as internal, bridge, substrate, migration,
   or benchmark code unless an active TODO explicitly retargets them.
 - When adding or editing examples in docs, keep them minimal but runnable and
@@ -387,9 +389,10 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   visibility) and bindings (field visibility). Executions still reject them.
 - **VM/native strings:** a `string` value is a `u64` index into the immutable module string table, read through
   `resolveVmString` (`runtime/vm/include/primec/runtime/VmStringLookup.h`); run-time text is the stdlib `String` (byte regions and
-  the string heap of `VmTextHeap.h`), which runs on the VM and the optimized C++ emitters (`optcpp`, `optexe`). Host
-  functions take and return it as `Text`. `LoadStringByteDynamic` loads a byte of a module-table string by a computed
-  index and is VM-only; native, wasm, GLSL and the simple C++ emitters have no `String` yet.
+  the string heap of `VmTextHeap.h`), which runs on the VM, the optimized C++ emitters (`optcpp`, `optexe`), ARM64 native (via the
+  embedded `PrimeRt` runtime), and Wasm (`WasmEmitterTextHeap`). Host functions take and return it as `Text`.
+  `LoadStringByteDynamic` loads a byte of a module-table string by a computed index and is VM-only; x86_64 native runtime blob
+  cutover is tracked separately, and GLSL has no `String`.
 - **IR stability:** avoid silent changes to serialized IR; include versioning or migration
   notes when the format changes.
 - **Determinism:** no unordered iteration that affects outputs; sort keys before emitting

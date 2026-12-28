@@ -80,6 +80,73 @@ def main() -> int:
         except SystemExit:
             pass
 
+    # Unit checks for Priority Lanes and Execution Queue cleanup edge cases.
+    cases = [
+        (
+            ["### Priority Lanes", "- Repo: claimed TODO-1; ready TODO-2, TODO-3"],
+            "TODO-1",
+            ["### Priority Lanes", "- Repo: ready TODO-2, TODO-3"],
+            "empty claimed subclause is dropped",
+        ),
+        (
+            ["### Priority Lanes", "- Repo: claimed TODO-1; ready TODO-2"],
+            "TODO-2",
+            ["### Priority Lanes", "- Repo: claimed TODO-1"],
+            "trailing empty ready subclause is dropped",
+        ),
+        (
+            ["### Priority Lanes", "- Lane: TODO-1 (note), TODO-2 (other)"],
+            "TODO-1",
+            ["### Priority Lanes", "- Lane: TODO-2 (other)"],
+            "trailing parenthetical note is stripped with id (first item)",
+        ),
+        (
+            ["### Priority Lanes", "- Lane: TODO-1 (note), TODO-2 (other)"],
+            "TODO-2",
+            ["### Priority Lanes", "- Lane: TODO-1 (note)"],
+            "trailing parenthetical note is stripped with id (last item)",
+        ),
+        (
+            ["### Priority Lanes", "- Lane: blocked TODO-2 (after TODO-1)"],
+            "TODO-1",
+            ["### Priority Lanes", "- Lane: blocked TODO-2"],
+            "single (after TODO-1) clause is dropped cleanly",
+        ),
+        (
+            ["### Priority Lanes", "- Lane: blocked TODO-3 (after TODO-1, TODO-2)"],
+            "TODO-1",
+            ["### Priority Lanes", "- Lane: blocked TODO-3 (after TODO-2)"],
+            "multi (after TODO-1, TODO-2) keeps remaining id",
+        ),
+        (
+            ["### Execution Queue", "2. Lane: TODO-1 -> TODO-2"],
+            "TODO-1",
+            ["### Execution Queue", "2. Lane: TODO-2"],
+            "Execution Queue strips leading arrow item",
+        ),
+        (
+            ["### Execution Queue", "2. Lane: TODO-1 -> TODO-2 -> TODO-3"],
+            "TODO-2",
+            ["### Execution Queue", "2. Lane: TODO-1 -> TODO-3"],
+            "Execution Queue collapses middle arrow",
+        ),
+        (
+            ["### Execution Queue", "2. Lane: TODO-1 -> TODO-2"],
+            "TODO-2",
+            ["### Execution Queue", "2. Lane: TODO-1"],
+            "Execution Queue strips trailing arrow item",
+        ),
+        (
+            ["### Priority Lanes", "- Solo: TODO-1"],
+            "TODO-1",
+            ["### Priority Lanes"],
+            "empty lane line is removed",
+        ),
+    ]
+    for lines, tid, expected, message in cases:
+        actual = module.clean_queues(lines, tid)
+        expect(actual == expected, f"{message}: expected {expected!r}, got {actual!r}")
+
     if failures:
         print("finish_todo self-test failed:")
         for failure in failures:

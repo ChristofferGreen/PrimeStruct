@@ -41,6 +41,41 @@ def split_block(lines: list[str], tid: str) -> tuple[list[str], list[str]]:
     return out, block
 
 
+def _strip_todo_from_queue_line(line: str, tid: str) -> str:
+    tid_re = re.escape(tid)
+
+    # First remove `tid` inside `(after ...)` parentheticals without leaving `(after )`.
+    def clean_after(match: re.Match[str]) -> str:
+        inner = match.group(1)
+        items = [item.strip() for item in inner.split(",")]
+        kept = [item for item in items if not re.fullmatch(tid_re, item)]
+        if not kept:
+            return ""
+        return f" (after {', '.join(kept)})"
+
+    line = re.sub(r"\s*\(after\s+([^()]*)\)", clean_after, line)
+
+    # Remove `tid` together with any immediately trailing parenthetical note.
+    line = re.sub(rf"\b{tid_re}\b(?:\s*\([^()]*\))?", "", line)
+
+    # Collapse repeated separators and empty status subclauses.
+    status_re = r"\b(?:claimed|ready|blocked|deferred)(?:\s+queue\s+wave|\s+on\s+[A-Za-z0-9_/-]+)?\s*(?=;|$)"
+    for _ in range(3):
+        line = re.sub(r",\s*,+", ", ", line)
+        line = re.sub(r"->\s*->", " -> ", line)
+        line = re.sub(r";\s*;+", "; ", line)
+        line = re.sub(r"\s*,\s*;", ";", line)
+        line = re.sub(r"\s*->\s*;", ";", line)
+        line = re.sub(r":\s*(?:,|->|;)\s*", ": ", line)
+        line = re.sub(r";\s*(?:,|->)\s*", "; ", line)
+        line = re.sub(status_re, "", line)
+        line = re.sub(r"  +", " ", line)
+        line = re.sub(r"\s+([;,.])", r"\1", line)
+        line = re.sub(r"(?:,\s*|->\s*|;\s*)$", "", line)
+        line = line.rstrip()
+    return line
+
+
 def clean_queues(lines: list[str], tid: str) -> list[str]:
     out: list[str] = []
     section = ""
@@ -52,10 +87,10 @@ def clean_queues(lines: list[str], tid: str) -> list[str]:
         if section in {"Ready Now", "Immediate Next 10"} and re.search(rf"\b{re.escape(tid)}\b", line) and (
                 line.startswith("- ") or re.match(r"\d+\. ", line)):
             continue
-        if section == "Priority Lanes" and line.startswith("- ") and tid in line:
-            line = re.sub(rf"(, |\s*->\s*){re.escape(tid)}|{re.escape(tid)}(, |\s*->\s*)?", "", line)
-            line = re.sub(r"^(- [^:]+):\s*$", "", line)
-            if not line.strip():
+        if section in {"Priority Lanes", "Execution Queue"} and (
+                line.startswith("- ") or re.match(r"\d+\. ", line)) and re.search(rf"\b{re.escape(tid)}\b", line):
+            line = _strip_todo_from_queue_line(line, tid)
+            if re.fullmatch(r"(- [^:]+|\d+\. [^:]+):\s*", line):
                 continue
         out.append(line)
     # renumber Immediate Next 10

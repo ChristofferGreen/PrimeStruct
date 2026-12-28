@@ -11,9 +11,6 @@ namespace {
 // document.
 constexpr const char *ExemptPatterns[] = {
     "stdlib/std/bench_non_math/",
-    "stdlib/std/collections/collections.prime",
-    "stdlib/std/collections/experimental_*",
-    "stdlib/std/collections/internal_*",
     "stdlib/std/gfx/experimental.prime",
 };
 
