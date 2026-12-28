@@ -306,9 +306,8 @@ bool emitReflectionSoaSchemaStorageHelpers(ReflectionGeneratedHelperContext &con
                                           collection_paths::kSoaColumnTypeName) +
              "<" + formatTemplateArgs(fieldTypes) + ">";
     }
-    return collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
-                                        "SoaColumns") +
-           std::to_string(fieldTypes.size()) + "<" + formatTemplateArgs(fieldTypes) + ">";
+    return collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "SoaColumns") +
+           "<" + formatTemplateArgs(fieldTypes) + ">";
   };
 
   auto makeChunkHelperBasePath = [](const std::string &suffix, size_t fieldCount) {
@@ -317,9 +316,8 @@ bool emitReflectionSoaSchemaStorageHelpers(ReflectionGeneratedHelperContext &con
                                           "soaColumn") +
              suffix;
     }
-    return collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
-                                        "soaColumns") +
-           std::to_string(fieldCount) + suffix;
+    return collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "soaColumns") +
+           suffix;
   };
 
   std::vector<std::string> chunkTypeNames;
@@ -358,7 +356,7 @@ bool emitReflectionSoaSchemaStorageHelpers(ReflectionGeneratedHelperContext &con
     Expr chunkBinding =
         makeTypeBinding("chunk" + std::to_string(chunkIndex), chunkTypeNames[chunkIndex], storageStruct.namespacePrefix, true);
     appendPublicVisibility(chunkBinding);
-    // A one-field chunk is a `SoaColumn<T>{}` like the wider chunks' `SoaColumnsN<...>{}` (the same empty column
+    // A one-field chunk is a `SoaColumn<T>{}` like the wider chunks' `SoaColumns<...>{}` (the same empty column
     // `soaColumnNew<T>()` returns): a generated `soaColumnNew<T>()` call was not instantiated when nothing else used
     // it, and a one-field storage failed to lower.
     chunkBinding.mutableArgs().push_back(makeBraceConstructorCall(chunkTypeNames[chunkIndex]));

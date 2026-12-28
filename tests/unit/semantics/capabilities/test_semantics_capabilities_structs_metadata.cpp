@@ -378,8 +378,7 @@ main() {
   CHECK(storageChunk.name() == "chunk0");
   REQUIRE(storageChunk.args().size() == 1);
   REQUIRE(storageChunk.transforms().size() >= 3);
-  CHECK(storageChunk.transforms()[0].name.rfind("/std/collections/soa_storage/SoaColumns2", 0) ==
-        0);
+  CHECK(storageChunk.transforms()[0].name.rfind("/std/collections/soa_storage/SoaColumns", 0) == 0);
   CHECK(storageChunk.transforms()[0].templateArgs.empty());
   CHECK(storageChunk.transforms()[1].name == "mut");
   CHECK(storageChunk.transforms()[2].name == "public");
@@ -389,18 +388,18 @@ main() {
   REQUIRE(storageCountHelper->parameters.size() == 1);
   REQUIRE(storageCountHelper->returnExpr.has_value());
   CHECK(storageCountHelper->returnExpr->kind() == primec::Expr::Kind::Call);
-  CHECK(storageCountHelper->returnExpr->name().rfind(
-            "/std/collections/soa_storage/soaColumns2Count", 0) == 0);
+  CHECK(storageCountHelper->returnExpr->name().rfind("/std/collections/soa_storage/soaColumnsCount",
+                                                     0) == 0);
   REQUIRE(storageCapacityHelper->parameters.size() == 1);
   REQUIRE(storageCapacityHelper->returnExpr.has_value());
   CHECK(storageCapacityHelper->returnExpr->kind() == primec::Expr::Kind::Call);
   CHECK(storageCapacityHelper->returnExpr->name().rfind(
-            "/std/collections/soa_storage/soaColumns2Capacity", 0) == 0);
+            "/std/collections/soa_storage/soaColumnsCapacity", 0) == 0);
   REQUIRE(storageReserveHelper->parameters.size() == 2);
   // One in-place chunk helper call per chunk.
   REQUIRE(storageReserveHelper->statements.size() == 1);
   CHECK(storageReserveHelper->statements[0].name().rfind(
-            "/std/collections/soa_storage/soaColumns2Reserve", 0) == 0);
+            "/std/collections/soa_storage/soaColumnsReserve", 0) == 0);
   REQUIRE(storageReserveHelper->statements[0].args().size() == 2);
   CHECK(storageReserveHelper->statements[0].args()[0].isFieldAccess);
   REQUIRE(storageClearHelper->parameters.size() == 1);
@@ -524,7 +523,7 @@ main() {
   CHECK(secondChunk.name() == "chunk1");
   REQUIRE(firstChunk.transforms().size() >= 3);
   REQUIRE(secondChunk.transforms().size() >= 3);
-  CHECK(firstChunk.transforms()[0].name.rfind("/std/collections/soa_storage/SoaColumns16", 0) == 0);
+  CHECK(firstChunk.transforms()[0].name.rfind("/std/collections/soa_storage/SoaColumns", 0) == 0);
   CHECK(firstChunk.transforms()[0].templateArgs.empty());
   CHECK(secondChunk.transforms()[0].name.rfind("/std/collections/soa_storage/SoaColumn", 0) == 0);
   CHECK(secondChunk.transforms()[0].templateArgs.empty());
@@ -532,11 +531,11 @@ main() {
   CHECK(storageNewHelper->returnExpr->kind() == primec::Expr::Kind::Call);
   CHECK(storageNewHelper->returnExpr->name() == "/Item/SoaSchemaStorage");
   REQUIRE(storageCountHelper->returnExpr.has_value());
-  CHECK(storageCountHelper->returnExpr->name().rfind(
-            "/std/collections/soa_storage/soaColumns16Count", 0) == 0);
+  CHECK(storageCountHelper->returnExpr->name().rfind("/std/collections/soa_storage/soaColumnsCount",
+                                                     0) == 0);
   REQUIRE(storageCapacityHelper->returnExpr.has_value());
   CHECK(storageCapacityHelper->returnExpr->name().rfind(
-            "/std/collections/soa_storage/soaColumns16Capacity", 0) == 0);
+            "/std/collections/soa_storage/soaColumnsCapacity", 0) == 0);
   CHECK(storageReserveHelper->statements.size() == 2);
   CHECK(storageClearHelper->statements.size() == 2);
   CHECK(storageDestroyHelper->parameters.empty());
