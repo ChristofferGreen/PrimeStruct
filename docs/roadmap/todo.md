@@ -168,15 +168,14 @@ of sync with them.
 | TODO-8047 | Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission | ready | ssa-opt-wasm-cfg |
 | TODO-8048 | Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir` | ready | ssa-opt-branch-inv |
 | TODO-8049 | Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills | ready | ssa-opt-coalesce |
-| TODO-8050 | Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2` | deferred | ssa-opt-sext-elim |
-| TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering | deferred | ssa-opt-iv-switch |
-| TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | deferred | ssa-vm-direct |
+| TODO-8050 | Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2` | ready | ssa-opt-sext-elim |
+| TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering | ready | ssa-opt-iv-switch |
+| TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | ready | ssa-vm-direct |
 | TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | blocked | ssa-loop-mem2reg |
 | TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering | deferred | simd-ir |
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8076 | Refresh stale outline/embed goldens and lowerer/map/Wasm unit locks on `master` | ready | gate-locks-goldens |
 
 ### Ready Now
 
@@ -187,6 +186,9 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-8047 (ssa-opt-wasm-cfg): Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission
 - TODO-8048 (ssa-opt-branch-inv): Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir`
 - TODO-8049 (ssa-opt-coalesce): Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills
+- TODO-8050 (ssa-opt-sext-elim): Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2`
+- TODO-8051 (ssa-opt-iv-switch): Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
+- TODO-8052 (ssa-vm-direct): Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
 
 ### Immediate Next 10
 
@@ -195,13 +197,15 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 3. TODO-8047
 4. TODO-8048
 5. TODO-8049
+6. TODO-8050
+7. TODO-8051
+8. TODO-8052
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Release gate regressions (native-ssa-regalloc, soa-reflection-image-meta, gate-locks-goldens): claimed TODO-8076
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048, TODO-8049; deferred queue wave TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048, TODO-8049, TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
@@ -908,8 +912,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8050: Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2`
   - owner: ai
-  - status: deferred
-  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
+  - status: ready
   - created_at: 2026-12-23
   - phase: SSA optimizer passes wave 3 (2026-12-23)
   - parallel_track: ssa-opt-sext-elim
@@ -922,8 +925,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8051: Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
   - owner: ai
-  - status: deferred
-  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
+  - status: ready
   - created_at: 2026-12-23
   - phase: SSA optimizer passes wave 3 (2026-12-23)
   - parallel_track: ssa-opt-iv-switch
@@ -936,8 +938,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8052: Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
   - owner: ai
-  - status: deferred
-  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
+  - status: ready
   - created_at: 2026-12-23
   - phase: Direct SSA backends (2026-12-23)
   - parallel_track: ssa-vm-direct
@@ -1016,16 +1017,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8076: Refresh stale outline/embed goldens and lowerer/map/Wasm unit locks on `master`
-  - owner: ai
-  - status: ready
-  - claimed_by: coordinator (workspaces/agent-soa-image/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-28
-  - phase: Release gate bug fixes (2026-12-28)
-  - parallel_track: gate-locks-goldens
-  - scope: Fix the remaining 6 unit/golden test failures left behind by earlier `master` commits: (1) `MapValue<K, V>()` `summary(...)` lock in `test_semantics_calls_and_flow_collections_count_helpers_and_bare_map_calls.cpp:791` (from `0a61394f9`); (2) `IrLowererBindingTypeHelpers.cpp` `"SoaVector"` source lock in `test_ir_pipeline_validation_ir_lowerer_uninitialized_type_helpers_build_storage_resolver_from_definition_field_ind.cpp:378` (from `42473ae1a`); (3) `wasm emitter gives an if that yields a value the type of its arms` local-section byte sequence in `test_ir_pipeline_wasm.cpp:526` (from `bcf03a5d7` structured Wasm emission); (4) `tests/fixtures/outline/todo_web.outline.json` (`emit_outline_5_8`) and `coverage.outline.json` / `trust.outline.json` (`ir_test_command_cli`) after `fd1782822`/`7adf311c0`; and (5) `embed_fixture_bytecode.h` (`PrimeStruct_embed_script_engine`) after SSA `-O2` pass additions.
-  - repro: run CTest shards `614`, `626`, `822`, `2044`, `2534`, and `14`.
-  - acceptance:
-    - CTest shards `PrimeStruct_embed_script_engine`, `PrimeStruct_primestruct_ir_pipeline_validation_cases_1101_1110`, `PrimeStruct_primestruct_ir_pipeline_validation_cases_1221_1230`, `PrimeStruct_primestruct_semantics_calls_flow_collections_calls_flow_collections_261_270`, `PrimeStruct_primestruct_compile_run_text_filters_emit_outline_5_8`, and `PrimeStruct_primestruct_ir_test_command_cli` all pass
-  - stop_rule: the six unit locks and golden fixtures above only.
