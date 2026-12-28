@@ -439,15 +439,65 @@ TEST_CASE("wasm emitter wraps a narrowed i64 and extends a widened i32") {
 }
 
 TEST_CASE("wasm emitter converts an earlier mismatched integer operand before pushing the next") {
-  primec::IrFunction mainFn;
-  mainFn.instructions.push_back({primec::IrOpcode::PushI32, 3});
-  mainFn.instructions.push_back({primec::IrOpcode::PushI64, 4});
-  mainFn.instructions.push_back({primec::IrOpcode::AddI64, 0});
-  mainFn.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
-  const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
+  SUBCASE("widens an earlier i32 operand for AddI64") {
+    primec::IrFunction mainFn;
+    mainFn.instructions.push_back({primec::IrOpcode::PushI32, 3});
+    mainFn.instructions.push_back({primec::IrOpcode::PushI64, 4});
+    mainFn.instructions.push_back({primec::IrOpcode::AddI64, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
+    const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
 
-  // zero locals: i32.const 3, i64.extend_i32_s, i64.const 4, i64.add, return
-  CHECK(containsByteSequence(bytes, {0x00, 0x41, 0x03, 0xac, 0x42, 0x04, 0x7c, 0x0f}));
+    // zero locals: i32.const 3, i64.extend_i32_s, i64.const 4, i64.add, return
+    CHECK(containsByteSequence(bytes, {0x00, 0x41, 0x03, 0xac, 0x42, 0x04, 0x7c, 0x0f}));
+  }
+
+  SUBCASE("converts i32 and f32 StoreIndirect values to slots") {
+    primec::IrFunction mainFn;
+    mainFn.instructions.push_back({primec::IrOpcode::PushI32, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::AddressOfLocal, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::PushI32, 7});
+    mainFn.instructions.push_back({primec::IrOpcode::StoreIndirect, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::Pop, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::AddressOfLocal, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::PushF32, 0x3f800000u});
+    mainFn.instructions.push_back({primec::IrOpcode::StoreIndirect, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::Pop, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::PushI32, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
+    const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
+
+    // i32.const 7, i64.extend_i32_s
+    CHECK(containsByteSequence(bytes, {0x41, 0x07, 0xac}));
+    // f32.const 1.0, i32.reinterpret_f32, i64.extend_i32_u
+    CHECK(containsByteSequence(bytes, {0x43, 0x00, 0x00, 0x80, 0x3f, 0xbc, 0xad}));
+  }
+
+  SUBCASE("converts i32 AtomicExchange and AtomicCompareExchange operands to slots") {
+    primec::IrFunction mainFn;
+    mainFn.instructions.push_back({primec::IrOpcode::PushI32, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::StoreLocal, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::AddressOfLocal, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::PushI32, 1});
+    mainFn.instructions.push_back({primec::IrOpcode::PushI32, 2});
+    mainFn.instructions.push_back({primec::IrOpcode::AddI32, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::AtomicExchange, 32});
+    mainFn.instructions.push_back({primec::IrOpcode::Pop, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::AddressOfLocal, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::PushI32, 3});
+    mainFn.instructions.push_back({primec::IrOpcode::PushI32, 4});
+    mainFn.instructions.push_back({primec::IrOpcode::AddI32, 0});
+    mainFn.instructions.push_back({primec::IrOpcode::PushI32, 5});
+    mainFn.instructions.push_back({primec::IrOpcode::AtomicCompareExchange, 32});
+    mainFn.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
+    const std::vector<uint8_t> bytes = emitSingleFunctionModule(std::move(mainFn));
+
+    // AddI32 (0x6a) is extended via i64.extend_i32_s (0xac) before i32.wrap_i64 (0xa7).
+    CHECK(containsByteSequence(bytes, {0x41, 0x01, 0x41, 0x02, 0x6a, 0xac, 0xa7, 0xac}));
+    // AtomicCompareExchange converts both the non-constant i32 expected value and i32 desired value to i64 slots.
+    CHECK(containsByteSequence(bytes,
+                               {0x41, 0x03, 0x41, 0x04, 0x6a, 0xac, 0x41, 0x05, 0xac, 0xa7, 0xac}));
+  }
 }
 
 TEST_CASE("wasm emitter types the parameters of a function by what its calls pass") {

@@ -732,16 +732,7 @@ private:
       // Emit any operands not already matched on top of the Wasm operand stack.
       const size_t matched = plan.firstOperandMatch[i];
       for (size_t j = matched; j < inst.operands.size(); ++j) {
-        uint8_t want = j < wanted.size() ? wanted[j] : WasmTypeUnknown;
-        if (inst.op == IrOpcode::StoreIndirect && j == 1) {
-          want = WasmTypeSlot;
-        } else if ((inst.op == IrOpcode::AtomicStore || inst.op == IrOpcode::AtomicAdd ||
-                    inst.op == IrOpcode::AtomicExchange) &&
-                   j == 1) {
-          want = WasmTypeSlot;
-        } else if (inst.op == IrOpcode::AtomicCompareExchange && j >= 1) {
-          want = WasmTypeSlot;
-        }
+        const uint8_t want = j < wanted.size() ? wanted[j] : WasmTypeUnknown;
         if (!emitOperand(inst.operands[j], want, blockId, blockTempLocals)) {
           ok = false;
           break;
@@ -750,16 +741,10 @@ private:
       if (!ok) {
         break;
       }
-      // If the single matched top operand needs conversion (for StoreIndirect/Atomic/etc. or normal op).
+      // If the single matched top operand needs conversion.
       if (matched > 0 && matched == inst.operands.size()) {
         const size_t last = matched - 1;
-        uint8_t want = last < wanted.size() ? wanted[last] : WasmTypeUnknown;
-        if ((inst.op == IrOpcode::StoreIndirect || inst.op == IrOpcode::AtomicStore ||
-             inst.op == IrOpcode::AtomicAdd || inst.op == IrOpcode::AtomicExchange ||
-             inst.op == IrOpcode::AtomicCompareExchange) &&
-            last >= 1) {
-          want = WasmTypeSlot;
-        }
+        const uint8_t want = last < wanted.size() ? wanted[last] : WasmTypeUnknown;
         const uint8_t actual = valueType(inst.operands[last]);
         if (actual != want && actual != WasmTypeUnknown && want != WasmTypeUnknown) {
           if (!emitConversion(actual, want)) {

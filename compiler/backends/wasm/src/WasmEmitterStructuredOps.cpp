@@ -401,7 +401,7 @@ bool getStructuredOpWantedTypes(const SsaInstruction &inst,
     result = WasmTypeSlot;
     return true;
   case IrOpcode::StoreIndirect:
-    wanted = {WasmTypeI64, WasmTypeUnknown};
+    wanted = {WasmTypeI64, WasmTypeSlot};
     result = WasmTypeSlot;
     return true;
   case IrOpcode::AtomicLoad:
@@ -409,15 +409,15 @@ bool getStructuredOpWantedTypes(const SsaInstruction &inst,
     result = WasmTypeSlot;
     return true;
   case IrOpcode::AtomicStore:
-    wanted = {WasmTypeI64, WasmTypeUnknown};
+    wanted = {WasmTypeI64, WasmTypeSlot};
     return true;
   case IrOpcode::AtomicAdd:
   case IrOpcode::AtomicExchange:
-    wanted = {WasmTypeI64, WasmTypeUnknown};
+    wanted = {WasmTypeI64, WasmTypeSlot};
     result = WasmTypeSlot;
     return true;
   case IrOpcode::AtomicCompareExchange:
-    wanted = {WasmTypeI64, WasmTypeUnknown, WasmTypeUnknown};
+    wanted = {WasmTypeI64, WasmTypeSlot, WasmTypeSlot};
     result = WasmTypeI32;
     return true;
   case IrOpcode::MutexLock:
