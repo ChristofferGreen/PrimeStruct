@@ -3655,6 +3655,7 @@ are left unarchived.
 | TODO-8075 | Update `[Reflection generate(SoaSchema)]` for variadic `SoaColumns` and add split `std/image` `.psmeta` man... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8076 | Refresh stale outline/embed goldens and lowerer/map/Wasm unit locks on `master` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8077 | Convert `StoreIndirect` and `Atomic*` value operands to `WasmTypeSlot` in `WasmEmitterStructuredOps` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
+| TODO-8078 | Retire obsolete SoA test-duration waiver and stale 2400s comment | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 
 <!-- INDEX-END -->
 

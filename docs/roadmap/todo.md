@@ -176,7 +176,6 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8078 | Retire obsolete SoA test-duration waiver and stale 2400s comment | ready | test-duration-waiver |
 
 ### Ready Now
 
@@ -1018,16 +1017,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8078: Retire obsolete SoA test-duration waiver and stale 2400s comment
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-retire-soa-waiver/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-28
-  - parallel_track: test-duration-waiver
-  - scope: Remove the obsolete `calls_flow_collections_201_210$` entry from `scripts/checks/test_duration_waivers.json`, update the stale example docstring in `scripts/checks/check_test_duration_budget.py`, and remove the stale `2400s` / `1762s` SoA comment above `TIMEOUT 300` in `cmake/PrimeStructManagedSemanticsSuites.cmake` now that variadic `SoaColumns` packs make the shard finish in ~4.44s.
-  - acceptance:
-    - `scripts/checks/test_duration_waivers.json` is `{}`
-    - stale `2400s` / `1762s` SoA waiver text is removed from `cmake/PrimeStructManagedSemanticsSuites.cmake` and `scripts/checks/check_test_duration_budget.py`
-    - `test_duration` and `calls_flow_collections_201_210` CTest checks pass
-  - stop_rule: waiver file, stale comments, and verification only.
