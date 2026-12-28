@@ -159,7 +159,6 @@ of sync with them.
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | deferred | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | deferred | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | blocked | gemini-audit |
-| TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | blocked | ssa-lowerer |
 | TODO-8031 | Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam | ready | ssa-lowerer |
 | TODO-8032 | Emit typed signatures and local/slot types from `HirModule` during lowering | blocked | ssa-lowerer |
@@ -176,10 +175,13 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
+| TODO-8079 | Handle Z3 `push canceled` under tiny `--prove-rlimit` as `solver_timeout` instead of exit 2 | deferred | verify-smt |
+| TODO-8080 | Decide `binary_search.prime` `decreases` under default `--prove-rlimit` on Z3 5.3.3 | deferred | verify-smt |
+| TODO-8081 | Reject `bounded(N)` under `--prove-strict` even on functions without loops | deferred | verify-smt |
 
 ### Ready Now
 
-Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`, `TODO-8009`) are omitted here.
+Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
 - TODO-8031 (ssa-lowerer): Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam
 - TODO-8046 (ssa-opt-escape): Add SSA per-slot escape analysis in `ssaLocalEscape` so comparison-only and disjoint `AddressOfLocal`s stop pinning unrelated locals
@@ -219,7 +221,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Test stability (deferred): TODO-6393, TODO-6153
 - Semantic memory (deferred): TODO-6305, TODO-6356
 - Native arenas (deferred): TODO-6306
-- Formal verification: ready on person/z3 TODO-8009
 
 ### Execution Queue
 
@@ -228,7 +229,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 3. SSA backends and wrap-opcode retirement: TODO-7391 -> TODO-7392, TODO-7393 -> TODO-6862.
 4. Portable SIMD lane: TODO-8054 -> TODO-8055 -> TODO-8056, TODO-8057.
 5. Native runtime and numeric parity lane (needs Linux x86_64): TODO-7492 -> TODO-6866; TODO-7546; TODO-6318 -> TODO-6315; TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
-6. Waiting on a person, real window, or idle/public machine: TODO-5603, TODO-6019, TODO-6256, TODO-6359, TODO-6367, TODO-7581, TODO-8001, TODO-8009, TODO-5545, TODO-5821, TODO-6563, TODO-6716, TODO-6888, TODO-6612.
+6. Waiting on a person, real window, or idle/public machine: TODO-5603, TODO-6019, TODO-6256, TODO-6359, TODO-6367, TODO-7581, TODO-8001, TODO-5545, TODO-5821, TODO-6563, TODO-6716, TODO-6888, TODO-6612.
 7. Deferred waiting on a decision or trigger: TODO-5533, TODO-6393, TODO-6153, TODO-6438, TODO-6446, TODO-5932, TODO-6276, TODO-6277, TODO-6305, TODO-6356, TODO-6306.
 
 ### Task Blocks
@@ -792,19 +793,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: numeric semantics unification and native stack-template deduplication only.
   - notes: split 2026-12-12 into TODO-7490 (differential matrix), TODO-7491 (arm64 shared encodings) and TODO-7492 (x86_64, blocked on an x86_64 machine); TODO-7490 and TODO-7491 landed. The first acceptance line already holds: `VmFastKernel`, `VmExecutionKernel` and `VmKernelBoundary` call `evalPureOpcode`, as the folder and the C++ emitters do.
 
-- [~] TODO-8009: A person runs `primec --prove` with z3 on the proof fixtures and the solver tests
-  - owner: person
-  - status: ready
-  - claimed_by: antigravity (master), 2026-12-28
-  - created_at: 2026-12-21
-  - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`, section 5.2)
-  - parallel_track: verify-smt
-  - scope: `TODO-7724` was built on a machine with no SMT solver, so no script it emits has been run by z3 or cvc5. On a machine with z3 (and, if possible, cvc5) on PATH: run `primec --prove tests/fixtures/prove/index_of_max.prime`, `binary_search.prime` and `data_types.prime` (all obligations should be `proved`, exit 0), the three `binary_search_*` variants (each should end with a `failed` or `unknown` obligation: off-by-one at `invariant-entry`, `(lo + hi) / 2` at `bounds`, no `decreases` at `termination`), and `ctest -R prove_solver` (it must run, not skip). Check that `(set-option :rlimit N)` is accepted by the solver and that a small `--prove-rlimit` gives `unknown` and not a wall-clock result; check that the quantified `binary_search` obligations are decided inside the default budget. `TODO-7725` (vacuity checks, `--prove-strict`, `.ps/proof-cache/`) was also tested only against the stand-in solver: with a real solver, `primec --prove` on a program with `require(x > 0, x < 0)` must print `vacuous` and exit 1, one with `ensure(true)` must print a `warning` and exit 0, no fixture may get a vacuity finding, a second run in a scratch directory must leave `.ps/proof-cache/` entries that the first run wrote and run no solver, and `--prove-strict` must reject `assume` and `bounded(N)` (the real-solver cases of the `prove_solver` suite cover the first three). `TODO-7726` (counterexample replay and the 4-class JSON diagnostics) was also tested only against the stand-in solver and hand-written models: with a real solver, `ctest -R prove_solver` must run its case "the solver's models are replayed and classified under --emit-diagnostics" green, and `primec --prove --emit-diagnostics tests/fixtures/prove/midpoint_i8.prime`, `index_of_max_weak.prime`, `callee_underspecified.prime` and `binary_search.prime --prove-rlimit 1` must print the `proof` classes `counterexample_confirmed` (`vm_verified: true`), `invariant_too_weak` (listing `best`), `callee_contract_insufficient` (naming `/clamp_positive`) and `solver_timeout`, with no `model_problem`; any model form z3 or cvc5 prints that `compiler/driver/src/prove/ProveModel.cpp` does not read is its own leaf (attach the `(get-model)` output), and so is a solver that rejects `(set-option :produce-models true)` before `(set-logic ALL)`.
-  - acceptance:
-    - a note in `docs/roadmap/todo_log.md` under `TODO-8009` with the solver version and the result of each run above
-    - each wrong answer, syntax error from the solver or obligation that is `unknown` under the default budget gets its own leaf with the script (`--emit-smt`) attached
-  - stop_rule: running and recording; fixes are their own leaves.
-
 - [ ] TODO-8024: Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
   - owner: ai
   - status: blocked
@@ -1018,3 +1006,38 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
+
+- [ ] TODO-8079: Handle Z3 `push canceled` under tiny `--prove-rlimit` as `solver_timeout` instead of exit 2
+  - owner: ai
+  - status: deferred
+  - created_at: 2026-12-28
+  - phase: Formal Verification — Phase 3 follow-up (found by TODO-8009)
+  - parallel_track: verify-smt
+  - scope: On Z3 5.3.3, `primec --prove --prove-rlimit 1 tests/fixtures/prove/binary_search.prime` fails with exit 2 (`z3 rejected the script of /binary_search: (error "line 11 column 7: push canceled")`) instead of classifying the obligation as `unknown`/`solver_timeout` (whereas `--prove-rlimit 10000` classifies cleanly as `solver_timeout` with `reason: "canceled"`). Recognize Z3's `push canceled` error as budget exhaustion/`unknown` in `ProveSolver.cpp`.
+  - acceptance:
+    - `primec --prove --emit-diagnostics --prove-rlimit 1 tests/fixtures/prove/binary_search.prime` emits `solver_timeout` (not exit 2 script rejection)
+    - unit test in `prove_solver` covers the `push canceled` response form
+  - stop_rule: `ProveSolver.cpp` cancellation handling and test only.
+
+- [ ] TODO-8080: Decide `binary_search.prime` `decreases` under default `--prove-rlimit` on Z3 5.3.3
+  - owner: ai
+  - status: deferred
+  - created_at: 2026-12-28
+  - phase: Formal Verification — Phase 3 follow-up (found by TODO-8009)
+  - parallel_track: verify-smt
+  - scope: On Z3 5.3.3 (macOS arm64), `primec --prove tests/fixtures/prove/binary_search.prime` proves 21/22 obligations under the default `--prove-rlimit 5000000` and reports obligation 18 (`decreases`) as `unknown` (`reason: "unknown"`, `budget_exhausted: false`); `--prove-rlimit 10000000` proves 22/22 (exit 0). Repro script: `primec --emit-smt tests/fixtures/prove/binary_search.prime`. Investigate the generated `decreases` assertion (or Z3 5.3.3 default rlimit / quantifier instantiation).
+  - acceptance:
+    - `primec --prove tests/fixtures/prove/binary_search.prime` reports 22/22 proved (exit 0) on Z3 5.3.3 with default settings
+  - stop_rule: `binary_search.prime` `decreases` decision under default budget only.
+
+- [ ] TODO-8081: Reject `bounded(N)` under `--prove-strict` even on functions without loops
+  - owner: ai
+  - status: deferred
+  - created_at: 2026-12-28
+  - phase: Formal Verification — Phase 3 follow-up (found by TODO-8009)
+  - parallel_track: verify-smt
+  - scope: On a `[i32 pure effects(none) prove bounded(4)] f([i32] x) { return(x) }` program, `primec --prove --prove-strict` exited 0 with `0 obligations` instead of rejecting `bounded(4)`. Ensure `rejectUnderStrict` in `ProveCommand.cpp` rejects `bounded(N)` consistently whenever declared on a `[prove]` function (or document/reject useless `bounded(N)` on loop-free functions).
+  - acceptance:
+    - `primec --prove --prove-strict` rejects `bounded(4)` on the minimal repro above (exit 1)
+    - unit test covers `--prove-strict` rejection of `bounded(N)`
+  - stop_rule: `--prove-strict` `bounded(N)` handling and test only.
