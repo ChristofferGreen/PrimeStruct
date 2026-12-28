@@ -178,6 +178,7 @@ of sync with them.
 | TODO-8079 | Handle Z3 `push canceled` under tiny `--prove-rlimit` as `solver_timeout` instead of exit 2 | deferred | verify-smt |
 | TODO-8080 | Decide `binary_search.prime` `decreases` under default `--prove-rlimit` on Z3 5.3.3 | deferred | verify-smt |
 | TODO-8081 | Reject `bounded(N)` under `--prove-strict` even on functions without loops | deferred | verify-smt |
+| TODO-8083 | Remove the last 5 `compiler/ir/lowerer/*` collection surface-audit exemptions | ready | lowerer-exemptions |
 
 ### Ready Now
 
@@ -1041,3 +1042,16 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `primec --prove --prove-strict` rejects `bounded(4)` on the minimal repro above (exit 1)
     - unit test covers `--prove-strict` rejection of `bounded(N)`
   - stop_rule: `--prove-strict` `bounded(N)` handling and test only.
+
+- [~] TODO-8083: Remove the last 5 `compiler/ir/lowerer/*` collection surface-audit exemptions
+  - owner: ai
+  - status: ready
+  - claimed_by: antigravity (workspaces/agent-lsp-phase2/PrimeStruct), 2026-12-28
+  - created_at: 2026-12-28
+  - parallel_track: lowerer-exemptions
+  - scope: Migrate the last 5 `compiler/ir/lowerer/*` rows out of `scripts/checks/surface_audit_exemptions.txt` (`IrLowererAccessLoadHelpersFileLocal.h`, `IrLowererBuiltinNameHelpers.cpp`, `IrLowererSetupTypeCollectionHelpers.cpp`, `IrLowererInlineStructArgHelpers.cpp`, `IrLowererStructSlotLayoutHelpers.cpp`) by routing remaining collection-path/helper checks through `compiler/support` (`StdlibCollectionPaths.h`, `CollectionHelperNames.h`, `CollectionSpellingClassifier.cpp`, `StdlibSurfaceRegistry.cpp`). Remove those 5 rows from `scripts/checks/surface_audit_exemptions.txt` and lower the cap in `scripts/checks/check_collection_audit_exemption_count.py`.
+  - acceptance:
+    - only the 4 `compiler/support/*` rows remain in `scripts/checks/surface_audit_exemptions.txt`
+    - all 5 collection surface-audit check scripts pass
+    - relevant IR lowerer / backend tests and `check_format.py` pass
+  - stop_rule: `compiler/support/*`, the 5 lowerer files, exemption file/cap, and verification tests only (no `SemanticProduct` schema redesign).
