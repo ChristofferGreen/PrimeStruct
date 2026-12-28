@@ -3646,6 +3646,7 @@ are left unarchived.
 | TODO-8066 | Replace hardcoded `SoaColumns2`..`SoaColumns16` overlays with variadic `SoaColumns<Ts...>` via mapped type... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-24 |
 | TODO-8067 | Replace remaining fixed-arity and type-suffixed stdlib overlays (`mapSingle`/`mapPair`, `soaVectorSingle`,... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-24 |
 | TODO-8068 | Clean up generated API docs by filtering internal substrates/intrinsics, grouping methods under owning type... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-24 |
+| TODO-8069 | Isolate `primec build` dry-run fixture tests in scratch directories and skip `.ps/` caches in health/LOC scans | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 
 <!-- INDEX-END -->
 

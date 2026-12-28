@@ -176,7 +176,6 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8069 | Isolate `primec build` dry-run fixture tests in scratch directories and skip `.ps/` caches in health/LOC scans | ready | build-test-hygiene |
 | TODO-8070 | Retire dead raise-lint collection exemptions, update stale stdlib/string docs, and enforce `todo.md` queue invariants | ready | roadmap-stdlib-hygiene |
 | TODO-8071 | Fix `primec-lsp` mid-edit symbol retention, cross-file diagnostics, hover fallback, UTF-16 positions, protocol guards, and naming | ready | lsp-reliability |
 | TODO-8072 | Fix GitHub Actions CI `ccache` caching, `api-docs.yml` compiler triggers, and `z3` solver provisioning | ready | ci-workflows |
@@ -207,7 +206,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Repo, LSP, and CI bug fixes (build-test-hygiene, roadmap-stdlib-hygiene, lsp-reliability, ci-workflows): claimed TODO-8069; ready TODO-8070, TODO-8071, TODO-8072
+- Repo, LSP, and CI bug fixes (roadmap-stdlib-hygiene, lsp-reliability, ci-workflows): ready TODO-8070, TODO-8071, TODO-8072
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048; deferred queue wave TODO-8049, TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
@@ -1024,21 +1023,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8069: Isolate `primec build` dry-run fixture tests in scratch directories and skip `.ps/` caches in health/LOC scans
-  - owner: ai
-  - status: ready
-  - claimed_by: coordinator (workspaces/agent-build-test-hygiene/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-28
-  - phase: Repository audit bug fixes (2026-12-28)
-  - parallel_track: build-test-hygiene
-  - scope: `tests/unit/backend_host/test_build_graph.cpp` runs five `primec build` cases (`project`, `project_local_run`, `project_jobs`, `project_type_error`, `project_effects`) directly against `tests/fixtures/build/*` instead of a scratch copy, causing `primec build --dry-run` to write `.ps/cache/make-script-*.cache.ir` into the source tree and `projectCopy(...)` to copy any existing `.ps/` cache into scratch test runs. Route every fixture-project `primec build` invocation in `test_build_graph.cpp` through `projectCopy(...)`, strip `.ps` inside `projectCopy(...)` so scratch copies always start cold, and teach `scripts/checks/architecture_health_dashboard.py` (and `scripts/dev/lines_of_code.sh` / `top_lines_of_code.sh` if unguarded) to skip `.ps/` cache directories.
-  - repro: run `PrimeStruct_backend_runtime_tests --test-suite=primestruct.backend.build_graph` and inspect `git status --ignored -s tests/fixtures/build/` plus `python3 scripts/checks/architecture_health_dashboard.py`.
-  - acceptance:
-    - running `primestruct.backend.build_graph` leaves zero `.ps/` directories under `tests/fixtures/build/`
-    - `projectCopy` strips any accidental `.ps` directory from the destination scratch copy
-    - `architecture_health_dashboard.py` ignores `.ps/` directories and includes a regression test
-  - stop_rule: `test_build_graph.cpp` fixture isolation and `.ps/` directory filtering in repo size/health scripts only.
 
 - [ ] TODO-8070: Retire dead raise-lint collection exemptions, update stale stdlib/string docs, and enforce `todo.md` queue invariants
   - owner: ai
