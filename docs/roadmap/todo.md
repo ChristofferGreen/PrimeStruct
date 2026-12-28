@@ -163,7 +163,6 @@ of sync with them.
 | TODO-8031 | Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam | ready | ssa-lowerer |
 | TODO-8032 | Emit typed signatures and local/slot types from `HirModule` during lowering | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
-| TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | ready | ssa-vm-direct |
 | TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | blocked | ssa-loop-mem2reg |
 | TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering | deferred | simd-ir |
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
@@ -172,6 +171,7 @@ of sync with them.
 | TODO-8079 | Handle Z3 `push canceled` under tiny `--prove-rlimit` as `solver_timeout` instead of exit 2 | deferred | verify-smt |
 | TODO-8080 | Decide `binary_search.prime` `decreases` under default `--prove-rlimit` on Z3 5.3.3 | deferred | verify-smt |
 | TODO-8081 | Reject `bounded(N)` under `--prove-strict` even on functions without loops | deferred | verify-smt |
+| TODO-8084 | Fix `SsaToPsir` live block-param slot reuse on backedges when `emptyStackBetweenBlocks=false` | deferred | ssa-to-psir |
 
 ### Ready Now
 
@@ -182,13 +182,12 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 ### Immediate Next 10
 
 1. TODO-8031
-2. TODO-8052
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
@@ -206,7 +205,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 ### Execution Queue
 
 1. Unclaimed ready leaves in the order of Immediate Next 10; a leaf with a `claimed_by` belongs to its worker.
-2. Direct SSA lowering and optimizer lane: TODO-8031 -> TODO-8032 -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861; SSA wave leaves..TODO-8052 -> TODO-8053.
+2. Direct SSA lowering and optimizer lane: TODO-8031 -> TODO-8032 -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861; SSA wave leaves.. -> TODO-8053.
 3. SSA backends and wrap-opcode retirement: TODO-7391 -> TODO-7392, TODO-7393 -> TODO-6862.
 4. Portable SIMD lane: TODO-8054 -> TODO-8055 -> TODO-8056, TODO-8057.
 5. Native runtime and numeric parity lane (needs Linux x86_64): TODO-7492 -> TODO-6866; TODO-7546; TODO-6318 -> TODO-6315; TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
@@ -828,24 +827,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
 
-- [~] TODO-8052: Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-lsp-phase2/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-23
-  - phase: Direct SSA backends (2026-12-23)
-  - parallel_track: ssa-vm-direct
-  - scope: Compile `SsaModule` directly into `VmFastKernel` bytecode/registers so VM execution no longer pays for `SsaToPsir` stack-spill reconstruction and re-decoding. Keep full semantic parity with the existing VM reference execution.
-  - acceptance:
-    - direct SSA-to-VM lowering passes all VM unit, debug/DAP, and `program_matrix` tests
-    - differential parity reports 0 differing against `optcpp`, ARM64 native, and Wasm
-    - `benchmarks/*.prime` run cleanly on the direct-SSA VM path
-  - stop_rule: `VmFastKernel` direct `SsaModule` lowering and tests only.
-
 - [ ] TODO-8053: Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64)
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-8033, TODO-8052
+  - blocked_on: TODO-8033
   - created_at: 2026-12-23
   - phase: Direct SSA backends (2026-12-23)
   - parallel_track: ssa-loop-mem2reg
@@ -945,3 +930,15 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `primec --prove --prove-strict` rejects `bounded(4)` on the minimal repro above (exit 1)
     - unit test covers `--prove-strict` rejection of `bounded(N)`
   - stop_rule: `--prove-strict` `bounded(N)` handling and test only.
+
+- [ ] TODO-8084: Fix `SsaToPsir` live block-param slot reuse on backedges when `emptyStackBetweenBlocks=false`
+  - owner: ai
+  - status: deferred
+  - created_at: 2026-12-28
+  - phase: Direct SSA VM lowering follow-up (found by TODO-8052)
+  - parallel_track: ssa-to-psir
+  - scope: On the hand-built `fib(10)` SSA loop test added in `tests/unit/ir_pipeline/optimizer/test_ir_vm_fast_kernel.cpp`, `convertSsaToPsir` with default `emptyStackBetweenBlocks=false` reuses live block-param slots (`pB` for `sum`, `pA` for `nextI`) before pushing backedge arguments, returning `11` instead of `55` (while both `VmFastKernelFromSsa` and `emptyStackBetweenBlocks=true` return `55`). Fix parallel-copy / slot-liveness ordering in `SsaToPsir.cpp`.
+  - acceptance:
+    - `convertSsaToPsir` with `emptyStackBetweenBlocks=false` returns `55` on the `fib(10)` SSA loop test
+    - `PrimeStruct_ir_ssa_tests` and `PrimeStruct_ir_optimizer_tests` pass
+  - stop_rule: `SsaToPsir.cpp` block-param backedge liveness fix and test only.
