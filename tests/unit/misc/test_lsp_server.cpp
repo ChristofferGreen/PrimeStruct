@@ -1,9 +1,13 @@
 #include "LspJson.h"
 #include "LspServer.h"
 #include "LspTransport.h"
+#include "LspWorkspace.h"
+#include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
 
+#include <filesystem>
+#include <fstream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -373,6 +377,264 @@ TEST_CASE("LSP recovers cleanly from malformed JSON and unknown methods") {
 
   // Subsequent initialize still succeeds
   CHECK(findResponseById(messages, 1)->find("result") != nullptr);
+}
+
+TEST_CASE("LSP retains last-known-good symbols during broken mid-edit changes") {
+  const std::string uri = "file:///tmp/primec_lsp_retain_test.prime";
+  const std::string validSource = "[return<i32>]\n"
+                                  "helper([i32] v) {\n"
+                                  "  return(v)\n"
+                                  "}\n"
+                                  "\n"
+                                  "[return<i32>]\n"
+                                  "main() {\n"
+                                  "  return(helper(42i32))\n"
+                                  "}\n";
+  const std::string brokenSource = "[return<i32>]\n"
+                                   "helper([i32] v) {\n"
+                                   "  return(v)\n"
+                                   "}\n"
+                                   "\n"
+                                   "[return<i32>]\n"
+                                   "main() {\n"
+                                   "  return(helper(42i32\n";
+  const std::string updatedSource = "[return<i32>]\n"
+                                    "helper([i32] v) {\n"
+                                    "  return(v)\n"
+                                    "}\n"
+                                    "\n"
+                                    "[return<i32>]\n"
+                                    "fresh_helper() {\n"
+                                    "  return(7i32)\n"
+                                    "}\n"
+                                    "\n"
+                                    "[return<i32>]\n"
+                                    "main() {\n"
+                                    "  return(helper(42i32))\n"
+                                    "}\n";
+
+  int exitCode = -1;
+  const std::vector<JsonValue> messages = runFramedSession(
+      {
+          R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}})",
+          makeDidOpen(uri, validSource, 1),
+          makeDidChange(uri, brokenSource, 2),
+          makeDocRequest(2, "textDocument/documentSymbol", uri),
+          makePosRequest(3, "textDocument/definition", uri, 7, 11),
+          makePosRequest(4, "textDocument/hover", uri, 7, 11),
+          makeDidChange(uri, updatedSource, 3),
+          makeDocRequest(5, "textDocument/documentSymbol", uri),
+          R"({"jsonrpc":"2.0","id":6,"method":"shutdown"})",
+          R"({"jsonrpc":"2.0","method":"exit"})",
+      },
+      exitCode);
+
+  CHECK(exitCode == 0);
+  const auto diags = findNotifications(messages, "textDocument/publishDiagnostics");
+  REQUIRE(diags.size() >= 3);
+  CHECK(diags[0]->find("params")->find("diagnostics")->asArray().empty());
+  CHECK(!diags[1]->find("params")->find("diagnostics")->asArray().empty());
+  CHECK(diags[2]->find("params")->find("diagnostics")->asArray().empty());
+
+  const JsonValue *retainedSyms = findResponseById(messages, 2)->find("result");
+  REQUIRE(retainedSyms != nullptr);
+  REQUIRE(retainedSyms->isArray());
+  CHECK(!retainedSyms->asArray().empty());
+
+  const JsonValue *defLoc = findResponseById(messages, 3)->find("result");
+  REQUIRE(defLoc != nullptr);
+  REQUIRE(defLoc->isObject());
+  CHECK(defLoc->find("range")->find("start")->intOr("line") == 1);
+
+  const JsonValue *hoverRes = findResponseById(messages, 4)->find("result");
+  REQUIRE(hoverRes != nullptr);
+  REQUIRE(hoverRes->isObject());
+  CHECK(hoverRes->find("contents")->stringOr("value").find("/helper") != std::string::npos);
+
+  const JsonValue *updatedSyms = findResponseById(messages, 5)->find("result");
+  REQUIRE(updatedSyms != nullptr);
+  REQUIRE(updatedSyms->isArray());
+  bool foundFresh = false;
+  for (const JsonValue &sym : updatedSyms->asArray()) {
+    if (sym.stringOr("name") == "fresh_helper") {
+      foundFresh = true;
+    }
+  }
+  CHECK(foundFresh);
+}
+
+TEST_CASE("LSP isolates imported-file errors to the active buffer import range") {
+  const std::filesystem::path dir = primec::testing::testScratchDir("lsp_import_diag");
+  const std::filesystem::path brokenDep = dir / "broken_dep.prime";
+  const std::filesystem::path mainFile = dir / "main.prime";
+
+  {
+    std::ofstream out(brokenDep);
+    REQUIRE(out.good());
+    for (int i = 0; i < 40; ++i) {
+      out << "// filler line\n";
+    }
+    out << "[return<i32>]\n"
+        << "broken_fn() {\n"
+        << "  return(no_such_ident())\n"
+        << "}\n";
+  }
+
+  const std::string mainUri = primec::lsp::pathToFileUri(mainFile.string());
+  const std::string mainSource = "import /broken_dep\n"
+                                 "\n"
+                                 "[return<i32>]\n"
+                                 "main() {\n"
+                                 "  return(broken_fn())\n"
+                                 "}\n";
+
+  int exitCode = -1;
+  const std::vector<JsonValue> messages = runFramedSession(
+      {
+          R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}})",
+          makeDidOpen(mainUri, mainSource, 1),
+          R"({"jsonrpc":"2.0","id":2,"method":"shutdown"})",
+          R"({"jsonrpc":"2.0","method":"exit"})",
+      },
+      exitCode);
+
+  CHECK(exitCode == 0);
+  const auto diags = findNotifications(messages, "textDocument/publishDiagnostics");
+  REQUIRE(!diags.empty());
+  const JsonValue *params = diags[0]->find("params");
+  REQUIRE(params != nullptr);
+  CHECK(params->stringOr("uri") == mainUri);
+  const JsonValue *list = params->find("diagnostics");
+  REQUIRE(list != nullptr);
+  REQUIRE(!list->asArray().empty());
+
+  const JsonValue &diag = list->asArray()[0];
+  const int diagLine = static_cast<int>(diag.find("range")->find("start")->intOr("line"));
+  CHECK(diagLine < 6);
+  const std::string msg = diag.stringOr("message");
+  CHECK(msg.find("broken_dep") != std::string::npos);
+  std::error_code ec;
+  std::filesystem::remove_all(dir, ec);
+}
+
+TEST_CASE("LSP does not fall back to enclosing function on non-symbol positions") {
+  const std::string uri = "file:///tmp/primec_lsp_no_fallback_test.prime";
+  const std::string source = "[return<i32>]\n"
+                             "helper([i32] v) {\n"
+                             "  return(v)\n"
+                             "}\n"
+                             "\n"
+                             "[return<i32>]\n"
+                             "main() {\n"
+                             "  return(helper(42i32))\n"
+                             "}\n";
+
+  int exitCode = -1;
+  const std::vector<JsonValue> messages = runFramedSession(
+      {
+          R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}})",
+          makeDidOpen(uri, source, 1),
+          makePosRequest(2, "textDocument/hover", uri, 7, 0),       // leading whitespace
+          makePosRequest(3, "textDocument/hover", uri, 7, 4),       // keyword `return`
+          makePosRequest(4, "textDocument/definition", uri, 7, 17), // integer literal `42i32`
+          makePosRequest(5, "textDocument/hover", uri, 7, 11),      // callee `helper`
+          makePosRequest(6, "textDocument/definition", uri, 6, 1),  // own name `main`
+          R"({"jsonrpc":"2.0","id":7,"method":"shutdown"})",
+          R"({"jsonrpc":"2.0","method":"exit"})",
+      },
+      exitCode);
+
+  CHECK(exitCode == 0);
+  CHECK(findResponseById(messages, 2)->find("result")->isNull());
+  CHECK(findResponseById(messages, 3)->find("result")->isNull());
+  CHECK(findResponseById(messages, 4)->find("result")->isNull());
+
+  const JsonValue *calleeHover = findResponseById(messages, 5)->find("result");
+  REQUIRE(calleeHover != nullptr);
+  REQUIRE(calleeHover->isObject());
+  CHECK(calleeHover->find("contents")->stringOr("value").find("/helper") != std::string::npos);
+
+  const JsonValue *mainDef = findResponseById(messages, 6)->find("result");
+  REQUIRE(mainDef != nullptr);
+  REQUIRE(mainDef->isObject());
+  CHECK(mainDef->find("range")->find("start")->intOr("line") == 6);
+}
+
+TEST_CASE("LSP handles UTF-16 column positions and CRLF fullDocumentRange") {
+  using primec::lsp::LspRange;
+  using primec::lsp::LspWorkspace;
+
+  // "你好" = 2 BMP chars (6 UTF-8 bytes, 2 UTF-16 units)
+  // "🚀" = 1 astral char (4 UTF-8 bytes, 2 UTF-16 units)
+  const std::string line = "// 你好 🚀 helper()";
+  // UTF-16 offset of 'h': "// "(3) + "你好"(2) + " "(1) + "🚀"(2) + " "(1) = 9
+  CHECK(LspWorkspace::tokenAtPosition(line, {0, 9}) == "helper");
+  CHECK(LspWorkspace::tokenAtPosition(line, {0, 14}) == "helper");
+  CHECK(LspWorkspace::tokenAtPosition(line, {0, 15}) == "helper");
+  CHECK(LspWorkspace::tokenAtPosition(line, {0, 40}).empty());
+
+  const LspRange crlfRange = LspWorkspace::fullDocumentRange("abc\r\n🚀\r");
+  CHECK(crlfRange.start.line == 0);
+  CHECK(crlfRange.start.character == 0);
+  CHECK(crlfRange.end.line == 1);
+  CHECK(crlfRange.end.character == 2);
+
+  const LspRange crlfTrailingNl = LspWorkspace::fullDocumentRange("abc\r\ndef\r\n");
+  CHECK(crlfTrailingNl.end.line == 2);
+  CHECK(crlfTrailingNl.end.character == 0);
+
+  // End-to-end diagnostic column conversion with UTF-8 multi-byte characters before error.
+  const std::string uri = "file:///tmp/primec_lsp_utf16_diag_test.prime";
+  const std::string source = "[return<i32>]\n"
+                             "main() {\n"
+                             "  // 你好 🚀\n"
+                             "  return(missing_sym())\n"
+                             "}\n";
+  int exitCode = -1;
+  const std::vector<JsonValue> messages = runFramedSession(
+      {
+          R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}})",
+          makeDidOpen(uri, source, 1),
+          R"({"jsonrpc":"2.0","id":2,"method":"shutdown"})",
+          R"({"jsonrpc":"2.0","method":"exit"})",
+      },
+      exitCode);
+  CHECK(exitCode == 0);
+  const auto diags = findNotifications(messages, "textDocument/publishDiagnostics");
+  REQUIRE(!diags.empty());
+  CHECK(!diags[0]->find("params")->find("diagnostics")->asArray().empty());
+}
+
+TEST_CASE("LSP rejects oversized Content-Length and post-shutdown requests") {
+  std::istringstream hugeIn("Content-Length: 999999999999\r\n\r\n{}");
+  std::string payload;
+  std::string error;
+  bool eof = false;
+  CHECK_FALSE(readLspMessage(hugeIn, payload, error, eof));
+  CHECK_FALSE(eof);
+  CHECK(error.find("maximum") != std::string::npos);
+
+  int exitCode = -1;
+  const std::vector<JsonValue> messages = runFramedSession(
+      {
+          R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}})",
+          R"({"jsonrpc":"2.0","id":2,"method":"shutdown"})",
+          R"({"jsonrpc":"2.0","id":3,"method":"textDocument/documentSymbol","params":{"textDocument":{"uri":"file:///tmp/a.prime"}}})",
+          R"({"jsonrpc":"2.0","id":4,"method":"unknownAfterShutdown"})",
+          R"({"jsonrpc":"2.0","method":"exit"})",
+      },
+      exitCode);
+
+  CHECK(exitCode == 0);
+  const JsonValue *postShutdownSym = findResponseById(messages, 3);
+  REQUIRE(postShutdownSym != nullptr);
+  REQUIRE(postShutdownSym->find("error") != nullptr);
+  CHECK(postShutdownSym->find("error")->intOr("code") == -32600);
+
+  const JsonValue *postShutdownUnknown = findResponseById(messages, 4);
+  REQUIRE(postShutdownUnknown != nullptr);
+  REQUIRE(postShutdownUnknown->find("error") != nullptr);
+  CHECK(postShutdownUnknown->find("error")->intOr("code") == -32600);
 }
 
 TEST_SUITE_END();

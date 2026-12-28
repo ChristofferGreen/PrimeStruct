@@ -8,8 +8,13 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <filesystem>
-#include <regex>
+#include <fstream>
+#include <functional>
+#include <map>
+#include <optional>
+#include <sstream>
 
 namespace primec::lsp {
 namespace {
@@ -41,19 +46,148 @@ std::string normalizeAbsolutePath(const std::string &path, const std::string &ba
   return p.lexically_normal().generic_string();
 }
 
-LspRange spanToRange(const DiagnosticSpan &span) {
+size_t utf8SequenceLength(unsigned char lead) {
+  if (lead < 0x80) {
+    return 1;
+  }
+  if ((lead & 0xE0) == 0xC0) {
+    return 2;
+  }
+  if ((lead & 0xF0) == 0xE0) {
+    return 3;
+  }
+  if ((lead & 0xF8) == 0xF0) {
+    return 4;
+  }
+  return 1;
+}
+
+int utf16UnitsForUtf8Seq(size_t seqLen) {
+  return seqLen == 4 ? 2 : 1;
+}
+
+int utf8ByteOffsetToUtf16(std::string_view line, size_t byteOffset) {
+  const size_t limit = std::min(byteOffset, line.size());
+  size_t i = 0;
+  int utf16Units = 0;
+  while (i < limit) {
+    const size_t seqLen = utf8SequenceLength(static_cast<unsigned char>(line[i]));
+    const size_t step = (i + seqLen <= line.size()) ? seqLen : 1;
+    utf16Units += utf16UnitsForUtf8Seq(step);
+    i += step;
+  }
+  return utf16Units;
+}
+
+size_t utf16OffsetToUtf8Byte(std::string_view line, int utf16Offset, bool &pastEnd) {
+  pastEnd = false;
+  if (utf16Offset <= 0) {
+    return 0;
+  }
+  size_t i = 0;
+  int currentUtf16 = 0;
+  while (i < line.size() && currentUtf16 < utf16Offset) {
+    const size_t seqLen = utf8SequenceLength(static_cast<unsigned char>(line[i]));
+    const size_t step = (i + seqLen <= line.size()) ? seqLen : 1;
+    const int units = utf16UnitsForUtf8Seq(step);
+    if (currentUtf16 + units > utf16Offset) {
+      return i;
+    }
+    currentUtf16 += units;
+    i += step;
+  }
+  if (currentUtf16 < utf16Offset) {
+    pastEnd = true;
+  }
+  return i;
+}
+
+bool lineViewAt(std::string_view text, int zeroBasedLine, std::string_view &outLine) {
+  if (zeroBasedLine < 0) {
+    return false;
+  }
+  int currentLine = 0;
+  size_t lineStart = 0;
+  while (currentLine < zeroBasedLine && lineStart < text.size()) {
+    const size_t nl = text.find('\n', lineStart);
+    if (nl == std::string_view::npos) {
+      return false;
+    }
+    lineStart = nl + 1;
+    ++currentLine;
+  }
+  if (currentLine != zeroBasedLine) {
+    return false;
+  }
+  size_t lineEnd = text.find('\n', lineStart);
+  if (lineEnd == std::string_view::npos) {
+    lineEnd = text.size();
+  }
+  if (lineEnd > lineStart && text[lineEnd - 1] == '\r') {
+    --lineEnd;
+  }
+  outLine = text.substr(lineStart, lineEnd - lineStart);
+  return true;
+}
+
+int columnToUtf16(const std::string *fileText, int oneBasedLine, int oneBasedCol) {
+  const int zeroCol = toZeroBased(oneBasedCol);
+  if (fileText == nullptr) {
+    return zeroCol;
+  }
+  std::string_view line;
+  if (!lineViewAt(*fileText, toZeroBased(oneBasedLine), line)) {
+    return zeroCol;
+  }
+  return utf8ByteOffsetToUtf16(line, static_cast<size_t>(zeroCol));
+}
+
+LspRange spanToRange(const DiagnosticSpan &span, const std::string *fileText) {
   LspRange range;
   range.start.line = toZeroBased(span.line);
-  range.start.character = toZeroBased(span.column);
+  range.start.character = columnToUtf16(fileText, span.line, span.column);
   if (span.endLine > 0) {
     range.end.line = toZeroBased(span.endLine);
-    range.end.character =
-        span.endColumn > 0 ? toZeroBased(span.endColumn) : range.start.character + 1;
+    range.end.character = span.endColumn > 0 ? columnToUtf16(fileText, span.endLine, span.endColumn)
+                                             : range.start.character + 1;
   } else {
     range.end.line = range.start.line;
     range.end.character = range.start.character + 1;
   }
   return range;
+}
+
+LspRange findImportLineRange(std::string_view docText, const std::string &importedPath) {
+  const std::filesystem::path imported(importedPath);
+  const std::string filename = imported.filename().string();
+  const std::string stem = imported.stem().string();
+  int lineIndex = 0;
+  size_t lineStart = 0;
+  while (lineStart <= docText.size()) {
+    size_t lineEnd = docText.find('\n', lineStart);
+    const bool atEnd = (lineEnd == std::string_view::npos);
+    if (atEnd) {
+      lineEnd = docText.size();
+    }
+    std::string_view line = docText.substr(lineStart, lineEnd - lineStart);
+    if (!line.empty() && line.back() == '\r') {
+      line.remove_suffix(1);
+    }
+    if (line.find("import") != std::string_view::npos) {
+      const bool matchesFile = !filename.empty() && line.find(filename) != std::string_view::npos;
+      const bool matchesStem = !stem.empty() && line.find(stem) != std::string_view::npos;
+      if (matchesFile || matchesStem) {
+        const int endChar = std::max(1, utf8ByteOffsetToUtf16(line, line.size()));
+        return {{lineIndex, 0}, {lineIndex, endChar}};
+      }
+    }
+    if (atEnd) {
+      break;
+    }
+    lineStart = lineEnd + 1;
+    ++lineIndex;
+  }
+  return {{0, 0}, {0, 1}};
 }
 
 const char *stageDiagnosticCode(CompilePipelineErrorStage stage) {
@@ -76,38 +210,127 @@ const char *stageDiagnosticCode(CompilePipelineErrorStage stage) {
   return "compile_error";
 }
 
+bool isLineColPrefix(char ch) {
+  return std::isspace(static_cast<unsigned char>(ch)) != 0 || ch == ':';
+}
+
 bool tryParseLineColFromMessage(const std::string &message, int &line, int &col) {
-  static const std::regex kLineColPattern(R"((?:^|[\s:])(\d+):(\d+):)");
-  std::smatch match;
-  if (std::regex_search(message, match, kLineColPattern)) {
-    line = std::stoi(match[1].str());
-    col = std::stoi(match[2].str());
-    return true;
+  const char *data = message.data();
+  const size_t size = message.size();
+  size_t i = 0;
+  while (i < size) {
+    if (i > 0 && !isLineColPrefix(data[i - 1])) {
+      ++i;
+      continue;
+    }
+    if (!std::isdigit(static_cast<unsigned char>(data[i]))) {
+      ++i;
+      continue;
+    }
+    const char *lineStart = data + i;
+    size_t pos = i;
+    while (pos < size && std::isdigit(static_cast<unsigned char>(data[pos]))) {
+      ++pos;
+    }
+    if (pos >= size || data[pos] != ':') {
+      i = pos;
+      continue;
+    }
+    const char *lineEnd = data + pos;
+    ++pos;
+    if (pos >= size || !std::isdigit(static_cast<unsigned char>(data[pos]))) {
+      i = pos;
+      continue;
+    }
+    const char *colStart = data + pos;
+    while (pos < size && std::isdigit(static_cast<unsigned char>(data[pos]))) {
+      ++pos;
+    }
+    if (pos >= size || data[pos] != ':') {
+      i = pos;
+      continue;
+    }
+    const char *colEnd = data + pos;
+
+    int parsedLine = 0;
+    int parsedCol = 0;
+    const auto lineRes = std::from_chars(lineStart, lineEnd, parsedLine);
+    const auto colRes = std::from_chars(colStart, colEnd, parsedCol);
+    if (lineRes.ec == std::errc{} && lineRes.ptr == lineEnd && colRes.ec == std::errc{} &&
+        colRes.ptr == colEnd) {
+      line = parsedLine;
+      col = parsedCol;
+      return true;
+    }
+    i = pos + 1;
   }
   return false;
 }
 
+std::string annotateImportedMessage(const std::string &message,
+                                    const std::string &normalizedFile,
+                                    int origLine,
+                                    int origCol) {
+  std::string locPrefix = normalizedFile;
+  if (origLine > 0) {
+    locPrefix += ":" + std::to_string(origLine);
+    if (origCol > 0) {
+      locPrefix += ":" + std::to_string(origCol);
+    }
+  }
+  if (message.find(normalizedFile) == std::string::npos) {
+    return locPrefix + ": " + message;
+  }
+  if (origLine > 0) {
+    const std::string lineColTag =
+        ":" + std::to_string(origLine) + (origCol > 0 ? ":" + std::to_string(origCol) : "");
+    if (message.find(lineColTag) == std::string::npos) {
+      return locPrefix + ": " + message;
+    }
+  }
+  return message;
+}
+
 std::vector<LspDiagnostic> extractDiagnostics(const CompilePipelineFailureResult &failure,
-                                              const std::string &docPath) {
+                                              const DocumentState &doc,
+                                              const std::string &baseDir) {
   std::vector<LspDiagnostic> result;
   const char *code = stageDiagnosticCode(failure.failure.stage);
   const auto &info = failure.failure.diagnosticInfo;
+  const std::string normalizedDocPath = sourceOverrideKey(normalizeAbsolutePath(doc.path, baseDir));
 
   auto pushDiagnostic = [&](const DiagnosticSpan &span, bool hasSpan, const std::string &message) {
     LspDiagnostic diag;
     diag.severity = 1;
     diag.code = code;
     diag.message = message;
-    diag.file = span.file.empty() ? docPath : span.file;
+
+    const std::string normalizedFile =
+        span.file.empty() ? normalizedDocPath
+                          : sourceOverrideKey(normalizeAbsolutePath(span.file, baseDir));
+    const bool belongsToActiveDoc = span.file.empty() || normalizedFile == normalizedDocPath;
+
+    int origLine = 0;
+    int origCol = 0;
     if (hasSpan && span.line > 0) {
-      diag.range = spanToRange(span);
+      origLine = span.line;
+      origCol = span.column;
     } else {
-      int parsedLine = 0;
-      int parsedCol = 0;
-      if (tryParseLineColFromMessage(message, parsedLine, parsedCol)) {
-        diag.range.start = {toZeroBased(parsedLine), toZeroBased(parsedCol)};
+      tryParseLineColFromMessage(message, origLine, origCol);
+    }
+
+    if (belongsToActiveDoc) {
+      diag.file = doc.path;
+      if (hasSpan && span.line > 0) {
+        diag.range = spanToRange(span, &doc.text);
+      } else if (origLine > 0) {
+        diag.range.start = {toZeroBased(origLine), columnToUtf16(&doc.text, origLine, origCol)};
         diag.range.end = {diag.range.start.line, diag.range.start.character + 1};
       }
+    } else {
+      diag.file = normalizedFile;
+      diag.range = findImportLineRange(doc.text, normalizedFile);
+      diag.message = annotateImportedMessage(diag.message, normalizedFile, origLine, origCol);
     }
     result.push_back(std::move(diag));
   };
@@ -138,8 +361,11 @@ std::vector<std::string> jsonStringArray(const JsonValue *val) {
   return out;
 }
 
+using FileTextResolver = std::function<const std::string *(const std::string &)>;
+
 std::vector<OutlineSymbol> parseOutlineSymbols(const std::string &outlineJson,
-                                               const std::string &baseDir) {
+                                               const std::string &baseDir,
+                                               const FileTextResolver &resolveFileText) {
   std::vector<OutlineSymbol> symbols;
   JsonValue root;
   std::string error;
@@ -167,14 +393,16 @@ std::vector<OutlineSymbol> parseOutlineSymbols(const std::string &outlineJson,
     }
     if (const JsonValue *src = entry.find("source"); src != nullptr && src->isObject()) {
       sym.hasSource = true;
-      sym.file = normalizeAbsolutePath(src->stringOr("file"), baseDir);
+      sym.file = sourceOverrideKey(normalizeAbsolutePath(src->stringOr("file"), baseDir));
+      const std::string *fileText = resolveFileText ? resolveFileText(sym.file) : nullptr;
       const int line = static_cast<int>(src->intOr("line", 0));
       const int col = static_cast<int>(src->intOr("column", 0));
       const int endLine = static_cast<int>(src->intOr("endLine", line));
       const int endCol = static_cast<int>(src->intOr("endColumn", col + 1));
-      sym.range.start = {toZeroBased(line), toZeroBased(col)};
+      sym.range.start = {toZeroBased(line), columnToUtf16(fileText, line, col)};
       sym.range.end = {toZeroBased(endLine),
-                       endCol > 0 ? toZeroBased(endCol) : sym.range.start.character + 1};
+                       endCol > 0 ? columnToUtf16(fileText, endLine, endCol)
+                                  : sym.range.start.character + 1};
     }
     if (const JsonValue *eff = entry.find("effects"); eff != nullptr && eff->isObject()) {
       if (const JsonValue *decl = eff->find("declared"); decl != nullptr && decl->isArray()) {
@@ -233,38 +461,44 @@ LspWorkspace::openDocument(const std::string &uri, const std::string &text, int6
   doc.path = sourceOverrideKey(fileUriToPath(uri));
   doc.text = text;
   doc.version = version;
-  documents_[uri] = std::move(doc);
-  DocumentState &stored = documents_[uri];
+  documents[uri] = std::move(doc);
+  DocumentState &stored = documents[uri];
   stored.analysis = analyzeDocument(stored);
   return &stored;
 }
 
 const DocumentState *
 LspWorkspace::updateDocument(const std::string &uri, const std::string &text, int64_t version) {
-  auto it = documents_.find(uri);
-  if (it == documents_.end()) {
+  auto it = documents.find(uri);
+  if (it == documents.end()) {
     return openDocument(uri, text, version);
   }
   it->second.text = text;
   it->second.version = version;
-  it->second.analysis = analyzeDocument(it->second);
+  DocumentAnalysis next = analyzeDocument(it->second);
+  if (!next.succeeded &&
+      (!it->second.analysis.symbols.empty() || !it->second.analysis.outlineJson.empty())) {
+    next.symbols = std::move(it->second.analysis.symbols);
+    next.outlineJson = std::move(it->second.analysis.outlineJson);
+  }
+  it->second.analysis = std::move(next);
   return &it->second;
 }
 
 void LspWorkspace::closeDocument(const std::string &uri) {
-  documents_.erase(uri);
+  documents.erase(uri);
 }
 
 const DocumentState *LspWorkspace::findDocument(const std::string &uri) const {
-  const auto it = documents_.find(uri);
-  return it == documents_.end() ? nullptr : &it->second;
+  const auto it = documents.find(uri);
+  return it == documents.end() ? nullptr : &it->second;
 }
 
 DocumentAnalysis LspWorkspace::analyzeDocument(const DocumentState &doc) const {
   DocumentAnalysis analysis;
 
   std::map<std::string, std::string> overrides;
-  for (const auto &[_, openDoc] : documents_) {
+  for (const auto &[_, openDoc] : documents) {
     overrides[sourceOverrideKey(openDoc.path)] = openDoc.text;
   }
   const ScopedSourceOverrides scope(std::move(overrides));
@@ -285,18 +519,44 @@ DocumentAnalysis LspWorkspace::analyzeDocument(const DocumentState &doc) const {
   CompilePipelineResult result =
       runCompilePipelineResult(options, runConfig, errorStage, error, &diagnosticInfo);
 
+  const std::string baseDir =
+      std::filesystem::absolute(doc.path).lexically_normal().parent_path().string();
+
   if (const auto *failure = std::get_if<CompilePipelineFailureResult>(&result)) {
     analysis.succeeded = false;
-    analysis.diagnostics = extractDiagnostics(*failure, doc.path);
+    analysis.diagnostics = extractDiagnostics(*failure, doc, baseDir);
     return analysis;
   }
+
+  std::map<std::string, std::optional<std::string>> fileTextCache;
+  auto resolveFileText = [&](const std::string &path) -> const std::string * {
+    if (path.empty()) {
+      return nullptr;
+    }
+    const auto cached = fileTextCache.find(path);
+    if (cached != fileTextCache.end()) {
+      return cached->second.has_value() ? &*cached->second : nullptr;
+    }
+    for (const auto &[_, openDoc] : documents) {
+      if (openDoc.path == path) {
+        return &openDoc.text;
+      }
+    }
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+      fileTextCache.emplace(path, std::nullopt);
+      return nullptr;
+    }
+    std::ostringstream oss;
+    oss << in.rdbuf();
+    auto [inserted, _] = fileTextCache.emplace(path, oss.str());
+    return &*inserted->second;
+  };
 
   const CompilePipelineOutput &output = std::get<CompilePipelineSuccessResult>(result).output;
   analysis.succeeded = true;
   analysis.outlineJson = output.dumpOutput;
-  const std::string baseDir =
-      std::filesystem::absolute(doc.path).lexically_normal().parent_path().string();
-  analysis.symbols = parseOutlineSymbols(output.dumpOutput, baseDir);
+  analysis.symbols = parseOutlineSymbols(output.dumpOutput, baseDir, resolveFileText);
   return analysis;
 }
 
@@ -304,35 +564,16 @@ std::string LspWorkspace::tokenAtPosition(std::string_view text, const LspPositi
   if (pos.line < 0 || pos.character < 0) {
     return {};
   }
-  int currentLine = 0;
-  size_t lineStart = 0;
-  while (currentLine < pos.line && lineStart < text.size()) {
-    const size_t nl = text.find('\n', lineStart);
-    if (nl == std::string_view::npos) {
-      return {};
-    }
-    lineStart = nl + 1;
-    ++currentLine;
-  }
-  if (currentLine != pos.line) {
+  std::string_view line;
+  if (!lineViewAt(text, pos.line, line)) {
     return {};
   }
-  size_t lineEnd = text.find('\n', lineStart);
-  if (lineEnd == std::string_view::npos) {
-    lineEnd = text.size();
+  bool pastEnd = false;
+  size_t col = utf16OffsetToUtf8Byte(line, pos.character, pastEnd);
+  if (pastEnd || line.empty()) {
+    return {};
   }
-  if (lineEnd > lineStart && text[lineEnd - 1] == '\r') {
-    --lineEnd;
-  }
-  const std::string_view line = text.substr(lineStart, lineEnd - lineStart);
-  size_t col = static_cast<size_t>(pos.character);
-  if (col >= line.size()) {
-    if (line.empty()) {
-      return {};
-    }
-    col = line.size() - 1;
-  }
-  if (!isIdentifierChar(line[col])) {
+  if (col == line.size() || !isIdentifierChar(line[col])) {
     if (col > 0 && isIdentifierChar(line[col - 1])) {
       --col;
     } else {
@@ -358,16 +599,18 @@ LspRange LspWorkspace::fullDocumentRange(std::string_view text) {
   LspRange range;
   range.start = {0, 0};
   int line = 0;
-  int col = 0;
-  for (char ch : text) {
-    if (ch == '\n') {
+  size_t lineStart = 0;
+  for (size_t i = 0; i < text.size(); ++i) {
+    if (text[i] == '\n') {
       ++line;
-      col = 0;
-    } else {
-      ++col;
+      lineStart = i + 1;
     }
   }
-  range.end = {line, col};
+  std::string_view lastLine = text.substr(lineStart);
+  if (!lastLine.empty() && lastLine.back() == '\r') {
+    lastLine.remove_suffix(1);
+  }
+  range.end = {line, utf8ByteOffsetToUtf16(lastLine, lastLine.size())};
   return range;
 }
 
@@ -392,41 +635,46 @@ const OutlineSymbol *LspWorkspace::findEnclosingSymbol(const DocumentState &doc,
 const OutlineSymbol *LspWorkspace::findDefinitionForPosition(const DocumentState &doc,
                                                              const LspPosition &pos) const {
   const std::string token = tokenAtPosition(doc.text, pos);
-  if (!token.empty()) {
-    // Prefer callees of the enclosing definition matching the token.
-    if (const OutlineSymbol *enclosing = findEnclosingSymbol(doc, pos)) {
-      for (const std::string &callee : enclosing->callees) {
-        if (callee == token || callee == "/" + token || leafNameOfPath(callee) == token) {
-          for (const OutlineSymbol &sym : doc.analysis.symbols) {
-            if (sym.path == callee && sym.hasSource) {
-              return &sym;
-            }
+  if (token.empty()) {
+    return nullptr;
+  }
+  const OutlineSymbol *enclosing = findEnclosingSymbol(doc, pos);
+  // Prefer callees of the enclosing definition matching the token.
+  if (enclosing != nullptr) {
+    for (const std::string &callee : enclosing->callees) {
+      if (callee == token || callee == "/" + token || leafNameOfPath(callee) == token) {
+        for (const OutlineSymbol &sym : doc.analysis.symbols) {
+          if (sym.path == callee && sym.hasSource) {
+            return &sym;
           }
         }
       }
     }
-    // Prefer exact full-path match with source location.
-    for (const OutlineSymbol &sym : doc.analysis.symbols) {
-      if (sym.hasSource && sym.kind != "namespace" &&
-          (sym.path == token || sym.path == "/" + token)) {
-        return &sym;
-      }
-    }
-    // Prefer same-file leaf match.
-    for (const OutlineSymbol &sym : doc.analysis.symbols) {
-      if (sym.hasSource && sym.kind != "namespace" && sym.file == doc.path &&
-          matchesPathOrLeaf(sym, token)) {
-        return &sym;
-      }
-    }
-    // Fallback to any symbol with source matching leaf.
-    for (const OutlineSymbol &sym : doc.analysis.symbols) {
-      if (sym.hasSource && sym.kind != "namespace" && matchesPathOrLeaf(sym, token)) {
-        return &sym;
-      }
+    if (matchesPathOrLeaf(*enclosing, token)) {
+      return enclosing;
     }
   }
-  return findEnclosingSymbol(doc, pos);
+  // Prefer exact full-path match with source location.
+  for (const OutlineSymbol &sym : doc.analysis.symbols) {
+    if (sym.hasSource && sym.kind != "namespace" &&
+        (sym.path == token || sym.path == "/" + token)) {
+      return &sym;
+    }
+  }
+  // Prefer same-file leaf match.
+  for (const OutlineSymbol &sym : doc.analysis.symbols) {
+    if (sym.hasSource && sym.kind != "namespace" && sym.file == doc.path &&
+        matchesPathOrLeaf(sym, token)) {
+      return &sym;
+    }
+  }
+  // Fallback to any symbol with source matching leaf.
+  for (const OutlineSymbol &sym : doc.analysis.symbols) {
+    if (sym.hasSource && sym.kind != "namespace" && matchesPathOrLeaf(sym, token)) {
+      return &sym;
+    }
+  }
+  return nullptr;
 }
 
 } // namespace primec::lsp

@@ -83,7 +83,7 @@ public:
 
 private:
   DocumentAnalysis analyzeDocument(const DocumentState &doc) const;
-  std::map<std::string, DocumentState> documents_;
+  std::map<std::string, DocumentState> documents;
 };
 
 } // namespace primec::lsp

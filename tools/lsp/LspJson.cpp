@@ -44,7 +44,7 @@ void appendUtf8(std::string &out, uint32_t cp) {
 
 class JsonParser {
 public:
-  explicit JsonParser(std::string_view input) : input_(input) {
+  explicit JsonParser(std::string_view inputText) : input(inputText) {
   }
 
   bool parse(JsonValue &out, std::string &error) {
@@ -53,8 +53,8 @@ public:
       return false;
     }
     skipWhitespace();
-    if (pos_ != input_.size()) {
-      error = "unexpected trailing content at offset " + std::to_string(pos_);
+    if (pos != input.size()) {
+      error = "unexpected trailing content at offset " + std::to_string(pos);
       return false;
     }
     return true;
@@ -62,10 +62,10 @@ public:
 
 private:
   void skipWhitespace() {
-    while (pos_ < input_.size()) {
-      const char ch = input_[pos_];
+    while (pos < input.size()) {
+      const char ch = input[pos];
       if (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n') {
-        ++pos_;
+        ++pos;
       } else {
         break;
       }
@@ -73,21 +73,21 @@ private:
   }
 
   bool consumeLiteral(std::string_view literal) {
-    if (input_.substr(pos_, literal.size()) == literal) {
-      pos_ += literal.size();
+    if (input.substr(pos, literal.size()) == literal) {
+      pos += literal.size();
       return true;
     }
     return false;
   }
 
   bool parseHex4(uint32_t &out, std::string &error) {
-    if (pos_ + 4 > input_.size()) {
-      error = "incomplete unicode escape at offset " + std::to_string(pos_);
+    if (pos + 4 > input.size()) {
+      error = "incomplete unicode escape at offset " + std::to_string(pos);
       return false;
     }
     uint32_t value = 0;
     for (int i = 0; i < 4; ++i) {
-      const char ch = input_[pos_ + static_cast<size_t>(i)];
+      const char ch = input[pos + static_cast<size_t>(i)];
       value <<= 4;
       if (ch >= '0' && ch <= '9') {
         value |= static_cast<uint32_t>(ch - '0');
@@ -96,40 +96,40 @@ private:
       } else if (ch >= 'A' && ch <= 'F') {
         value |= static_cast<uint32_t>(10 + (ch - 'A'));
       } else {
-        error = "invalid hex digit in unicode escape at offset " + std::to_string(pos_);
+        error = "invalid hex digit in unicode escape at offset " + std::to_string(pos);
         return false;
       }
     }
-    pos_ += 4;
+    pos += 4;
     out = value;
     return true;
   }
 
   bool parseString(std::string &out, std::string &error) {
-    if (pos_ >= input_.size() || input_[pos_] != '"') {
-      error = "expected '\"' at offset " + std::to_string(pos_);
+    if (pos >= input.size() || input[pos] != '"') {
+      error = "expected '\"' at offset " + std::to_string(pos);
       return false;
     }
-    ++pos_;
+    ++pos;
     out.clear();
-    while (pos_ < input_.size()) {
-      const char ch = input_[pos_++];
+    while (pos < input.size()) {
+      const char ch = input[pos++];
       if (ch == '"') {
         return true;
       }
       if (static_cast<unsigned char>(ch) < 0x20) {
-        error = "unescaped control character in string at offset " + std::to_string(pos_ - 1);
+        error = "unescaped control character in string at offset " + std::to_string(pos - 1);
         return false;
       }
       if (ch != '\\') {
         out.push_back(ch);
         continue;
       }
-      if (pos_ >= input_.size()) {
+      if (pos >= input.size()) {
         error = "unterminated escape sequence";
         return false;
       }
-      const char esc = input_[pos_++];
+      const char esc = input[pos++];
       switch (esc) {
       case '"':
         out.push_back('"');
@@ -161,11 +161,11 @@ private:
           return false;
         }
         if (cp >= 0xD800 && cp <= 0xDBFF) {
-          if (pos_ + 2 > input_.size() || input_[pos_] != '\\' || input_[pos_ + 1] != 'u') {
+          if (pos + 2 > input.size() || input[pos] != '\\' || input[pos + 1] != 'u') {
             error = "missing low surrogate after high surrogate";
             return false;
           }
-          pos_ += 2;
+          pos += 2;
           uint32_t low = 0;
           if (!parseHex4(low, error)) {
             return false;
@@ -180,7 +180,7 @@ private:
         break;
       }
       default:
-        error = "invalid escape sequence at offset " + std::to_string(pos_ - 1);
+        error = "invalid escape sequence at offset " + std::to_string(pos - 1);
         return false;
       }
     }
@@ -189,48 +189,48 @@ private:
   }
 
   bool parseNumber(JsonValue &out, std::string &error) {
-    const size_t start = pos_;
-    if (pos_ < input_.size() && input_[pos_] == '-') {
-      ++pos_;
+    const size_t start = pos;
+    if (pos < input.size() && input[pos] == '-') {
+      ++pos;
     }
-    if (pos_ >= input_.size() || !std::isdigit(static_cast<unsigned char>(input_[pos_]))) {
+    if (pos >= input.size() || !std::isdigit(static_cast<unsigned char>(input[pos]))) {
       error = "invalid number at offset " + std::to_string(start);
       return false;
     }
-    if (input_[pos_] == '0') {
-      ++pos_;
+    if (input[pos] == '0') {
+      ++pos;
     } else {
-      while (pos_ < input_.size() && std::isdigit(static_cast<unsigned char>(input_[pos_]))) {
-        ++pos_;
+      while (pos < input.size() && std::isdigit(static_cast<unsigned char>(input[pos]))) {
+        ++pos;
       }
     }
     bool isFloat = false;
-    if (pos_ < input_.size() && input_[pos_] == '.') {
+    if (pos < input.size() && input[pos] == '.') {
       isFloat = true;
-      ++pos_;
-      if (pos_ >= input_.size() || !std::isdigit(static_cast<unsigned char>(input_[pos_]))) {
+      ++pos;
+      if (pos >= input.size() || !std::isdigit(static_cast<unsigned char>(input[pos]))) {
         error = "invalid fractional number at offset " + std::to_string(start);
         return false;
       }
-      while (pos_ < input_.size() && std::isdigit(static_cast<unsigned char>(input_[pos_]))) {
-        ++pos_;
+      while (pos < input.size() && std::isdigit(static_cast<unsigned char>(input[pos]))) {
+        ++pos;
       }
     }
-    if (pos_ < input_.size() && (input_[pos_] == 'e' || input_[pos_] == 'E')) {
+    if (pos < input.size() && (input[pos] == 'e' || input[pos] == 'E')) {
       isFloat = true;
-      ++pos_;
-      if (pos_ < input_.size() && (input_[pos_] == '+' || input_[pos_] == '-')) {
-        ++pos_;
+      ++pos;
+      if (pos < input.size() && (input[pos] == '+' || input[pos] == '-')) {
+        ++pos;
       }
-      if (pos_ >= input_.size() || !std::isdigit(static_cast<unsigned char>(input_[pos_]))) {
+      if (pos >= input.size() || !std::isdigit(static_cast<unsigned char>(input[pos]))) {
         error = "invalid exponent in number at offset " + std::to_string(start);
         return false;
       }
-      while (pos_ < input_.size() && std::isdigit(static_cast<unsigned char>(input_[pos_]))) {
-        ++pos_;
+      while (pos < input.size() && std::isdigit(static_cast<unsigned char>(input[pos]))) {
+        ++pos;
       }
     }
-    const std::string_view token = input_.substr(start, pos_ - start);
+    const std::string_view token = input.substr(start, pos - start);
     if (!isFloat) {
       int64_t integer = 0;
       const auto res = std::from_chars(token.data(), token.data() + token.size(), integer);
@@ -251,15 +251,15 @@ private:
   }
 
   bool parseArray(JsonValue &out, std::string &error) {
-    ++pos_; // skip '['
+    ++pos; // skip '['
     JsonValue::Array arr;
     skipWhitespace();
-    if (pos_ < input_.size() && input_[pos_] == ']') {
-      ++pos_;
+    if (pos < input.size() && input[pos] == ']') {
+      ++pos;
       out = JsonValue(std::move(arr));
       return true;
     }
-    while (pos_ < input_.size()) {
+    while (pos < input.size()) {
       skipWhitespace();
       JsonValue item;
       if (!parseValue(item, error)) {
@@ -267,45 +267,45 @@ private:
       }
       arr.push_back(std::move(item));
       skipWhitespace();
-      if (pos_ >= input_.size()) {
+      if (pos >= input.size()) {
         break;
       }
-      if (input_[pos_] == ']') {
-        ++pos_;
+      if (input[pos] == ']') {
+        ++pos;
         out = JsonValue(std::move(arr));
         return true;
       }
-      if (input_[pos_] != ',') {
-        error = "expected ',' or ']' in array at offset " + std::to_string(pos_);
+      if (input[pos] != ',') {
+        error = "expected ',' or ']' in array at offset " + std::to_string(pos);
         return false;
       }
-      ++pos_;
+      ++pos;
     }
     error = "unterminated array";
     return false;
   }
 
   bool parseObject(JsonValue &out, std::string &error) {
-    ++pos_; // skip '{'
+    ++pos; // skip '{'
     JsonValue::Object obj;
     skipWhitespace();
-    if (pos_ < input_.size() && input_[pos_] == '}') {
-      ++pos_;
+    if (pos < input.size() && input[pos] == '}') {
+      ++pos;
       out = JsonValue(std::move(obj));
       return true;
     }
-    while (pos_ < input_.size()) {
+    while (pos < input.size()) {
       skipWhitespace();
       std::string key;
       if (!parseString(key, error)) {
         return false;
       }
       skipWhitespace();
-      if (pos_ >= input_.size() || input_[pos_] != ':') {
-        error = "expected ':' after object key at offset " + std::to_string(pos_);
+      if (pos >= input.size() || input[pos] != ':') {
+        error = "expected ':' after object key at offset " + std::to_string(pos);
         return false;
       }
-      ++pos_;
+      ++pos;
       skipWhitespace();
       JsonValue val;
       if (!parseValue(val, error)) {
@@ -313,44 +313,44 @@ private:
       }
       obj[std::move(key)] = std::move(val);
       skipWhitespace();
-      if (pos_ >= input_.size()) {
+      if (pos >= input.size()) {
         break;
       }
-      if (input_[pos_] == '}') {
-        ++pos_;
+      if (input[pos] == '}') {
+        ++pos;
         out = JsonValue(std::move(obj));
         return true;
       }
-      if (input_[pos_] != ',') {
-        error = "expected ',' or '}' in object at offset " + std::to_string(pos_);
+      if (input[pos] != ',') {
+        error = "expected ',' or '}' in object at offset " + std::to_string(pos);
         return false;
       }
-      ++pos_;
+      ++pos;
     }
     error = "unterminated object";
     return false;
   }
 
   bool parseValue(JsonValue &out, std::string &error) {
-    if (pos_ >= input_.size()) {
+    if (pos >= input.size()) {
       error = "unexpected end of JSON input";
       return false;
     }
-    if (depth_ >= 128) {
+    if (depth >= 128) {
       error = "JSON nesting depth exceeded";
       return false;
     }
-    const char ch = input_[pos_];
+    const char ch = input[pos];
     if (ch == '{') {
-      ++depth_;
+      ++depth;
       const bool ok = parseObject(out, error);
-      --depth_;
+      --depth;
       return ok;
     }
     if (ch == '[') {
-      ++depth_;
+      ++depth;
       const bool ok = parseArray(out, error);
-      --depth_;
+      --depth;
       return ok;
     }
     if (ch == '"') {
@@ -376,13 +376,13 @@ private:
     if (ch == '-' || std::isdigit(static_cast<unsigned char>(ch))) {
       return parseNumber(out, error);
     }
-    error = "unexpected token at offset " + std::to_string(pos_);
+    error = "unexpected token at offset " + std::to_string(pos);
     return false;
   }
 
-  std::string_view input_;
-  size_t pos_ = 0;
-  int depth_ = 0;
+  std::string_view input;
+  size_t pos = 0;
+  int depth = 0;
 };
 
 void writeJson(const JsonValue &value, std::string &out) {
@@ -489,10 +489,10 @@ std::string jsonEscape(std::string_view input) {
       break;
     default:
       if (ch < 0x20) {
-        static constexpr char kHex[] = "0123456789abcdef";
+        static constexpr char HexDigits[] = "0123456789abcdef";
         out += "\\u00";
-        out.push_back(kHex[(ch >> 4) & 0x0F]);
-        out.push_back(kHex[ch & 0x0F]);
+        out.push_back(HexDigits[(ch >> 4) & 0x0F]);
+        out.push_back(HexDigits[ch & 0x0F]);
       } else {
         out.push_back(static_cast<char>(ch));
       }

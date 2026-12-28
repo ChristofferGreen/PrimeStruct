@@ -8,10 +8,10 @@
 namespace primec::lsp {
 namespace {
 
-constexpr int kJsonRpcParseError = -32700;
-constexpr int kJsonRpcInvalidRequest = -32600;
-constexpr int kJsonRpcMethodNotFound = -32601;
-constexpr int kJsonRpcInternalError = -32603;
+constexpr int JsonRpcParseError = -32700;
+constexpr int JsonRpcInvalidRequest = -32600;
+constexpr int JsonRpcMethodNotFound = -32601;
+constexpr int JsonRpcInternalError = -32603;
 
 JsonValue makePositionJson(const LspPosition &pos) {
   JsonValue::Object obj;
@@ -147,7 +147,7 @@ bool extractPosition(const JsonValue &params, LspPosition &pos) {
 } // namespace
 
 int LspServer::run(std::istream &in, std::ostream &out) {
-  while (!exitRequested_) {
+  while (!exitRequestedFlag) {
     std::string payload;
     std::string error;
     bool eof = false;
@@ -155,7 +155,7 @@ int LspServer::run(std::istream &in, std::ostream &out) {
       if (eof) {
         break;
       }
-      writeLspMessage(out, makeErrorResponse(JsonValue(nullptr), kJsonRpcParseError, error));
+      writeLspMessage(out, makeErrorResponse(JsonValue(nullptr), JsonRpcParseError, error));
       continue;
     }
     std::vector<std::string> outgoing;
@@ -164,7 +164,7 @@ int LspServer::run(std::istream &in, std::ostream &out) {
       writeLspMessage(out, msg);
     }
   }
-  return shutdownRequested_ ? 0 : 1;
+  return shutdownRequestedFlag ? 0 : 1;
 }
 
 void LspServer::handleMessage(std::string_view rawJson, std::vector<std::string> &outgoing) {
@@ -172,12 +172,12 @@ void LspServer::handleMessage(std::string_view rawJson, std::vector<std::string>
   std::string error;
   if (!parseJson(rawJson, msg, error)) {
     outgoing.push_back(
-        makeErrorResponse(JsonValue(nullptr), kJsonRpcParseError, "Parse error: " + error));
+        makeErrorResponse(JsonValue(nullptr), JsonRpcParseError, "Parse error: " + error));
     return;
   }
   if (!msg.isObject()) {
     outgoing.push_back(
-        makeErrorResponse(JsonValue(nullptr), kJsonRpcInvalidRequest, "Invalid JSON-RPC message"));
+        makeErrorResponse(JsonValue(nullptr), JsonRpcInvalidRequest, "Invalid JSON-RPC message"));
     return;
   }
   dispatchRequest(msg, outgoing);
@@ -188,7 +188,7 @@ void LspServer::dispatchRequest(const JsonValue &msg, std::vector<std::string> &
   if (methodVal == nullptr || !methodVal->isString()) {
     const JsonValue *idVal = msg.find("id");
     outgoing.push_back(makeErrorResponse(idVal != nullptr ? *idVal : JsonValue(nullptr),
-                                         kJsonRpcInvalidRequest,
+                                         JsonRpcInvalidRequest,
                                          "Missing or invalid method"));
     return;
   }
@@ -198,6 +198,18 @@ void LspServer::dispatchRequest(const JsonValue &msg, std::vector<std::string> &
   const JsonValue *paramsVal = msg.find("params");
   const JsonValue emptyParams = JsonValue::object();
   const JsonValue &params = paramsVal != nullptr ? *paramsVal : emptyParams;
+
+  if (method == "exit") {
+    exitRequestedFlag = true;
+    return;
+  }
+  if (shutdownRequestedFlag) {
+    if (hasId) {
+      outgoing.push_back(
+          makeErrorResponse(*idVal, JsonRpcInvalidRequest, "Server is shutting down"));
+    }
+    return;
+  }
 
   if (method == "initialize") {
     if (hasId) {
@@ -209,10 +221,8 @@ void LspServer::dispatchRequest(const JsonValue &msg, std::vector<std::string> &
     if (hasId) {
       handleShutdown(*idVal, outgoing);
     } else {
-      shutdownRequested_ = true;
+      shutdownRequestedFlag = true;
     }
-  } else if (method == "exit") {
-    exitRequested_ = true;
   } else if (method == "textDocument/didOpen") {
     handleDidOpen(params, outgoing);
   } else if (method == "textDocument/didChange") {
@@ -237,7 +247,7 @@ void LspServer::dispatchRequest(const JsonValue &msg, std::vector<std::string> &
     }
   } else if (hasId) {
     outgoing.push_back(
-        makeErrorResponse(*idVal, kJsonRpcMethodNotFound, "Method not found: " + method));
+        makeErrorResponse(*idVal, JsonRpcMethodNotFound, "Method not found: " + method));
   }
 }
 
@@ -261,7 +271,7 @@ void LspServer::handleInitialize(const JsonValue &id, std::vector<std::string> &
 }
 
 void LspServer::handleShutdown(const JsonValue &id, std::vector<std::string> &outgoing) {
-  shutdownRequested_ = true;
+  shutdownRequestedFlag = true;
   outgoing.push_back(makeResponse(id, JsonValue(nullptr)));
 }
 
@@ -276,7 +286,7 @@ void LspServer::handleDidOpen(const JsonValue &params, std::vector<std::string> 
   }
   const std::string text = td->stringOr("text");
   const int64_t version = td->intOr("version", 0);
-  const DocumentState *doc = workspace_.openDocument(uri, text, version);
+  const DocumentState *doc = workspace.openDocument(uri, text, version);
   if (doc != nullptr) {
     publishDiagnostics(uri, doc->analysis.diagnostics, outgoing);
   }
@@ -299,7 +309,7 @@ void LspServer::handleDidChange(const JsonValue &params, std::vector<std::string
     return;
   }
   const std::string text = lastChange.stringOr("text");
-  const DocumentState *doc = workspace_.updateDocument(uri, text, version);
+  const DocumentState *doc = workspace.updateDocument(uri, text, version);
   if (doc != nullptr) {
     publishDiagnostics(uri, doc->analysis.diagnostics, outgoing);
   }
@@ -310,7 +320,7 @@ void LspServer::handleDidClose(const JsonValue &params, std::vector<std::string>
   if (!extractTextDocumentUri(params, uri)) {
     return;
   }
-  workspace_.closeDocument(uri);
+  workspace.closeDocument(uri);
   publishDiagnostics(uri, {}, outgoing);
 }
 
@@ -322,7 +332,7 @@ void LspServer::handleDocumentSymbol(const JsonValue &id,
     outgoing.push_back(makeResponse(id, JsonValue::array()));
     return;
   }
-  const DocumentState *doc = workspace_.findDocument(uri);
+  const DocumentState *doc = workspace.findDocument(uri);
   if (doc == nullptr) {
     outgoing.push_back(makeResponse(id, JsonValue::array()));
     return;
@@ -352,12 +362,12 @@ void LspServer::handleDefinition(const JsonValue &id,
     outgoing.push_back(makeResponse(id, JsonValue(nullptr)));
     return;
   }
-  const DocumentState *doc = workspace_.findDocument(uri);
+  const DocumentState *doc = workspace.findDocument(uri);
   if (doc == nullptr) {
     outgoing.push_back(makeResponse(id, JsonValue(nullptr)));
     return;
   }
-  const OutlineSymbol *sym = workspace_.findDefinitionForPosition(*doc, pos);
+  const OutlineSymbol *sym = workspace.findDefinitionForPosition(*doc, pos);
   if (sym == nullptr || !sym->hasSource) {
     outgoing.push_back(makeResponse(id, JsonValue(nullptr)));
     return;
@@ -377,12 +387,12 @@ void LspServer::handleHover(const JsonValue &id,
     outgoing.push_back(makeResponse(id, JsonValue(nullptr)));
     return;
   }
-  const DocumentState *doc = workspace_.findDocument(uri);
+  const DocumentState *doc = workspace.findDocument(uri);
   if (doc == nullptr) {
     outgoing.push_back(makeResponse(id, JsonValue(nullptr)));
     return;
   }
-  const OutlineSymbol *sym = workspace_.findDefinitionForPosition(*doc, pos);
+  const OutlineSymbol *sym = workspace.findDefinitionForPosition(*doc, pos);
   if (sym == nullptr) {
     outgoing.push_back(makeResponse(id, JsonValue(nullptr)));
     return;
@@ -406,7 +416,7 @@ void LspServer::handleFormatting(const JsonValue &id,
     outgoing.push_back(makeResponse(id, JsonValue::array()));
     return;
   }
-  const DocumentState *doc = workspace_.findDocument(uri);
+  const DocumentState *doc = workspace.findDocument(uri);
   if (doc == nullptr) {
     outgoing.push_back(makeResponse(id, JsonValue::array()));
     return;
@@ -414,7 +424,7 @@ void LspServer::handleFormatting(const JsonValue &id,
   const SourceFormatResult formatted = formatSourceText(doc->text);
   if (!formatted.error.empty()) {
     outgoing.push_back(
-        makeErrorResponse(id, kJsonRpcInternalError, "Format error: " + formatted.error));
+        makeErrorResponse(id, JsonRpcInternalError, "Format error: " + formatted.error));
     return;
   }
   JsonValue::Array edits;

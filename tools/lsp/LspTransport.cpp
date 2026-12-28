@@ -7,6 +7,8 @@
 namespace primec::lsp {
 namespace {
 
+constexpr size_t MaxLspMessageBytes = 64 * 1024 * 1024;
+
 std::string toLowerAscii(std::string_view input) {
   std::string out(input);
   for (char &ch : out) {
@@ -58,7 +60,7 @@ std::string percentDecode(std::string_view input) {
 }
 
 std::string percentEncodePath(std::string_view input) {
-  static constexpr char kHex[] = "0123456789ABCDEF";
+  static constexpr char HexDigits[] = "0123456789ABCDEF";
   std::string out;
   out.reserve(input.size());
   for (unsigned char ch : input) {
@@ -69,8 +71,8 @@ std::string percentEncodePath(std::string_view input) {
       out.push_back(static_cast<char>(ch));
     } else {
       out.push_back('%');
-      out.push_back(kHex[(ch >> 4) & 0x0F]);
-      out.push_back(kHex[ch & 0x0F]);
+      out.push_back(HexDigits[(ch >> 4) & 0x0F]);
+      out.push_back(HexDigits[ch & 0x0F]);
     }
   }
   return out;
@@ -123,6 +125,10 @@ bool readLspMessage(std::istream &in, std::string &payload, std::string &error, 
     error = "missing Content-Length header";
     return false;
   }
+  if (contentLength > MaxLspMessageBytes) {
+    error = "Content-Length exceeds maximum allowed size";
+    return false;
+  }
   payload.resize(contentLength);
   if (contentLength > 0) {
     in.read(payload.data(), static_cast<std::streamsize>(contentLength));
@@ -146,11 +152,11 @@ void writeLspMessage(std::ostream &out, const std::string &payload) {
 }
 
 std::string fileUriToPath(std::string_view uri) {
-  constexpr std::string_view kPrefix = "file://";
-  if (uri.size() < kPrefix.size() || uri.substr(0, kPrefix.size()) != kPrefix) {
+  constexpr std::string_view FileUriPrefix = "file://";
+  if (uri.size() < FileUriPrefix.size() || uri.substr(0, FileUriPrefix.size()) != FileUriPrefix) {
     return std::string(uri);
   }
-  std::string_view rest = uri.substr(kPrefix.size());
+  std::string_view rest = uri.substr(FileUriPrefix.size());
   if (rest.size() >= 9 && rest.substr(0, 9) == "localhost") {
     rest.remove_prefix(9);
   }

@@ -17,10 +17,10 @@ public:
   void handleMessage(std::string_view rawJson, std::vector<std::string> &outgoing);
 
   bool shutdownRequested() const {
-    return shutdownRequested_;
+    return shutdownRequestedFlag;
   }
   bool exitRequested() const {
-    return exitRequested_;
+    return exitRequestedFlag;
   }
 
 private:
@@ -46,9 +46,9 @@ private:
                           const std::vector<LspDiagnostic> &diagnostics,
                           std::vector<std::string> &outgoing);
 
-  LspWorkspace workspace_;
-  bool shutdownRequested_ = false;
-  bool exitRequested_ = false;
+  LspWorkspace workspace;
+  bool shutdownRequestedFlag = false;
+  bool exitRequestedFlag = false;
 };
 
 } // namespace primec::lsp
