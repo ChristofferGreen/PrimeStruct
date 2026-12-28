@@ -182,7 +182,6 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`, `TODO-8009`) are omitted here.
 
-- TODO-8076 (gate-locks-goldens): Refresh stale outline/embed goldens and lowerer/map/Wasm unit locks on `master`
 - TODO-8031 (ssa-lowerer): Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam
 - TODO-8046 (ssa-opt-escape): Add SSA per-slot escape analysis in `ssaLocalEscape` so comparison-only and disjoint `AddressOfLocal`s stop pinning unrelated locals
 - TODO-8047 (ssa-opt-wasm-cfg): Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission
@@ -191,18 +190,17 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 ### Immediate Next 10
 
-1. TODO-8076
-2. TODO-8031
-3. TODO-8046
-4. TODO-8047
-5. TODO-8048
-6. TODO-8049
+1. TODO-8031
+2. TODO-8046
+3. TODO-8047
+4. TODO-8048
+5. TODO-8049
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Release gate regressions (native-ssa-regalloc, soa-reflection-image-meta, gate-locks-goldens): ready TODO-8076
+- Release gate regressions (native-ssa-regalloc, soa-reflection-image-meta, gate-locks-goldens): claimed TODO-8076
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048, TODO-8049; deferred queue wave TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
@@ -1019,9 +1017,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
 
-- [ ] TODO-8076: Refresh stale outline/embed goldens and lowerer/map/Wasm unit locks on `master`
+- [~] TODO-8076: Refresh stale outline/embed goldens and lowerer/map/Wasm unit locks on `master`
   - owner: ai
   - status: ready
+  - claimed_by: coordinator (workspaces/agent-soa-image/PrimeStruct), 2026-12-28
   - created_at: 2026-12-28
   - phase: Release gate bug fixes (2026-12-28)
   - parallel_track: gate-locks-goldens
