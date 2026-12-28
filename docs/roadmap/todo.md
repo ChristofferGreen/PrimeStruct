@@ -185,7 +185,6 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`, `TODO-8009`) are omitted here.
 
-- TODO-8069 (build-test-hygiene): Isolate `primec build` dry-run fixture tests in scratch directories and skip `.ps/` caches in health/LOC scans
 - TODO-8070 (roadmap-stdlib-hygiene): Retire dead raise-lint collection exemptions, update stale stdlib/string docs, and enforce `todo.md` queue invariants
 - TODO-8071 (lsp-reliability): Fix `primec-lsp` mid-edit symbol retention, cross-file diagnostics, hover fallback, UTF-16 positions, protocol guards, and naming
 - TODO-8072 (ci-workflows): Fix GitHub Actions CI `ccache` caching, `api-docs.yml` compiler triggers, and `z3` solver provisioning
@@ -196,20 +195,19 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 ### Immediate Next 10
 
-1. TODO-8069
-2. TODO-8070
-3. TODO-8071
-4. TODO-8072
-5. TODO-8031
-6. TODO-8046
-7. TODO-8047
-8. TODO-8048
+1. TODO-8070
+2. TODO-8071
+3. TODO-8072
+4. TODO-8031
+5. TODO-8046
+6. TODO-8047
+7. TODO-8048
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Repo, LSP, and CI bug fixes (build-test-hygiene, roadmap-stdlib-hygiene, lsp-reliability, ci-workflows): ready TODO-8069, TODO-8070, TODO-8071, TODO-8072
+- Repo, LSP, and CI bug fixes (build-test-hygiene, roadmap-stdlib-hygiene, lsp-reliability, ci-workflows): claimed TODO-8069; ready TODO-8070, TODO-8071, TODO-8072
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048; deferred queue wave TODO-8049, TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
@@ -1027,9 +1025,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
 
-- [ ] TODO-8069: Isolate `primec build` dry-run fixture tests in scratch directories and skip `.ps/` caches in health/LOC scans
+- [~] TODO-8069: Isolate `primec build` dry-run fixture tests in scratch directories and skip `.ps/` caches in health/LOC scans
   - owner: ai
   - status: ready
+  - claimed_by: coordinator (workspaces/agent-build-test-hygiene/PrimeStruct), 2026-12-28
   - created_at: 2026-12-28
   - phase: Repository audit bug fixes (2026-12-28)
   - parallel_track: build-test-hygiene
