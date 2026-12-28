@@ -116,6 +116,52 @@ makePosRequest(int id, const std::string &method, const std::string &uri, int li
   return serializeJson(JsonValue(std::move(msg)));
 }
 
+std::string makeReferencesRequest(
+    int id, const std::string &uri, int line, int character, bool includeDeclaration) {
+  JsonValue::Object doc;
+  doc["uri"] = uri;
+  JsonValue::Object pos;
+  pos["line"] = line;
+  pos["character"] = character;
+  JsonValue::Object context;
+  context["includeDeclaration"] = includeDeclaration;
+  JsonValue::Object params;
+  params["textDocument"] = JsonValue(std::move(doc));
+  params["position"] = JsonValue(std::move(pos));
+  params["context"] = JsonValue(std::move(context));
+  JsonValue::Object msg;
+  msg["jsonrpc"] = "2.0";
+  msg["id"] = id;
+  msg["method"] = "textDocument/references";
+  msg["params"] = JsonValue(std::move(params));
+  return serializeJson(JsonValue(std::move(msg)));
+}
+
+std::string makeCodeActionRequest(
+    int id, const std::string &uri, int startLine, int startChar, int endLine, int endChar) {
+  JsonValue::Object doc;
+  doc["uri"] = uri;
+  JsonValue::Object start;
+  start["line"] = startLine;
+  start["character"] = startChar;
+  JsonValue::Object end;
+  end["line"] = endLine;
+  end["character"] = endChar;
+  JsonValue::Object range;
+  range["start"] = JsonValue(std::move(start));
+  range["end"] = JsonValue(std::move(end));
+  JsonValue::Object params;
+  params["textDocument"] = JsonValue(std::move(doc));
+  params["range"] = JsonValue(std::move(range));
+  params["context"] = JsonValue::object();
+  JsonValue::Object msg;
+  msg["jsonrpc"] = "2.0";
+  msg["id"] = id;
+  msg["method"] = "textDocument/codeAction";
+  msg["params"] = JsonValue(std::move(params));
+  return serializeJson(JsonValue(std::move(msg)));
+}
+
 const JsonValue *findResponseById(const std::vector<JsonValue> &messages, int id) {
   for (const JsonValue &msg : messages) {
     const JsonValue *idVal = msg.find("id");
@@ -160,7 +206,9 @@ TEST_CASE("LSP initialize, shutdown, and exit handshake") {
   CHECK(caps->intOr("textDocumentSync") == 1);
   CHECK(caps->find("documentSymbolProvider")->asBool());
   CHECK(caps->find("definitionProvider")->asBool());
+  CHECK(caps->find("referencesProvider")->asBool());
   CHECK(caps->find("hoverProvider")->asBool());
+  CHECK(caps->find("codeActionProvider")->asBool());
   CHECK(caps->find("documentFormattingProvider")->asBool());
 
   const JsonValue *shutdown = findResponseById(messages, 2);
@@ -314,6 +362,115 @@ TEST_CASE("LSP documentSymbol, definition, and hover from ProgramOutline") {
   CHECK(markdown.find("i32") != std::string::npos);
   CHECK(markdown.find("Proof status:") != std::string::npos);
   CHECK(markdown.find("Trust debt:") != std::string::npos);
+
+  SUBCASE("in-memory workspace exposes outline symbols and AST without JSON round-trip") {
+    primec::lsp::LspWorkspace ws;
+    const primec::lsp::DocumentState *doc = ws.openDocument(uri, source, 1);
+    REQUIRE(doc != nullptr);
+    CHECK(doc->analysis.succeeded);
+    CHECK(doc->analysis.hasProgram);
+    CHECK(!doc->analysis.symbols.empty());
+    const primec::lsp::OutlineSymbol *def = ws.findDefinitionForPosition(*doc, {16, 11});
+    REQUIRE(def != nullptr);
+    CHECK(def->path == "/helper");
+    CHECK(def->range.start.line == 10);
+  }
+
+  SUBCASE("textDocument/references honors includeDeclaration") {
+    const std::string refUri = "file:///tmp/primec_lsp_refs_test.prime";
+    const std::string refSource = "[return<i32>]\n"
+                                  "helper([i32] v) {\n"
+                                  "  return(v)\n"
+                                  "}\n"
+                                  "\n"
+                                  "[return<i32>]\n"
+                                  "main() {\n"
+                                  "  [i32] a{helper(1i32)}\n"
+                                  "  return(helper(a))\n"
+                                  "}\n";
+    int refExit = -1;
+    const std::vector<JsonValue> refMsgs = runFramedSession(
+        {
+            R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}})",
+            makeDidOpen(refUri, refSource, 1),
+            makeReferencesRequest(2, refUri, 7, 12, false),
+            makeReferencesRequest(3, refUri, 7, 12, true),
+            R"({"jsonrpc":"2.0","id":4,"method":"shutdown"})",
+            R"({"jsonrpc":"2.0","method":"exit"})",
+        },
+        refExit);
+    CHECK(refExit == 0);
+
+    const JsonValue *refsOnly = findResponseById(refMsgs, 2)->find("result");
+    REQUIRE(refsOnly != nullptr);
+    REQUIRE(refsOnly->isArray());
+    REQUIRE(refsOnly->asArray().size() == 2);
+    for (const JsonValue &loc : refsOnly->asArray()) {
+      CHECK(loc.stringOr("uri") == refUri);
+      const int line = static_cast<int>(loc.find("range")->find("start")->intOr("line"));
+      CHECK((line == 7 || line == 8));
+    }
+
+    const JsonValue *refsWithDecl = findResponseById(refMsgs, 3)->find("result");
+    REQUIRE(refsWithDecl != nullptr);
+    REQUIRE(refsWithDecl->isArray());
+    CHECK(refsWithDecl->asArray().size() == 3);
+    bool foundDeclLine = false;
+    for (const JsonValue &loc : refsWithDecl->asArray()) {
+      const int line = static_cast<int>(loc.find("range")->find("start")->intOr("line"));
+      if (line == 1) {
+        foundDeclLine = true;
+      }
+    }
+    CHECK(foundDeclLine);
+  }
+
+  SUBCASE("textDocument/codeAction returns raise-lint quick-fixes overlapping range") {
+    const std::string actionUri = "file:///tmp/primec_lsp_code_action_test.prime";
+    const std::string actionSource = "[return<i32>]\n"
+                                     "main() {\n"
+                                     "  return(0i32)\n"
+                                     "}\n";
+    int actionExit = -1;
+    const std::vector<JsonValue> actionMsgs = runFramedSession(
+        {
+            R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}})",
+            makeDidOpen(actionUri, actionSource, 1),
+            makeCodeActionRequest(2, actionUri, 2, 0, 2, 16),
+            makeCodeActionRequest(3, actionUri, 0, 0, 0, 1),
+            R"({"jsonrpc":"2.0","id":4,"method":"shutdown"})",
+            R"({"jsonrpc":"2.0","method":"exit"})",
+        },
+        actionExit);
+    CHECK(actionExit == 0);
+
+    const JsonValue *actions = findResponseById(actionMsgs, 2)->find("result");
+    REQUIRE(actions != nullptr);
+    REQUIRE(actions->isArray());
+    REQUIRE(!actions->asArray().empty());
+    bool foundQuickFix = false;
+    for (const JsonValue &action : actions->asArray()) {
+      CHECK(action.stringOr("kind") == "quickfix");
+      const JsonValue *edit = action.find("edit");
+      REQUIRE(edit != nullptr);
+      const JsonValue *changes = edit->find("changes");
+      REQUIRE(changes != nullptr);
+      const JsonValue *docEdits = changes->find(actionUri);
+      REQUIRE(docEdits != nullptr);
+      REQUIRE(docEdits->isArray());
+      REQUIRE(!docEdits->asArray().empty());
+      const std::string newText = docEdits->asArray()[0].stringOr("newText");
+      if (newText == "0") {
+        foundQuickFix = true;
+      }
+    }
+    CHECK(foundQuickFix);
+
+    const JsonValue *emptyActions = findResponseById(actionMsgs, 3)->find("result");
+    REQUIRE(emptyActions != nullptr);
+    REQUIRE(emptyActions->isArray());
+    CHECK(emptyActions->asArray().empty());
+  }
 }
 
 TEST_CASE("LSP formatting preserves comments") {

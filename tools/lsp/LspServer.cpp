@@ -144,6 +144,23 @@ bool extractPosition(const JsonValue &params, LspPosition &pos) {
   return true;
 }
 
+bool extractRange(const JsonValue &params, LspRange &range) {
+  const JsonValue *r = params.find("range");
+  if (r == nullptr || !r->isObject()) {
+    return false;
+  }
+  const JsonValue *start = r->find("start");
+  const JsonValue *end = r->find("end");
+  if (start == nullptr || !start->isObject() || end == nullptr || !end->isObject()) {
+    return false;
+  }
+  range.start.line = static_cast<int>(start->intOr("line", 0));
+  range.start.character = static_cast<int>(start->intOr("character", 0));
+  range.end.line = static_cast<int>(end->intOr("line", 0));
+  range.end.character = static_cast<int>(end->intOr("character", 0));
+  return true;
+}
+
 } // namespace
 
 int LspServer::run(std::istream &in, std::ostream &out) {
@@ -237,9 +254,17 @@ void LspServer::dispatchRequest(const JsonValue &msg, std::vector<std::string> &
     if (hasId) {
       handleDefinition(*idVal, params, outgoing);
     }
+  } else if (method == "textDocument/references") {
+    if (hasId) {
+      handleReferences(*idVal, params, outgoing);
+    }
   } else if (method == "textDocument/hover") {
     if (hasId) {
       handleHover(*idVal, params, outgoing);
+    }
+  } else if (method == "textDocument/codeAction") {
+    if (hasId) {
+      handleCodeAction(*idVal, params, outgoing);
     }
   } else if (method == "textDocument/formatting") {
     if (hasId) {
@@ -256,7 +281,9 @@ void LspServer::handleInitialize(const JsonValue &id, std::vector<std::string> &
   caps["textDocumentSync"] = 1; // Full document sync.
   caps["documentSymbolProvider"] = true;
   caps["definitionProvider"] = true;
+  caps["referencesProvider"] = true;
   caps["hoverProvider"] = true;
+  caps["codeActionProvider"] = true;
   caps["documentFormattingProvider"] = true;
 
   JsonValue::Object info;
@@ -378,6 +405,40 @@ void LspServer::handleDefinition(const JsonValue &id,
   outgoing.push_back(makeResponse(id, JsonValue(std::move(loc))));
 }
 
+void LspServer::handleReferences(const JsonValue &id,
+                                 const JsonValue &params,
+                                 std::vector<std::string> &outgoing) {
+  std::string uri;
+  LspPosition pos;
+  if (!extractTextDocumentUri(params, uri) || !extractPosition(params, pos)) {
+    outgoing.push_back(makeResponse(id, JsonValue::array()));
+    return;
+  }
+  const DocumentState *doc = workspace.findDocument(uri);
+  if (doc == nullptr) {
+    outgoing.push_back(makeResponse(id, JsonValue::array()));
+    return;
+  }
+  bool includeDeclaration = true;
+  if (const JsonValue *ctx = params.find("context"); ctx != nullptr && ctx->isObject()) {
+    if (const JsonValue *incl = ctx->find("includeDeclaration");
+        incl != nullptr && incl->isBool()) {
+      includeDeclaration = incl->asBool();
+    }
+  }
+  const std::vector<LspLocation> refs =
+      workspace.findReferencesForPosition(*doc, pos, includeDeclaration);
+  JsonValue::Array arr;
+  arr.reserve(refs.size());
+  for (const LspLocation &ref : refs) {
+    JsonValue::Object loc;
+    loc["uri"] = ref.uri;
+    loc["range"] = makeRangeJson(ref.range);
+    arr.push_back(JsonValue(std::move(loc)));
+  }
+  outgoing.push_back(makeResponse(id, JsonValue(std::move(arr))));
+}
+
 void LspServer::handleHover(const JsonValue &id,
                             const JsonValue &params,
                             std::vector<std::string> &outgoing) {
@@ -406,6 +467,46 @@ void LspServer::handleHover(const JsonValue &id,
     hover["range"] = makeRangeJson(sym->range);
   }
   outgoing.push_back(makeResponse(id, JsonValue(std::move(hover))));
+}
+
+void LspServer::handleCodeAction(const JsonValue &id,
+                                 const JsonValue &params,
+                                 std::vector<std::string> &outgoing) {
+  std::string uri;
+  if (!extractTextDocumentUri(params, uri)) {
+    outgoing.push_back(makeResponse(id, JsonValue::array()));
+    return;
+  }
+  const DocumentState *doc = workspace.findDocument(uri);
+  if (doc == nullptr) {
+    outgoing.push_back(makeResponse(id, JsonValue::array()));
+    return;
+  }
+  LspRange range = LspWorkspace::fullDocumentRange(doc->text);
+  (void)extractRange(params, range);
+  const std::vector<LspCodeAction> actions = workspace.collectCodeActions(*doc, range);
+  JsonValue::Array arr;
+  arr.reserve(actions.size());
+  for (const LspCodeAction &action : actions) {
+    JsonValue::Array edits;
+    edits.reserve(action.edits.size());
+    for (const LspTextEdit &edit : action.edits) {
+      JsonValue::Object editObj;
+      editObj["range"] = makeRangeJson(edit.range);
+      editObj["newText"] = edit.newText;
+      edits.push_back(JsonValue(std::move(editObj)));
+    }
+    JsonValue::Object changes;
+    changes[action.uri] = JsonValue(std::move(edits));
+    JsonValue::Object workspaceEdit;
+    workspaceEdit["changes"] = JsonValue(std::move(changes));
+    JsonValue::Object item;
+    item["title"] = action.title;
+    item["kind"] = action.kind;
+    item["edit"] = JsonValue(std::move(workspaceEdit));
+    arr.push_back(JsonValue(std::move(item)));
+  }
+  outgoing.push_back(makeResponse(id, JsonValue(std::move(arr))));
 }
 
 void LspServer::handleFormatting(const JsonValue &id,

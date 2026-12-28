@@ -36,8 +36,14 @@ private:
   void handleDefinition(const JsonValue &id,
                         const JsonValue &params,
                         std::vector<std::string> &outgoing);
+  void handleReferences(const JsonValue &id,
+                        const JsonValue &params,
+                        std::vector<std::string> &outgoing);
   void
   handleHover(const JsonValue &id, const JsonValue &params, std::vector<std::string> &outgoing);
+  void handleCodeAction(const JsonValue &id,
+                        const JsonValue &params,
+                        std::vector<std::string> &outgoing);
   void handleFormatting(const JsonValue &id,
                         const JsonValue &params,
                         std::vector<std::string> &outgoing);

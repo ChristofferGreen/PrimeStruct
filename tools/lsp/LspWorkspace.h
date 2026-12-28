@@ -1,5 +1,8 @@
 #pragma once
 
+#include "primec/ast/Ast.h"
+#include "primec/frontend/ExpandedSource.h"
+
 #include <cstdint>
 #include <map>
 #include <string>
@@ -51,11 +54,30 @@ struct OutlineSymbol {
   int64_t trustDebt = 0;
 };
 
+struct LspLocation {
+  std::string uri;
+  LspRange range;
+};
+
+struct LspTextEdit {
+  LspRange range;
+  std::string newText;
+};
+
+struct LspCodeAction {
+  std::string title;
+  std::string kind;
+  std::string uri;
+  std::vector<LspTextEdit> edits;
+};
+
 struct DocumentAnalysis {
   bool succeeded = false;
   std::vector<LspDiagnostic> diagnostics;
   std::vector<OutlineSymbol> symbols;
-  std::string outlineJson;
+  Program program;
+  ExpandedSource expandedSource;
+  bool hasProgram = false;
 };
 
 struct DocumentState {
@@ -78,6 +100,11 @@ public:
   const OutlineSymbol *findDefinitionForPosition(const DocumentState &doc,
                                                  const LspPosition &pos) const;
   const OutlineSymbol *findEnclosingSymbol(const DocumentState &doc, const LspPosition &pos) const;
+  std::vector<LspLocation> findReferencesForPosition(const DocumentState &doc,
+                                                     const LspPosition &pos,
+                                                     bool includeDeclaration) const;
+  std::vector<LspCodeAction> collectCodeActions(const DocumentState &doc,
+                                                const LspRange &range) const;
   static std::string tokenAtPosition(std::string_view text, const LspPosition &pos);
   static LspRange fullDocumentRange(std::string_view text);
 

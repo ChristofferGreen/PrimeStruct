@@ -12,6 +12,7 @@
 #include "primec/support/Diagnostics.h"
 #include "primec/support/Options.h"
 
+#include <map>
 #include <ostream>
 #include <string>
 #include <unordered_set>
@@ -32,6 +33,11 @@ std::vector<RaiseLintFile> userSourceFiles(const CompilePipelineOutput &output,
 // `PSL0008` in `runRaiseLint`. Shared with `--format --lint=raise`.
 std::unordered_set<std::string>
 collectRaiseLintCandidateMethodNames(const CompilePipelineOutput &output);
+
+// Runs the raise lint over the program identified by `options`, applying `sourceOverrides` (keyed by
+// `sourceOverrideKey`) on top of disk contents for both the base compile and every candidate rewrite probe.
+RaiseLintResult runRaiseLintForOptions(const Options &options,
+                                       const std::map<std::string, std::string> &sourceOverrides);
 
 int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream &err);
 

@@ -167,9 +167,10 @@ collectRaiseLintCandidateMethodNames(const CompilePipelineOutput &output) {
   return names;
 }
 
-// The user's own files of a compiled program: the primary file and the files it imports, not the stdlib's.
-std::vector<RaiseLintFile> userSourceFiles(const CompilePipelineOutput &output,
-                                           const Options &options) {
+std::vector<RaiseLintFile>
+userSourceFilesWithOverrides(const CompilePipelineOutput &output,
+                             const Options &options,
+                             const std::map<std::string, std::string> &sourceOverrides) {
   std::vector<RaiseLintFile> files;
   std::set<std::string> seen;
   for (const SourceUnit &unit : output.expandedSource.units) {
@@ -181,13 +182,27 @@ std::vector<RaiseLintFile> userSourceFiles(const CompilePipelineOutput &output,
     if (unit.kind == SourceUnitKind::Import && underStdlibRoot(path, options.importPaths)) {
       continue;
     }
+    if (!seen.insert(path).second) {
+      continue;
+    }
     RaiseLintFile file;
     file.path = path;
-    if (seen.insert(path).second && readTextFile(path, file.text)) {
+    const auto overridden = sourceOverrides.find(sourceOverrideKey(path));
+    if (overridden != sourceOverrides.end()) {
+      file.text = overridden->second;
+      files.push_back(std::move(file));
+    } else if (readTextFile(path, file.text)) {
       files.push_back(std::move(file));
     }
   }
   return files;
+}
+
+// The user's own files of a compiled program: the primary file and the files it imports, not the stdlib's.
+std::vector<RaiseLintFile> userSourceFiles(const CompilePipelineOutput &output,
+                                           const Options &options) {
+  static const std::map<std::string, std::string> NoOverrides;
+  return userSourceFilesWithOverrides(output, options, NoOverrides);
 }
 
 DiagnosticRecord raiseFindingDiagnostic(const RaiseFinding &finding) {
@@ -209,35 +224,19 @@ DiagnosticRecord raiseFindingDiagnostic(const RaiseFinding &finding) {
   return record;
 }
 
-int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream &err) {
-  Options compileOptions = options;
-  // A module compile: no entry point is needed, and the generic definitions as written are kept for the comparison.
-  compileOptions.emitKind = "outline";
-  compileOptions.dumpStage.clear();
-  compileOptions.dumpDefinition.clear();
-  compileOptions.skipSemanticProductForNonConsumingPath = false;
+namespace {
 
-  std::vector<Definition> basePostMonomorphDefs;
-  auto sourceCache = makeCompilePipelineSourceCache();
-  CompilePipelineRunConfig baseConfig;
-  baseConfig.sourceCache = sourceCache;
-  baseConfig.skipOutlineEmit = true;
-  baseConfig.skipSemanticProductForNonConsumingPath = false;
-  baseConfig.capturePostMonomorphDefs = &basePostMonomorphDefs;
-
-  CompilePipelineErrorStage stage = CompilePipelineErrorStage::None;
-  std::string error;
-  CompilePipelineResult base = runCompilePipelineResult(compileOptions, baseConfig, stage, error);
-  if (const auto *failure = std::get_if<CompilePipelineFailureResult>(&base)) {
-    return emitCliFailure(err, options, describeCompilePipelineFailure(*failure));
-  }
-  const CompilePipelineOutput &baseOutput = std::get<CompilePipelineSuccessResult>(base).output;
+RaiseLintResult runRaiseLintCore(const Options &compileOptions,
+                                 const CompilePipelineOutput &baseOutput,
+                                 const std::vector<Definition> &basePostMonomorphDefs,
+                                 const std::vector<RaiseLintFile> &files,
+                                 const std::shared_ptr<CompilePipelineSourceCache> &sourceCache,
+                                 const std::map<std::string, std::string> &baseOverrides) {
   std::unordered_map<std::string, const Definition *> basePostMonomorphByPath;
   basePostMonomorphByPath.reserve(basePostMonomorphDefs.size());
   for (const Definition &def : basePostMonomorphDefs) {
     basePostMonomorphByPath.emplace(def.fullPath, &def);
   }
-  const std::vector<RaiseLintFile> files = userSourceFiles(baseOutput, options);
 
   const std::vector<Definition> &baseParsedDefs = baseOutput.parsedDefinitions;
   std::vector<std::string> baseParsedRaw;
@@ -278,7 +277,11 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
       digest = cachedBaseDigest(comparison);
       return true;
     }
-    const ScopedSourceOverrides scope(overrides);
+    std::map<std::string, std::string> mergedOverrides = baseOverrides;
+    for (const auto &[key, text] : overrides) {
+      mergedOverrides[key] = text;
+    }
+    const ScopedSourceOverrides scope(std::move(mergedOverrides));
     CompilePipelineRunConfig probeConfig;
     probeConfig.sourceCache = sourceCache;
     probeConfig.skipOutlineEmit = true;
@@ -349,8 +352,70 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
   const std::unordered_set<std::string> candidateMethodNames =
       collectRaiseLintCandidateMethodNames(baseOutput);
   const unsigned maxWorkers = std::clamp(std::thread::hardware_concurrency(), 1u, 8u);
-  const RaiseLintResult result =
-      runRaiseLint(files, canonicalize, &candidateMethodNames, maxWorkers);
+  return runRaiseLint(files, canonicalize, &candidateMethodNames, maxWorkers);
+}
+
+} // namespace
+
+RaiseLintResult runRaiseLintForOptions(const Options &options,
+                                       const std::map<std::string, std::string> &sourceOverrides) {
+  Options compileOptions = options;
+  compileOptions.emitKind = "outline";
+  compileOptions.dumpStage.clear();
+  compileOptions.dumpDefinition.clear();
+  compileOptions.skipSemanticProductForNonConsumingPath = false;
+
+  const ScopedSourceOverrides baseScope(sourceOverrides);
+  std::vector<Definition> basePostMonomorphDefs;
+  auto sourceCache = makeCompilePipelineSourceCache();
+  CompilePipelineRunConfig baseConfig;
+  baseConfig.sourceCache = sourceCache;
+  baseConfig.skipOutlineEmit = true;
+  baseConfig.skipSemanticProductForNonConsumingPath = false;
+  baseConfig.capturePostMonomorphDefs = &basePostMonomorphDefs;
+
+  CompilePipelineErrorStage stage = CompilePipelineErrorStage::None;
+  std::string error;
+  CompilePipelineResult base = runCompilePipelineResult(compileOptions, baseConfig, stage, error);
+  if (const auto *failure = std::get_if<CompilePipelineFailureResult>(&base)) {
+    RaiseLintResult failed;
+    failed.error = failure->failure.message.empty() ? error : failure->failure.message;
+    return failed;
+  }
+  const CompilePipelineOutput &baseOutput = std::get<CompilePipelineSuccessResult>(base).output;
+  const std::vector<RaiseLintFile> files =
+      userSourceFilesWithOverrides(baseOutput, options, sourceOverrides);
+  return runRaiseLintCore(
+      compileOptions, baseOutput, basePostMonomorphDefs, files, sourceCache, sourceOverrides);
+}
+
+int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream &err) {
+  Options compileOptions = options;
+  // A module compile: no entry point is needed, and the generic definitions as written are kept for the comparison.
+  compileOptions.emitKind = "outline";
+  compileOptions.dumpStage.clear();
+  compileOptions.dumpDefinition.clear();
+  compileOptions.skipSemanticProductForNonConsumingPath = false;
+
+  std::vector<Definition> basePostMonomorphDefs;
+  auto sourceCache = makeCompilePipelineSourceCache();
+  CompilePipelineRunConfig baseConfig;
+  baseConfig.sourceCache = sourceCache;
+  baseConfig.skipOutlineEmit = true;
+  baseConfig.skipSemanticProductForNonConsumingPath = false;
+  baseConfig.capturePostMonomorphDefs = &basePostMonomorphDefs;
+
+  CompilePipelineErrorStage stage = CompilePipelineErrorStage::None;
+  std::string error;
+  CompilePipelineResult base = runCompilePipelineResult(compileOptions, baseConfig, stage, error);
+  if (const auto *failure = std::get_if<CompilePipelineFailureResult>(&base)) {
+    return emitCliFailure(err, options, describeCompilePipelineFailure(*failure));
+  }
+  const CompilePipelineOutput &baseOutput = std::get<CompilePipelineSuccessResult>(base).output;
+  const std::vector<RaiseLintFile> files = userSourceFiles(baseOutput, options);
+  const std::map<std::string, std::string> noOverrides;
+  const RaiseLintResult result = runRaiseLintCore(
+      compileOptions, baseOutput, basePostMonomorphDefs, files, sourceCache, noOverrides);
   if (!result.error.empty()) {
     CliFailure failure;
     failure.code = DiagnosticCode::EmitError;

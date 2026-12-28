@@ -4,7 +4,9 @@
 #include "LspTransport.h"
 #include "primec/frontend/SourceOverrides.h"
 #include "primec/pipeline/CompilePipeline.h"
+#include "primec/pipeline/DefinitionReferences.h"
 #include "primec/pipeline/ProgramOutline.h"
+#include "primec/pipeline/RaiseLintCommand.h"
 
 #include <algorithm>
 #include <cctype>
@@ -15,6 +17,7 @@
 #include <map>
 #include <optional>
 #include <sstream>
+#include <tuple>
 
 namespace primec::lsp {
 namespace {
@@ -347,83 +350,94 @@ std::vector<LspDiagnostic> extractDiagnostics(const CompilePipelineFailureResult
   return result;
 }
 
-std::vector<std::string> jsonStringArray(const JsonValue *val) {
-  std::vector<std::string> out;
-  if (val == nullptr || !val->isArray()) {
-    return out;
-  }
-  out.reserve(val->asArray().size());
-  for (const JsonValue &item : val->asArray()) {
-    if (item.isString()) {
-      out.push_back(item.asString());
-    }
-  }
-  return out;
-}
-
 using FileTextResolver = std::function<const std::string *(const std::string &)>;
 
-std::vector<OutlineSymbol> parseOutlineSymbols(const std::string &outlineJson,
-                                               const std::string &baseDir,
-                                               const FileTextResolver &resolveFileText) {
+std::vector<OutlineSymbol> convertOutlineSymbols(const ProgramOutlineData &outline,
+                                                 const std::string &baseDir,
+                                                 const FileTextResolver &resolveFileText) {
   std::vector<OutlineSymbol> symbols;
-  JsonValue root;
-  std::string error;
-  if (!parseJson(outlineJson, root, error) || !root.isObject()) {
-    return symbols;
-  }
-  const JsonValue *defs = root.find("definitions");
-  if (defs == nullptr || !defs->isArray()) {
-    return symbols;
-  }
-  for (const JsonValue &entry : defs->asArray()) {
-    if (!entry.isObject()) {
-      continue;
-    }
+  symbols.reserve(outline.definitions.size());
+  for (const ProgramOutlineDefinition &entry : outline.definitions) {
     OutlineSymbol sym;
-    sym.path = entry.stringOr("path");
+    sym.path = entry.path;
     sym.name = leafNameOfPath(sym.path);
-    sym.kind = entry.stringOr("kind");
-    sym.visibility = entry.stringOr("visibility");
-    sym.summary = entry.stringOr("summary");
-    if (const JsonValue *sig = entry.find("signature"); sig != nullptr && sig->isObject()) {
+    sym.kind = entry.kind;
+    sym.visibility = entry.visibility;
+    sym.summary = entry.summary;
+    if (entry.hasSignature) {
       sym.hasSignature = true;
-      sym.parameters = jsonStringArray(sig->find("parameters"));
-      sym.returns = sig->stringOr("returns");
+      sym.parameters = entry.parameters;
+      sym.returns = entry.returns;
     }
-    if (const JsonValue *src = entry.find("source"); src != nullptr && src->isObject()) {
+    if (entry.source.has_value()) {
       sym.hasSource = true;
-      sym.file = sourceOverrideKey(normalizeAbsolutePath(src->stringOr("file"), baseDir));
+      const std::string rawFile =
+          entry.source->absoluteFile.empty() ? entry.source->file : entry.source->absoluteFile;
+      sym.file = sourceOverrideKey(normalizeAbsolutePath(rawFile, baseDir));
       const std::string *fileText = resolveFileText ? resolveFileText(sym.file) : nullptr;
-      const int line = static_cast<int>(src->intOr("line", 0));
-      const int col = static_cast<int>(src->intOr("column", 0));
-      const int endLine = static_cast<int>(src->intOr("endLine", line));
-      const int endCol = static_cast<int>(src->intOr("endColumn", col + 1));
+      const int line = entry.source->line;
+      const int col = entry.source->column;
+      const int endLine = entry.source->endLine > 0 ? entry.source->endLine : line;
+      const int endCol = entry.source->endColumn > 0 ? entry.source->endColumn : col + 1;
       sym.range.start = {toZeroBased(line), columnToUtf16(fileText, line, col)};
       sym.range.end = {toZeroBased(endLine),
                        endCol > 0 ? columnToUtf16(fileText, endLine, endCol)
                                   : sym.range.start.character + 1};
     }
-    if (const JsonValue *eff = entry.find("effects"); eff != nullptr && eff->isObject()) {
-      if (const JsonValue *decl = eff->find("declared"); decl != nullptr && decl->isArray()) {
-        sym.hasDeclaredEffects = true;
-        sym.declaredEffects = jsonStringArray(decl);
-      }
-      sym.inferredEffects = jsonStringArray(eff->find("inferred"));
+    if (entry.declaresEffects) {
+      sym.hasDeclaredEffects = true;
+      sym.declaredEffects = entry.declaredEffects;
     }
-    sym.callees = jsonStringArray(entry.find("callees"));
-    sym.callers = jsonStringArray(entry.find("callers"));
-    sym.children = jsonStringArray(entry.find("children"));
-    sym.purity = entry.stringOr("purity");
-    if (const JsonValue *pureVal = entry.find("pure"); pureVal != nullptr && pureVal->isBool()) {
-      sym.declaredPure = pureVal->asBool();
-    }
-    sym.proofStatus = entry.stringOr("proof_status", "none");
-    sym.vacuityStatus = entry.stringOr("vacuity_status", "none");
-    sym.trustDebt = entry.intOr("trust_debt", 0);
+    sym.inferredEffects = entry.inferredEffects;
+    sym.callees = entry.callees;
+    sym.callers = entry.callers;
+    sym.children = entry.children;
+    sym.purity = entry.purity;
+    sym.declaredPure = entry.declaredPure;
+    sym.proofStatus = entry.proofStatus;
+    sym.vacuityStatus = entry.vacuityStatus;
+    sym.trustDebt = entry.trustDebt;
     symbols.push_back(std::move(sym));
   }
   return symbols;
+}
+
+bool positionBefore(const LspPosition &left, const LspPosition &right) {
+  return std::tie(left.line, left.character) < std::tie(right.line, right.character);
+}
+
+bool rangesOverlap(const LspRange &left, const LspRange &right) {
+  if (positionBefore(left.end, right.start) || positionBefore(right.end, left.start)) {
+    return false;
+  }
+  return true;
+}
+
+const std::string *
+resolveDocumentOrDiskText(const std::string &path,
+                          const std::map<std::string, DocumentState> &documents,
+                          std::map<std::string, std::optional<std::string>> &fileTextCache) {
+  if (path.empty()) {
+    return nullptr;
+  }
+  for (const auto &[_, openDoc] : documents) {
+    if (openDoc.path == path) {
+      return &openDoc.text;
+    }
+  }
+  const auto cached = fileTextCache.find(path);
+  if (cached != fileTextCache.end()) {
+    return cached->second.has_value() ? &*cached->second : nullptr;
+  }
+  std::ifstream in(path, std::ios::binary);
+  if (!in) {
+    fileTextCache.emplace(path, std::nullopt);
+    return nullptr;
+  }
+  std::ostringstream oss;
+  oss << in.rdbuf();
+  auto [inserted, _] = fileTextCache.emplace(path, oss.str());
+  return &*inserted->second;
 }
 
 bool positionInRange(const LspPosition &pos, const LspRange &range) {
@@ -476,10 +490,11 @@ LspWorkspace::updateDocument(const std::string &uri, const std::string &text, in
   it->second.text = text;
   it->second.version = version;
   DocumentAnalysis next = analyzeDocument(it->second);
-  if (!next.succeeded &&
-      (!it->second.analysis.symbols.empty() || !it->second.analysis.outlineJson.empty())) {
+  if (!next.succeeded && (!it->second.analysis.symbols.empty() || it->second.analysis.hasProgram)) {
     next.symbols = std::move(it->second.analysis.symbols);
-    next.outlineJson = std::move(it->second.analysis.outlineJson);
+    next.program = std::move(it->second.analysis.program);
+    next.expandedSource = std::move(it->second.analysis.expandedSource);
+    next.hasProgram = it->second.analysis.hasProgram;
   }
   it->second.analysis = std::move(next);
   return &it->second;
@@ -511,7 +526,7 @@ DocumentAnalysis LspWorkspace::analyzeDocument(const DocumentState &doc) const {
 
   CompilePipelineRunConfig runConfig;
   runConfig.skipSemanticProductForNonConsumingPath = false;
-  runConfig.skipOutlineEmit = false;
+  runConfig.skipOutlineEmit = true;
 
   CompilePipelineErrorStage errorStage = CompilePipelineErrorStage::None;
   std::string error;
@@ -530,33 +545,40 @@ DocumentAnalysis LspWorkspace::analyzeDocument(const DocumentState &doc) const {
 
   std::map<std::string, std::optional<std::string>> fileTextCache;
   auto resolveFileText = [&](const std::string &path) -> const std::string * {
-    if (path.empty()) {
-      return nullptr;
-    }
-    const auto cached = fileTextCache.find(path);
-    if (cached != fileTextCache.end()) {
-      return cached->second.has_value() ? &*cached->second : nullptr;
-    }
-    for (const auto &[_, openDoc] : documents) {
-      if (openDoc.path == path) {
-        return &openDoc.text;
-      }
-    }
-    std::ifstream in(path, std::ios::binary);
-    if (!in) {
-      fileTextCache.emplace(path, std::nullopt);
-      return nullptr;
-    }
-    std::ostringstream oss;
-    oss << in.rdbuf();
-    auto [inserted, _] = fileTextCache.emplace(path, oss.str());
-    return &*inserted->second;
+    return resolveDocumentOrDiskText(path, documents, fileTextCache);
   };
 
-  const CompilePipelineOutput &output = std::get<CompilePipelineSuccessResult>(result).output;
+  CompilePipelineOutput &output = std::get<CompilePipelineSuccessResult>(result).output;
+  ProgramOutlineOptions outlineOptions;
+  outlineOptions.entryPath = options.entryPath;
+  outlineOptions.omitEntry = !output.programHasEntry;
+  outlineOptions.baseDirectory = baseDir;
+  outlineOptions.includeStdlib = options.outlineIncludeStdlib;
+
+  ProgramOutlineData outlineData;
+  std::string outlineError;
+  if (!buildProgramOutlineData(output.program,
+                               output.semanticProgram,
+                               output.expandedSource,
+                               outlineOptions,
+                               outlineData,
+                               outlineError,
+                               &output.parsedDefinitions)) {
+    analysis.succeeded = false;
+    LspDiagnostic diag;
+    diag.file = doc.path;
+    diag.severity = 1;
+    diag.code = "outline_error";
+    diag.message = outlineError.empty() ? "Failed to build program outline" : outlineError;
+    analysis.diagnostics.push_back(std::move(diag));
+    return analysis;
+  }
+
   analysis.succeeded = true;
-  analysis.outlineJson = output.dumpOutput;
-  analysis.symbols = parseOutlineSymbols(output.dumpOutput, baseDir, resolveFileText);
+  analysis.symbols = convertOutlineSymbols(outlineData, baseDir, resolveFileText);
+  analysis.program = std::move(output.program);
+  analysis.expandedSource = std::move(output.expandedSource);
+  analysis.hasProgram = true;
   return analysis;
 }
 
@@ -675,6 +697,107 @@ const OutlineSymbol *LspWorkspace::findDefinitionForPosition(const DocumentState
     }
   }
   return nullptr;
+}
+
+std::vector<LspLocation> LspWorkspace::findReferencesForPosition(const DocumentState &doc,
+                                                                 const LspPosition &pos,
+                                                                 bool includeDeclaration) const {
+  std::vector<LspLocation> result;
+  const OutlineSymbol *sym = findDefinitionForPosition(doc, pos);
+  if (sym == nullptr) {
+    return result;
+  }
+  const std::string baseDir =
+      std::filesystem::absolute(doc.path).lexically_normal().parent_path().string();
+  std::map<std::string, std::optional<std::string>> fileTextCache;
+  auto resolveFileText = [&](const std::string &path) -> const std::string * {
+    return resolveDocumentOrDiskText(path, documents, fileTextCache);
+  };
+
+  auto appendUnique = [&](LspLocation loc) {
+    for (const LspLocation &existing : result) {
+      if (existing.uri == loc.uri && existing.range.start.line == loc.range.start.line &&
+          existing.range.start.character == loc.range.start.character &&
+          existing.range.end.line == loc.range.end.line &&
+          existing.range.end.character == loc.range.end.character) {
+        return;
+      }
+    }
+    result.push_back(std::move(loc));
+  };
+
+  if (includeDeclaration && sym->hasSource) {
+    appendUnique({pathToFileUri(sym->file), sym->range});
+  }
+
+  if (doc.analysis.hasProgram) {
+    const std::vector<DefinitionReferenceLocation> refs = collectDefinitionReferenceLocations(
+        doc.analysis.program, doc.analysis.expandedSource, sym->path);
+    for (const DefinitionReferenceLocation &ref : refs) {
+      const std::string normalizedFile =
+          sourceOverrideKey(normalizeAbsolutePath(ref.file, baseDir));
+      const std::string *fileText = resolveFileText(normalizedFile);
+      LspRange range;
+      range.start = {toZeroBased(ref.line), columnToUtf16(fileText, ref.line, ref.column)};
+      range.end = {
+          toZeroBased(ref.endLine > 0 ? ref.endLine : ref.line),
+          ref.endColumn > 0
+              ? columnToUtf16(fileText, ref.endLine > 0 ? ref.endLine : ref.line, ref.endColumn)
+              : range.start.character + 1};
+      appendUnique({pathToFileUri(normalizedFile), range});
+    }
+  }
+  return result;
+}
+
+std::vector<LspCodeAction> LspWorkspace::collectCodeActions(const DocumentState &doc,
+                                                            const LspRange &range) const {
+  std::vector<LspCodeAction> actions;
+  std::map<std::string, std::string> overrides;
+  for (const auto &[_, openDoc] : documents) {
+    overrides[sourceOverrideKey(openDoc.path)] = openDoc.text;
+  }
+
+  Options options;
+  options.inputPath = doc.path;
+  options.emitKind = "outline";
+  options.skipSemanticProductForNonConsumingPath = false;
+  addDefaultStdlibInclude(doc.path, options.importPaths);
+
+  const RaiseLintResult lint = runRaiseLintForOptions(options, overrides);
+  if (!lint.error.empty()) {
+    return actions;
+  }
+
+  const std::string baseDir =
+      std::filesystem::absolute(doc.path).lexically_normal().parent_path().string();
+  const std::string normalizedDocPath = sourceOverrideKey(normalizeAbsolutePath(doc.path, baseDir));
+
+  for (const RaiseFinding &finding : lint.findings) {
+    const std::string normalizedFile =
+        sourceOverrideKey(normalizeAbsolutePath(finding.file, baseDir));
+    if (normalizedFile != normalizedDocPath) {
+      continue;
+    }
+    const int endLine = finding.endLine > 0 ? finding.endLine : finding.line;
+    LspRange editRange;
+    editRange.start = {toZeroBased(finding.line),
+                       columnToUtf16(&doc.text, finding.line, finding.column)};
+    editRange.end = {toZeroBased(endLine),
+                     finding.endColumn > 0 ? columnToUtf16(&doc.text, endLine, finding.endColumn)
+                                           : editRange.start.character + 1};
+    if (!rangesOverlap(editRange, range)) {
+      continue;
+    }
+    LspCodeAction action;
+    action.title =
+        finding.code + ": replace `" + finding.original + "` with `" + finding.replacement + "`";
+    action.kind = "quickfix";
+    action.uri = doc.uri;
+    action.edits.push_back({editRange, finding.replacement});
+    actions.push_back(std::move(action));
+  }
+  return actions;
 }
 
 } // namespace primec::lsp

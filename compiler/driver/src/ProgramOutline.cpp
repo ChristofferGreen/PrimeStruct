@@ -1067,6 +1067,41 @@ void writeLint(JsonWriter &json,
   json.raw(lint.findings.empty() ? "]}" : "\n  ]}");
 }
 
+std::map<std::string, OutlineNode>
+collectProgramOutlineNodes(const Program &program,
+                           const SemanticProgram &semanticProgram,
+                           const ExpandedSource &source,
+                           const ProgramOutlineOptions &options,
+                           const std::vector<Definition> *parsedDefinitions,
+                           std::vector<std::string> &findingOwners,
+                           std::string &error) {
+  error.clear();
+  findingOwners.clear();
+  const ProductFacts facts = collectProductFacts(semanticProgram);
+  const SourceLocationMapper mapper(source);
+  std::map<std::string, OutlineNode> nodes =
+      collectDefinitionNodes(program, facts, mapper, options, error);
+  if (!error.empty()) {
+    return {};
+  }
+  if (parsedDefinitions != nullptr) {
+    addGenericDefinitions(nodes, *parsedDefinitions, mapper, options);
+  }
+  dropUnreachedStdlib(nodes, options.includeStdlib);
+  addCallers(nodes);
+  addNamespaces(nodes);
+  if (options.lint != nullptr) {
+    findingOwners = applyLevel(nodes, *options.lint);
+  }
+  if (options.coverage != nullptr) {
+    applyCoverage(nodes, *options.coverage);
+    applyTrust(nodes);
+  }
+  applyProofFacts(nodes, parsedDefinitions != nullptr ? *parsedDefinitions : program.definitions);
+  aggregateNamespaces(nodes);
+  return nodes;
+}
+
 } // namespace
 
 bool buildProgramOutline(const Program &program,
@@ -1077,30 +1112,12 @@ bool buildProgramOutline(const Program &program,
                          std::string &error,
                          const std::vector<Definition> *parsedDefinitions) {
   json.clear();
-  error.clear();
-  const ProductFacts facts = collectProductFacts(semanticProgram);
-  const SourceLocationMapper mapper(source);
-  std::map<std::string, OutlineNode> nodes =
-      collectDefinitionNodes(program, facts, mapper, options, error);
+  std::vector<std::string> findingOwners;
+  std::map<std::string, OutlineNode> nodes = collectProgramOutlineNodes(
+      program, semanticProgram, source, options, parsedDefinitions, findingOwners, error);
   if (!error.empty()) {
     return false;
   }
-  if (parsedDefinitions != nullptr) {
-    addGenericDefinitions(nodes, *parsedDefinitions, mapper, options);
-  }
-  dropUnreachedStdlib(nodes, options.includeStdlib);
-  addCallers(nodes);
-  addNamespaces(nodes);
-  std::vector<std::string> findingOwners;
-  if (options.lint != nullptr) {
-    findingOwners = applyLevel(nodes, *options.lint);
-  }
-  if (options.coverage != nullptr) {
-    applyCoverage(nodes, *options.coverage);
-    applyTrust(nodes);
-  }
-  applyProofFacts(nodes, parsedDefinitions != nullptr ? *parsedDefinitions : program.definitions);
-  aggregateNamespaces(nodes);
 
   JsonWriter writer(json);
   writer.raw("{\n  \"outlineVersion\": " + std::to_string(ProgramOutlineVersion) +
@@ -1118,6 +1135,60 @@ bool buildProgramOutline(const Program &program,
     writeLint(writer, *options.lint, findingOwners, options);
   }
   writer.raw("\n}\n");
+  return true;
+}
+
+bool buildProgramOutlineData(const Program &program,
+                             const SemanticProgram &semanticProgram,
+                             const ExpandedSource &source,
+                             const ProgramOutlineOptions &options,
+                             ProgramOutlineData &outline,
+                             std::string &error,
+                             const std::vector<Definition> *parsedDefinitions) {
+  outline = {};
+  std::vector<std::string> findingOwners;
+  std::map<std::string, OutlineNode> nodes = collectProgramOutlineNodes(
+      program, semanticProgram, source, options, parsedDefinitions, findingOwners, error);
+  if (!error.empty()) {
+    return false;
+  }
+
+  outline.outlineVersion = ProgramOutlineVersion;
+  outline.entryPath = options.entryPath;
+  outline.definitions.reserve(nodes.size());
+  for (const auto &[_, node] : nodes) {
+    ProgramOutlineDefinition def;
+    def.path = node.path;
+    def.kind = node.kind;
+    def.visibility = node.visibility;
+    def.hasSignature = node.hasSignature;
+    def.parameters = node.parameters;
+    def.returns = node.returns;
+    def.summary = node.summary;
+    if (node.source.has_value()) {
+      ProgramOutlineSource src;
+      src.unit = node.source->unit;
+      src.file = node.source->file;
+      src.absoluteFile = node.source->absoluteFile;
+      src.line = node.source->line;
+      src.column = node.source->column;
+      src.endLine = node.source->endLine;
+      src.endColumn = node.source->endColumn;
+      def.source = std::move(src);
+    }
+    def.declaresEffects = node.declaresEffects;
+    def.declaredEffects.assign(node.declaredEffects.begin(), node.declaredEffects.end());
+    def.inferredEffects.assign(node.inferredEffects.begin(), node.inferredEffects.end());
+    def.callees.assign(node.callees.begin(), node.callees.end());
+    def.callers.assign(node.callers.begin(), node.callers.end());
+    def.children.assign(node.children.begin(), node.children.end());
+    def.purity = semantics::purityLevelName(static_cast<semantics::PurityLevel>(node.purity));
+    def.declaredPure = node.declaredPure;
+    def.proofStatus = outlineProofStatusText(node.proofStatus, node.proofBound);
+    def.vacuityStatus = outlineVacuityStatusName(node.vacuityStatus);
+    def.trustDebt = node.trustDebt;
+    outline.definitions.push_back(std::move(def));
+  }
   return true;
 }
 

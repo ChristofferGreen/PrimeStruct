@@ -10,6 +10,7 @@
 #include "primec/pipeline/OutlineCoverage.h"
 #include "primec/pipeline/RaiseLint.h"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,44 @@ namespace primec {
 // The version written as `outlineVersion`. It changes when a field is removed, renamed or reinterpreted; a field added
 // at the end of an object does not change it.
 inline constexpr int ProgramOutlineVersion = 1;
+
+struct ProgramOutlineSource {
+  std::string unit;
+  std::string file;
+  std::string absoluteFile;
+  int line = 0;
+  int column = 0;
+  int endLine = 0;
+  int endColumn = 0;
+};
+
+struct ProgramOutlineDefinition {
+  std::string path;
+  std::string kind;
+  std::string visibility;
+  bool hasSignature = false;
+  std::vector<std::string> parameters;
+  std::string returns;
+  std::string summary;
+  std::optional<ProgramOutlineSource> source;
+  bool declaresEffects = false;
+  std::vector<std::string> declaredEffects;
+  std::vector<std::string> inferredEffects;
+  std::vector<std::string> callees;
+  std::vector<std::string> callers;
+  std::vector<std::string> children;
+  std::string purity;
+  bool declaredPure = false;
+  std::string proofStatus;
+  std::string vacuityStatus;
+  int trustDebt = 0;
+};
+
+struct ProgramOutlineData {
+  int outlineVersion = ProgramOutlineVersion;
+  std::string entryPath;
+  std::vector<ProgramOutlineDefinition> definitions;
+};
 
 // The raise lint's result over a program (`primec --emit=outline --lint=raise`): its findings and the text of the files
 // they were found in. With it the outline counts, per definition, the raisable and the low-level constructs and lists the
@@ -57,6 +96,15 @@ bool buildProgramOutline(const Program &program,
                          std::string &json,
                          std::string &error,
                          const std::vector<Definition> *parsedDefinitions = nullptr);
+
+// Builds the outline of `program` directly in memory without serializing JSON.
+bool buildProgramOutlineData(const Program &program,
+                             const SemanticProgram &semanticProgram,
+                             const ExpandedSource &source,
+                             const ProgramOutlineOptions &options,
+                             ProgramOutlineData &outline,
+                             std::string &error,
+                             const std::vector<Definition> *parsedDefinitions = nullptr);
 
 // The path the outline reports the definition with the full path `fullPath` of a validated program under: a template
 // instance (`/keep__t1a2b/run`) is reported under its template (`/keep/run`), a closure under the definition it was
