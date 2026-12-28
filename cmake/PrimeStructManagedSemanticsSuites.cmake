@@ -201,19 +201,6 @@ addPrimeStructManagedDoctestSuite("primestruct.semantics.calls_flow.control"
 
 addPrimeStructManagedDoctestSuite("primestruct.semantics.calls_flow.collections"
   ${PrimeStructManagedSemanticsCommon}
-  # Override the common 300s TIMEOUT: this suite's SoaColumnsN (N=2..16)
-  # coverage (test_semantics_calls_and_flow_collections_container_error_and_result_helpers.cpp)
-  # exercises stdlib templates with up to 16 type parameters, and
-  # per-case wall time scales sharply non-linearly with column count
-  # (measured: 2-col ~12s, 12-col ~41s, 16-col ~426s standalone, serial,
-  # no parallel contention). The worst shard (calls_flow_collections_201_210,
-  # which stacks the 13-16 column cases together) measured 1762s total.
-  # This is genuine template-monomorphization cost on real production
-  # stdlib code, not a hang or test bug - see docs/architecture/TestRuntimeOptimization.md
-  # (TODO-4706, TODO-4713) for the investigation and the follow-up TODO on
-  # the underlying scaling itself. TODO-4712 (grow shard size once
-  # cross-test-case pollution is fixed) is the better long-term fix for
-  # this blanket override applying to hundreds of otherwise-fast shards.
   TIMEOUT 300
   SHARD_PREFIX "calls_flow_collections"
 )

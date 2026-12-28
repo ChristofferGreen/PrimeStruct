@@ -9,15 +9,10 @@ flagged shard, also proposes a duration-balanced resharding of its cases
 a human can decide how to rewrite the CASES_PER_SHARD (or add a RANGE_FIRST/RANGE_LAST tuning split) of the call in
 the owning cmake/PrimeStructManaged*Suites.cmake file.
 
-Waivers: some shards are known, already-investigated exceptions to the
-budget guideline rather than resharding candidates - e.g.
-calls_flow_collections_201_210 stacks SoaColumnsN template-monomorphization
-cases (N=13..16) with genuine non-linear per-case cost documented in
-docs/architecture/TestRuntimeOptimization.md and tracked for a real algorithmic fix
-under TODO-4713; splitting it into more/smaller shards would mask the
-budget signal without addressing the actual cost. Pass --waivers pointing
-at a JSON file of {"ctest_name_pattern": "why", ...} (regex on the ctest
-name) to report those separately instead of as violations.
+Waivers: some shards may be recorded as known, already-investigated exceptions
+to the budget guideline rather than resharding candidates. Pass --waivers
+pointing at a JSON file of {"ctest_name_pattern": "why", ...} (regex on the
+ctest name) to report those separately instead of as violations.
 
 Usage:
   scripts/checks/check_test_duration_budget.py --report /tmp/durations.json
