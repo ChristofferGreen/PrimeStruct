@@ -6,18 +6,33 @@ TEST_SUITE_BEGIN("primestruct.compile.run.examples");
 
 TEST_CASE("image api docs and stdlib stay source locked") {
   std::filesystem::path primeStructPath = std::filesystem::path("..") / "docs" / "PrimeStruct.md";
-  std::filesystem::path imageStdlibPath = std::filesystem::path("..") / "stdlib" / "std" / "image" / "image.prime";
+  auto resolveImageFile = [](const char *name) {
+    std::filesystem::path path = std::filesystem::path("..") / "stdlib" / "std" / "image" / name;
+    if (!std::filesystem::exists(path)) {
+      path = std::filesystem::current_path() / "stdlib" / "std" / "image" / name;
+    }
+    return path;
+  };
+  const std::filesystem::path imageStdlibPath = resolveImageFile("image.prime");
+  const std::filesystem::path pngDecodePath = resolveImageFile("png_decode.prime");
+  const std::filesystem::path pngEncodePath = resolveImageFile("png_encode.prime");
+  const std::filesystem::path pngInflatePath = resolveImageFile("png_inflate.prime");
   if (!std::filesystem::exists(primeStructPath)) {
     primeStructPath = std::filesystem::current_path() / "docs" / "PrimeStruct.md";
   }
-  if (!std::filesystem::exists(imageStdlibPath)) {
-    imageStdlibPath = std::filesystem::current_path() / "stdlib" / "std" / "image" / "image.prime";
-  }
   REQUIRE(std::filesystem::exists(primeStructPath));
   REQUIRE(std::filesystem::exists(imageStdlibPath));
+  REQUIRE(std::filesystem::exists(pngDecodePath));
+  REQUIRE(std::filesystem::exists(pngEncodePath));
+  REQUIRE(std::filesystem::exists(pngInflatePath));
 
   const std::string primeStructDoc = readPrimeStructSpec(primeStructPath.string());
   const std::string imageStdlib = readFile(imageStdlibPath.string());
+  const std::string pngDecode = readFile(pngDecodePath.string());
+  const std::string pngEncode = readFile(pngEncodePath.string());
+  const std::string pngInflate = readFile(pngInflatePath.string());
+  const std::string imageModule =
+      imageStdlib + "\n" + pngDecode + "\n" + pngInflate + "\n" + pngEncode;
 
   CHECK(primeStructDoc.find("the shared image file-I/O API currently lives under `/std/image/*`") !=
         std::string::npos);
@@ -89,42 +104,43 @@ TEST_CASE("image api docs and stdlib stay source locked") {
   CHECK(imageStdlib.find("\"image_read_unsupported\"utf8") != std::string::npos);
   CHECK(imageStdlib.find("\"image_write_unsupported\"utf8") != std::string::npos);
   CHECK(imageStdlib.find("\"image_invalid_operation\"utf8") != std::string::npos);
-  CHECK(imageStdlib.find("namespace ppm") != std::string::npos);
-  CHECK(imageStdlib.find("namespace png") != std::string::npos);
-  CHECK(imageStdlib.find("ppmReadAsciiInt") != std::string::npos);
-  CHECK(imageStdlib.find("ppmReadBinaryRasterLead") != std::string::npos);
-  CHECK(imageStdlib.find("imageRgbWritePixelCount") != std::string::npos);
-  CHECK(imageStdlib.find("ppmWriteInputValid") != std::string::npos);
-  CHECK(imageStdlib.find("ppmWriteHeader") != std::string::npos);
-  CHECK(imageStdlib.find("ppmWriteComponent") != std::string::npos);
-  CHECK(imageStdlib.find("pngInflateFixedHuffmanBlock") != std::string::npos);
-  CHECK(imageStdlib.find("pngBuildFixedDistanceLengths") != std::string::npos);
-  CHECK(imageStdlib.find("pngInflateCopyFromOutput") != std::string::npos);
-  CHECK(imageStdlib.find("pngPackedSampleAt") != std::string::npos);
-  CHECK(imageStdlib.find("pngScanlineBytesValid") != std::string::npos);
-  CHECK(imageStdlib.find("pngScalePackedSampleToByte") != std::string::npos);
-  CHECK(imageStdlib.find("pngScaleU16SampleToByte") != std::string::npos);
+  CHECK(imageModule.find("namespace ppm") != std::string::npos);
+  CHECK(imageModule.find("namespace png") != std::string::npos);
+  CHECK(imageModule.find("ppmReadAsciiInt") != std::string::npos);
+  CHECK(imageModule.find("ppmReadBinaryRasterLead") != std::string::npos);
+  CHECK(imageModule.find("imageRgbWritePixelCount") != std::string::npos);
+  CHECK(imageModule.find("ppmWriteInputValid") != std::string::npos);
+  CHECK(imageModule.find("ppmWriteHeader") != std::string::npos);
+  CHECK(imageModule.find("ppmWriteComponent") != std::string::npos);
+  CHECK(imageModule.find("pngInflateFixedHuffmanBlock") != std::string::npos);
+  CHECK(imageModule.find("pngBuildFixedDistanceLengths") != std::string::npos);
+  CHECK(imageModule.find("pngInflateCopyFromOutput") != std::string::npos);
+  CHECK(imageModule.find("pngPackedSampleAt") != std::string::npos);
+  CHECK(imageModule.find("pngScanlineBytesValid") != std::string::npos);
+  CHECK(imageModule.find("pngScalePackedSampleToByte") != std::string::npos);
+  CHECK(imageModule.find("pngScaleU16SampleToByte") != std::string::npos);
   CHECK(imageStdlib.find("The codec and deflate helpers below intentionally keep explicit") != std::string::npos);
   CHECK(imageStdlib.find("public-facing image wrapper layer\n  // above, which should prefer the readable surface syntax when possible.") !=
         std::string::npos);
   CHECK(resetReadOutputsBody.find("clear(pixels)") != std::string::npos);
   CHECK(resetReadOutputsBody.find("pixels.clear()") == std::string::npos);
-  CHECK(imageStdlib.find("pngScanlineChannelByte") != std::string::npos);
-  CHECK(imageStdlib.find("pngAdam7PassStartX") != std::string::npos);
-  CHECK(imageStdlib.find("pngDecodeRows") != std::string::npos);
-  CHECK(imageStdlib.find("pngChunkIsPlte(") != std::string::npos);
-  CHECK(imageStdlib.find("pngChunkCrcMatches(") != std::string::npos);
+  CHECK(imageModule.find("pngScanlineChannelByte") != std::string::npos);
+  CHECK(imageModule.find("pngAdam7PassStartX") != std::string::npos);
+  CHECK(imageModule.find("pngDecodeRows") != std::string::npos);
+  CHECK(imageModule.find("pngChunkIsPlte(") != std::string::npos);
+  CHECK(imageModule.find("pngChunkCrcMatches(") != std::string::npos);
   CHECK(imageStdlib.find("[public return<Result<ImageError>> effects(file_read, heap_alloc)]\n    read([i32 mut] width, [i32 mut] height, [vector<i32> mut] pixels, [string] path)") !=
         std::string::npos);
   CHECK(imageStdlib.find("[public return<Result<ImageError>> effects(file_write)]\n    write([string] path, [i32] width, [i32] height, [vector<i32>] pixels)") !=
         std::string::npos);
 
   const size_t ppmStart = imageStdlib.find("namespace ppm");
-  const size_t pngStart = imageStdlib.find("namespace png");
+  const size_t pngDecodeNsStart = pngDecode.find("namespace png");
+  const size_t pngEncodeNsStart = pngEncode.find("namespace png");
   REQUIRE(ppmStart != std::string::npos);
-  REQUIRE(pngStart != std::string::npos);
-  REQUIRE(pngStart > ppmStart);
-  const std::string ppmBody = imageStdlib.substr(ppmStart, pngStart - ppmStart);
+  REQUIRE(pngDecodeNsStart != std::string::npos);
+  REQUIRE(pngEncodeNsStart != std::string::npos);
+  const std::string ppmBody = imageStdlib.substr(ppmStart);
   CHECK(ppmBody.find("readImpl(") != std::string::npos);
   CHECK(ppmBody.find("writeImpl(") != std::string::npos);
   CHECK(ppmBody.find("File<Read>(path)?") != std::string::npos);
@@ -161,10 +177,11 @@ TEST_CASE("image api docs and stdlib stay source locked") {
   CHECK(ppmBody.find("return(unsupported_write())") == std::string::npos);
   CHECK(ppmBody.find("file.read_byte(value)?") == std::string::npos);
 
-  const std::string pngBody = imageStdlib.substr(pngStart);
+  const std::string pngBody =
+      pngDecode.substr(pngDecodeNsStart) + "\n" + pngEncode.substr(pngEncodeNsStart);
   CHECK(pngBody.find("return(unsupported_read())") != std::string::npos);
-  CHECK(imageStdlib.find("pngWriteByte([File<Write>] file, [i32] value)") != std::string::npos);
-  CHECK(imageStdlib.find("if(value < 0i32 || value > 255i32)") != std::string::npos);
+  CHECK(pngEncode.find("pngWriteByte([File<Write>] file, [i32] value)") != std::string::npos);
+  CHECK(pngEncode.find("if(value < 0i32 || value > 255i32)") != std::string::npos);
   CHECK(pngBody.find("if(status != 0i32 && status != 1000000i32)") != std::string::npos);
   CHECK(pngBody.find("if(status == 1000000i32)") != std::string::npos);
   CHECK(pngBody.find("if(status != 0i32)") != std::string::npos);
@@ -183,12 +200,14 @@ TEST_CASE("image api docs and stdlib stay source locked") {
   CHECK(pngBody.find("File<Read>(path)?") != std::string::npos);
   CHECK(pngBody.find("File<Write>(path)?") != std::string::npos);
   CHECK(pngBody.find("pngAppendBytes") != std::string::npos);
-  const size_t pngPreludeStart = imageStdlib.find("pngReadU32Be(");
-  const size_t pngDecodeStart = imageStdlib.find("pngPaethPredictor");
+  const size_t pngPreludeStart = pngDecode.find("pngReadU32Be(");
+  const size_t pngDecodeStart = pngDecode.find("pngPaethPredictor");
   REQUIRE(pngPreludeStart != std::string::npos);
   REQUIRE(pngDecodeStart != std::string::npos);
   REQUIRE(pngDecodeStart > pngPreludeStart);
-  const std::string pngPreludeBody = imageStdlib.substr(pngPreludeStart, pngDecodeStart - pngPreludeStart);
+  const std::string pngPreludeBody =
+      pngDecode.substr(pngPreludeStart, pngDecodeStart - pngPreludeStart) + "\n" +
+      pngEncode.substr(0, pngEncodeNsStart);
   CHECK(pngPreludeBody.find("pngReadU32Be") != std::string::npos);
   CHECK(pngPreludeBody.find("pngReadIhdr") != std::string::npos);
   CHECK(pngPreludeBody.find("pngChunkCrc") != std::string::npos);
@@ -208,10 +227,10 @@ TEST_CASE("image api docs and stdlib stay source locked") {
   CHECK(pngPreludeBody.find("assign(") == std::string::npos);
   CHECK(pngPreludeBody.find("plus(") == std::string::npos);
   CHECK(pngPreludeBody.find("minus(") == std::string::npos);
-  const size_t pngInflateStart = imageStdlib.find("pngZlibHeaderValid");
+  const size_t pngInflateStart = pngInflate.find("pngZlibHeaderValid");
   REQUIRE(pngInflateStart != std::string::npos);
-  REQUIRE(pngInflateStart > pngDecodeStart);
-  const std::string pngScanlineBody = imageStdlib.substr(pngDecodeStart, pngInflateStart - pngDecodeStart);
+  const std::string pngScanlineBody =
+      pngDecode.substr(pngDecodeStart, pngDecodeNsStart - pngDecodeStart);
   CHECK(pngScanlineBody.find("pngPaethPredictor") != std::string::npos);
   CHECK(pngScanlineBody.find("pngDecodeRows") != std::string::npos);
   CHECK(pngScanlineBody.find("predictor{left + up - upLeft}") != std::string::npos);
@@ -224,10 +243,11 @@ TEST_CASE("image api docs and stdlib stay source locked") {
   CHECK(pngScanlineBody.find("assign(") == std::string::npos);
   CHECK(pngScanlineBody.find("plus(") == std::string::npos);
   CHECK(pngScanlineBody.find("minus(") == std::string::npos);
-  const size_t pngInflateExecStart = imageStdlib.find("pngInflateCopyFromOutput");
+  const size_t pngInflateExecStart = pngInflate.find("pngInflateCopyFromOutput");
   REQUIRE(pngInflateExecStart != std::string::npos);
   REQUIRE(pngInflateExecStart > pngInflateStart);
-  const std::string pngBitstreamBody = imageStdlib.substr(pngInflateStart, pngInflateExecStart - pngInflateStart);
+  const std::string pngBitstreamBody =
+      pngInflate.substr(pngInflateStart, pngInflateExecStart - pngInflateStart);
   CHECK(pngBitstreamBody.find("pngReadBits") != std::string::npos);
   CHECK(pngBitstreamBody.find("pngReadDynamicHuffmanLengths") != std::string::npos);
   CHECK(pngBitstreamBody.find("pngLengthInfo") != std::string::npos);
@@ -241,10 +261,11 @@ TEST_CASE("image api docs and stdlib stay source locked") {
   CHECK(pngBitstreamBody.find("assign(") == std::string::npos);
   CHECK(pngBitstreamBody.find("plus(") == std::string::npos);
   CHECK(pngBitstreamBody.find("minus(") == std::string::npos);
-  const size_t pngReadStart = imageStdlib.find("pngDecodeScanlines");
+  const size_t pngReadStart = pngInflate.find("pngDecodeScanlines");
   REQUIRE(pngReadStart != std::string::npos);
   REQUIRE(pngReadStart > pngInflateExecStart);
-  const std::string pngInflateExecBody = imageStdlib.substr(pngInflateExecStart, pngReadStart - pngInflateExecStart);
+  const std::string pngInflateExecBody =
+      pngInflate.substr(pngInflateExecStart, pngReadStart - pngInflateExecStart);
   CHECK(pngInflateExecBody.find("pngInflateStoredBlock") != std::string::npos);
   CHECK(pngInflateExecBody.find("pngInflateDynamicHuffmanBlock") != std::string::npos);
   CHECK(pngInflateExecBody.find("pngInflateDeflateBlocks") != std::string::npos);
@@ -260,11 +281,8 @@ TEST_CASE("image api docs and stdlib stay source locked") {
   CHECK(pngInflateExecBody.find("assign(") == std::string::npos);
   CHECK(pngInflateExecBody.find("plus(") == std::string::npos);
   CHECK(pngInflateExecBody.find("minus(") == std::string::npos);
-  const size_t pngWriteStart = imageStdlib.rfind(
-      "[effects(file_write), return<int> on_error<FileError, ignoreFileError>]\n    writeImpl");
-  REQUIRE(pngWriteStart != std::string::npos);
-  REQUIRE(pngWriteStart > pngReadStart);
-  const std::string pngReadBody = imageStdlib.substr(pngReadStart, pngWriteStart - pngReadStart);
+  const std::string pngReadBody =
+      pngInflate.substr(pngReadStart) + "\n" + pngDecode.substr(pngDecodeNsStart);
   CHECK(pngReadBody.find("pixels[targetOffset] = passPixels[sourceOffset]") != std::string::npos);
   CHECK(pngReadBody.find("pixels[targetOffset + 1i32] = passPixels[sourceOffset + 1i32]") != std::string::npos);
   CHECK(pngReadBody.find("sawIhdr = 1i32") != std::string::npos);
@@ -369,10 +387,12 @@ TEST_CASE("maybe stdlib control flow stays source locked to surface if syntax") 
         std::string::npos);
   CHECK(primeStructDoc.find("value.clear() // error: sum-backed Maybe<T> has no mutable helper clear") !=
         std::string::npos);
-  CHECK(primeStructDoc.find("[i32] out{value.take()} // error: sum-backed Maybe<T> has no mutable helper take") !=
+  CHECK(primeStructDoc.find(
+            "[i32] out{value.take()} // error: sum-backed Maybe<T> has no mutable helper take") !=
         std::string::npos);
-  CHECK(maybeStdlib.find("[public sum]\n  Maybe<T> {\n    none\n    [T] some\n  }") !=
-        std::string::npos);
+  CHECK(maybeStdlib.find(
+            "[public sum summary(\"An optional value holding either nothing (none) or a value of "
+            "type T (some).\")]\n  Maybe<T> {\n    none\n    [T] some\n  }") != std::string::npos);
   CHECK(maybeStdlib.find("[Maybe<T>] result{[some] value}") != std::string::npos);
   CHECK(maybeStdlib.find("[Maybe<T>] result{}") != std::string::npos);
   CHECK(maybeStdlib.find("return(result)") != std::string::npos);
@@ -604,11 +624,12 @@ TEST_CASE("small stdlib wrappers stay source locked to inferred locals") {
   CHECK(mapStdlib.find("[MapValue<K, V> mut] values") == std::string::npos);
   CHECK(mapStdlib.find("[map<K, V> mut] out{/std/collections/map/mapNew<K, V>()}") ==
         std::string::npos);
-  CHECK(mapStdlib.find("/std/collections/map/mapNew<K, V>()") ==
-        std::string::npos);
+  CHECK(mapStdlib.find("/std/collections/map/mapNew<K, V>()") == std::string::npos);
 
   // internal_vector.prime merged into vector.prime (TODO-4631): verify merged content
-  CHECK(vectorStdlib.find("[public struct collection_type sendable]\n  Vector<T>()") != std::string::npos);
+  CHECK(vectorStdlib.find("[public struct collection_type sendable summary(\"Growable heap-backed "
+                          "contiguous sequence of T with RAII ownership.\")]\n  Vector<T>()") !=
+        std::string::npos);
   // internal_map.prime merged into map.prime (TODO-4632): verify merged content
   CHECK(mapStdlib.find("[Vector<K>] keys{this.keys}") != std::string::npos);
   CHECK(mapStdlib.find("return(vectorCount<K>(keys))") != std::string::npos);
