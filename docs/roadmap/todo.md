@@ -167,16 +167,15 @@ of sync with them.
 | TODO-8046 | Add SSA per-slot escape analysis in `ssaLocalEscape` so comparison-only and disjoint `AddressOfLocal`s stop pinning unrelated locals | ready | ssa-opt-escape |
 | TODO-8047 | Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission | ready | ssa-opt-wasm-cfg |
 | TODO-8048 | Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir` | ready | ssa-opt-branch-inv |
-| TODO-8049 | Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills | deferred | ssa-opt-coalesce |
-| TODO-8050 | Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2` | deferred | ssa-opt-sext-elim |
-| TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering | deferred | ssa-opt-iv-switch |
-| TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | deferred | ssa-vm-direct |
+| TODO-8049 | Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills | ready | ssa-opt-coalesce |
+| TODO-8050 | Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2` | ready | ssa-opt-sext-elim |
+| TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering | ready | ssa-opt-iv-switch |
+| TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | ready | ssa-vm-direct |
 | TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | blocked | ssa-loop-mem2reg |
 | TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering | deferred | simd-ir |
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8072 | Fix GitHub Actions CI `ccache` caching, `api-docs.yml` compiler triggers, and `z3` solver provisioning | ready | ci-workflows |
 
 ### Ready Now
 
@@ -186,6 +185,10 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-8046 (ssa-opt-escape): Add SSA per-slot escape analysis in `ssaLocalEscape` so comparison-only and disjoint `AddressOfLocal`s stop pinning unrelated locals
 - TODO-8047 (ssa-opt-wasm-cfg): Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission
 - TODO-8048 (ssa-opt-branch-inv): Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir`
+- TODO-8049 (ssa-opt-coalesce): Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills
+- TODO-8050 (ssa-opt-sext-elim): Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2`
+- TODO-8051 (ssa-opt-iv-switch): Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
+- TODO-8052 (ssa-vm-direct): Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
 
 ### Immediate Next 10
 
@@ -193,13 +196,16 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 2. TODO-8046
 3. TODO-8047
 4. TODO-8048
+5. TODO-8049
+6. TODO-8050
+7. TODO-8051
+8. TODO-8052
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Repo, LSP, and CI bug fixes (ci-workflows): claimed TODO-8072
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048; deferred queue wave TODO-8049, TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048, TODO-8049, TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
@@ -893,8 +899,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8049: Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills
   - owner: ai
-  - status: deferred
-  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
+  - status: ready
   - created_at: 2026-12-23
   - phase: SSA optimizer passes wave 3 (2026-12-23)
   - parallel_track: ssa-opt-coalesce
@@ -907,8 +912,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8050: Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2`
   - owner: ai
-  - status: deferred
-  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
+  - status: ready
   - created_at: 2026-12-23
   - phase: SSA optimizer passes wave 3 (2026-12-23)
   - parallel_track: ssa-opt-sext-elim
@@ -921,8 +925,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8051: Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
   - owner: ai
-  - status: deferred
-  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
+  - status: ready
   - created_at: 2026-12-23
   - phase: SSA optimizer passes wave 3 (2026-12-23)
   - parallel_track: ssa-opt-iv-switch
@@ -935,8 +938,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8052: Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
   - owner: ai
-  - status: deferred
-  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
+  - status: ready
   - created_at: 2026-12-23
   - phase: Direct SSA backends (2026-12-23)
   - parallel_track: ssa-vm-direct
@@ -1015,18 +1017,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8072: Fix GitHub Actions CI `ccache` caching, `api-docs.yml` compiler triggers, and `z3` solver provisioning
-  - owner: ai
-  - status: ready
-  - claimed_by: coordinator (workspaces/agent-ci-workflows/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-28
-  - phase: Repository audit bug fixes (2026-12-28)
-  - parallel_track: ci-workflows
-  - scope: `.github/workflows/release-gate.yml` currently caches the entire multi-GB `build-release` directory keyed by `github.sha` (thrashing GitHub Actions' 10 GB cache limit and caching non-relocatable test scratch outputs) and does not install `z3` on Ubuntu or macOS (leaving `primec --prove` real-solver tests skipped in CI). `.github/workflows/api-docs.yml` triggers on `stdlib/**` and `generate_api_docs.py` but omits `compiler/driver/**` and `scripts/checks/check_api_docs.py`, so outline/interface emitter changes do not trigger API doc verification/deployment. Switch `release-gate.yml` to `ccache` (`CMAKE_C_COMPILER_LAUNCHER=ccache`, `CMAKE_CXX_COMPILER_LAUNCHER=ccache` via environment variables honored by CMake without touching `scripts/compile.sh`), install `z3` on both Ubuntu and macOS runners, and expand `api-docs.yml` `paths` triggers.
-  - repro: inspect `.github/workflows/release-gate.yml` and `.github/workflows/api-docs.yml`.
-  - acceptance:
-    - `release-gate.yml` installs `ccache` and `z3` on Ubuntu and macOS, caches the `ccache` directory instead of `build-release`, and exports `CMAKE_C_COMPILER_LAUNCHER=ccache` and `CMAKE_CXX_COMPILER_LAUNCHER=ccache` while still running `./scripts/compile.sh --release` unchanged
-    - `api-docs.yml` `paths` includes `compiler/driver/**` and `scripts/checks/check_api_docs.py`
-    - workflow YAML files parse cleanly and repo policy checks pass
-  - stop_rule: `.github/workflows/release-gate.yml` and `.github/workflows/api-docs.yml` only; do not modify `scripts/compile.sh`.
