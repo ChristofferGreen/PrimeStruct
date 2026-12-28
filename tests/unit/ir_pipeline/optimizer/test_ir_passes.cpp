@@ -4596,3 +4596,46 @@ TEST_CASE("SSA concurrent sessions sharing cache produce byte-identical output")
   }
   CHECK(sharedCache.stats().hits > 0);
 }
+
+TEST_CASE("sext-elim removes proved in-range SextI32 and keeps unknown or out-of-range") {
+  const auto runSextElim = [](primec::IrModule &module) {
+    primec::OptimizationOptions options;
+    options.enabledPasses = {"sext-elim"};
+    options.verifyEachPass = true;
+    primec::IrOptimizationReport report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeIrModule(module, options, primec::IrValidationTarget::Any, report, error),
+        error);
+    return listing(module);
+  };
+
+  SUBCASE("in-range constant sum eliminates SextI32") {
+    primec::IrModule module =
+        moduleOf(assemble({"PushI32 10", "PushI32 20", "AddI32", "SextI32", "ReturnI32"}), 0);
+    const std::string text = runSextElim(module);
+    CHECK(text.find("SextI32") == std::string::npos);
+    const optimizer_test::Outcome outcome = optimizer_test::run(module);
+    REQUIRE(outcome.ok);
+    CHECK(outcome.result == 30);
+  }
+
+  SUBCASE("exact INT32_MIN and INT32_MAX boundaries eliminate SextI32") {
+    primec::IrModule minMod =
+        moduleOf(assemble({"PushI64 -2147483648", "SextI32", "ReturnI32"}), 0);
+    CHECK(runSextElim(minMod).find("SextI32") == std::string::npos);
+
+    primec::IrModule maxMod = moduleOf(assemble({"PushI64 2147483647", "SextI32", "ReturnI32"}), 0);
+    CHECK(runSextElim(maxMod).find("SextI32") == std::string::npos);
+  }
+
+  SUBCASE("out-of-range and unknown operands keep SextI32") {
+    primec::IrModule overflowMod =
+        moduleOf(assemble({"PushI64 2147483648", "SextI32", "ReturnI32"}), 0);
+    CHECK(runSextElim(overflowMod).find("SextI32") != std::string::npos);
+
+    primec::IrModule unknownMod =
+        moduleOf(assemble({"LoadLocal 0", "PushI64 1", "AddI64", "SextI32", "ReturnI32"}), 1);
+    CHECK(runSextElim(unknownMod).find("SextI32") != std::string::npos);
+  }
+}
