@@ -543,10 +543,17 @@ TEST_CASE("dead-store turns unread stores into pops") {
                           "Jump 2",
                           "PushI32 0",
                           "ReturnI32"})});
-  expectGolden("dead-store",
-               {"locals whose address is taken are never touched",
-                assemble({"PushI32 1", "StoreLocal 0", "AddressOfLocal 0", "Pop", "ReturnVoid"}),
-                assemble({"PushI32 1", "StoreLocal 0", "AddressOfLocal 0", "Pop", "ReturnVoid"})});
+  expectGolden(
+      "dead-store",
+      {"locals whose address is taken are never touched",
+       assemble(
+           {"PushI32 1", "StoreLocal 0", "AddressOfLocal 0", "LoadIndirect", "Pop", "ReturnVoid"}),
+       assemble({"PushI32 1",
+                 "StoreLocal 0",
+                 "AddressOfLocal 0",
+                 "LoadIndirect",
+                 "Pop",
+                 "ReturnVoid"})});
   expectGolden("dead-store",
                {"an unused parameter is still popped",
                 assemble({"StoreLocal 0", "ReturnVoid"}),
@@ -3070,10 +3077,14 @@ TEST_CASE("mem2reg leaves loop-carried local untouched") {
 TEST_CASE("mem2reg leaves pinned and FileReadByte locals untouched") {
   // Pinned via AddressOfLocal.
   {
-    primec::IrModule module = moduleOf(
-        assemble(
-            {"PushI32 7", "StoreLocal 0", "AddressOfLocal 0", "Pop", "LoadLocal 0", "ReturnI32"}),
-        0);
+    primec::IrModule module = moduleOf(assemble({"PushI32 7",
+                                                 "StoreLocal 0",
+                                                 "AddressOfLocal 0",
+                                                 "LoadIndirect",
+                                                 "Pop",
+                                                 "LoadLocal 0",
+                                                 "ReturnI32"}),
+                                       0);
     primec::OptimizationOptions options;
     options.enabledPasses = {"mem2reg"};
     options.verifyEachPass = true;
