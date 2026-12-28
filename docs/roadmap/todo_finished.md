@@ -3647,6 +3647,7 @@ are left unarchived.
 | TODO-8067 | Replace remaining fixed-arity and type-suffixed stdlib overlays (`mapSingle`/`mapPair`, `soaVectorSingle`,... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-24 |
 | TODO-8068 | Clean up generated API docs by filtering internal substrates/intrinsics, grouping methods under owning type... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-24 |
 | TODO-8069 | Isolate `primec build` dry-run fixture tests in scratch directories and skip `.ps/` caches in health/LOC scans | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
+| TODO-8070 | Retire dead raise-lint collection exemptions, update stale stdlib/string docs, and enforce `todo.md` queue... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 
 <!-- INDEX-END -->
 

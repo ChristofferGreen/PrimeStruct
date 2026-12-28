@@ -176,7 +176,6 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8070 | Retire dead raise-lint collection exemptions, update stale stdlib/string docs, and enforce `todo.md` queue invariants | ready | roadmap-stdlib-hygiene |
 | TODO-8071 | Fix `primec-lsp` mid-edit symbol retention, cross-file diagnostics, hover fallback, UTF-16 positions, protocol guards, and naming | ready | lsp-reliability |
 | TODO-8072 | Fix GitHub Actions CI `ccache` caching, `api-docs.yml` compiler triggers, and `z3` solver provisioning | ready | ci-workflows |
 
@@ -204,7 +203,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Repo, LSP, and CI bug fixes (roadmap-stdlib-hygiene, lsp-reliability, ci-workflows): claimed TODO-8070; ready TODO-8071, TODO-8072
+- Repo, LSP, and CI bug fixes (roadmap-stdlib-hygiene, lsp-reliability, ci-workflows): ready TODO-8071, TODO-8072
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048; deferred queue wave TODO-8049, TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
@@ -1021,22 +1020,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8070: Retire dead raise-lint collection exemptions, update stale stdlib/string docs, and enforce `todo.md` queue invariants
-  - owner: ai
-  - status: ready
-  - claimed_by: coordinator (workspaces/agent-roadmap-stdlib-hygiene/PrimeStruct), 2026-12-28
-  - created_at: 2026-12-28
-  - phase: Repository audit bug fixes (2026-12-28)
-  - parallel_track: roadmap-stdlib-hygiene
-  - scope: `compiler/driver/src/RaiseLintExemptions.cpp`, `docs/guides/CodeExamples.md`, and `AGENTS.md` still exempt and document deleted collection files (`stdlib/std/collections/collections.prime`, `experimental_*`, `internal_*`), while `AGENTS.md` omits newer stdlib modules and still states that native and Wasm lack `String` support. Meanwhile `scripts/dev/finish_todo.py` strips closed `TODO-XXXX` tokens from `Priority Lanes` leaving orphaned parentheticals and ignores `Execution Queue`, and `scripts/checks/check_todo_references.py` neither ratchets `BASELINE_CLOSED_CITATIONS` down to 236 nor validates `docs/roadmap/todo.md` queue invariants (`Ready Now <= 8`, `Queue Summary` sync, no closed IDs in active queue sections, valid `status`/`blocked_on`). Delete the retired exemption patterns and enforce path existence in `check_raise_lint_exemptions.py`, align `CodeExamples.md` and `AGENTS.md`, fix `finish_todo.py`, and enforce `todo.md` queue invariants in `check_todo_references.py`.
-  - repro: inspect `RaiseLintExemptions.cpp` vs `stdlib/std/collections/`, `AGENTS.md` lines 52-72 and 395-400, `scripts/dev/finish_todo.py` `clean_queues`, and `scripts/checks/check_todo_references.py`.
-  - acceptance:
-    - dead `stdlib/std/collections/*` patterns are removed from `RaiseLintExemptions.cpp`, `CodeExamples.md`, and `AGENTS.md`, and `check_raise_lint_exemptions.py` verifies every documented exemption matches at least one existing repo path
-    - `AGENTS.md` reflects current stdlib modules and ARM64 native / Wasm `String` runtime support without breaking existing docs-lock tests
-    - `finish_todo.py` cleans `Priority Lanes` and `Execution Queue` without leaving orphaned empty parentheticals or closed IDs, covered by `tests/scripts/test_finish_todo.py`
-    - `check_todo_references.py` lowers `BASELINE_CLOSED_CITATIONS` to 236 and validates `todo.md` queue invariants (`Ready Now <= 8`, `Queue Summary` sync, valid `status`/`blocked_on`, and no archived/closed IDs in `Queue Summary`, `Ready Now`, `Immediate Next 10`, `Priority Lanes`, or `Execution Queue`), covered by `tests/scripts/test_check_todo_references.py`
-  - stop_rule: raise-lint exemption cleanup, `AGENTS.md`/`CodeExamples.md` alignment, `finish_todo.py` queue cleanup, and `check_todo_references.py` invariants only.
 
 - [ ] TODO-8071: Fix `primec-lsp` mid-edit symbol retention, cross-file diagnostics, hover fallback, UTF-16 positions, protocol guards, and naming
   - owner: ai
