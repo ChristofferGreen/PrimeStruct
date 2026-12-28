@@ -177,8 +177,6 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
-- TODO-8031 (ssa-lowerer): Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam
-
 ### Immediate Next 10
 
 1. TODO-8031
@@ -788,9 +786,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: direct `SsaModule` lowering from HIR in `compiler/ir/lowerer/` only.
   - notes: split 2026-12-23 (see `todo_log.md`) into TODO-8030 (Phase 1: pre-built `SsaModule` optimizer entry, remove `IrOptimizer.cpp:220` `buildIrCfg`), TODO-8031 (Phase 2: label/block emitter seam in `IrLowerer`), TODO-8032 (Phase 3: typed signatures/local types from `HirModule`), and TODO-8033 (Phase 4: `SsaBuilder`-backed emitter and pipeline cutover). Finishes when TODO-8030..TODO-8033 do.
 
-- [ ] TODO-8031: Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam
+- [~] TODO-8031: Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam
   - owner: ai
   - status: ready
+  - claimed_by: antigravity (workspaces/agent-lsp-phase2/PrimeStruct), 2026-12-29
   - created_at: 2026-12-23
   - phase: Direct SSA lowering — Phase 2 (split from TODO-8024)
   - parallel_track: ssa-lowerer
