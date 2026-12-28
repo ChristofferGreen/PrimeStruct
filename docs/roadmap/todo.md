@@ -792,9 +792,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: numeric semantics unification and native stack-template deduplication only.
   - notes: split 2026-12-12 into TODO-7490 (differential matrix), TODO-7491 (arm64 shared encodings) and TODO-7492 (x86_64, blocked on an x86_64 machine); TODO-7490 and TODO-7491 landed. The first acceptance line already holds: `VmFastKernel`, `VmExecutionKernel` and `VmKernelBoundary` call `evalPureOpcode`, as the folder and the C++ emitters do.
 
-- [ ] TODO-8009: A person runs `primec --prove` with z3 on the proof fixtures and the solver tests
+- [~] TODO-8009: A person runs `primec --prove` with z3 on the proof fixtures and the solver tests
   - owner: person
   - status: ready
+  - claimed_by: antigravity (master), 2026-12-28
   - created_at: 2026-12-21
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`, section 5.2)
   - parallel_track: verify-smt
