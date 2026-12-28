@@ -3658,6 +3658,7 @@ are left unarchived.
 | TODO-8077 | Convert `StoreIndirect` and `Atomic*` value operands to `WasmTypeSlot` in `WasmEmitterStructuredOps` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8078 | Retire obsolete SoA test-duration waiver and stale 2400s comment | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8082 | Add LSP Phase 2 in-memory outline, raise-lint codeAction, and references | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
+| TODO-8083 | Remove the last 5 `compiler/ir/lowerer/*` collection surface-audit exemptions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 
 <!-- INDEX-END -->
 
