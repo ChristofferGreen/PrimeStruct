@@ -150,15 +150,15 @@ of sync with them.
 | TODO-6306 | Ending and reusing a native string arena costs two system calls | deferred | native-arena-stale-text |
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
-| TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
+| TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | blocked | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
-| TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
-| TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
+| TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | blocked | gemini-audit |
+| TODO-7391 | x86_64 register allocation plans from an `SsaModule` | deferred | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | blocked | ssa-backends |
-| TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
-| TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
-| TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
+| TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | deferred | gemini-audit |
+| TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | deferred | gemini-audit |
+| TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | blocked | gemini-audit |
 | TODO-8009 | A person runs `primec --prove` with z3 on the proof fixtures and the solver tests | ready | verify-smt |
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | blocked | ssa-lowerer |
 | TODO-8031 | Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam | ready | ssa-lowerer |
@@ -167,71 +167,74 @@ of sync with them.
 | TODO-8046 | Add SSA per-slot escape analysis in `ssaLocalEscape` so comparison-only and disjoint `AddressOfLocal`s stop pinning unrelated locals | ready | ssa-opt-escape |
 | TODO-8047 | Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission | ready | ssa-opt-wasm-cfg |
 | TODO-8048 | Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir` | ready | ssa-opt-branch-inv |
-| TODO-8049 | Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills | ready | ssa-opt-coalesce |
-| TODO-8050 | Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2` | ready | ssa-opt-sext-elim |
-| TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering | ready | ssa-opt-iv-switch |
-| TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | ready | ssa-vm-direct |
+| TODO-8049 | Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills | deferred | ssa-opt-coalesce |
+| TODO-8050 | Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2` | deferred | ssa-opt-sext-elim |
+| TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering | deferred | ssa-opt-iv-switch |
+| TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | deferred | ssa-vm-direct |
 | TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | blocked | ssa-loop-mem2reg |
-| TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering | ready | simd-ir |
+| TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering | deferred | simd-ir |
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
+| TODO-8069 | Isolate `primec build` dry-run fixture tests in scratch directories and skip `.ps/` caches in health/LOC scans | ready | build-test-hygiene |
+| TODO-8070 | Retire dead raise-lint collection exemptions, update stale stdlib/string docs, and enforce `todo.md` queue invariants | ready | roadmap-stdlib-hygiene |
+| TODO-8071 | Fix `primec-lsp` mid-edit symbol retention, cross-file diagnostics, hover fallback, UTF-16 positions, protocol guards, and naming | ready | lsp-reliability |
+| TODO-8072 | Fix GitHub Actions CI `ccache` caching, `api-docs.yml` compiler triggers, and `z3` solver provisioning | ready | ci-workflows |
 
 ### Ready Now
 
-Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-6318 needs an x86_64 machine, so it is not listed here.
+Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`, `TODO-8009`) are omitted here.
 
-- TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
-- TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
-- TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
+- TODO-8069 (build-test-hygiene): Isolate `primec build` dry-run fixture tests in scratch directories and skip `.ps/` caches in health/LOC scans
+- TODO-8070 (roadmap-stdlib-hygiene): Retire dead raise-lint collection exemptions, update stale stdlib/string docs, and enforce `todo.md` queue invariants
+- TODO-8071 (lsp-reliability): Fix `primec-lsp` mid-edit symbol retention, cross-file diagnostics, hover fallback, UTF-16 positions, protocol guards, and naming
+- TODO-8072 (ci-workflows): Fix GitHub Actions CI `ccache` caching, `api-docs.yml` compiler triggers, and `z3` solver provisioning
 - TODO-8031 (ssa-lowerer): Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/block seam
 - TODO-8046 (ssa-opt-escape): Add SSA per-slot escape analysis in `ssaLocalEscape` so comparison-only and disjoint `AddressOfLocal`s stop pinning unrelated locals
 - TODO-8047 (ssa-opt-wasm-cfg): Enable `cfg-simplify` (and `erase-proved-checks`) on Wasm targets via direct-SSA structured emission
 - TODO-8048 (ssa-opt-branch-inv): Add branch inversion and jump-over-jump trampoline elimination in `SsaToPsir`
-- TODO-8049 (ssa-opt-coalesce): Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills
-- TODO-8050 (ssa-opt-sext-elim): Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2`
-- TODO-8051 (ssa-opt-iv-switch): Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
-- TODO-8052 (ssa-vm-direct): Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
-- TODO-8054 (simd-ir): Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering
 
 ### Immediate Next 10
 
-1. TODO-6861
-2. TODO-6862
-3. TODO-6866
+1. TODO-8069
+2. TODO-8070
+3. TODO-8071
+4. TODO-8072
+5. TODO-8031
+6. TODO-8046
+7. TODO-8047
+8. TODO-8048
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): ready  (IrLowerer consumes HirModule; the root of the lane) (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain);  last (after 's other children)
-- SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); blocked: TODO-7381 (after TODO-6861) then TODO-7409 then  (Wasm chain) (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after )
-- Native runtime and numeric parity (gemini-audit): ready  (shared C-ABI runtime), TODO-6866 (numeric semantics) (ARM64 allocator ABI); blocked:  then  then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
-- Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
-- Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs) (snapshot picture memory) (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
-- Startup (wait on a person): TODO-5603 (real-launch baseline, a person measures), TODO-6019 (`make.prime` build starts as fast as the script's, a person measures); deferred TODO-5821 (first toolbar, a person)
-- macOS manual check (needs macOS and a person): TODO-5545 (AppKit smoke checklist)
-- HTTPS: ready TODO-6359 (benchmark on an idle machine), TODO-6367 (real Let's Encrypt staging certificate, a person on a public machine)
-- HSK 1 tutor (hsk1-tutor): deferred, each waits on a person or a device: TODO-6563, TODO-6716, TODO-6888 (native speaker reviews), TODO-6612 (sentence tags read by a person), TODO-6438 (audio playback and a microphone), TODO-6446 (speech synthesis listening items)
-- x86_64 machine needed (deferred): TODO-6059 (float to integer saturation), TODO-6051 (ELF division by zero), TODO-6142 (recursion depth), TODO-6067 (FMA3), TODO-5752 (real-call address ABI)
-- Test stability (deferred): TODO-6393 (ctest abort, waits for a second occurrence), TODO-6153 (twelve gate tests hit the hard cap together)
-- Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
-- Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
-- Repository architecture:  (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
-- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner); Phase 2 (Tier 1 SSA interval analysis, facts only) is done; Phase 3 TODO-7723 (proof transforms) and TODO-7724 (`primec --prove`) are done; ready TODO-8010 (sums, methods, `loop`, recursion in the prover); a person: TODO-8009 (run the proofs with z3); Phase 3 TODO-7725 (vacuity, `--prove-strict`, proof cache) is done; Phase 4 TODO-7726 (counterexample replay, 4-class proof diagnostics) is done; deferred Phase 4 TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
+- Repo, LSP, and CI bug fixes (build-test-hygiene, roadmap-stdlib-hygiene, lsp-reliability, ci-workflows): ready TODO-8069, TODO-8070, TODO-8071, TODO-8072
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8031, TODO-8046, TODO-8047, TODO-8048; deferred queue wave TODO-8049, TODO-8050, TODO-8051, TODO-8052; blocked TODO-8032 (after TODO-8031) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033, TODO-8052)
+- SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
+- Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
+- Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
+- Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
+- Editor and UI: ready on macOS window TODO-6256, TODO-8001, TODO-7581; deferred TODO-5533 (Windows and Linux UI backends)
+- Startup (wait on a person): ready TODO-5603, TODO-6019; deferred TODO-5821
+- macOS manual check (needs macOS and a person): deferred TODO-5545
+- HTTPS: ready TODO-6359 (idle machine), TODO-6367 (public machine)
+- HSK 1 tutor (hsk1-tutor): deferred TODO-6563, TODO-6716, TODO-6888, TODO-6612, TODO-6438, TODO-6446
+- x86_64 machine needed (deferred): TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752
+- Test stability (deferred): TODO-6393, TODO-6153
+- Semantic memory (deferred): TODO-6305, TODO-6356
+- Native arenas (deferred): TODO-6306
+- Formal verification: ready on person/z3 TODO-8009
 
 ### Execution Queue
 
 1. Unclaimed ready leaves in the order of Immediate Next 10; a leaf with a `claimed_by` belongs to its worker.
-2. Typed HIR lane: the binding leaves (TODO-7506..7509, 7515..7518) and the method-call readers (TODO-7521..7525, landed); TODO-7357 landed; TODO-7393 is next.
-3. SSA lane: TODO-6861 then TODO-7381; Wasm chain TODO-7388, TODO-7408, TODO-7409, TODO-7410, TODO-7460; x86_64 chain TODO-7391, TODO-7392.
-4. Native runtime lane: TODO-7495 then TODO-7543, TODO-7545, TODO-7546; TODO-7492 on its own.
-5. C/C++ FFI lane (`docs/architecture/FfiPlan.md`): Phase 1 TODO-7631, TODO-7620..7622, TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626..7628; Phase 4 TODO-7629, TODO-7634, TODO-7630, TODO-7635.
-6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 (TODO-7721, done); the rest is deferred (Phase 3 TODO-7723 and TODO-7724 done, then TODO-7725 (done) and TODO-8010 (ready, the prover reads more constructs), TODO-8009 (a person runs z3); Phase 4 TODO-7726 (done), TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
-7. Waiting on a person: TODO-5603, TODO-6019, TODO-6367, TODO-5545, TODO-5821, the native-speaker reviews (TODO-6563, TODO-6716, TODO-6888, TODO-6612).
-8. Waiting on an x86_64 machine: TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
-9. Waiting on a decision or a trigger: TODO-5533, TODO-6393, TODO-6153, TODO-7334, TODO-6871 (do not start), TODO-6438, TODO-6446, TODO-6256, TODO-7211, the library leaves (TODO-5932, TODO-6276, TODO-6277), TODO-6305, TODO-6356, TODO-6306, TODO-6315 (after TODO-6318), TODO-6359 (idle machine).
+2. Direct SSA lowering and optimizer lane: TODO-8031 -> TODO-8032 -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861; SSA wave leaves TODO-8046..TODO-8052 -> TODO-8053.
+3. SSA backends and wrap-opcode retirement: TODO-7391 -> TODO-7392, TODO-7393 -> TODO-6862.
+4. Portable SIMD lane: TODO-8054 -> TODO-8055 -> TODO-8056, TODO-8057.
+5. Native runtime and numeric parity lane (needs Linux x86_64): TODO-7492 -> TODO-6866; TODO-7546; TODO-6318 -> TODO-6315; TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
+6. Waiting on a person, real window, or idle/public machine: TODO-5603, TODO-6019, TODO-6256, TODO-6359, TODO-6367, TODO-7581, TODO-8001, TODO-8009, TODO-5545, TODO-5821, TODO-6563, TODO-6716, TODO-6888, TODO-6612.
+7. Deferred waiting on a decision or trigger: TODO-5533, TODO-6393, TODO-6153, TODO-6438, TODO-6446, TODO-5932, TODO-6276, TODO-6277, TODO-6305, TODO-6356, TODO-6306.
 
 ### Task Blocks
 
@@ -633,7 +636,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - created_at: 2026-11-26
   - phase: Native PrimeScroll (found with the stale arena text leaf)
   - parallel_track: native-arena-stale-text
-  - blocked_on: a program whose arena churn shows in a profile (the cost is about 1.9 microseconds per arena that reuses a region)
+  - deferred_reason: waits for a program whose arena churn shows in a profile (the cost is about 1.9 microseconds per arena that reuses a region)
   - scope: the native arena protects the regions of an ended arena (`mprotect` no access) and gives them their access back when the next arena takes one, so each arena that reuses a region makes two system calls: 3,000,000 arenas of one small text took 0.19 to 0.25 s before (about 0.07 microseconds each) and 5.9 to 6.1 s after (about 2.0), measured in a quiet moment on macOS arm64 (docs/roadmap/todo_log.md). A protect of one page costs the same as one of the whole 256 KiB region, so the cost is the call, not the pages.
   - implementation_notes: options for the owner: (a) accept it (an arena per frame costs microseconds); (b) keep the most recently ended region unprotected until the next arena end, which spends no call on a loop of one arena at a time and leaves the last stale text readable; (c) protect lazily, when more than N regions sit on the free list. Each option weakens the fault for the newest stale text.
   - acceptance:
@@ -672,7 +675,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
   - owner: ai
-  - status: ready
+  - status: blocked
+  - blocked_on: TODO-7381
   - created_at: 2026-12-06
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: gemini-audit
@@ -699,7 +703,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-6862: Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
   - owner: ai
-  - status: ready
+  - status: blocked
+  - blocked_on: TODO-7391, TODO-7392, TODO-7393
   - created_at: 2026-12-06
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: gemini-audit
@@ -713,8 +718,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7391: x86_64 register allocation plans from an `SsaModule`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7390 and an x86_64 machine to run the result
+  - status: deferred
+  - deferred_reason: needs an x86_64 machine to run the result (TODO-7390 landed)
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
@@ -727,7 +732,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-7392: `IrVirtualRegisterLowering` is deleted
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7390, TODO-7391
+  - blocked_on: TODO-7391
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
@@ -753,8 +758,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7492: x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix
   - owner: ai
-  - status: blocked
-  - blocked_on: a Linux x86_64 machine (the worker of 2026-12-12 had arm64 macOS only; an untested encoding is not landed, as TODO-6051 and TODO-6059)
+  - status: deferred
+  - deferred_reason: needs a Linux x86_64 machine (the worker of 2026-12-12 had arm64 macOS only; an untested encoding is not landed, as TODO-6051 and TODO-6059)
   - created_at: 2026-12-12
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
@@ -766,8 +771,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7546: x86_64 native calls an embedded runtime blob for heap, text and sync
   - owner: ai
-  - status: blocked
-  - blocked_on: a Linux x86_64 machine (an untested encoding is not landed, as TODO-6051 and TODO-6059)
+  - status: deferred
+  - deferred_reason: needs a Linux x86_64 machine (an untested encoding is not landed, as TODO-6051 and TODO-6059)
   - created_at: 2026-12-13
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
@@ -779,7 +784,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-6866: Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
   - owner: ai
-  - status: ready
+  - status: blocked
+  - blocked_on: TODO-7492
   - created_at: 2026-12-06
   - phase: Gemini independent audit — backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
@@ -898,7 +904,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8049: Add local-home coalescing and dead-slot compaction in `SsaStackPlan`/`SsaToPsir` to eliminate copy-spills
   - owner: ai
-  - status: ready
+  - status: deferred
+  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
   - created_at: 2026-12-23
   - phase: SSA optimizer passes wave 3 (2026-12-23)
   - parallel_track: ssa-opt-coalesce
@@ -911,7 +918,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8050: Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2`
   - owner: ai
-  - status: ready
+  - status: deferred
+  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
   - created_at: 2026-12-23
   - phase: SSA optimizer passes wave 3 (2026-12-23)
   - parallel_track: ssa-opt-sext-elim
@@ -924,7 +932,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8051: Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `select` lowering
   - owner: ai
-  - status: ready
+  - status: deferred
+  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
   - created_at: 2026-12-23
   - phase: SSA optimizer passes wave 3 (2026-12-23)
   - parallel_track: ssa-opt-iv-switch
@@ -937,7 +946,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8052: Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills
   - owner: ai
-  - status: ready
+  - status: deferred
+  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
   - created_at: 2026-12-23
   - phase: Direct SSA backends (2026-12-23)
   - parallel_track: ssa-vm-direct
@@ -964,7 +974,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8054: Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering
   - owner: ai
-  - status: ready
+  - status: deferred
+  - deferred_reason: queued behind current Ready Now cap (Operating Rule 9)
   - created_at: 2026-12-23
   - phase: Portable 128-bit SIMD — Phase 1 (2026-12-23)
   - parallel_track: simd-ir
@@ -1015,3 +1026,60 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
+
+- [ ] TODO-8069: Isolate `primec build` dry-run fixture tests in scratch directories and skip `.ps/` caches in health/LOC scans
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-28
+  - phase: Repository audit bug fixes (2026-12-28)
+  - parallel_track: build-test-hygiene
+  - scope: `tests/unit/backend_host/test_build_graph.cpp` runs five `primec build` cases (`project`, `project_local_run`, `project_jobs`, `project_type_error`, `project_effects`) directly against `tests/fixtures/build/*` instead of a scratch copy, causing `primec build --dry-run` to write `.ps/cache/make-script-*.cache.ir` into the source tree and `projectCopy(...)` to copy any existing `.ps/` cache into scratch test runs. Route every fixture-project `primec build` invocation in `test_build_graph.cpp` through `projectCopy(...)`, strip `.ps` inside `projectCopy(...)` so scratch copies always start cold, and teach `scripts/checks/architecture_health_dashboard.py` (and `scripts/dev/lines_of_code.sh` / `top_lines_of_code.sh` if unguarded) to skip `.ps/` cache directories.
+  - repro: run `PrimeStruct_backend_runtime_tests --test-suite=primestruct.backend.build_graph` and inspect `git status --ignored -s tests/fixtures/build/` plus `python3 scripts/checks/architecture_health_dashboard.py`.
+  - acceptance:
+    - running `primestruct.backend.build_graph` leaves zero `.ps/` directories under `tests/fixtures/build/`
+    - `projectCopy` strips any accidental `.ps` directory from the destination scratch copy
+    - `architecture_health_dashboard.py` ignores `.ps/` directories and includes a regression test
+  - stop_rule: `test_build_graph.cpp` fixture isolation and `.ps/` directory filtering in repo size/health scripts only.
+
+- [ ] TODO-8070: Retire dead raise-lint collection exemptions, update stale stdlib/string docs, and enforce `todo.md` queue invariants
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-28
+  - phase: Repository audit bug fixes (2026-12-28)
+  - parallel_track: roadmap-stdlib-hygiene
+  - scope: `compiler/driver/src/RaiseLintExemptions.cpp`, `docs/guides/CodeExamples.md`, and `AGENTS.md` still exempt and document deleted collection files (`stdlib/std/collections/collections.prime`, `experimental_*`, `internal_*`), while `AGENTS.md` omits newer stdlib modules and still states that native and Wasm lack `String` support. Meanwhile `scripts/dev/finish_todo.py` strips closed `TODO-XXXX` tokens from `Priority Lanes` leaving orphaned parentheticals and ignores `Execution Queue`, and `scripts/checks/check_todo_references.py` neither ratchets `BASELINE_CLOSED_CITATIONS` down to 236 nor validates `docs/roadmap/todo.md` queue invariants (`Ready Now <= 8`, `Queue Summary` sync, no closed IDs in active queue sections, valid `status`/`blocked_on`). Delete the retired exemption patterns and enforce path existence in `check_raise_lint_exemptions.py`, align `CodeExamples.md` and `AGENTS.md`, fix `finish_todo.py`, and enforce `todo.md` queue invariants in `check_todo_references.py`.
+  - repro: inspect `RaiseLintExemptions.cpp` vs `stdlib/std/collections/`, `AGENTS.md` lines 52-72 and 395-400, `scripts/dev/finish_todo.py` `clean_queues`, and `scripts/checks/check_todo_references.py`.
+  - acceptance:
+    - dead `stdlib/std/collections/*` patterns are removed from `RaiseLintExemptions.cpp`, `CodeExamples.md`, and `AGENTS.md`, and `check_raise_lint_exemptions.py` verifies every documented exemption matches at least one existing repo path
+    - `AGENTS.md` reflects current stdlib modules and ARM64 native / Wasm `String` runtime support without breaking existing docs-lock tests
+    - `finish_todo.py` cleans `Priority Lanes` and `Execution Queue` without leaving orphaned empty parentheticals or closed IDs, covered by `tests/scripts/test_finish_todo.py`
+    - `check_todo_references.py` lowers `BASELINE_CLOSED_CITATIONS` to 236 and validates `todo.md` queue invariants (`Ready Now <= 8`, `Queue Summary` sync, valid `status`/`blocked_on`, and no archived/closed IDs in `Queue Summary`, `Ready Now`, `Immediate Next 10`, `Priority Lanes`, or `Execution Queue`), covered by `tests/scripts/test_check_todo_references.py`
+  - stop_rule: raise-lint exemption cleanup, `AGENTS.md`/`CodeExamples.md` alignment, `finish_todo.py` queue cleanup, and `check_todo_references.py` invariants only.
+
+- [ ] TODO-8071: Fix `primec-lsp` mid-edit symbol retention, cross-file diagnostics, hover fallback, UTF-16 positions, protocol guards, and naming
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-28
+  - phase: Repository audit bug fixes (2026-12-28)
+  - parallel_track: lsp-reliability
+  - scope: Fix six concrete defects in `tools/lsp/`: (1) retain last-known-good `OutlineSymbol`s in `DocumentState` when a `didChange` edit fails to parse or validate so `documentSymbol`, `hover`, and `definition` continue working while typing; (2) filter/route diagnostics by `diag.file` so errors originating in imported files do not place wrong-file line/col squiggles onto the active buffer (attach imported errors at line 0 or the matching import line with the imported file named, or publish only diagnostics matching the document); (3) stop `findDefinitionForPosition` from falling back to `findEnclosingSymbol` when the cursor is on body whitespace, keywords, literals, or non-outline locals (only match the enclosing symbol when the cursor is on its declaration header/name); (4) convert between UTF-8 byte offsets and LSP UTF-16 `character` code units in `tokenAtPosition`, `spanToRange`, and `fullDocumentRange` (including `\r\n` handling); (5) cap `Content-Length` (`MaxLspMessageBytes`) in `LspTransport.cpp`, replace `std::regex`/`std::stoi` in `tryParseLineColFromMessage` with non-throwing `std::from_chars` scanning, and reject requests after `shutdown` with `-32600 InvalidRequest`; (6) rename `k`-prefixed constants and trailing-underscore fields across `tools/lsp/*` to follow `AGENTS.md` C++ naming (`PascalCase` constants, `lowerCamelCase` fields).
+  - repro: inspect `tools/lsp/LspWorkspace.{h,cpp}`, `tools/lsp/LspServer.{h,cpp}`, `tools/lsp/LspTransport.cpp`, and `tests/unit/misc/test_lsp_server.cpp`.
+  - acceptance:
+    - unit tests in `tests/unit/misc/test_lsp_server.cpp` verify mid-edit symbol retention across syntax/semantic errors, imported-file diagnostic isolation, no spurious enclosing-function hover on body literals/keywords, UTF-16 column accuracy on multi-byte UTF-8 text (e.g. Mandarin/emoji) and CRLF lines, oversized `Content-Length` rejection, and post-`shutdown` `-32600` rejection
+    - zero `k`-prefixed constants, `std::stoi`/`std::regex` exception paths, or trailing-underscore member fields remain in `tools/lsp/*`
+    - `tests/test_shard_counts.json` and `tests/TEST_INVENTORY.md` are regenerated if `TEST_CASE` count changes
+  - stop_rule: `tools/lsp/*` bug fixes, naming alignment, and `test_lsp_server.cpp` coverage only.
+
+- [ ] TODO-8072: Fix GitHub Actions CI `ccache` caching, `api-docs.yml` compiler triggers, and `z3` solver provisioning
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-28
+  - phase: Repository audit bug fixes (2026-12-28)
+  - parallel_track: ci-workflows
+  - scope: `.github/workflows/release-gate.yml` currently caches the entire multi-GB `build-release` directory keyed by `github.sha` (thrashing GitHub Actions' 10 GB cache limit and caching non-relocatable test scratch outputs) and does not install `z3` on Ubuntu or macOS (leaving `primec --prove` real-solver tests skipped in CI). `.github/workflows/api-docs.yml` triggers on `stdlib/**` and `generate_api_docs.py` but omits `compiler/driver/**` and `scripts/checks/check_api_docs.py`, so outline/interface emitter changes do not trigger API doc verification/deployment. Switch `release-gate.yml` to `ccache` (`CMAKE_C_COMPILER_LAUNCHER=ccache`, `CMAKE_CXX_COMPILER_LAUNCHER=ccache` via environment variables honored by CMake without touching `scripts/compile.sh`), install `z3` on both Ubuntu and macOS runners, and expand `api-docs.yml` `paths` triggers.
+  - repro: inspect `.github/workflows/release-gate.yml` and `.github/workflows/api-docs.yml`.
+  - acceptance:
+    - `release-gate.yml` installs `ccache` and `z3` on Ubuntu and macOS, caches the `ccache` directory instead of `build-release`, and exports `CMAKE_C_COMPILER_LAUNCHER=ccache` and `CMAKE_CXX_COMPILER_LAUNCHER=ccache` while still running `./scripts/compile.sh --release` unchanged
+    - `api-docs.yml` `paths` includes `compiler/driver/**` and `scripts/checks/check_api_docs.py`
+    - workflow YAML files parse cleanly and repo policy checks pass
+  - stop_rule: `.github/workflows/release-gate.yml` and `.github/workflows/api-docs.yml` only; do not modify `scripts/compile.sh`.
