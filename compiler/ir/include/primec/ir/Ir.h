@@ -427,6 +427,21 @@ struct IrInstructionSourceMapEntry {
   std::string sourceUnit{};
 };
 
+// Value types carried by optional in-memory function signature and local-slot
+// metadata (IrFunction::returnType, parameterTypes, localTypes). Kept in sync
+// with SsaType so SSA conversion can consume freshly lowered metadata directly.
+enum class IrValueType : uint8_t {
+  Void = 0,
+  I32,
+  I64,
+  U64,
+  U8,
+  F32,
+  F64,
+  Bool,
+  Ptr,
+};
+
 struct IrFunction {
   std::string name;
   IrExecutionMetadata metadata;
@@ -444,6 +459,15 @@ struct IrFunction {
   // (primec/ir/IrLinker.h) replaces it with the definition; a module that still has one is not runnable.
   bool isImport = false;
   std::string importLibrary;
+  // Optional in-memory typed signature and local-slot types populated by the
+  // IR lowerer (not serialized). When `hasTypedSignature` is true, SSA
+  // conversion consumes `returnType`, `parameterTypes`, and `localTypes`
+  // directly instead of running multi-round inference.
+  bool hasTypedSignature = false;
+  IrValueType returnType = IrValueType::Void;
+  std::vector<IrValueType> parameterTypes;
+  // Dense table indexed by local slot number; `Void` means unknown/untyped.
+  std::vector<IrValueType> localTypes;
 };
 
 // Primitive value kinds that can cross the host boundary of a CallHost.

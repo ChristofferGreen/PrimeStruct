@@ -361,6 +361,15 @@ TEST_CASE("compiled example programs round trip through SSA") {
       for (const std::string &name : notRun) {
         run = run && file.filename() != name;
       }
+      for (const primec::IrFunction &fn : prepared.ir.functions) {
+        CHECK_MESSAGE(
+            fn.hasTypedSignature, file.string(), ": ", fn.name, " missing typed metadata");
+        CHECK_MESSAGE(fn.parameterTypes.size() == fn.parameterCount,
+                      file.string(),
+                      ": ",
+                      fn.name,
+                      " parameterTypes size mismatch");
+      }
       const std::string failure = roundTrip(prepared.ir, run, totals);
       CHECK_MESSAGE(failure.empty(), file.string(), ": ", failure);
     }

@@ -19,6 +19,9 @@ public:
   // A table for `module` with every parameter and slot unobserved.
   explicit SsaTypeTable(const IrModule &module);
 
+  // Seeds parameter and slot types from functions carrying `hasTypedSignature`.
+  void seedFromTypedIr(const IrModule &module);
+
   void observeParam(size_t function, size_t index, SsaType type);
   void observeSlot(size_t function, uint64_t slot, SsaType type);
   // Marks the parameters of `function` as holding any type (an entry point, or a function reached through its address).

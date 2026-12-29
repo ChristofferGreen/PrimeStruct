@@ -254,6 +254,36 @@ TEST_CASE("parameter and slot types are inferred from the callers and the stores
                                    "}\n");
   CHECK(stats.casts == 0);
   CHECK(stats.rounds == 3);
+
+  SUBCASE("pre-typed signatures and local slots skip multi-round inference") {
+    IrModule typed = module;
+    typed.functions[0].hasTypedSignature = true;
+    typed.functions[0].returnType = primec::IrValueType::I32;
+
+    typed.functions[1].hasTypedSignature = true;
+    typed.functions[1].returnType = primec::IrValueType::I32;
+    typed.functions[1].parameterTypes = {primec::IrValueType::I32};
+    typed.functions[1].localTypes = {primec::IrValueType::I32};
+
+    primec::SsaConversionStats typedStats;
+    CHECK(convert(typed, &typedStats) == "ssa.module entry=@/main functions=2\n"
+                                         "func @/main() -> i32 {\n"
+                                         "b0():\n"
+                                         "  %0: i32 = PushI32 #4\n"
+                                         "  %1: i32 = Call @/twice, %0\n"
+                                         "  ret %1\n"
+                                         "}\n"
+                                         "func @/twice(i32) -> i32 {\n"
+                                         "b0(%0: i32):\n"
+                                         "  StoreLocal #0, %0\n"
+                                         "  %1: i32 = LoadLocal #0\n"
+                                         "  %2: i32 = LoadLocal #0\n"
+                                         "  %3: i32 = AddI32 %1, %2\n"
+                                         "  ret %3\n"
+                                         "}\n");
+    CHECK(typedStats.casts == 0);
+    CHECK(typedStats.rounds == 1);
+  }
 }
 
 TEST_CASE("a loop back to the first instruction gets an entry block of its own") {

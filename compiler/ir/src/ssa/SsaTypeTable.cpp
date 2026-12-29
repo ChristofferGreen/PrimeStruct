@@ -48,6 +48,29 @@ SsaType SsaTypeTable::resolve(uint8_t state) {
   return static_cast<SsaType>(state);
 }
 
+void SsaTypeTable::seedFromTypedIr(const IrModule &module) {
+  for (size_t index = 0; index < module.functions.size() && index < params_.size(); ++index) {
+    const IrFunction &function = module.functions[index];
+    if (!function.hasTypedSignature) {
+      continue;
+    }
+    const size_t paramCount = std::min(params_[index].size(), function.parameterTypes.size());
+    for (size_t param = 0; param < paramCount; ++param) {
+      const IrValueType irType = function.parameterTypes[param];
+      if (irType != IrValueType::Void) {
+        params_[index][param] = static_cast<uint8_t>(irType);
+      }
+    }
+    const size_t slotCount = std::min(slots_[index].size(), function.localTypes.size());
+    for (size_t slot = 0; slot < slotCount; ++slot) {
+      const IrValueType irType = function.localTypes[slot];
+      if (irType != IrValueType::Void) {
+        slots_[index][slot] = static_cast<uint8_t>(irType);
+      }
+    }
+  }
+}
+
 void SsaTypeTable::observeParam(size_t function, size_t index, SsaType type) {
   if (function < params_.size() && index < params_[function].size()) {
     merge(params_[function][index], type);

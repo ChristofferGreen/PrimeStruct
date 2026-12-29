@@ -9,6 +9,32 @@ namespace {
 
 constexpr size_t MaxInferenceRounds = 6;
 
+static_assert(static_cast<uint8_t>(IrValueType::Void) == static_cast<uint8_t>(SsaType::Void));
+static_assert(static_cast<uint8_t>(IrValueType::I32) == static_cast<uint8_t>(SsaType::I32));
+static_assert(static_cast<uint8_t>(IrValueType::I64) == static_cast<uint8_t>(SsaType::I64));
+static_assert(static_cast<uint8_t>(IrValueType::U64) == static_cast<uint8_t>(SsaType::U64));
+static_assert(static_cast<uint8_t>(IrValueType::U8) == static_cast<uint8_t>(SsaType::U8));
+static_assert(static_cast<uint8_t>(IrValueType::F32) == static_cast<uint8_t>(SsaType::F32));
+static_assert(static_cast<uint8_t>(IrValueType::F64) == static_cast<uint8_t>(SsaType::F64));
+static_assert(static_cast<uint8_t>(IrValueType::Bool) == static_cast<uint8_t>(SsaType::Bool));
+static_assert(static_cast<uint8_t>(IrValueType::Ptr) == static_cast<uint8_t>(SsaType::Ptr));
+
+SsaType toSsaType(IrValueType type) {
+  return static_cast<SsaType>(type);
+}
+
+bool allFunctionsHaveTypedSignatures(const IrModule &module) {
+  for (const IrFunction &function : module.functions) {
+    if (!function.hasTypedSignature) {
+      return false;
+    }
+    if (function.parameterTypes.size() < function.parameterCount) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // The return type of each function from the return opcodes in its body: a PSIR function says what it returns only by
 // returning it. Fails for a function that returns two kinds of value (a 32-bit and a 64-bit integer are one kind).
 // A problem found is reported in `deferred`: the bodies are converted first, so a function whose operand stack
@@ -151,12 +177,50 @@ bool convertPsirToSsa(const IrModule &module,
                       std::string &error,
                       SsaConversionStats *stats,
                       const SsaConversionOptions &options) {
+  const bool preTyped = allFunctionsHaveTypedSignatures(module);
   std::vector<SsaType> returnTypes;
   std::string returnTypeError;
-  collectReturnTypes(module, returnTypes, returnTypeError);
+  if (preTyped) {
+    returnTypes.reserve(module.functions.size());
+    for (const IrFunction &function : module.functions) {
+      returnTypes.push_back(toSsaType(function.returnType));
+    }
+    // A function that never returns can still be called as one that returns a value.
+    for (const IrFunction &function : module.functions) {
+      for (const IrInstruction &instruction : function.instructions) {
+        if (instruction.op != IrOpcode::Call || instruction.imm >= module.functions.size()) {
+          continue;
+        }
+        const size_t callee = static_cast<size_t>(instruction.imm);
+        if (returnTypes[callee] != SsaType::Void) {
+          continue;
+        }
+        bool returnsVoid = false;
+        for (const IrInstruction &calleeInst : module.functions[callee].instructions) {
+          if (calleeInst.op == IrOpcode::ReturnVoid) {
+            returnsVoid = true;
+            break;
+          }
+        }
+        if (returnsVoid) {
+          if (returnTypeError.empty()) {
+            returnTypeError =
+                "Call of function " + module.functions[callee].name + ", which returns nothing";
+          }
+          continue;
+        }
+        returnTypes[callee] = SsaType::I64;
+      }
+    }
+  } else {
+    collectReturnTypes(module, returnTypes, returnTypeError);
+  }
   const SsaTypeTable pinned = pinnedTable(module);
 
   SsaTypeTable current = pinned;
+  if (preTyped) {
+    current.seedFromTypedIr(module);
+  }
   size_t rounds = 0;
   size_t casts = 0;
   SsaModule candidate;
@@ -175,8 +239,9 @@ bool convertPsirToSsa(const IrModule &module,
         return false;
       }
     }
-    // What this round saw is the answer when it matches the table it used; otherwise it becomes the next round's table.
-    if (observed.sameAnswers(current) || rounds >= MaxInferenceRounds) {
+    // When every function carries typed metadata from lowering, consume it directly in a single round.
+    // Otherwise iterate until observed types match the table used (or the round cap is reached).
+    if (preTyped || observed.sameAnswers(current) || rounds >= MaxInferenceRounds) {
       break;
     }
     current = std::move(observed);

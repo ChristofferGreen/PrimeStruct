@@ -51,6 +51,157 @@ struct CallableBodyToLower {
   IrFunction *targetFunction = nullptr;
 };
 
+IrValueType irValueTypeFromValueKind(LocalInfo::ValueKind kind) {
+  switch (kind) {
+  case LocalInfo::ValueKind::Int32:
+    return IrValueType::I32;
+  case LocalInfo::ValueKind::Int64:
+    return IrValueType::I64;
+  case LocalInfo::ValueKind::UInt64:
+    return IrValueType::U64;
+  case LocalInfo::ValueKind::UInt8:
+    return IrValueType::U8;
+  case LocalInfo::ValueKind::Float32:
+    return IrValueType::F32;
+  case LocalInfo::ValueKind::Float64:
+    return IrValueType::F64;
+  case LocalInfo::ValueKind::Bool:
+    return IrValueType::Bool;
+  case LocalInfo::ValueKind::String:
+  case LocalInfo::ValueKind::Unknown:
+    return IrValueType::Void;
+  }
+  return IrValueType::Void;
+}
+
+IrValueType irValueTypeFromParameterLocal(const LocalInfo &info) {
+  if (info.isFileHandle || info.isFileError || info.isResult || info.isTaskHandle ||
+      info.isArgsPack || info.isSoaVector) {
+    return IrValueType::I64;
+  }
+  switch (info.kind) {
+  case LocalInfo::Kind::Pointer:
+  case LocalInfo::Kind::Reference:
+  case LocalInfo::Kind::Array:
+  case LocalInfo::Kind::Vector:
+  case LocalInfo::Kind::Buffer:
+    return IrValueType::Ptr;
+  case LocalInfo::Kind::Value:
+    if (!info.structTypeName.empty()) {
+      return IrValueType::Ptr;
+    }
+    return irValueTypeFromValueKind(info.valueKind);
+  }
+  return IrValueType::Void;
+}
+
+IrValueType irValueTypeFromLocalSlot(const LocalInfo &info) {
+  if (info.isFileHandle || info.isFileError || info.isResult || info.isTaskHandle ||
+      info.isArgsPack || info.isSoaVector) {
+    return IrValueType::I64;
+  }
+  switch (info.kind) {
+  case LocalInfo::Kind::Pointer:
+  case LocalInfo::Kind::Reference:
+    return IrValueType::Ptr;
+  case LocalInfo::Kind::Array:
+  case LocalInfo::Kind::Vector:
+  case LocalInfo::Kind::Buffer:
+    return IrValueType::Void;
+  case LocalInfo::Kind::Value:
+    if (!info.structTypeName.empty()) {
+      if (info.cLayout != nullptr || info.usesBuiltinCollectionLayout) {
+        return IrValueType::Ptr;
+      }
+      return IrValueType::Void;
+    }
+    return irValueTypeFromValueKind(info.valueKind);
+  }
+  return IrValueType::Void;
+}
+
+IrValueType inferReturnTypeFromInstructions(const IrFunction &function) {
+  IrValueType result = IrValueType::Void;
+  bool sawValue = false;
+  for (const IrInstruction &instruction : function.instructions) {
+    IrValueType type = IrValueType::Void;
+    switch (instruction.op) {
+    case IrOpcode::ReturnI32:
+      type = IrValueType::I32;
+      break;
+    case IrOpcode::ReturnI64:
+      type = IrValueType::I64;
+      break;
+    case IrOpcode::ReturnF32:
+      type = IrValueType::F32;
+      break;
+    case IrOpcode::ReturnF64:
+      type = IrValueType::F64;
+      break;
+    default:
+      continue;
+    }
+    if (sawValue && result != type && (type == IrValueType::I32 || type == IrValueType::I64) &&
+        (result == IrValueType::I32 || result == IrValueType::I64)) {
+      result = IrValueType::I64;
+      continue;
+    }
+    if (!sawValue) {
+      result = type;
+      sawValue = true;
+    }
+  }
+  return result;
+}
+
+void populateLocalTypes(IrFunction &function, const LocalMap &locals) {
+  size_t maxSlot = 0;
+  for (const auto &[name, info] : locals) {
+    (void)name;
+    if (info.index >= 0) {
+      maxSlot = std::max(maxSlot, static_cast<size_t>(info.index) + 1);
+    }
+  }
+  if (maxSlot == 0) {
+    function.localTypes.clear();
+    return;
+  }
+  function.localTypes.assign(maxSlot, IrValueType::Void);
+  for (const auto &[name, info] : locals) {
+    (void)name;
+    if (info.index < 0) {
+      continue;
+    }
+    const IrValueType type = irValueTypeFromLocalSlot(info);
+    if (type == IrValueType::Void) {
+      continue;
+    }
+    IrValueType &slot = function.localTypes[static_cast<size_t>(info.index)];
+    if (slot == IrValueType::Void) {
+      slot = type;
+    } else if (slot != type) {
+      slot = IrValueType::I64;
+    }
+  }
+}
+
+void finalizeTypedFunctionMetadata(IrFunction &function,
+                                   const LocalMap &locals,
+                                   const std::vector<IrValueType> &parameterTypes) {
+  function.parameterTypes = parameterTypes;
+  if (function.parameterTypes.size() < function.parameterCount) {
+    function.parameterTypes.resize(function.parameterCount, IrValueType::I64);
+  }
+  for (IrValueType &type : function.parameterTypes) {
+    if (type == IrValueType::Void) {
+      type = IrValueType::I64;
+    }
+  }
+  function.returnType = inferReturnTypeFromInstructions(function);
+  populateLocalTypes(function, locals);
+  function.hasTypedSignature = true;
+}
+
 } // namespace
 
 bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
@@ -121,6 +272,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
       }
       return false;
     }
+    finalizeTypedFunctionMetadata(*body.targetFunction, *input.locals, {});
   }
 
   if (!runLowerStatementsFunctionTableStep(
@@ -268,6 +420,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
               ? InstrumentationTailExecution
               : 0;
 
+      std::vector<IrValueType> loweredParameterTypes;
       if (input.realCallAddressAbi) {
         // The parameters (and the receiver first) are bound as for a callable definition; each arrives as one slot,
         // the value the inlined call binds. A `mut` scalar or struct parameter is the address of the caller's place,
@@ -287,6 +440,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
             return false;
           }
           parameterLocals.push_back(thisIt->second.index);
+          loweredParameterTypes.push_back(IrValueType::Ptr);
         }
         for (const HirExprView param : def.parameters) {
           const auto localIt = input.locals->find(param.name());
@@ -327,11 +481,13 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
             info.kind = LocalInfo::Kind::Reference;
           }
           parameterLocals.push_back(info.index);
+          loweredParameterTypes.push_back(irValueTypeFromParameterLocal(info));
         }
         if (returnsStruct) {
           // The address of the caller's result block comes last; a return copies the result there.
           *input.realCallStructReturnStorage = (*input.nextLocal)++;
           parameterLocals.push_back(*input.realCallStructReturnStorage);
+          loweredParameterTypes.push_back(IrValueType::Ptr);
         }
         for (size_t i = parameterLocals.size(); i-- > 0;) {
           input.function->instructions.push_back(
@@ -374,6 +530,21 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
         // scalar is one slot and the receiver is its slots. Pop them last pushed first. The receiver is rebuilt in a
         // block of this frame and `this` points at the block.
         uint32_t stackSlots = 0;
+        if (takesThis) {
+          const auto thisIt = input.locals->find("this");
+          if (thisIt != input.locals->end() && thisIt->second.structSlotCount > 0) {
+            loweredParameterTypes.insert(loweredParameterTypes.end(),
+                                         static_cast<size_t>(thisIt->second.structSlotCount),
+                                         IrValueType::I64);
+          }
+        }
+        for (const HirExprView param : def.parameters) {
+          const auto localIt = input.locals->find(param.name());
+          if (localIt != input.locals->end()) {
+            const IrValueType type = irValueTypeFromParameterLocal(localIt->second);
+            loweredParameterTypes.push_back(type == IrValueType::Void ? IrValueType::I64 : type);
+          }
+        }
         for (size_t i = def.parameters.size(); i-- > 0;) {
           const auto localIt = input.locals->find(def.parameters[i].name());
           if (localIt == input.locals->end()) {
@@ -431,6 +602,17 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
         declaration.parameterCount = input.function->parameterCount;
         declaration.isImport = true;
         declaration.importLibrary = importedLibraryName(def);
+        declaration.parameterTypes = std::move(loweredParameterTypes);
+        if (declaration.parameterTypes.size() < declaration.parameterCount) {
+          declaration.parameterTypes.resize(declaration.parameterCount, IrValueType::I64);
+        }
+        for (IrValueType &type : declaration.parameterTypes) {
+          if (type == IrValueType::Void) {
+            type = IrValueType::I64;
+          }
+        }
+        declaration.returnType = IrValueType::I64;
+        declaration.hasTypedSignature = true;
         input.outModule->functions.push_back(std::move(declaration));
         continue;
       }
@@ -442,6 +624,17 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
         declaration.name = def.fullPath;
         declaration.metadata = input.function->metadata;
         declaration.parameterCount = input.function->parameterCount;
+        declaration.parameterTypes = std::move(loweredParameterTypes);
+        if (declaration.parameterTypes.size() < declaration.parameterCount) {
+          declaration.parameterTypes.resize(declaration.parameterCount, IrValueType::I64);
+        }
+        for (IrValueType &type : declaration.parameterTypes) {
+          if (type == IrValueType::Void) {
+            type = IrValueType::I64;
+          }
+        }
+        declaration.returnType = IrValueType::Void;
+        declaration.hasTypedSignature = true;
         input.outModule->functions.push_back(std::move(declaration));
         continue;
       }
@@ -545,6 +738,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
         return false;
       }
 
+      finalizeTypedFunctionMetadata(*input.function, *input.locals, loweredParameterTypes);
       input.outModule->functions.push_back(std::move(*input.function));
     }
 
