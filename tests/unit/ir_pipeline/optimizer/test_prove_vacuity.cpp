@@ -170,6 +170,20 @@ main() {
 )") + "'");
   CHECK(rejected.exitCode == 1);
   CHECK(has(rejected.out, "is not allowed with --prove-strict"));
+  const RunResult standalone = proveSource("strict/standalone_bounded/app.prime",
+                                           R"([i32 pure effects(none) prove bounded(4)]
+f([i32] x) {
+  return(x)
+}
+
+[i32]
+main() {
+  return(0)
+}
+)",
+                                           "--prove-strict " + fakeSolverFlags());
+  CHECK(standalone.exitCode != 0);
+  CHECK(has(standalone.err, "bounded is only valid as prove(bounded(N)), not standalone on /f"));
   const RunResult accepted = prove("index_of_max.prime", "--prove-strict " + fakeSolverFlags());
   CHECK(accepted.exitCode == 0);
   CHECK(has(accepted.out, "15 obligations: 15 proved, 0 failed, 0 unknown, 0 unsupported\n"));

@@ -252,6 +252,10 @@ private:
         return failAt(transform,
                       "prove is only valid on a function or namespace, not on a " + what);
       }
+      if (transform.name == "bounded") {
+        return failAt(transform,
+                      "bounded is only valid as prove(bounded(N)), not standalone on a " + what);
+      }
       if (transform.name == "modifies") {
         return failAt(transform, "modifies is only valid on a function, not on a " + what);
       }
@@ -361,6 +365,11 @@ private:
       if (transform.name == "invariant") {
         return failAt(transform,
                       transform.name + " is only valid on a for or while loop, not on " +
+                          def.fullPath);
+      }
+      if (transform.name == "bounded") {
+        return failAt(transform,
+                      "bounded is only valid as prove(bounded(N)), not standalone on " +
                           def.fullPath);
       }
       if (transform.name == "decreases") {
@@ -592,6 +601,10 @@ private:
     for (Transform &transform : loop.mutableTransforms()) {
       if (transform.name == "prove") {
         return failAt(transform, "prove is only valid on a function or namespace, not on a loop");
+      }
+      if (transform.name == "bounded") {
+        return failAt(transform,
+                      "bounded is only valid as prove(bounded(N)), not standalone on a loop");
       }
       if (transform.name != "invariant" && transform.name != "decreases") {
         kept.push_back(std::move(transform));
