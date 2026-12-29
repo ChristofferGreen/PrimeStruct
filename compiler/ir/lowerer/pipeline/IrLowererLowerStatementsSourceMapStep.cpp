@@ -50,7 +50,7 @@ bool runLowerStatementsSourceMapStep(const LowerStatementsSourceMapStepInput &in
 
   size_t totalInstructionCount = 0;
   for (const auto &loweredFunction : input.outModule->functions) {
-    totalInstructionCount += loweredFunction.instructions.size();
+    totalInstructionCount += emittedInstructionCount(loweredFunction);
   }
   input.outModule->instructionSourceMap.clear();
   input.outModule->instructionSourceMap.reserve(totalInstructionCount);

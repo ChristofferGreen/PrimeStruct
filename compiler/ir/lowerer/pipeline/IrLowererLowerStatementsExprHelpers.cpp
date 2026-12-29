@@ -842,8 +842,9 @@ bool StatementsExprContext::tryEmitBuiltinKeyValueConstructor(const HirExprView 
   }
 
   const int32_t mapLocal = allocTempLocal();
-  function.instructions.push_back({IrOpcode::PushI64, 0});
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(mapLocal)});
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, 0);
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(mapLocal));
 
   for (size_t argIndex = 0; argIndex < callExpr.args().size(); argIndex += 2) {
     const int32_t keyLocal = allocTempLocal();
@@ -851,14 +852,16 @@ bool StatementsExprContext::tryEmitBuiltinKeyValueConstructor(const HirExprView 
       handledOut = true;
       return false;
     }
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(keyLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(keyLocal));
 
     const int32_t valueLocal = allocTempLocal();
     if (!emitExpr(callExpr.args()[argIndex + 1], localsIn)) {
       handledOut = true;
       return false;
     }
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal));
 
     if (!ir_lowerer::emitBuiltinCanonicalMapInsertOverwriteOrGrow(
             mapLocal,
@@ -868,8 +871,10 @@ bool StatementsExprContext::tryEmitBuiltinKeyValueConstructor(const HirExprView 
             valueLocal,
             keyKind,
             [&]() { return allocTempLocal(); },
-            [&]() { return function.instructions.size(); },
-            [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+            [&]() { return IrLowererFunctionEmitter(function.instructions).currentPosition(); },
+            [&](IrOpcode op, uint64_t imm) {
+              IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+            },
             [&](size_t indexToPatch, uint64_t target) {
               patchJumpTarget(function, indexToPatch, static_cast<uint64_t>(target));
             })) {
@@ -879,7 +884,8 @@ bool StatementsExprContext::tryEmitBuiltinKeyValueConstructor(const HirExprView 
     }
   }
 
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(mapLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(mapLocal));
   handledOut = true;
   return true;
 }

@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -150,8 +151,10 @@ bool lowerSumBinding(const StatementServices &s,
   s.sumHelpers.applyStdlibResultSumInfoToLocal(*sumDef, info);
   info.index = s.nextLocal++;
   s.sumHelpers.emitLoweredSumHeader(baseLocal, totalSlots);
-  s.function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-  s.function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
+  IrLowererFunctionEmitter(s.function.instructions)
+      .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+  IrLowererFunctionEmitter(s.function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(info.index));
   bool emittedSumMove = false;
   if (!s.sumHelpers.tryEmitLoweredSumMoveIntoLocal(
           baseLocal, *sumDef, init, localsIn, emittedSumMove)) {
@@ -177,16 +180,17 @@ bool lowerSumBinding(const StatementServices &s,
       s.sumHelpers.sumPayloadsNeedDestroy(*sumDef)) {
     info.dropFlagLocal = s.allocTempLocal();
     if (movedFromDropFlagLocal >= 0) {
-      s.function.instructions.push_back(
-          {IrOpcode::LoadLocal, static_cast<uint64_t>(movedFromDropFlagLocal)});
-      s.function.instructions.push_back({IrOpcode::PushI32, 0});
-      s.function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(movedFromDropFlagLocal)});
+      IrLowererFunctionEmitter(s.function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(movedFromDropFlagLocal));
+      IrLowererFunctionEmitter(s.function.instructions).emit(IrOpcode::PushI32, 0);
+      IrLowererFunctionEmitter(s.function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(movedFromDropFlagLocal));
     } else {
-      s.function.instructions.push_back({IrOpcode::PushI32, ownsFreshSum ? 1u : 0u});
+      IrLowererFunctionEmitter(s.function.instructions)
+          .emit(IrOpcode::PushI32, ownsFreshSum ? 1u : 0u);
     }
-    s.function.instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(info.dropFlagLocal)});
+    IrLowererFunctionEmitter(s.function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(info.dropFlagLocal));
     LowerSetupStageState::DropEntry entry{info.index, info.dropFlagLocal, sumDef->fullPath};
     entry.sumDef = sumDef;
     s.setupStage.dropEntries.push_back(std::move(entry));

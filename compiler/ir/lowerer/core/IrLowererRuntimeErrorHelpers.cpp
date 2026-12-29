@@ -22,8 +22,8 @@ void emitRuntimeError(IrFunction &function, const std::string &message, const In
   if (runtimeErrorsPrint) {
     uint64_t flags = encodePrintFlags(true, true);
     int32_t msgIndex = internString(message);
-    function.instructions.push_back(
-        {IrOpcode::PrintString, encodePrintStringImm(static_cast<uint64_t>(msgIndex), flags)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::PrintString, encodePrintStringImm(static_cast<uint64_t>(msgIndex), flags));
   }
   RuntimeErrorsTrapScope::emitExitWithCodeThree(function);
 }
@@ -31,14 +31,14 @@ void emitRuntimeError(IrFunction &function, const std::string &message, const In
 
 void RuntimeErrorsTrapScope::emitExitWithCodeThree(IrFunction &function) {
   if (runtimeErrorsTrap) {
-    function.instructions.push_back({IrOpcode::Trap, 3});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Trap, 3);
     return;
   }
   if (runtimeErrorsInCallScope) {
     faultThatDoesNotEndProgram = true;
   }
-  function.instructions.push_back({IrOpcode::PushI32, 3});
-  function.instructions.push_back({IrOpcode::ReturnI32, 0});
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 3);
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::ReturnI32, 0);
 }
 
 RuntimeErrorsTrapScope::RuntimeErrorsTrapScope(bool trap)
@@ -282,16 +282,17 @@ void emitFileErrorWhy(IrFunction &function, int32_t errorLocal, const InternRunt
 #endif
 
   auto emitMatch = [&](uint64_t code, int32_t stringIndex, std::vector<size_t> &jumpToEnd) {
-    function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal)});
-    function.instructions.push_back({IrOpcode::PushI64, code});
-    function.instructions.push_back({IrOpcode::CmpEqI64, 0});
-    size_t jumpNext = function.instructions.size();
-    function.instructions.push_back({IrOpcode::JumpIfZero, 0});
-    function.instructions.push_back(
-        {stringLiteralPushOp(IrOpcode::PushI64), static_cast<uint64_t>(stringIndex)});
-    size_t jumpEnd = function.instructions.size();
-    function.instructions.push_back({IrOpcode::Jump, 0});
-    size_t nextIndex = function.instructions.size();
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal));
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, code);
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CmpEqI64, 0);
+    size_t jumpNext = IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(stringLiteralPushOp(IrOpcode::PushI64), static_cast<uint64_t>(stringIndex));
+    size_t jumpEnd = IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
+    size_t nextIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
     patchJumpTarget(function, jumpNext, static_cast<uint64_t>(static_cast<int32_t>(nextIndex)));
     jumpToEnd.push_back(jumpEnd);
   };
@@ -310,9 +311,9 @@ void emitFileErrorWhy(IrFunction &function, int32_t errorLocal, const InternRunt
     emitMatch(static_cast<uint64_t>(mapping.code), stringIndex, jumpToEnd);
   }
   const int32_t unknownIndex = internString("Unknown file error");
-  function.instructions.push_back(
-      {stringLiteralPushOp(IrOpcode::PushI64), static_cast<uint64_t>(unknownIndex)});
-  const size_t endIndex = function.instructions.size();
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(stringLiteralPushOp(IrOpcode::PushI64), static_cast<uint64_t>(unknownIndex));
+  const size_t endIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
   for (size_t jumpIndex : jumpToEnd) {
     patchJumpTarget(function, jumpIndex, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
   }

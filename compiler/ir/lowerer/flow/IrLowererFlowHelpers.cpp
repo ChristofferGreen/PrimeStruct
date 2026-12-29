@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -35,24 +36,28 @@ bool emitCompareToZero(std::vector<IrInstruction> &instructions,
                        std::string &error) {
   if (kind == LocalInfo::ValueKind::Int64 ||
       (kind == LocalInfo::ValueKind::UInt64 || kind == LocalInfo::ValueKind::UInt8)) {
-    instructions.push_back({IrOpcode::PushI64, 0});
-    instructions.push_back({equals ? IrOpcode::CmpEqI64 : IrOpcode::CmpNeI64, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(equals ? IrOpcode::CmpEqI64 : IrOpcode::CmpNeI64, 0);
     return true;
   }
   if (kind == LocalInfo::ValueKind::Float64) {
-    instructions.push_back({IrOpcode::PushF64, 0});
-    instructions.push_back({equals ? IrOpcode::CmpEqF64 : IrOpcode::CmpNeF64, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushF64, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(equals ? IrOpcode::CmpEqF64 : IrOpcode::CmpNeF64, 0);
     return true;
   }
   if (kind == LocalInfo::ValueKind::Int32 ||
       kind == LocalInfo::ValueKind::Bool) {
-    instructions.push_back({IrOpcode::PushI32, 0});
-    instructions.push_back({equals ? IrOpcode::CmpEqI32 : IrOpcode::CmpNeI32, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(equals ? IrOpcode::CmpEqI32 : IrOpcode::CmpNeI32, 0);
     return true;
   }
   if (kind == LocalInfo::ValueKind::Float32) {
-    instructions.push_back({IrOpcode::PushF32, 0});
-    instructions.push_back({equals ? IrOpcode::CmpEqF32 : IrOpcode::CmpNeF32, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushF32, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(equals ? IrOpcode::CmpEqF32 : IrOpcode::CmpNeF32, 0);
     return true;
   }
   error = "boolean conversion requires numeric operand";
@@ -72,13 +77,13 @@ bool emitFloatLiteral(std::vector<IrInstruction> &instructions,
   if (expr.floatWidth == 64) {
     uint64_t bits = 0;
     std::memcpy(&bits, &value, sizeof(bits));
-    instructions.push_back({IrOpcode::PushF64, bits});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushF64, bits);
     return true;
   }
   float f32 = static_cast<float>(value);
   uint32_t bits = 0;
   std::memcpy(&bits, &f32, sizeof(bits));
-  instructions.push_back({IrOpcode::PushF32, static_cast<uint64_t>(bits)});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushF32, static_cast<uint64_t>(bits));
   return true;
 }
 
@@ -87,27 +92,27 @@ bool emitReturnForDefinition(std::vector<IrInstruction> &instructions,
                              const ReturnInfo &returnInfo,
                              std::string &error) {
   if (returnInfo.returnsVoid) {
-    instructions.push_back({IrOpcode::ReturnVoid, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::ReturnVoid, 0);
     return true;
   }
   if (returnInfo.returnsArray ||
       returnInfo.kind == LocalInfo::ValueKind::Int64 ||
       (returnInfo.kind == LocalInfo::ValueKind::UInt64 || returnInfo.kind == LocalInfo::ValueKind::UInt8) ||
       returnInfo.kind == LocalInfo::ValueKind::String) {
-    instructions.push_back({IrOpcode::ReturnI64, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::ReturnI64, 0);
     return true;
   }
   if (returnInfo.kind == LocalInfo::ValueKind::Int32 ||
       returnInfo.kind == LocalInfo::ValueKind::Bool) {
-    instructions.push_back({IrOpcode::ReturnI32, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::ReturnI32, 0);
     return true;
   }
   if (returnInfo.kind == LocalInfo::ValueKind::Float32) {
-    instructions.push_back({IrOpcode::ReturnF32, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::ReturnF32, 0);
     return true;
   }
   if (returnInfo.kind == LocalInfo::ValueKind::Float64) {
-    instructions.push_back({IrOpcode::ReturnF64, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::ReturnF64, 0);
     return true;
   }
   error = "native backend does not support return type on " + defPath;

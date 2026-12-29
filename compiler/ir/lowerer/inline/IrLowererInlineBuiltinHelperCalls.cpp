@@ -185,13 +185,13 @@ std::optional<bool> tryEmitCollectionVectorConstructorCall(const InlineCallConte
 
       for (size_t argIndex = 0; argIndex < collectionLiteralExpr.args().size(); ++argIndex) {
         const HirBuiltExpr &argExpr = collectionLiteralExpr.args()[argIndex];
-        function.instructions.push_back(
-            {IrOpcode::LoadLocal, static_cast<uint64_t>(baseLocal + vectorSlots.data)});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(baseLocal + vectorSlots.data));
         const uint64_t offsetBytes =
             static_cast<uint64_t>(argIndex) * (packedBytes ? 1u : IrSlotBytes);
         if (offsetBytes != 0) {
-          function.instructions.push_back({IrOpcode::PushI64, offsetBytes});
-          function.instructions.push_back({IrOpcode::AddI64, 0});
+          IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, offsetBytes);
+          IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
         }
         if (elemKind == LocalInfo::ValueKind::String) {
           int32_t stringIndex = -1;
@@ -201,8 +201,9 @@ std::optional<bool> tryEmitCollectionVectorConstructorCall(const InlineCallConte
                     "be string literals or literal-backed bindings";
             return false;
           }
-          function.instructions.push_back({ir_lowerer::stringLiteralPushOp(IrOpcode::PushI32),
-                                           static_cast<uint64_t>(stringIndex)});
+          IrLowererFunctionEmitter(function.instructions)
+              .emit(ir_lowerer::stringLiteralPushOp(IrOpcode::PushI32),
+                    static_cast<uint64_t>(stringIndex));
         } else {
           const LocalInfo::ValueKind argKind = inferExprKind(argExpr, callerLocals);
           if (argKind == LocalInfo::ValueKind::Unknown || argKind == LocalInfo::ValueKind::String) {
@@ -218,11 +219,12 @@ std::optional<bool> tryEmitCollectionVectorConstructorCall(const InlineCallConte
             return false;
           }
         }
-        function.instructions.push_back(
-            {packedBytes ? IrOpcode::StoreU8 : IrOpcode::StoreIndirect, 0});
-        function.instructions.push_back({IrOpcode::Pop, 0});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(packedBytes ? IrOpcode::StoreU8 : IrOpcode::StoreIndirect, 0);
+        IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Pop, 0);
       }
-      function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
       return true;
     }
   }
@@ -258,16 +260,16 @@ std::optional<bool> tryEmitVectorFieldAccessorCall(const InlineCallContext &cont
         }
       }
       if (fieldSlot >= 0) {
-        function.instructions.push_back(
-            {IrOpcode::LoadLocal, static_cast<uint64_t>(receiverIt->second.index)});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(receiverIt->second.index));
         if (fieldSlot != 0) {
-          function.instructions.push_back(
-              {IrOpcode::PushI64, static_cast<uint64_t>(fieldSlot) * IrSlotBytes});
-          function.instructions.push_back({IrOpcode::AddI64, 0});
+          IrLowererFunctionEmitter(function.instructions)
+              .emit(IrOpcode::PushI64, static_cast<uint64_t>(fieldSlot) * IrSlotBytes);
+          IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
         }
-        function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+        IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
         if (!requireValue) {
-          function.instructions.push_back({IrOpcode::Pop, 0});
+          IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Pop, 0);
         }
         return true;
       }
@@ -294,8 +296,8 @@ std::optional<bool> tryEmitSoaMetadataReadCall(const InlineCallContext &context)
     if (receiver.kind() == HirExprKind::Name) {
       auto localIt = callerLocals.find(receiver.name());
       if (localIt != callerLocals.end()) {
-        function.instructions.push_back(
-            {IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index)});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index));
       } else if (!emitExpr(receiver, callerLocals)) {
         return false;
       }
@@ -307,9 +309,9 @@ std::optional<bool> tryEmitSoaMetadataReadCall(const InlineCallContext &context)
          callLeafName(callExpr) == "field_capacity")
             ? IrSlotBytes * 2
             : IrSlotBytes;
-    function.instructions.push_back({IrOpcode::PushI64, fieldOffset});
-    function.instructions.push_back({IrOpcode::AddI64, 0});
-    function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, fieldOffset);
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
     return true;
   }
   return std::nullopt;
@@ -335,8 +337,8 @@ std::optional<bool> tryEmitSoaMetadataWriteCall(const InlineCallContext &context
     const HirExprView receiver = callExpr.args().front();
     const HirExprView value = callExpr.args()[1];
     auto emitBoundsTrapIfStackTrue = [&]() {
-      const size_t okJump = function.instructions.size();
-      function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+      const size_t okJump = IrLowererFunctionEmitter(function.instructions).currentPosition();
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
       emitArrayIndexOutOfBounds();
       patchJumpToHere(function, okJump);
     };
@@ -344,31 +346,31 @@ std::optional<bool> tryEmitSoaMetadataWriteCall(const InlineCallContext &context
       if (receiver.kind() == HirExprKind::Name) {
         auto localIt = callerLocals.find(receiver.name());
         if (localIt != callerLocals.end()) {
-          function.instructions.push_back(
-              {IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index)});
+          IrLowererFunctionEmitter(function.instructions)
+              .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index));
         } else if (!emitExpr(receiver, callerLocals)) {
           return false;
         }
       } else if (!emitExpr(receiver, callerLocals)) {
         return false;
       }
-      function.instructions.push_back({IrOpcode::PushI64, slotOffset});
-      function.instructions.push_back({IrOpcode::AddI64, 0});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, slotOffset);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
       return true;
     };
     auto emitReceiverLoad = [&](uint64_t slotOffset) {
       if (!emitReceiverAddress(slotOffset)) {
         return false;
       }
-      function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
       return true;
     };
 
     if (!emitExpr(value, callerLocals)) {
       return false;
     }
-    function.instructions.push_back({IrOpcode::PushI32, 0});
-    function.instructions.push_back({IrOpcode::CmpLtI32, 0});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CmpLtI32, 0);
     emitBoundsTrapIfStackTrue();
 
     if (isInternalSoaMetadataInlineHelper(callee.fullPath, "set_field_count") ||
@@ -376,7 +378,7 @@ std::optional<bool> tryEmitSoaMetadataWriteCall(const InlineCallContext &context
       if (!emitExpr(value, callerLocals) || !emitReceiverLoad(IrSlotBytes * 2)) {
         return false;
       }
-      function.instructions.push_back({IrOpcode::CmpGtI32, 0});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CmpGtI32, 0);
       emitBoundsTrapIfStackTrue();
       if (!emitReceiverAddress(IrSlotBytes) || !emitExpr(value, callerLocals)) {
         return false;
@@ -385,22 +387,22 @@ std::optional<bool> tryEmitSoaMetadataWriteCall(const InlineCallContext &context
       if (!emitReceiverLoad(IrSlotBytes) || !emitExpr(value, callerLocals)) {
         return false;
       }
-      function.instructions.push_back({IrOpcode::CmpGtI32, 0});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CmpGtI32, 0);
       emitBoundsTrapIfStackTrue();
       if (!emitExpr(value, callerLocals)) {
         return false;
       }
-      function.instructions.push_back({IrOpcode::PushI32, 1073741823});
-      function.instructions.push_back({IrOpcode::CmpGtI32, 0});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 1073741823);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CmpGtI32, 0);
       emitBoundsTrapIfStackTrue();
       if (!emitReceiverAddress(IrSlotBytes * 2) || !emitExpr(value, callerLocals)) {
         return false;
       }
     }
-    function.instructions.push_back({IrOpcode::StoreIndirect, 0});
-    function.instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::StoreIndirect, 0);
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Pop, 0);
     if (requireValue) {
-      function.instructions.push_back({IrOpcode::PushI32, 0});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
     }
     return true;
   }

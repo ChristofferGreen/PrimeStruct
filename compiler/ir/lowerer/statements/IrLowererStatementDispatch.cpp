@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "statements/IrLowererStatementDispatch.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -93,7 +94,8 @@ bool emitStatementWithTemporaries(const StatementServices &s,
                                   const HirExprView &stmt,
                                   LocalMap &localsIn) {
   const size_t firstTemporary = s.setupStage.statementTemporaryDrops.size();
-  const size_t firstInstruction = s.function.instructions.size();
+  const size_t firstInstruction =
+      IrLowererFunctionEmitter(s.function.instructions).currentPosition();
   const size_t firstDebugEntry = s.function.localDebugSlots.size();
   const int32_t firstStatementSlot = s.setupStage.nextLocal;
   // `return(c)` of an array local that owns a heap buffer, or of a call that returns one, passes the ownership on
@@ -140,11 +142,12 @@ bool emitStatementWithTemporaries(const StatementServices &s,
     } else if (s.activeInlineContext->resultOwnsLiteralElements &&
                ir_lowerer::isArrayLiteralExpr(returned)) {
       // The literal's elements are temporaries of this expansion: the caller owns them with the frame array.
-      s.function.instructions.push_back(
-          {IrOpcode::PushI32, static_cast<uint64_t>(ir_lowerer::OwnedArrayLocalFlag::Elements)});
-      s.function.instructions.push_back(
-          {IrOpcode::StoreLocal,
-           static_cast<uint64_t>(s.activeInlineContext->ownedResultFlagLocal)});
+      IrLowererFunctionEmitter(s.function.instructions)
+          .emit(IrOpcode::PushI32,
+                static_cast<uint64_t>(ir_lowerer::OwnedArrayLocalFlag::Elements));
+      IrLowererFunctionEmitter(s.function.instructions)
+          .emit(IrOpcode::StoreLocal,
+                static_cast<uint64_t>(s.activeInlineContext->ownedResultFlagLocal));
     } else if (returned.kind() == HirExprKind::Call && !returned.isBinding &&
                !returned.isMethodCall) {
       HirDefinitionPtr returnedCallee = s.resolveDefinitionCall(returned);

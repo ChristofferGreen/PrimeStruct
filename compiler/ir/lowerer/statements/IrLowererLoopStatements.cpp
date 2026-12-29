@@ -145,8 +145,10 @@ std::optional<bool> tryEmitLoopStatement(const HirExprView &stmt,
   if (!ir_lowerer::emitCountedLoopPrologue(
           countKind,
           [&]() { return allocTempLocal(); },
-          [&]() { return function.instructions.size(); },
-          [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+          [&]() { return IrLowererFunctionEmitter(function.instructions).currentPosition(); },
+          [&](IrOpcode op, uint64_t imm) {
+            IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+          },
           [&](size_t instructionIndex, int32_t imm) {
             patchJumpTarget(function, instructionIndex, static_cast<uint64_t>(imm));
           },
@@ -171,11 +173,12 @@ std::optional<bool> tryEmitLoopStatement(const HirExprView &stmt,
   emitFileScopeCleanup(fileScopeStack.back());
   popFileScope();
 
-  ir_lowerer::emitCountedLoopIterationStep(
-      loopControl, [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); });
+  ir_lowerer::emitCountedLoopIterationStep(loopControl, [&](IrOpcode op, uint64_t imm) {
+    IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+  });
   ir_lowerer::patchCountedLoopEnd(
       loopControl,
-      [&]() { return function.instructions.size(); },
+      [&]() { return IrLowererFunctionEmitter(function.instructions).currentPosition(); },
       [&](size_t instructionIndex, int32_t imm) {
         patchJumpTarget(function, instructionIndex, static_cast<uint64_t>(imm));
       });
@@ -207,7 +210,7 @@ std::optional<bool> tryEmitWhileStatement(const HirExprView &stmt,
     error = "while body requires a block envelope";
     return false;
   }
-  const size_t checkIndex = function.instructions.size();
+  const size_t checkIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
   if (!emitScopedValueExpr(cond, localsIn)) {
     return false;
   }
@@ -222,8 +225,8 @@ std::optional<bool> tryEmitWhileStatement(const HirExprView &stmt,
     error = "while condition requires bool";
     return false;
   }
-  const size_t jumpEndIndex = function.instructions.size();
-  function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+  const size_t jumpEndIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
 
   // Each iteration's body is its own scope: its owning locals are destroyed before the
   // condition is checked again.
@@ -239,8 +242,9 @@ std::optional<bool> tryEmitWhileStatement(const HirExprView &stmt,
   emitFileScopeCleanup(fileScopeStack.back());
   popFileScope();
 
-  function.instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(checkIndex)});
-  const size_t endIndex = function.instructions.size();
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::Jump, static_cast<uint64_t>(checkIndex));
+  const size_t endIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
   patchJumpTarget(function, jumpEndIndex, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
   return true;
 }
@@ -283,7 +287,7 @@ std::optional<bool> tryEmitForStatement(const HirExprView &stmt,
     return false;
   }
 
-  const size_t checkIndex = function.instructions.size();
+  const size_t checkIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
   LocalInfo::ValueKind condKind = LocalInfo::ValueKind::Unknown;
   if (cond.isBinding) {
     if (!ir_lowerer::emitForConditionBindingInit(
@@ -292,7 +296,9 @@ std::optional<bool> tryEmitForStatement(const HirExprView &stmt,
             [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
               return emitScopedValueExpr(valueExpr, valueLocals);
             },
-            [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+            [&](IrOpcode op, uint64_t imm) {
+              IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+            },
             error)) {
       return false;
     }
@@ -320,8 +326,8 @@ std::optional<bool> tryEmitForStatement(const HirExprView &stmt,
     error = "for condition requires bool";
     return false;
   }
-  const size_t jumpEndIndex = function.instructions.size();
-  function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+  const size_t jumpEndIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
 
   if (!ir_lowerer::emitBodyStatementsWithFileScope(
           body.bodyArguments(),
@@ -336,8 +342,9 @@ std::optional<bool> tryEmitForStatement(const HirExprView &stmt,
     return false;
   }
 
-  function.instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(checkIndex)});
-  const size_t endIndex = function.instructions.size();
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::Jump, static_cast<uint64_t>(checkIndex));
+  const size_t endIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
   patchJumpTarget(function, jumpEndIndex, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
   emitFileScopeCleanup(fileScopeStack.back());
   popFileScope();
@@ -380,8 +387,10 @@ std::optional<bool> tryEmitRepeatStatement(const HirExprView &stmt,
   if (!ir_lowerer::emitCountedLoopPrologue(
           countKind,
           [&]() { return allocTempLocal(); },
-          [&]() { return function.instructions.size(); },
-          [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+          [&]() { return IrLowererFunctionEmitter(function.instructions).currentPosition(); },
+          [&](IrOpcode op, uint64_t imm) {
+            IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+          },
           [&](size_t instructionIndex, int32_t imm) {
             patchJumpTarget(function, instructionIndex, static_cast<uint64_t>(imm));
           },
@@ -401,11 +410,12 @@ std::optional<bool> tryEmitRepeatStatement(const HirExprView &stmt,
   emitFileScopeCleanup(fileScopeStack.back());
   popFileScope();
 
-  ir_lowerer::emitCountedLoopIterationStep(
-      loopControl, [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); });
+  ir_lowerer::emitCountedLoopIterationStep(loopControl, [&](IrOpcode op, uint64_t imm) {
+    IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+  });
   ir_lowerer::patchCountedLoopEnd(
       loopControl,
-      [&]() { return function.instructions.size(); },
+      [&]() { return IrLowererFunctionEmitter(function.instructions).currentPosition(); },
       [&](size_t instructionIndex, int32_t imm) {
         patchJumpTarget(function, instructionIndex, static_cast<uint64_t>(imm));
       });

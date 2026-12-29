@@ -38,7 +38,7 @@ bool emitStringStatementBindingInitializer(
           init,
           localsIn,
           internString,
-          [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
+          [&](IrOpcode op, uint64_t imm) { IrLowererFunctionEmitter(instructions).emit(op, imm); },
           [&](const HirExprView &expr, std::string &accessName) {
             if (getBuiltinArrayAccessName(expr, accessName)) {
               return true;
@@ -75,7 +75,7 @@ bool emitStringStatementBindingInitializer(
           },
           [&](const HirExprView &expr) { return inferExprKind(expr, localsIn); },
           allocTempLocal,
-          [&]() { return instructions.size(); },
+          [&]() { return IrLowererFunctionEmitter(instructions).currentPosition(); },
           [&](size_t indexToPatch, int32_t target) {
             patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
           },
@@ -97,7 +97,8 @@ bool emitStringStatementBindingInitializer(
   info.argvChecked = argvChecked;
 
   localsIn.emplace(stmt.name(), info);
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(info.index));
   return true;
 }
 
@@ -143,20 +144,24 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
                               const StructSlotFieldInfo &field,
                               int32_t ptrLocal) -> bool {
     if (receiverLocal != nullptr) {
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(receiverLocal->index)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(receiverLocal->index));
     } else {
       if (!emitExpr(receiver, localsIn)) {
         return false;
       }
     }
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
     // `ptrLocal` ends up holding the field's address, and nothing stays on the operand stack.
     const uint64_t offsetBytes = static_cast<uint64_t>(field.slotOffset) * IrSlotBytes;
     if (offsetBytes != 0) {
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
-      instructions.push_back({IrOpcode::PushI64, offsetBytes});
-      instructions.push_back({IrOpcode::AddI64, 0});
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, offsetBytes);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
     }
     return true;
   };
@@ -165,15 +170,18 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
       auto it = localsIn.find(pointerExpr.name());
       if (it != localsIn.end() &&
           (it->second.kind == LocalInfo::Kind::Pointer || it->second.kind == LocalInfo::Kind::Reference)) {
-        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
-        instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
         return true;
       }
     }
     if (!emitExpr(pointerExpr, localsIn)) {
       return false;
     }
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
     return true;
   };
   auto emitDropFromValuePointer = [&](int32_t valuePtrLocal) -> UninitializedStorageInitDropEmitResult {
@@ -259,10 +267,13 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
         return UninitializedStorageInitDropEmitResult::Error;
       }
       const int32_t srcPtrLocal = allocTempLocal();
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
       const int32_t destPtrLocal = allocTempLocal();
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(storageInfo.index)});
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(storageInfo.index));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
       if (!emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, layout.totalSlots)) {
         return UninitializedStorageInitDropEmitResult::Error;
       }
@@ -271,7 +282,8 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
     if (!emitExpr(valueExpr, localsIn)) {
       return UninitializedStorageInitDropEmitResult::Error;
     }
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(storageInfo.index)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(storageInfo.index));
     return UninitializedStorageInitDropEmitResult::Emitted;
   }
 
@@ -287,7 +299,8 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
         return UninitializedStorageInitDropEmitResult::Error;
       }
       const int32_t srcPtrLocal = allocTempLocal();
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
       if (!emitStructOrVectorCopy(ptrLocal,
                                   srcPtrLocal,
                                   field.slotCount,
@@ -301,11 +314,14 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
       return UninitializedStorageInitDropEmitResult::Error;
     }
     const int32_t valueLocal = allocTempLocal();
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal)});
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal)});
-    instructions.push_back({IrOpcode::StoreIndirect, 0});
-    instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreIndirect, 0);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
     return UninitializedStorageInitDropEmitResult::Emitted;
   }
 
@@ -328,7 +344,8 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
         return UninitializedStorageInitDropEmitResult::Error;
       }
       const int32_t srcPtrLocal = allocTempLocal();
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
       if (!emitStructOrVectorCopy(
               ptrLocal, srcPtrLocal, layout.totalSlots, access.typeInfo.structPath, "")) {
         return UninitializedStorageInitDropEmitResult::Error;
@@ -339,11 +356,14 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
       return UninitializedStorageInitDropEmitResult::Error;
     }
     const int32_t valueLocal = allocTempLocal();
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal)});
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal)});
-    instructions.push_back({IrOpcode::StoreIndirect, 0});
-    instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreIndirect, 0);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
     return UninitializedStorageInitDropEmitResult::Emitted;
   }
 
@@ -372,7 +392,7 @@ UninitializedStorageTakeEmitResult tryEmitUninitializedStorageTakeStatement(
   if (!emitExpr(stmt, localsIn)) {
     return UninitializedStorageTakeEmitResult::Error;
   }
-  instructions.push_back({IrOpcode::Pop, 0});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
   return UninitializedStorageTakeEmitResult::Emitted;
 }
 
@@ -423,7 +443,7 @@ StatementPrintPathSpaceEmitResult tryEmitPrintPathSpaceStatementBuiltin(
       if (!emitExpr(arg, localsIn)) {
         return StatementPrintPathSpaceEmitResult::Error;
       }
-      instructions.push_back({IrOpcode::Pop, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
     }
     return StatementPrintPathSpaceEmitResult::Emitted;
   }
@@ -509,8 +529,8 @@ ReturnStatementEmitResult tryEmitReturnStatement(
   };
 
   auto emitPackedResultErrorReturn = [&]() {
-    instructions.push_back({IrOpcode::PushI64, 4294967296ull});
-    instructions.push_back({IrOpcode::MulI64, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 4294967296ull);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI64, 0);
   };
 
   if (inlineContext.has_value()) {
@@ -520,8 +540,8 @@ ReturnStatementEmitResult tryEmitReturnStatement(
         error = "return requires exactly one argument";
         return ReturnStatementEmitResult::Error;
       }
-      const size_t jumpIndex = instructions.size();
-      instructions.push_back({IrOpcode::Jump, 0});
+      const size_t jumpIndex = IrLowererFunctionEmitter(instructions).currentPosition();
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
       if (context.returnJumps) {
         context.returnJumps->push_back(jumpIndex);
       }
@@ -561,7 +581,8 @@ ReturnStatementEmitResult tryEmitReturnStatement(
       if (!isOpaqueHandle) {
         return false;
       }
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(info.index)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(info.index));
       return true;
     };
 
@@ -594,9 +615,10 @@ ReturnStatementEmitResult tryEmitReturnStatement(
         error = "native backend does not support string array return types";
         return ReturnStatementEmitResult::Error;
       }
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(context.returnLocal)});
-      const size_t jumpIndex = instructions.size();
-      instructions.push_back({IrOpcode::Jump, 0});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(context.returnLocal));
+      const size_t jumpIndex = IrLowererFunctionEmitter(instructions).currentPosition();
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
       if (context.returnJumps) {
         context.returnJumps->push_back(jumpIndex);
       }
@@ -605,17 +627,19 @@ ReturnStatementEmitResult tryEmitReturnStatement(
 
     const LocalInfo::ValueKind returnKind = inferExprKind(valueExpr, localsIn);
     if (!isSupportedScalarKind(returnKind)) {
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(context.returnLocal)});
-      const size_t jumpIndex = instructions.size();
-      instructions.push_back({IrOpcode::Jump, 0});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(context.returnLocal));
+      const size_t jumpIndex = IrLowererFunctionEmitter(instructions).currentPosition();
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
       if (context.returnJumps) {
         context.returnJumps->push_back(jumpIndex);
       }
       return ReturnStatementEmitResult::Emitted;
     }
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(context.returnLocal)});
-    const size_t jumpIndex = instructions.size();
-    instructions.push_back({IrOpcode::Jump, 0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(context.returnLocal));
+    const size_t jumpIndex = IrLowererFunctionEmitter(instructions).currentPosition();
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
     if (context.returnJumps) {
       context.returnJumps->push_back(jumpIndex);
     }
@@ -631,7 +655,7 @@ ReturnStatementEmitResult tryEmitReturnStatement(
       if (emitFileScopeCleanupAll) {
         emitFileScopeCleanupAll();
       }
-      instructions.push_back({IrOpcode::ReturnVoid, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::ReturnVoid, 0);
     }
     sawReturn = true;
     return ReturnStatementEmitResult::Emitted;
@@ -666,7 +690,8 @@ ReturnStatementEmitResult tryEmitReturnStatement(
     if (!isOpaqueHandle) {
       return false;
     }
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(info.index)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(info.index));
     return true;
   };
 
@@ -707,7 +732,7 @@ ReturnStatementEmitResult tryEmitReturnStatement(
     if (emitFileScopeCleanupAll) {
       emitFileScopeCleanupAll();
     }
-    instructions.push_back({returnOp, 0});
+    IrLowererFunctionEmitter(instructions).emit(returnOp, 0);
   }
 
   sawReturn = true;
@@ -817,22 +842,22 @@ StatementMatchIfEmitResult tryEmitMatchIfStatement(const HirExprView &stmt,
   auto emitBranch = [&](const HirExprView &branch, LocalMap &branchLocals) -> bool {
     return emitBlock(branch, branchLocals);
   };
-  const size_t jumpIfZeroIndex = instructions.size();
-  instructions.push_back({IrOpcode::JumpIfZero, 0});
+  const size_t jumpIfZeroIndex = IrLowererFunctionEmitter(instructions).currentPosition();
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
   LocalMap thenLocals = localsIn;
   if (!emitBranch(thenArg, thenLocals)) {
     return StatementMatchIfEmitResult::Error;
   }
-  const size_t jumpIndex = instructions.size();
-  instructions.push_back({IrOpcode::Jump, 0});
-  const size_t elseIndex = instructions.size();
+  const size_t jumpIndex = IrLowererFunctionEmitter(instructions).currentPosition();
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
+  const size_t elseIndex = IrLowererFunctionEmitter(instructions).currentPosition();
   patchJumpTarget(
       instructions, jumpIfZeroIndex, static_cast<uint64_t>(static_cast<int32_t>(elseIndex)));
   LocalMap elseLocals = localsIn;
   if (!emitBranch(elseArg, elseLocals)) {
     return StatementMatchIfEmitResult::Error;
   }
-  const size_t endIndex = instructions.size();
+  const size_t endIndex = IrLowererFunctionEmitter(instructions).currentPosition();
   patchJumpTarget(instructions, jumpIndex, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
   return StatementMatchIfEmitResult::Emitted;
 }

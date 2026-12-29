@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "pipeline/IrLowererLowerStatementsEntryStatementStep.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -19,7 +20,8 @@ bool runLowerStatementsEntryStatementStep(const LowerStatementsEntryStatementSte
     return false;
   }
 
-  const size_t startInstructionIndex = input.function->instructions.size();
+  const size_t startInstructionIndex =
+      IrLowererFunctionEmitter(input.function->instructions).currentPosition();
   const HirBuiltExpr sourceStmt = stmt.toExpr();
   if (!input.emitStatement(stmt)) {
     if (errorOut.empty()) {
@@ -28,7 +30,10 @@ bool runLowerStatementsEntryStatementStep(const LowerStatementsEntryStatementSte
     return false;
   }
   input.appendInstructionSourceRange(
-      input.function->name, sourceStmt, startInstructionIndex, input.function->instructions.size());
+      input.function->name,
+      sourceStmt,
+      startInstructionIndex,
+      IrLowererFunctionEmitter(input.function->instructions).currentPosition());
   return true;
 }
 

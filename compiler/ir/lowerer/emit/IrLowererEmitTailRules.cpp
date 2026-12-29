@@ -58,9 +58,9 @@ std::optional<bool> tryEmitSoaCountRule(const HirExprView &inlineDispatchExpr,
     if (!emitExpr(inlineDispatchExpr.args().front(), localsIn)) {
       return false;
     }
-    function.instructions.push_back({IrOpcode::PushI64, 2ull * IrSlotBytes});
-    function.instructions.push_back({IrOpcode::AddI64, 0});
-    function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, 2ull * IrSlotBytes);
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
     return true;
   }
   if (inlineDispatchExpr.isMethodCall && inlineDispatchExpr.args().size() == 1 &&
@@ -77,9 +77,9 @@ std::optional<bool> tryEmitSoaCountRule(const HirExprView &inlineDispatchExpr,
     if (!emitExpr(inlineDispatchExpr.args().front(), localsIn)) {
       return false;
     }
-    function.instructions.push_back({IrOpcode::PushI64, 2ull * IrSlotBytes});
-    function.instructions.push_back({IrOpcode::AddI64, 0});
-    function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, 2ull * IrSlotBytes);
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
     return true;
   }
   return std::nullopt;
@@ -134,14 +134,16 @@ std::optional<bool> tryEmitSoaElementRule(const HirExprView &inlineDispatchExpr,
     if (!emitExpr(inlineDispatchExpr.args().front(), localsIn)) {
       return false;
     }
-    function.instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
-    function.instructions.push_back({IrOpcode::AddI64, 0});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(storagePtrLocal)});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, IrSlotBytes);
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(storagePtrLocal));
     const int32_t indexLocal = allocTempLocal();
     if (!emitExpr(inlineDispatchExpr.args()[1], localsIn)) {
       return false;
     }
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
     // targetInfo.elemSlotCount reflects the SoA storage local's own
     // slot metadata, not the element type T's slot count, so it is
     // almost always 0/1 here even when T is a multi-slot struct.
@@ -234,8 +236,10 @@ std::optional<bool> tryEmitSoaElementRule(const HirExprView &inlineDispatchExpr,
         !returnsReference && targetInfo.elemKind != LocalInfo::ValueKind::Unknown,
         [&]() { return allocTempLocal(); },
         [&]() { emitArrayIndexOutOfBounds(); },
-        [&]() { return function.instructions.size(); },
-        [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+        [&]() { return IrLowererFunctionEmitter(function.instructions).currentPosition(); },
+        [&](IrOpcode op, uint64_t imm) {
+          IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+        },
         [&](size_t indexToPatch, uint64_t target) {
           patchJumpTarget(function, indexToPatch, static_cast<uint64_t>(target));
         });
@@ -336,9 +340,9 @@ std::optional<bool> tryEmitInternalSoaMetadataRule(const HirExprView &inlineDisp
     return false;
   }
   const uint64_t slotOffset = metadataLeaf == "field_capacity" ? IrSlotBytes * 2 : IrSlotBytes;
-  function.instructions.push_back({IrOpcode::PushI64, slotOffset});
-  function.instructions.push_back({IrOpcode::AddI64, 0});
-  function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, slotOffset);
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
   return true;
 }
 
@@ -424,8 +428,10 @@ std::optional<bool> tryEmitVectorIndexedAccessRule(const HirExprView &inlineDisp
         return emitExpr(nestedExpr, nestedLocals);
       },
       [&]() { emitArrayIndexOutOfBounds(); },
-      [&]() { return function.instructions.size(); },
-      [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+      [&]() { return IrLowererFunctionEmitter(function.instructions).currentPosition(); },
+      [&](IrOpcode op, uint64_t imm) {
+        IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+      },
       [&](size_t indexToPatch, uint64_t target) {
         patchJumpTarget(function, indexToPatch, static_cast<uint64_t>(target));
       },

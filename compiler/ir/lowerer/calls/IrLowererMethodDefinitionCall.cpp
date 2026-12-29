@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "calls/IrLowererMethodDefinitionCall.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -75,7 +76,8 @@ bool emitInternalSoaMetadataBase(const DirectDefinitionCallServices &s,
   if (receiver.kind() == HirExprKind::Name) {
     auto localIt = localsIn.find(receiver.name());
     if (localIt != localsIn.end() && isInternalSoaMetadataReceiver(s, receiver, localsIn)) {
-      s.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index)});
+      IrLowererFunctionEmitter(s.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index));
       return true;
     }
   }
@@ -91,9 +93,9 @@ bool emitInternalSoaMetadataRead(const DirectDefinitionCallServices &s,
   }
   const uint64_t slotOffset =
       isSimpleCallName(expr, "field_capacity") ? IrSlotBytes * 2 : IrSlotBytes;
-  s.instructions.push_back({IrOpcode::PushI64, slotOffset});
-  s.instructions.push_back({IrOpcode::AddI64, 0});
-  s.instructions.push_back({IrOpcode::LoadIndirect, 0});
+  IrLowererFunctionEmitter(s.instructions).emit(IrOpcode::PushI64, slotOffset);
+  IrLowererFunctionEmitter(s.instructions).emit(IrOpcode::AddI64, 0);
+  IrLowererFunctionEmitter(s.instructions).emit(IrOpcode::LoadIndirect, 0);
   return true;
 }
 

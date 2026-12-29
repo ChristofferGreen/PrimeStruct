@@ -30,7 +30,8 @@ LoweredSumPickEmitResult SumHelpersContext::tryEmitPickStatement(const HirExprVi
   if (!emitExpr(stmt.args().front(), localsIn)) {
     return LoweredSumPickEmitResult::Error;
   }
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(sumPtrLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(sumPtrLocal));
   int32_t subjectDropFlagLocal = -1;
   const bool ownsSubject = beginOwnedPickSubjectScope(
       stmt.args().front(), *sumDef, sumPtrLocal, localsIn, subjectDropFlagLocal);
@@ -58,8 +59,8 @@ LoweredSumPickEmitResult SumHelpersContext::tryEmitPickStatement(const HirExprVi
       return LoweredSumPickEmitResult::Error;
     }
     emitSumTagComparison(sumPtrLocal, tagValue);
-    const size_t nextArmJump = function.instructions.size();
-    function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+    const size_t nextArmJump = IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
     LocalMap branchLocals = localsIn;
     // An arm is a scope of its own, so no later exit reads the drop flag of an arm that never ran.
     returnEmitStage.pushFileScope();
@@ -83,8 +84,8 @@ LoweredSumPickEmitResult SumHelpersContext::tryEmitPickStatement(const HirExprVi
       returnEmitStage.emitFileScopeCleanup(setupStage.fileScopeStack.back());
     }
     returnEmitStage.popFileScope();
-    endJumps.push_back(function.instructions.size());
-    function.instructions.push_back({IrOpcode::Jump, 0});
+    endJumps.push_back(IrLowererFunctionEmitter(function.instructions).currentPosition());
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
     patchJumpToHere(function, nextArmJump);
   }
   for (size_t jumpIndex : endJumps) {

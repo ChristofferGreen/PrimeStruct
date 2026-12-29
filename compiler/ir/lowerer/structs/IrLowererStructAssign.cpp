@@ -34,7 +34,7 @@ HirDefinitionPtr findDestroyHelper(const StructAssignServices &services, const s
 }
 
 void emit(const StructAssignServices &services, IrOpcode op, uint64_t imm) {
-  services.setupStage.function.instructions.push_back({op, imm});
+  IrLowererFunctionEmitter(services.setupStage.function.instructions).emit(op, imm);
 }
 
 // Copies the `slotCount` slots `srcPtrLocal` points at into a hidden record and leaves a pointer to the record in
@@ -281,7 +281,7 @@ bool assignBuiltinVectorLocal(const StructAssignServices &services,
     return services.emitStructCopyFromPtrs(destPtrLocal, newPtrLocal, slotCount);
   }
   emit(services, IrOpcode::LoadLocal, static_cast<uint64_t>(destDropFlagLocal));
-  const size_t skipJump = instructions.size();
+  const size_t skipJump = IrLowererFunctionEmitter(instructions).currentPosition();
   emit(services, IrOpcode::JumpIfZero, 0);
   if (!services.emitBuiltinVectorDrop(entry)) {
     return false;
@@ -326,7 +326,7 @@ bool assignOwningSum(const StructAssignServices &services,
     return false;
   }
   emit(services, IrOpcode::LoadLocal, static_cast<uint64_t>(destDropFlagLocal));
-  const size_t skipJump = instructions.size();
+  const size_t skipJump = IrLowererFunctionEmitter(instructions).currentPosition();
   emit(services, IrOpcode::JumpIfZero, 0);
   if (!services.sumHelpers.emitActiveSumPayloadDestroyFromSumPtr(sumDef, destPtrLocal, locals)) {
     return false;
@@ -390,7 +390,7 @@ bool assignStruct(const StructAssignServices &services,
     size_t skipJump = 0;
     if (destDropFlagLocal >= 0) {
       emit(services, IrOpcode::LoadLocal, static_cast<uint64_t>(destDropFlagLocal));
-      skipJump = instructions.size();
+      skipJump = IrLowererFunctionEmitter(instructions).currentPosition();
       emit(services, IrOpcode::JumpIfZero, 0);
     }
     if (!emitStructDestroyHelpersFromPtr(destPtrLocal,

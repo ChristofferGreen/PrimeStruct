@@ -18,7 +18,7 @@ bool computeInlineBodyActiveOperandDepth(
     size_t &depthOut) {
   depthOut = 0;
   if (targetInstructionIndex < bodyStartInstructionIndex ||
-      targetInstructionIndex > function.instructions.size()) {
+      targetInstructionIndex > emittedInstructionCount(function)) {
     return false;
   }
   if (targetInstructionIndex == bodyStartInstructionIndex) {
@@ -113,17 +113,18 @@ void emitInlineExitOperandStackPop(
     const std::vector<size_t> &returnJumps,
     size_t bodyStartInstructionIndex) {
   size_t activeDepth = 0;
-  if (!computeInlineBodyActiveOperandDepth(function,
-                                           module,
-                                           placeholderCallPopsByInstruction,
-                                           returnJumps,
-                                           bodyStartInstructionIndex,
-                                           function.instructions.size(),
-                                           activeDepth)) {
+  if (!computeInlineBodyActiveOperandDepth(
+          function,
+          module,
+          placeholderCallPopsByInstruction,
+          returnJumps,
+          bodyStartInstructionIndex,
+          IrLowererFunctionEmitter(function.instructions).currentPosition(),
+          activeDepth)) {
     return;
   }
   for (size_t i = 0; i < activeDepth; ++i) {
-    function.instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Pop, 0);
   }
 }
 
@@ -146,7 +147,8 @@ bool runLowerInlineCallCleanupStep(const LowerInlineCallCleanupStepInput &input,
     return false;
   }
 
-  const size_t cleanupIndex = input.function->instructions.size();
+  const size_t cleanupIndex =
+      IrLowererFunctionEmitter(input.function->instructions).currentPosition();
   input.emitCurrentFileScopeCleanup();
   input.popFileScope();
   IrLowererFunctionEmitter emitter(*input.function);

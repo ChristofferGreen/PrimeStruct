@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -490,8 +491,8 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
           loweredParameterTypes.push_back(IrValueType::Ptr);
         }
         for (size_t i = parameterLocals.size(); i-- > 0;) {
-          input.function->instructions.push_back(
-              {IrOpcode::StoreLocal, static_cast<uint64_t>(parameterLocals[i])});
+          IrLowererFunctionEmitter(input.function->instructions)
+              .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(parameterLocals[i]));
         }
         input.function->parameterCount = static_cast<uint32_t>(parameterLocals.size());
       } else {
@@ -552,8 +553,8 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
                 "internal error: real-call target has no local for parameter: " + def.fullPath;
             return false;
           }
-          input.function->instructions.push_back(
-              {IrOpcode::StoreLocal, static_cast<uint64_t>(localIt->second.index)});
+          IrLowererFunctionEmitter(input.function->instructions)
+              .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(localIt->second.index));
           stackSlots += 1;
         }
         if (takesThis) {
@@ -566,13 +567,13 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
           const int32_t base = *input.nextLocal;
           *input.nextLocal += slotCount;
           for (int32_t slot = slotCount; slot-- > 0;) {
-            input.function->instructions.push_back(
-                {IrOpcode::StoreLocal, static_cast<uint64_t>(base + slot)});
+            IrLowererFunctionEmitter(input.function->instructions)
+                .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(base + slot));
           }
-          input.function->instructions.push_back(
-              {IrOpcode::AddressOfLocal, static_cast<uint64_t>(base)});
-          input.function->instructions.push_back(
-              {IrOpcode::StoreLocal, static_cast<uint64_t>(thisIt->second.index)});
+          IrLowererFunctionEmitter(input.function->instructions)
+              .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(base));
+          IrLowererFunctionEmitter(input.function->instructions)
+              .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(thisIt->second.index));
           stackSlots += static_cast<uint32_t>(slotCount);
         }
         input.function->parameterCount = stackSlots;
@@ -653,7 +654,8 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
           return false;
         }
       }
-      const size_t bodyStart = input.function->instructions.size();
+      const size_t bodyStart =
+          IrLowererFunctionEmitter(input.function->instructions).currentPosition();
 
       auto emitBodyStatement = [&](const HirExprView &stmt) -> bool {
         return runLowerStatementsEntryStatementStep(

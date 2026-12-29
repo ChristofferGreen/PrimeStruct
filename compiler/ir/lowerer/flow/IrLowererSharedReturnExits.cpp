@@ -51,12 +51,13 @@ void SharedReturnExits::emitExit(std::vector<IrInstruction> &instructions,
     node = childIt->second;
   }
   if (returnOp != IrOpcode::ReturnVoid) {
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(returnLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(returnLocal));
   }
   Exit exit;
-  exit.jumpIndex = instructions.size();
+  exit.jumpIndex = IrLowererFunctionEmitter(instructions).currentPosition();
   exit.node = node;
-  instructions.push_back({IrOpcode::Jump, 0});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
   exits_.push_back(exit);
 }
 
@@ -73,21 +74,22 @@ bool SharedReturnExits::finish(std::vector<IrInstruction> &instructions,
   std::vector<bool> hasJump(nodes_.size(), false);
   for (size_t index = nodes_.size(); index-- > 0;) {
     const Node &node = nodes_[index];
-    start[index] = instructions.size();
+    start[index] = IrLowererFunctionEmitter(instructions).currentPosition();
     if (node.isRoot) {
       if (node.returnOp != IrOpcode::ReturnVoid) {
-        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(node.returnLocal)});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(node.returnLocal));
       }
-      instructions.push_back({node.returnOp, 0});
+      IrLowererFunctionEmitter(instructions).emit(node.returnOp, 0);
       continue;
     }
     if (!emitEntryCleanup(node.entry)) {
       return false;
     }
     if (node.parent + 1 != index) {
-      jumpToParent[index] = instructions.size();
+      jumpToParent[index] = IrLowererFunctionEmitter(instructions).currentPosition();
       hasJump[index] = true;
-      instructions.push_back({IrOpcode::Jump, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
     }
   }
   IrLowererFunctionEmitter emitter(instructions);

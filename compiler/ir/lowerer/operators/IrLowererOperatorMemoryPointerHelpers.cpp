@@ -623,9 +623,9 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
   std::string builtin;
   if (getBuiltinMemoryName(expr, builtin)) {
     auto pushIndexConst = [&](LocalInfo::ValueKind kind, int32_t value) {
-      instructions.push_back(
-          {(kind == LocalInfo::ValueKind::Int32) ? IrOpcode::PushI32 : IrOpcode::PushI64,
-           static_cast<uint64_t>(value)});
+      IrLowererFunctionEmitter(instructions)
+          .emit((kind == LocalInfo::ValueKind::Int32) ? IrOpcode::PushI32 : IrOpcode::PushI64,
+                static_cast<uint64_t>(value));
     };
     if (builtin == "free") {
       if (!expr.templateArgs().empty()) {
@@ -639,7 +639,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
       if (!emitExpr(expr.args().front(), localsIn)) {
         return false;
       }
-      instructions.push_back({IrOpcode::HeapFree, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::HeapFree, 0);
       return true;
     }
     if (builtin == "realloc") {
@@ -679,14 +679,16 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
 
       if (slotCountMultiplier != 1) {
         if (countKind == LocalInfo::ValueKind::Int32) {
-          instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(slotCountMultiplier)});
-          instructions.push_back({IrOpcode::MulI32, 0});
+          IrLowererFunctionEmitter(instructions)
+              .emit(IrOpcode::PushI32, static_cast<uint64_t>(slotCountMultiplier));
+          IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI32, 0);
         } else {
-          instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(slotCountMultiplier)});
-          instructions.push_back({IrOpcode::MulI64, 0});
+          IrLowererFunctionEmitter(instructions)
+              .emit(IrOpcode::PushI64, static_cast<uint64_t>(slotCountMultiplier));
+          IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI64, 0);
         }
       }
-      instructions.push_back({IrOpcode::HeapRealloc, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::HeapRealloc, 0);
       return true;
     }
     if (builtin == "at") {
@@ -719,45 +721,54 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
       if (!emitExpr(expr.args()[0], localsIn)) {
         return false;
       }
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
 
       const int32_t indexLocal = allocTempLocal();
       if (!emitExpr(expr.args()[1], localsIn)) {
         return false;
       }
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
 
       const int32_t countLocal = allocTempLocal();
       if (!emitExpr(expr.args()[2], localsIn)) {
         return false;
       }
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(countLocal)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(countLocal));
 
       if ((indexKind != LocalInfo::ValueKind::UInt64 && indexKind != LocalInfo::ValueKind::UInt8)) {
-        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
-        instructions.push_back({pushZeroForIndex(indexKind), 0});
-        instructions.push_back({cmpLtForIndex(indexKind), 0});
-        const size_t jumpIndexNonNegative = instructions.size();
-        instructions.push_back({IrOpcode::JumpIfZero, 0});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
+        IrLowererFunctionEmitter(instructions).emit(pushZeroForIndex(indexKind), 0);
+        IrLowererFunctionEmitter(instructions).emit(cmpLtForIndex(indexKind), 0);
+        const size_t jumpIndexNonNegative =
+            IrLowererFunctionEmitter(instructions).currentPosition();
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
         emitPointerIndexOutOfBounds();
         patchJumpToHere(instructions, jumpIndexNonNegative);
       }
 
       if ((countKind != LocalInfo::ValueKind::UInt64 && countKind != LocalInfo::ValueKind::UInt8)) {
-        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal)});
-        instructions.push_back({pushZeroForIndex(countKind), 0});
-        instructions.push_back({cmpLtForIndex(countKind), 0});
-        const size_t jumpCountNonNegative = instructions.size();
-        instructions.push_back({IrOpcode::JumpIfZero, 0});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+        IrLowererFunctionEmitter(instructions).emit(pushZeroForIndex(countKind), 0);
+        IrLowererFunctionEmitter(instructions).emit(cmpLtForIndex(countKind), 0);
+        const size_t jumpCountNonNegative =
+            IrLowererFunctionEmitter(instructions).currentPosition();
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
         emitPointerIndexOutOfBounds();
         patchJumpToHere(instructions, jumpCountNonNegative);
       }
 
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal)});
-      instructions.push_back({cmpGeForIndex(indexKind), 0});
-      const size_t jumpIndexInRange = instructions.size();
-      instructions.push_back({IrOpcode::JumpIfZero, 0});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+      IrLowererFunctionEmitter(instructions).emit(cmpGeForIndex(indexKind), 0);
+      const size_t jumpIndexInRange = IrLowererFunctionEmitter(instructions).currentPosition();
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
       emitPointerIndexOutOfBounds();
       patchJumpToHere(instructions, jumpIndexInRange);
 
@@ -774,13 +785,15 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
         }
       }
 
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
       if (!pointerTargetsBytes(expr.args()[0], context)) {
         pushIndexConst(indexKind, slotCountMultiplier * IrSlotBytesI32);
-        instructions.push_back({mulForIndex(indexKind), 0});
+        IrLowererFunctionEmitter(instructions).emit(mulForIndex(indexKind), 0);
       }
-      instructions.push_back({IrOpcode::AddI64, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
       return true;
     }
     if (builtin == "at_unsafe") {
@@ -821,9 +834,9 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
 
       if (!pointerTargetsBytes(expr.args()[0], context)) {
         pushIndexConst(indexKind, slotCountMultiplier * IrSlotBytesI32);
-        instructions.push_back({mulForIndex(indexKind), 0});
+        IrLowererFunctionEmitter(instructions).emit(mulForIndex(indexKind), 0);
       }
-      instructions.push_back({IrOpcode::AddI64, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
       return true;
     }
     if (builtin == "reinterpret") {
@@ -868,7 +881,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
     LocalInfo::ValueKind targetKind = valueKindFromTypeName(targetTypeName);
     if (targetKind == LocalInfo::ValueKind::UInt8) {
       // u8 elements are packed: the count is a byte count.
-      instructions.push_back({IrOpcode::HeapAllocBytes, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::HeapAllocBytes, 0);
       return true;
     }
     if (targetKind == LocalInfo::ValueKind::Unknown) {
@@ -897,14 +910,16 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
 
     if (slotCountMultiplier != 1) {
       if (countKind == LocalInfo::ValueKind::Int32) {
-        instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(slotCountMultiplier)});
-        instructions.push_back({IrOpcode::MulI32, 0});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::PushI32, static_cast<uint64_t>(slotCountMultiplier));
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI32, 0);
       } else {
-        instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(slotCountMultiplier)});
-        instructions.push_back({IrOpcode::MulI64, 0});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::PushI64, static_cast<uint64_t>(slotCountMultiplier));
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI64, 0);
       }
     }
-    instructions.push_back({IrOpcode::HeapAlloc, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::HeapAlloc, 0);
     return true;
   }
 
@@ -939,9 +954,11 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
             it->second.kind == LocalInfo::Kind::Array || it->second.kind == LocalInfo::Kind::Vector ||
             it->second.isSoaVector ||
             hasKeyValueKinds(it->second) || it->second.kind == LocalInfo::Kind::Buffer) {
-          instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
+          IrLowererFunctionEmitter(instructions)
+              .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
         } else {
-          instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(it->second.index)});
+          IrLowererFunctionEmitter(instructions)
+              .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(it->second.index));
         }
         return true;
       }
@@ -994,14 +1011,16 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
             return false;
           }
           const int32_t ptrLocal = allocTempLocal();
-          instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
-          instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
+          IrLowererFunctionEmitter(instructions)
+              .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
+          IrLowererFunctionEmitter(instructions)
+              .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
           const uint64_t offsetBytes = static_cast<uint64_t>(slotOffset) * IrSlotBytes;
           if (offsetBytes != 0) {
-            instructions.push_back({IrOpcode::PushI64, offsetBytes});
-            instructions.push_back({IrOpcode::AddI64, 0});
+            IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, offsetBytes);
+            IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
           }
-          instructions.push_back({IrOpcode::LoadIndirect, 0});
+          IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
           return true;
         }
         int32_t slotOffset = 0;
@@ -1017,12 +1036,14 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
           return false;
         }
         const int32_t ptrLocal = allocTempLocal();
-        instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
-        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
         const uint64_t offsetBytes = static_cast<uint64_t>(slotOffset) * IrSlotBytes;
         if (offsetBytes != 0) {
-          instructions.push_back({IrOpcode::PushI64, offsetBytes});
-          instructions.push_back({IrOpcode::AddI64, 0});
+          IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, offsetBytes);
+          IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
         }
         return true;
       }
@@ -1054,46 +1075,57 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
             return false;
           }
           const int32_t basePtrLocal = allocTempLocal();
-          instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(arrayIt->second.index)});
-          instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(basePtrLocal)});
+          IrLowererFunctionEmitter(instructions)
+              .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(arrayIt->second.index));
+          IrLowererFunctionEmitter(instructions)
+              .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(basePtrLocal));
           const int32_t indexLocal = allocTempLocal();
           if (!emitExpr(target.args()[1], localsIn)) {
             return false;
           }
-          instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
+          IrLowererFunctionEmitter(instructions)
+              .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
           if (elementBuiltin == "at") {
             if (indexKind != LocalInfo::ValueKind::UInt64 && indexKind != LocalInfo::ValueKind::UInt8) {
-              instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
-              instructions.push_back({pushZeroForIndex(indexKind), 0});
-              instructions.push_back({cmpLtForIndex(indexKind), 0});
-              const size_t jumpNonNegative = instructions.size();
-              instructions.push_back({IrOpcode::JumpIfZero, 0});
+              IrLowererFunctionEmitter(instructions)
+                  .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
+              IrLowererFunctionEmitter(instructions).emit(pushZeroForIndex(indexKind), 0);
+              IrLowererFunctionEmitter(instructions).emit(cmpLtForIndex(indexKind), 0);
+              const size_t jumpNonNegative =
+                  IrLowererFunctionEmitter(instructions).currentPosition();
+              IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
               emitPointerIndexOutOfBounds();
               patchJumpToHere(instructions, jumpNonNegative);
             }
-            instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
-            instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(basePtrLocal)});
-            instructions.push_back({IrOpcode::LoadIndirect, 0});
-            instructions.push_back({cmpGeForIndex(indexKind), 0});
-            const size_t jumpInRange = instructions.size();
-            instructions.push_back({IrOpcode::JumpIfZero, 0});
+            IrLowererFunctionEmitter(instructions)
+                .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
+            IrLowererFunctionEmitter(instructions)
+                .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(basePtrLocal));
+            IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
+            IrLowererFunctionEmitter(instructions).emit(cmpGeForIndex(indexKind), 0);
+            const size_t jumpInRange = IrLowererFunctionEmitter(instructions).currentPosition();
+            IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
             emitPointerIndexOutOfBounds();
             patchJumpToHere(instructions, jumpInRange);
           }
-          instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(basePtrLocal)});
-          instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
+          IrLowererFunctionEmitter(instructions)
+              .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(basePtrLocal));
+          IrLowererFunctionEmitter(instructions)
+              .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
           if (indexKind == LocalInfo::ValueKind::Int32) {
-            instructions.push_back({IrOpcode::PushI32, 1});
-            instructions.push_back({IrOpcode::AddI32, 0});
-            instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(IrSlotBytes)});
-            instructions.push_back({IrOpcode::MulI32, 0});
+            IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 1);
+            IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI32, 0);
+            IrLowererFunctionEmitter(instructions)
+                .emit(IrOpcode::PushI32, static_cast<uint64_t>(IrSlotBytes));
+            IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI32, 0);
           } else {
-            instructions.push_back({IrOpcode::PushI64, 1});
-            instructions.push_back({IrOpcode::AddI64, 0});
-            instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(IrSlotBytes)});
-            instructions.push_back({IrOpcode::MulI64, 0});
+            IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 1);
+            IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+            IrLowererFunctionEmitter(instructions)
+                .emit(IrOpcode::PushI64, static_cast<uint64_t>(IrSlotBytes));
+            IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI64, 0);
           }
-          instructions.push_back({IrOpcode::AddI64, 0});
+          IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
           return true;
         }
       }
@@ -1129,7 +1161,8 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
         error = "dereference requires a pointer or reference";
         return false;
       }
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
     } else {
       // `dereference(call)` of a call that returns `Reference<T>` loads through the address the call yields.
       bool referenceReturn = false;
@@ -1152,10 +1185,11 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
     if (builtin == "dereference" && aggregatePointerLike) {
       return true;
     }
-    instructions.push_back({builtin == "dereference" && pointerTargetsBytes(pointerExpr, context)
-                                ? IrOpcode::LoadU8
-                                : IrOpcode::LoadIndirect,
-                            0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(builtin == "dereference" && pointerTargetsBytes(pointerExpr, context)
+                  ? IrOpcode::LoadU8
+                  : IrOpcode::LoadIndirect,
+              0);
     return true;
   }
 

@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "calls/IrLowererCallHeadRules.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -172,7 +173,7 @@ tryEmitMultiWait(const CallHeadServices &s, const HirExprView &expr, const Local
       return false;
     }
     if (argIndex + 1 < expr.args().size()) {
-      s.setupStage.function.instructions.push_back({IrOpcode::Pop, 0});
+      IrLowererFunctionEmitter(s.setupStage.function.instructions).emit(IrOpcode::Pop, 0);
     }
   }
   return true;

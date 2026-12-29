@@ -60,7 +60,7 @@ bool emitConversionsAndCallsControlExprTail(
       if (valueExpr.kind() == HirExprKind::Name &&
           localsIn.find(valueExpr.name()) == localsIn.end()) {
         emitReleaseDropFlag(blockLocals, valueExpr.name(), [&](IrOpcode op, uint64_t imm) {
-          instructions.push_back({op, imm});
+          IrLowererFunctionEmitter(instructions).emit(op, imm);
         });
       }
       return true;
@@ -365,20 +365,20 @@ bool emitConversionsAndCallsControlExprTail(
       return false;
     }
 
-    size_t jumpIfZeroIndex = instructions.size();
-    instructions.push_back({IrOpcode::JumpIfZero, 0});
+    size_t jumpIfZeroIndex = IrLowererFunctionEmitter(instructions).currentPosition();
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
     if (!emitBranchValue(thenArg, localsIn)) {
       return false;
     }
-    size_t jumpEndIndex = instructions.size();
-    instructions.push_back({IrOpcode::Jump, 0});
-    size_t elseIndex = instructions.size();
+    size_t jumpEndIndex = IrLowererFunctionEmitter(instructions).currentPosition();
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
+    size_t elseIndex = IrLowererFunctionEmitter(instructions).currentPosition();
     patchJumpTarget(
         instructions, jumpIfZeroIndex, static_cast<uint64_t>(static_cast<int32_t>(elseIndex)));
     if (!emitBranchValue(elseArg, localsIn)) {
       return false;
     }
-    size_t endIndex = instructions.size();
+    size_t endIndex = IrLowererFunctionEmitter(instructions).currentPosition();
     patchJumpTarget(
         instructions, jumpEndIndex, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
     return true;

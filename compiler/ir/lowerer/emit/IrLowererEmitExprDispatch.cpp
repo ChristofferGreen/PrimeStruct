@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "emit/IrLowererEmitExprDispatch.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -28,7 +29,7 @@ tryMovePassthrough(const EmitExprServices &s, const HirExprView &expr, const Loc
   if (moveResult == UnaryPassthroughCallResult::Emitted && expr.args().size() == 1 &&
       expr.args().front().kind() == HirExprKind::Name) {
     emitReleaseDropFlag(localsIn, expr.args().front().name(), [&](IrOpcode op, uint64_t imm) {
-      s.setupStage.function.instructions.push_back({op, imm});
+      IrLowererFunctionEmitter(s.setupStage.function.instructions).emit(op, imm);
     });
   }
   return moveResult == UnaryPassthroughCallResult::Emitted;

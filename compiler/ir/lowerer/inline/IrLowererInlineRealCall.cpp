@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "inline/IrLowererInlineRealCall.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -154,8 +155,8 @@ std::optional<bool> tryEmitScalarAbiRealCall(const InlineCallContext &context,
               (localIt->second.kind == LocalInfo::Kind::Reference ||
                (localIt->second.kind == LocalInfo::Kind::Value &&
                 !localIt->second.structTypeName.empty()))) {
-            function.instructions.push_back(
-                {IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index)});
+            IrLowererFunctionEmitter(function.instructions)
+                .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index));
             pushedAddress = true;
           }
         }
@@ -164,35 +165,36 @@ std::optional<bool> tryEmitScalarAbiRealCall(const InlineCallContext &context,
         return false;
       }
       argLocals.push_back(allocTempLocal());
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(argLocals.back())});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(argLocals.back()));
     }
     uint32_t pushedArgSlots = 0;
     for (size_t argIndex = 0; argIndex < argLocals.size(); ++argIndex) {
       if (calleeTakesThis && argIndex == 0) {
         for (int32_t slot = 0; slot < receiverSlots; ++slot) {
-          function.instructions.push_back(
-              {IrOpcode::LoadLocal, static_cast<uint64_t>(argLocals[argIndex])});
+          IrLowererFunctionEmitter(function.instructions)
+              .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(argLocals[argIndex]));
           if (slot != 0) {
-            function.instructions.push_back(
-                {IrOpcode::PushI64, static_cast<uint64_t>(slot) * IrSlotBytes});
-            function.instructions.push_back({IrOpcode::AddI64, 0});
+            IrLowererFunctionEmitter(function.instructions)
+                .emit(IrOpcode::PushI64, static_cast<uint64_t>(slot) * IrSlotBytes);
+            IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
           }
-          function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+          IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
         }
         pushedArgSlots += static_cast<uint32_t>(receiverSlots);
       } else {
-        function.instructions.push_back(
-            {IrOpcode::LoadLocal, static_cast<uint64_t>(argLocals[argIndex])});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(argLocals[argIndex]));
         pushedArgSlots += 1;
       }
     }
     const uint64_t placeholderImm = (uint64_t(1) << 32) | realCallIt->second;
-    setupStage.placeholderCallPopsByInstruction[function.instructions.size()] = pushedArgSlots;
-    function.instructions.push_back(
-        {calleeReturnInfo.returnsVoid ? IrOpcode::CallVoid : IrOpcode::Call, placeholderImm});
+    setupStage.placeholderCallPopsByInstruction[IrLowererFunctionEmitter(function.instructions)
+                                                    .currentPosition()] = pushedArgSlots;
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(calleeReturnInfo.returnsVoid ? IrOpcode::CallVoid : IrOpcode::Call, placeholderImm);
     if (!calleeReturnInfo.returnsVoid && !requireValue) {
-      function.instructions.push_back({IrOpcode::Pop, 0});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Pop, 0);
     }
     return true;
   }

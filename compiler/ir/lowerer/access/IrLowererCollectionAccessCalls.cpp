@@ -143,9 +143,9 @@ private:
         if (!emitExpr(expr.args().front(), localsIn)) {
           return false;
         }
-        instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
-        instructions.push_back({IrOpcode::AddI64, 0});
-        instructions.push_back({IrOpcode::LoadIndirect, 0});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, IrSlotBytes);
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
         return true;
       }
     }
@@ -216,8 +216,10 @@ private:
                 return emitExpr(nestedExpr, nestedLocals);
               },
               [&]() { emitArrayIndexOutOfBounds(); },
-              [&]() { return instructions.size(); },
-              [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
+              [&]() { return IrLowererFunctionEmitter(instructions).currentPosition(); },
+              [&](IrOpcode op, uint64_t imm) {
+                IrLowererFunctionEmitter(instructions).emit(op, imm);
+              },
               [&](size_t indexToPatch, uint64_t target) {
                 patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
               },
@@ -265,8 +267,10 @@ private:
                 return inferExprKind(nestedExpr, nestedLocals);
               },
               [&]() { emitMapKeyNotFound(); },
-              [&]() { return instructions.size(); },
-              [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
+              [&]() { return IrLowererFunctionEmitter(instructions).currentPosition(); },
+              [&](IrOpcode op, uint64_t imm) {
+                IrLowererFunctionEmitter(instructions).emit(op, imm);
+              },
               [&](size_t indexToPatch, uint64_t target) {
                 patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
               },
@@ -324,8 +328,10 @@ private:
                 return emitExpr(nestedExpr, nestedLocals);
               },
               [&]() { emitArrayIndexOutOfBounds(); },
-              [&]() { return instructions.size(); },
-              [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
+              [&]() { return IrLowererFunctionEmitter(instructions).currentPosition(); },
+              [&](IrOpcode op, uint64_t imm) {
+                IrLowererFunctionEmitter(instructions).emit(op, imm);
+              },
               [&](size_t indexToPatch, uint64_t target) {
                 patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
               },
@@ -400,8 +406,10 @@ private:
                 return emitExpr(nestedExpr, nestedLocals);
               },
               [&]() { emitArrayIndexOutOfBounds(); },
-              [&]() { return instructions.size(); },
-              [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
+              [&]() { return IrLowererFunctionEmitter(instructions).currentPosition(); },
+              [&](IrOpcode op, uint64_t imm) {
+                IrLowererFunctionEmitter(instructions).emit(op, imm);
+              },
               [&](size_t indexToPatch, uint64_t target) {
                 patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
               },
@@ -436,8 +444,10 @@ private:
                     return inferExprKind(nestedExpr, nestedLocals);
                   },
                   [&]() { emitMapKeyNotFound(); },
-                  [&]() { return instructions.size(); },
-                  [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
+                  [&]() { return IrLowererFunctionEmitter(instructions).currentPosition(); },
+                  [&](IrOpcode op, uint64_t imm) {
+                    IrLowererFunctionEmitter(instructions).emit(op, imm);
+                  },
                   [&](size_t indexToPatch, uint64_t target) {
                     patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
                   },
@@ -567,17 +577,17 @@ private:
           if (!emitExpr(expr.args().front(), localsIn)) {
             return false;
           }
-          instructions.push_back({IrOpcode::LoadStringLength, 0});
+          IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadStringLength, 0);
           return true;
         }
         if (!emitExpr(expr.args().front(), localsIn)) {
           return false;
         }
         if (vectorMetadataHelperName == "capacity") {
-          instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
-          instructions.push_back({IrOpcode::AddI64, 0});
+          IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, IrSlotBytes);
+          IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
         }
-        instructions.push_back({IrOpcode::LoadIndirect, 0});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
         return true;
       }
     } // end if (!expr.isMethodCall && expr.args.size() == 1) [vector count/capacity fast path]

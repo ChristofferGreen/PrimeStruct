@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "operators/IrLowererOperatorSaturateRoundingRootsHelpers.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -42,11 +43,11 @@ emitSaturateRoundingRootsOperatorExpr(const HirExprView &expr,
         return;
       }
       if (argKind == LocalInfo::ValueKind::Int32) {
-        instructions.push_back(
-            {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(value))});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(value)));
       } else {
-        instructions.push_back(
-            {IrOpcode::PushI64, static_cast<uint64_t>(static_cast<int64_t>(value))});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::PushI64, static_cast<uint64_t>(static_cast<int64_t>(value)));
       }
     };
 

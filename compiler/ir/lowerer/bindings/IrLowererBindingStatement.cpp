@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "structs/IrLowererCLayoutStruct.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -127,15 +128,18 @@ std::optional<bool> tryLowerScalarStructPlaceBinding(const StatementServices &s,
       return false;
     }
     const int32_t srcPtrLocal = s.allocTempLocal();
-    s.function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+    IrLowererFunctionEmitter(s.function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
     const int32_t baseLocal = s.nextLocal;
     s.nextLocal += layout.totalSlots;
     if (!s.emitStructCopySlots(baseLocal, srcPtrLocal, layout.totalSlots)) {
       return false;
     }
     info.index = s.nextLocal++;
-    s.function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-    s.function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
+    IrLowererFunctionEmitter(s.function.instructions)
+        .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+    IrLowererFunctionEmitter(s.function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(info.index));
     localsIn.emplace(stmt.name(), info);
     return true;
   }

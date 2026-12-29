@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "inline/IrLowererInlineIntrinsicCalls.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -120,9 +121,9 @@ std::optional<bool> tryEmitAtomicIntrinsicCall(const InlineCallContext &context)
       return false;
     }
   }
-  function.instructions.push_back({*opcode, width});
+  IrLowererFunctionEmitter(function.instructions).emit(*opcode, width);
   if (!requireValue && *opcode != IrOpcode::AtomicStore) {
-    function.instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Pop, 0);
   }
   return true;
 }
@@ -163,7 +164,7 @@ std::optional<bool> tryEmitMutexIntrinsicCall(const InlineCallContext &context) 
   if (!emitExpr(*mutexOrderedArgs.front(), callerLocals)) {
     return false;
   }
-  function.instructions.push_back({*opcode, 0});
+  IrLowererFunctionEmitter(function.instructions).emit(*opcode, 0);
   return true;
 }
 
@@ -214,7 +215,7 @@ std::optional<bool> tryEmitChannelIntrinsicCall(const InlineCallContext &context
     }
   }
   if (opcode.has_value()) {
-    function.instructions.push_back({*opcode, 0});
+    IrLowererFunctionEmitter(function.instructions).emit(*opcode, 0);
   } else {
     ir_lowerer::emitSendOnClosedChannel(function, internString);
   }

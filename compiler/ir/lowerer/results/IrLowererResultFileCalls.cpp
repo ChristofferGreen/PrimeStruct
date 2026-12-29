@@ -20,8 +20,9 @@ namespace {
 using RuleResult = std::optional<bool>;
 
 EmitInstructionFn instructionEmitter(const ResultFileCallServices &s) {
-  return
-      [&s](IrOpcode op, uint64_t imm) { s.setupStage.function.instructions.push_back({op, imm}); };
+  return [&s](IrOpcode op, uint64_t imm) {
+    IrLowererFunctionEmitter(s.setupStage.function.instructions).emit(op, imm);
+  };
 }
 
 ExprLocalsPredicateFn expressionEmitter(const ResultFileCallServices &s) {
@@ -267,7 +268,7 @@ RuleResult tryFileHandleMethod(const ResultFileCallServices &s,
       expressionEmitter(s),
       tempAllocator(s),
       instructionEmitter(s),
-      [&]() { return instructions.size(); },
+      [&]() { return IrLowererFunctionEmitter(instructions).currentPosition(); },
       [&](size_t instructionIndex, int32_t imm) {
         patchJumpTarget(instructions, instructionIndex, static_cast<uint64_t>(imm));
       },

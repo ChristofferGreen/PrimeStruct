@@ -71,21 +71,25 @@ std::optional<bool> tryLowerEmitExprTryHelper(LowerSetupStageState &setupStage,
     const int32_t errorLocal = allocTempLocal();
     ir_lowerer::emitResultWhyErrorLocalFromResult(
         resultLocal, resultInfo, errorLocal, allocTempLocal, [&](IrOpcode op, uint64_t imm) {
-          function.instructions.push_back({op, imm});
+          IrLowererFunctionEmitter(function.instructions).emit(op, imm);
         });
-    function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal)});
-    function.instructions.push_back({IrOpcode::PushI64, 0});
-    function.instructions.push_back({IrOpcode::CmpEqI64, 0});
-    size_t jumpError = function.instructions.size();
-    function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal));
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, 0);
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CmpEqI64, 0);
+    size_t jumpError = IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
     if (ir_lowerer::usesInlineBufferResultErrorDiscriminator(resultInfo)) {
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal));
     } else {
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal)});
-      function.instructions.push_back({IrOpcode::PushI64, 4294967296ull});
-      function.instructions.push_back({IrOpcode::MulI64, 0});
-      function.instructions.push_back({IrOpcode::SubI64, 0});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal));
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, 4294967296ull);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::MulI64, 0);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::SubI64, 0);
     }
     if (!resultInfo.valueStructType.empty()) {
       ir_lowerer::PackedResultStructPayloadInfo payloadInfo;
@@ -102,46 +106,52 @@ std::optional<bool> tryLowerEmitExprTryHelper(LowerSetupStageState &setupStage,
         const int32_t baseLocal = nextLocal;
         nextLocal += payloadInfo.slotCount;
         const int32_t ptrLocal = nextLocal++;
-        function.instructions.push_back(
-            {IrOpcode::PushI32,
-             static_cast<uint64_t>(static_cast<int32_t>(payloadInfo.slotCount - 1))});
-        function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
-        function.instructions.push_back(
-            {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + payloadInfo.fieldOffset)});
-        function.instructions.push_back(
-            {IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-        function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
-        function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::PushI32,
+                  static_cast<uint64_t>(static_cast<int32_t>(payloadInfo.slotCount - 1)));
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + payloadInfo.fieldOffset));
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
       }
     }
-    size_t jumpEnd = function.instructions.size();
-    function.instructions.push_back({IrOpcode::Jump, 0});
-    size_t errorIndex = function.instructions.size();
+    size_t jumpEnd = IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
+    size_t errorIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
     patchJumpTarget(function, jumpError, static_cast<uint64_t>(static_cast<int32_t>(errorIndex)));
     if (!emitOnErrorReturn(errorLocal)) {
       return false;
     }
-    size_t endIndex = function.instructions.size();
+    size_t endIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
     patchJumpTarget(function, jumpEnd, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
     return true;
   }
   const int32_t errorLocal = allocTempLocal();
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(errorLocal)});
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal)});
-  function.instructions.push_back({IrOpcode::PushI64, 0});
-  function.instructions.push_back({IrOpcode::CmpEqI64, 0});
-  size_t jumpError = function.instructions.size();
-  function.instructions.push_back({IrOpcode::JumpIfZero, 0});
-  function.instructions.push_back({IrOpcode::PushI32, 0});
-  size_t jumpEnd = function.instructions.size();
-  function.instructions.push_back({IrOpcode::Jump, 0});
-  size_t errorIndex = function.instructions.size();
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(errorLocal));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal));
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, 0);
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CmpEqI64, 0);
+  size_t jumpError = IrLowererFunctionEmitter(function.instructions).currentPosition();
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
+  size_t jumpEnd = IrLowererFunctionEmitter(function.instructions).currentPosition();
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
+  size_t errorIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
   patchJumpTarget(function, jumpError, static_cast<uint64_t>(static_cast<int32_t>(errorIndex)));
   if (!emitOnErrorReturn(errorLocal)) {
     return false;
   }
-  size_t endIndex = function.instructions.size();
+  size_t endIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
   patchJumpTarget(function, jumpEnd, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
   return true;
 }

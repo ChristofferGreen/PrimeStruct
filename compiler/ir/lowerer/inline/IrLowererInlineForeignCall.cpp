@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "inline/IrLowererInlineForeignCall.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -531,19 +532,19 @@ bool emitForeignArguments(const InlineCallContext &context,
     const int32_t baseLocal = context.nextLocal;
     context.nextLocal += static_cast<int32_t>(cells);
     for (uint32_t cell = 0; cell < cells; ++cell) {
-      context.function.instructions.push_back({IrOpcode::PushI64, 0});
-      context.function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal) + cell});
+      IrLowererFunctionEmitter(context.function.instructions).emit(IrOpcode::PushI64, 0);
+      IrLowererFunctionEmitter(context.function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal) + cell);
     }
-    context.function.instructions.push_back(
-        {IrOpcode::AddressOfLocalBytes, static_cast<uint64_t>(baseLocal)});
+    IrLowererFunctionEmitter(context.function.instructions)
+        .emit(IrOpcode::AddressOfLocalBytes, static_cast<uint64_t>(baseLocal));
     if (align > 1) {
-      context.function.instructions.push_back(
-          {IrOpcode::PushI64, static_cast<uint64_t>(align - 1u)});
-      context.function.instructions.push_back({IrOpcode::AddI64, 0});
-      context.function.instructions.push_back(
-          {IrOpcode::PushI64, ~static_cast<uint64_t>(align - 1u)});
-      context.function.instructions.push_back({IrOpcode::AndI64, 0});
+      IrLowererFunctionEmitter(context.function.instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(align - 1u));
+      IrLowererFunctionEmitter(context.function.instructions).emit(IrOpcode::AddI64, 0);
+      IrLowererFunctionEmitter(context.function.instructions)
+          .emit(IrOpcode::PushI64, ~static_cast<uint64_t>(align - 1u));
+      IrLowererFunctionEmitter(context.function.instructions).emit(IrOpcode::AndI64, 0);
     }
     argIndex = 1;
   }
@@ -577,17 +578,17 @@ bool emitForeignArguments(const InlineCallContext &context,
         countSlot = field.name == "count" ? field.slotOffset : countSlot;
       }
       const int32_t record = context.allocTempLocal();
-      context.function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(record)});
+      IrLowererFunctionEmitter(context.function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(record));
       for (size_t part = 0; part < 2; ++part) {
         const bool isLength = import.parameterPointees[argIndex + part] == "#";
-        context.function.instructions.push_back(
-            {IrOpcode::LoadLocal, static_cast<uint64_t>(record)});
-        context.function.instructions.push_back(
-            {IrOpcode::PushI64,
-             static_cast<uint64_t>(isLength ? countSlot : addressSlot) * IrSlotBytes});
-        context.function.instructions.push_back({IrOpcode::AddI64, 0});
-        context.function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+        IrLowererFunctionEmitter(context.function.instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(record));
+        IrLowererFunctionEmitter(context.function.instructions)
+            .emit(IrOpcode::PushI64,
+                  static_cast<uint64_t>(isLength ? countSlot : addressSlot) * IrSlotBytes);
+        IrLowererFunctionEmitter(context.function.instructions).emit(IrOpcode::AddI64, 0);
+        IrLowererFunctionEmitter(context.function.instructions).emit(IrOpcode::LoadIndirect, 0);
       }
       argIndex += 2;
       continue;
@@ -628,10 +629,10 @@ bool emitForeignArguments(const InlineCallContext &context,
               context, layout, addressSlot, pointeeText == "$" || pointeeText.rfind('^', 0) == 0)) {
         return false;
       }
-      context.function.instructions.push_back(
-          {IrOpcode::PushI64, static_cast<uint64_t>(addressSlot) * IrSlotBytes});
-      context.function.instructions.push_back({IrOpcode::AddI64, 0});
-      context.function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+      IrLowererFunctionEmitter(context.function.instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(addressSlot) * IrSlotBytes);
+      IrLowererFunctionEmitter(context.function.instructions).emit(IrOpcode::AddI64, 0);
+      IrLowererFunctionEmitter(context.function.instructions).emit(IrOpcode::LoadIndirect, 0);
     }
     ++argIndex;
   }
@@ -653,16 +654,17 @@ bool emitForeignArguments(const InlineCallContext &context,
     context.nextLocal += layout.totalSlots;
     // Every slot is written once so the frame covers the whole value; C overwrites the fields.
     for (int32_t slot = 1; slot < layout.totalSlots; ++slot) {
-      context.function.instructions.push_back({IrOpcode::PushI64, 0});
-      context.function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(resultBase + slot)});
+      IrLowererFunctionEmitter(context.function.instructions).emit(IrOpcode::PushI64, 0);
+      IrLowererFunctionEmitter(context.function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(resultBase + slot));
     }
-    context.function.instructions.push_back(
-        {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1))});
-    context.function.instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(resultBase)});
-    context.function.instructions.push_back(
-        {IrOpcode::AddressOfLocal, static_cast<uint64_t>(resultBase)});
+    IrLowererFunctionEmitter(context.function.instructions)
+        .emit(IrOpcode::PushI32,
+              static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1)));
+    IrLowererFunctionEmitter(context.function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(resultBase));
+    IrLowererFunctionEmitter(context.function.instructions)
+        .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(resultBase));
   }
   return true;
 }
@@ -766,21 +768,21 @@ bool emitInlineForeignCall(const InlineCallContext &context) {
                           importIndex)) {
     return false;
   }
-  function.instructions.push_back({IrOpcode::CallForeign, importIndex});
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CallForeign, importIndex);
   emitNarrowIntegerCut(narrowIntegerForTypeName(resultType), [&](IrOpcode op, uint64_t imm) {
-    function.instructions.push_back({op, imm});
+    IrLowererFunctionEmitter(function.instructions).emit(op, imm);
   });
   if (resultBase >= 0) {
     if (context.requireValue) {
-      function.instructions.push_back(
-          resultInCLayout
-              ? IrInstruction{IrOpcode::LoadLocal, static_cast<uint64_t>(resultBase)}
-              : IrInstruction{IrOpcode::AddressOfLocal, static_cast<uint64_t>(resultBase)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(resultInCLayout
+                    ? IrInstruction{IrOpcode::LoadLocal, static_cast<uint64_t>(resultBase)}
+                    : IrInstruction{IrOpcode::AddressOfLocal, static_cast<uint64_t>(resultBase)});
     }
     return true;
   }
   if (returnsValue && !context.requireValue) {
-    function.instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Pop, 0);
     return true;
   }
   if (import.returnKind == IrForeignValueKind::Pointer) {
@@ -796,12 +798,15 @@ bool emitInlineForeignCall(const InlineCallContext &context) {
     }
     const int32_t baseLocal = context.nextLocal;
     context.nextLocal += layout.totalSlots;
-    function.instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + addressSlot)});
-    function.instructions.push_back(
-        {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1))});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
-    function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + addressSlot));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::PushI32,
+              static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1)));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
   }
   return true;
 }

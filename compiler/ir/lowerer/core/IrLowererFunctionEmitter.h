@@ -22,6 +22,18 @@ struct IrLowererFunctionEmitter {
   [[nodiscard]] bool isEmpty() const { return instructions.empty(); }
 
   void emit(IrOpcode op, uint64_t imm = 0) { instructions.push_back({op, imm}); }
+  void emit(const IrInstruction &inst) {
+    instructions.push_back(inst);
+  }
+
+  [[nodiscard]] bool hasJumpTo(uint64_t target) const {
+    for (const IrInstruction &inst : instructions) {
+      if ((inst.op == IrOpcode::Jump || inst.op == IrOpcode::JumpIfZero) && inst.imm == target) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   [[nodiscard]] size_t emitJumpPlaceholder(IrOpcode op) {
     const size_t index = instructions.size();
@@ -91,6 +103,15 @@ inline void patchJumpToHere(IrFunction &function, size_t index) {
     const std::vector<IrInstruction> &instructions,
     size_t index) {
   return instructions[index];
+}
+
+[[nodiscard]] inline size_t emittedInstructionCount(const IrFunction &function) {
+  return function.instructions.size();
+}
+
+[[nodiscard]] inline size_t
+emittedInstructionCount(const std::vector<IrInstruction> &instructions) {
+  return instructions.size();
 }
 
 } // namespace primec::ir_lowerer

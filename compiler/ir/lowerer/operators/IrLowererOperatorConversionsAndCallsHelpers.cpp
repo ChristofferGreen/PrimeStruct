@@ -63,8 +63,9 @@ bool emitConversionsAndCallsOperatorExpr(
     // the cut below brings it back into the width: shifts for the signed types, a mask for the unsigned ones.
     const NarrowInteger narrowTarget = narrowIntegerForTypeName(typeName);
     auto emitNarrowCut = [&]() {
-      emitNarrowIntegerCut(narrowTarget,
-                           [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); });
+      emitNarrowIntegerCut(narrowTarget, [&](IrOpcode op, uint64_t imm) {
+        IrLowererFunctionEmitter(instructions).emit(op, imm);
+      });
     };
     const bool narrowTargetKind = narrowTarget != NarrowInteger::None;
     auto tryEmitMathConstantConvert = [&](const HirExprView &arg) -> bool {
@@ -84,31 +85,34 @@ bool emitConversionsAndCallsOperatorExpr(
         value = 2.71828182845904523536;
       }
       if (targetKind == LocalInfo::ValueKind::Bool) {
-        instructions.push_back({IrOpcode::PushI32, value != 0.0 ? 1u : 0u});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, value != 0.0 ? 1u : 0u);
         return true;
       }
       if (targetKind == LocalInfo::ValueKind::Int32) {
-        instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(value))});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(value)));
         return true;
       }
       if (targetKind == LocalInfo::ValueKind::Int64) {
-        instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(static_cast<int64_t>(value))});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::PushI64, static_cast<uint64_t>(static_cast<int64_t>(value)));
         return true;
       }
       if ((targetKind == LocalInfo::ValueKind::UInt64 || targetKind == LocalInfo::ValueKind::UInt8)) {
-        instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(value)});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::PushI64, static_cast<uint64_t>(value));
         return true;
       }
       if (targetKind == LocalInfo::ValueKind::Float64) {
         uint64_t bits = 0;
         std::memcpy(&bits, &value, sizeof(bits));
-        instructions.push_back({IrOpcode::PushF64, bits});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushF64, bits);
         return true;
       }
       float f32 = static_cast<float>(value);
       uint32_t bits = 0;
       std::memcpy(&bits, &f32, sizeof(bits));
-      instructions.push_back({IrOpcode::PushF32, static_cast<uint64_t>(bits)});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushF32, static_cast<uint64_t>(bits));
       return true;
     };
     if (tryEmitMathConstantConvert(expr.args().front())) {
@@ -215,36 +219,44 @@ bool emitConversionsAndCallsOperatorExpr(
       needsSextI32 = false;
     }
     if (needsConvert) {
-      instructions.push_back({convertOp, 0});
+      IrLowererFunctionEmitter(instructions).emit(convertOp, 0);
     }
     if (floatToNarrow) {
       const NarrowIntegerRange range = narrowIntegerRange(narrowTarget);
       const int32_t tempValue = allocTempLocal();
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(tempValue)});
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue)});
-      instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(range.minimum)});
-      instructions.push_back({IrOpcode::CmpLtI64, 0});
-      const size_t jumpIfNotBelow = instructions.size();
-      instructions.push_back({IrOpcode::JumpIfZero, 0});
-      instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(range.minimum)});
-      const size_t jumpEndLow = instructions.size();
-      instructions.push_back({IrOpcode::Jump, 0});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(tempValue));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(range.minimum));
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::CmpLtI64, 0);
+      const size_t jumpIfNotBelow = IrLowererFunctionEmitter(instructions).currentPosition();
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(range.minimum));
+      const size_t jumpEndLow = IrLowererFunctionEmitter(instructions).currentPosition();
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
       patchJumpToHere(instructions, jumpIfNotBelow);
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue)});
-      instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(range.maximum)});
-      instructions.push_back({IrOpcode::CmpGtI64, 0});
-      const size_t jumpIfNotAbove = instructions.size();
-      instructions.push_back({IrOpcode::JumpIfZero, 0});
-      instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(range.maximum)});
-      const size_t jumpEndHigh = instructions.size();
-      instructions.push_back({IrOpcode::Jump, 0});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(range.maximum));
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::CmpGtI64, 0);
+      const size_t jumpIfNotAbove = IrLowererFunctionEmitter(instructions).currentPosition();
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(range.maximum));
+      const size_t jumpEndHigh = IrLowererFunctionEmitter(instructions).currentPosition();
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
       patchJumpToHere(instructions, jumpIfNotAbove);
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue));
       patchJumpToHere(instructions, jumpEndLow);
       patchJumpToHere(instructions, jumpEndHigh);
     }
     if (needsSextI32) {
-      instructions.push_back({IrOpcode::SextI32, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::SextI32, 0);
     }
     const bool floatToByte =
         targetKind == LocalInfo::ValueKind::UInt8 &&
@@ -253,21 +265,24 @@ bool emitConversionsAndCallsOperatorExpr(
       // A float saturates at the byte's range: the u64 conversion already maps a negative float and NaN to 0, so
       // only the upper limit is left.
       const int32_t tempValue = allocTempLocal();
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(tempValue)});
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue)});
-      instructions.push_back({IrOpcode::PushI64, 255});
-      instructions.push_back({IrOpcode::CmpGtU64, 0});
-      const size_t jumpIfInRange = instructions.size();
-      instructions.push_back({IrOpcode::JumpIfZero, 0});
-      instructions.push_back({IrOpcode::PushI64, 255});
-      const size_t jumpEnd = instructions.size();
-      instructions.push_back({IrOpcode::Jump, 0});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(tempValue));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue));
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 255);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::CmpGtU64, 0);
+      const size_t jumpIfInRange = IrLowererFunctionEmitter(instructions).currentPosition();
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 255);
+      const size_t jumpEnd = IrLowererFunctionEmitter(instructions).currentPosition();
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
       patchJumpToHere(instructions, jumpIfInRange);
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue));
       patchJumpToHere(instructions, jumpEnd);
     }
     if (targetKind == LocalInfo::ValueKind::UInt8) {
-      instructions.push_back({IrOpcode::ZextU8, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::ZextU8, 0);
     }
     emitNarrowCut();
     return true;

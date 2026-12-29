@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "structs/IrLowererCLayoutSlotConvert.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -39,10 +40,12 @@ bool slotOffsetOfPath(const CLayoutSlotLayout &slots,
 }
 
 void emitSlotAddress(std::vector<IrInstruction> &instructions, int32_t addressLocal, int32_t slot) {
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(addressLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(addressLocal));
   if (slot != 0) {
-    instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(slot) * IrSlotBytes});
-    instructions.push_back({IrOpcode::AddI64, 0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::PushI64, static_cast<uint64_t>(slot) * IrSlotBytes);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
   }
 }
 
@@ -98,9 +101,10 @@ bool emitCLayoutFromSlots(std::vector<IrInstruction> &instructions,
     }
     emitCLayoutFieldAddress(instructions, destination, field);
     emitSlotAddress(instructions, slotAddressLocal, slot);
-    instructions.push_back({IrOpcode::LoadIndirect, 0});
-    instructions.push_back({IrOpcode::StoreWidth, static_cast<uint64_t>(field.kind)});
-    instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreWidth, static_cast<uint64_t>(field.kind));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
   }
   return true;
 }
@@ -115,9 +119,10 @@ bool emitSlotsFromCLayout(std::vector<IrInstruction> &instructions,
                           std::string &error) {
   const auto setMarker = [&](int32_t slot, const std::string &path) {
     emitSlotAddress(instructions, slotAddressLocal, slot);
-    instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(slotCountOf(path) - 1)});
-    instructions.push_back({IrOpcode::StoreIndirect, 0});
-    instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::PushI64, static_cast<uint64_t>(slotCountOf(path) - 1));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreIndirect, 0);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
   };
   setMarker(0, structPath);
   for (const CLayoutField &field : layout.fields) {
@@ -131,9 +136,10 @@ bool emitSlotsFromCLayout(std::vector<IrInstruction> &instructions,
     }
     emitSlotAddress(instructions, slotAddressLocal, slot);
     emitCLayoutFieldAddress(instructions, source, field);
-    instructions.push_back({IrOpcode::LoadWidth, static_cast<uint64_t>(field.kind)});
-    instructions.push_back({IrOpcode::StoreIndirect, 0});
-    instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadWidth, static_cast<uint64_t>(field.kind));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreIndirect, 0);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
   }
   return true;
 }
@@ -180,7 +186,8 @@ std::optional<bool> tryEmitCLayoutValueIntoSlots(
   LocalInfo source;
   source.index = allocTempLocal();
   source.cLayout = layout;
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(source.index)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(source.index));
   return emitSlotsFromCLayout(
       instructions, slots, structPath, *layout, source, destinationLocal, slotCountOf, error);
 }
@@ -191,7 +198,8 @@ bool emitStructLiteralElement(const HirExprView &arg,
                               int32_t destPtrLocal,
                               ConversionsAndCallsOperatorContext &context) {
   std::vector<IrInstruction> &instructions = context.instructions;
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
   const auto fieldInfo = [&](const std::string &path,
                              const std::string &field,
                              int32_t &slotOffset,
@@ -223,7 +231,8 @@ bool emitStructLiteralElement(const HirExprView &arg,
     return false;
   }
   const int32_t srcPtrLocal = context.allocTempLocal();
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
   return context.emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, slotCount);
 }
 

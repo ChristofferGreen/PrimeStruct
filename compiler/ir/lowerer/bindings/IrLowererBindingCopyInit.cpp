@@ -41,8 +41,8 @@ bool emitStructArgsPackAccessInit(const BindingInitContext &context,
           services.allocTempLocal,
           context.emitExpr,
           services.emitArrayIndexOutOfBounds,
-          [&]() { return instructions.size(); },
-          [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
+          [&]() { return IrLowererFunctionEmitter(instructions).currentPosition(); },
+          [&](IrOpcode op, uint64_t imm) { IrLowererFunctionEmitter(instructions).emit(op, imm); },
           [&](size_t indexToPatch, uint64_t target) {
             patchJumpTarget(instructions, indexToPatch, static_cast<uint64_t>(target));
           },
@@ -104,12 +104,13 @@ bool lowerStructCopyBindingInit(const BindingInitContext &context,
                                        context.nextLocal,
                                        services.allocTempLocal);
   }
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
   if (!services.emitStructCopySlots(baseLocal, srcPtrLocal, totalSlots)) {
     return false;
   }
   const EmitInstructionFn emitInstruction = [&](IrOpcode op, uint64_t imm) {
-    instructions.push_back({op, imm});
+    IrLowererFunctionEmitter(instructions).emit(op, imm);
   };
   if (services.isTemporaryCopySource(init, context.locals)) {
     emitDisarmTemporaryStructAfterCopy(emitInstruction, srcPtrLocal, info.structTypeName);

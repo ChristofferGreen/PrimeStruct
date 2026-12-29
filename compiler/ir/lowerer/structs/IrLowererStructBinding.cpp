@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "structs/IrLowererStructBinding.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -133,11 +134,14 @@ bool lowerStructBinding(const StatementServices &s,
   const int32_t baseLocal = s.nextLocal;
   s.nextLocal += layout.totalSlots;
   info.index = s.nextLocal++;
-  s.function.instructions.push_back(
-      {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1))});
-  s.function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
-  s.function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-  s.function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
+  IrLowererFunctionEmitter(s.function.instructions)
+      .emit(IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1)));
+  IrLowererFunctionEmitter(s.function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
+  IrLowererFunctionEmitter(s.function.instructions)
+      .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+  IrLowererFunctionEmitter(s.function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(info.index));
   if (ir_lowerer::isOwnStructBraceConstructorInit(bindingInit)) {
     const ir_lowerer::BraceConstructorServices braceServices{
         s.structNames,

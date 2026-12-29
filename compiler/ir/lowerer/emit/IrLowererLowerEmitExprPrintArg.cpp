@@ -83,36 +83,42 @@ bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
         if (!emitExpr(arg.args()[1], localsIn)) {
           return false;
         }
-        function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
 
         if (accessName == "at") {
           if ((indexKind != LocalInfo::ValueKind::UInt64 && indexKind != LocalInfo::ValueKind::UInt8)) {
-            function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
-            function.instructions.push_back({pushZeroForIndex(indexKind), 0});
-            function.instructions.push_back({cmpLtForIndex(indexKind), 0});
-            size_t jumpNonNegative = function.instructions.size();
-            function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+            IrLowererFunctionEmitter(function.instructions)
+                .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
+            IrLowererFunctionEmitter(function.instructions).emit(pushZeroForIndex(indexKind), 0);
+            IrLowererFunctionEmitter(function.instructions).emit(cmpLtForIndex(indexKind), 0);
+            size_t jumpNonNegative =
+                IrLowererFunctionEmitter(function.instructions).currentPosition();
+            IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
             emitArrayIndexOutOfBounds();
-            size_t nonNegativeIndex = function.instructions.size();
+            size_t nonNegativeIndex =
+                IrLowererFunctionEmitter(function.instructions).currentPosition();
             patchJumpTarget(function,
                             jumpNonNegative,
                             static_cast<uint64_t>(static_cast<int32_t>(nonNegativeIndex)));
           }
 
-          function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
-          function.instructions.push_back({IrOpcode::PushArgc, 0});
-          function.instructions.push_back({cmpGeForIndex(indexKind), 0});
-          size_t jumpInRange = function.instructions.size();
-          function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+          IrLowererFunctionEmitter(function.instructions)
+              .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
+          IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushArgc, 0);
+          IrLowererFunctionEmitter(function.instructions).emit(cmpGeForIndex(indexKind), 0);
+          size_t jumpInRange = IrLowererFunctionEmitter(function.instructions).currentPosition();
+          IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
           emitArrayIndexOutOfBounds();
-          size_t inRangeIndex = function.instructions.size();
+          size_t inRangeIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
           patchJumpTarget(
               function, jumpInRange, static_cast<uint64_t>(static_cast<int32_t>(inRangeIndex)));
         }
 
-        function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
         IrOpcode printOp = (accessName == "at_unsafe") ? IrOpcode::PrintArgvUnsafe : IrOpcode::PrintArgv;
-        function.instructions.push_back({printOp, flags});
+        IrLowererFunctionEmitter(function.instructions).emit(printOp, flags);
         return true;
       }
     }
@@ -123,8 +129,8 @@ bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
       return false;
     }
     int32_t index = internString(decoded);
-    function.instructions.push_back(
-        {IrOpcode::PrintString, encodePrintStringImm(static_cast<uint64_t>(index), flags)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::PrintString, encodePrintStringImm(static_cast<uint64_t>(index), flags));
     return true;
   }
   if (arg.kind() == HirExprKind::Name) {
@@ -142,19 +148,22 @@ bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
           error = "native backend missing string data for: " + arg.name();
           return false;
         }
-        function.instructions.push_back(
-            {IrOpcode::PrintString, encodePrintStringImm(static_cast<uint64_t>(it->second.stringIndex), flags)});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::PrintString,
+                  encodePrintStringImm(static_cast<uint64_t>(it->second.stringIndex), flags));
         return true;
       }
       if (it->second.stringSource == LocalInfo::StringSource::ArgvIndex) {
-        function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
         IrOpcode printOp = it->second.argvChecked ? IrOpcode::PrintArgv : IrOpcode::PrintArgvUnsafe;
-        function.instructions.push_back({printOp, flags});
+        IrLowererFunctionEmitter(function.instructions).emit(printOp, flags);
         return true;
       }
       if (it->second.stringSource == LocalInfo::StringSource::RuntimeIndex) {
-        function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
-        function.instructions.push_back({IrOpcode::PrintStringDynamic, flags});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
+        IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PrintStringDynamic, flags);
         return true;
       }
     }
@@ -164,19 +173,19 @@ bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
   }
   LocalInfo::ValueKind kind = inferExprKind(arg, localsIn);
   if (kind == LocalInfo::ValueKind::String) {
-    function.instructions.push_back({IrOpcode::PrintStringDynamic, flags});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PrintStringDynamic, flags);
     return true;
   }
   if (kind == LocalInfo::ValueKind::Int64) {
-    function.instructions.push_back({IrOpcode::PrintI64, flags});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PrintI64, flags);
     return true;
   }
   if ((kind == LocalInfo::ValueKind::UInt64 || kind == LocalInfo::ValueKind::UInt8)) {
-    function.instructions.push_back({IrOpcode::PrintU64, flags});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PrintU64, flags);
     return true;
   }
   if (kind == LocalInfo::ValueKind::Int32 || kind == LocalInfo::ValueKind::Bool) {
-    function.instructions.push_back({IrOpcode::PrintI32, flags});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PrintI32, flags);
     return true;
   }
   if (arg.kind() == HirExprKind::Call) {
@@ -184,7 +193,7 @@ bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
     const std::string whyLeaf =
         slashPos == std::string::npos ? arg.name() : arg.name().substr(slashPos + 1);
     if (whyLeaf == "why") {
-      function.instructions.push_back({IrOpcode::PrintStringDynamic, flags});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PrintStringDynamic, flags);
       return true;
     }
   }

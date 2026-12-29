@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "inline/IrLowererInlineExpansion.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -218,7 +219,9 @@ bool InlineExpansion::emitStructDefinitionArguments() {
             return emitStructCopySlots(destBaseLocal, srcPtrLocal, slotCount);
           },
           [&]() { return allocTempLocal(); },
-          [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+          [&](IrOpcode op, uint64_t imm) {
+            IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+          },
           error,
           std::nullopt,
           [&](int32_t destPtrLocal, int32_t srcPtrLocal, const StructSlotFieldInfo &field) {

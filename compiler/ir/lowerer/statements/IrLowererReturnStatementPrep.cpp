@@ -17,7 +17,7 @@ void releaseReturnedLocals(const HirExprView &returnedExpr,
                            SumHelpersContext &sumHelpers) {
   if (returnedExpr.kind() == HirExprKind::Name) {
     emitReleaseDropFlag(locals, returnedExpr.name(), [&](IrOpcode op, uint64_t imm) {
-      instructions.push_back({op, imm});
+      IrLowererFunctionEmitter(instructions).emit(op, imm);
     });
     return;
   }
@@ -71,15 +71,18 @@ bool rewriteReturnedVectorPlace(const HirExprView &stmt,
   if (!services.emitExpr(stmt.args().front(), locals)) {
     return false;
   }
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(sourceRecordLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(sourceRecordLocal));
   const int32_t recordBaseLocal = nextLocal;
   nextLocal += VectorRecordSlots;
   if (!services.emitStructCopySlots(recordBaseLocal, sourceRecordLocal, VectorRecordSlots)) {
     return false;
   }
   const int32_t recordPtrLocal = services.allocTempLocal();
-  instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(recordBaseLocal)});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(recordPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(recordBaseLocal));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(recordPtrLocal));
   if (!emitBuiltinVectorCopyFromPtrs(
           recordPtrLocal,
           sourceRecordLocal,
@@ -143,8 +146,10 @@ tryEmitResultSumReturn(const HirExprView &returnValueExpr,
     nextLocal += totalSlots;
     const int32_t ptrLocal = nextLocal++;
     sumHelpers.emitLoweredSumHeader(baseLocal, totalSlots);
-    instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
     if (!sumHelpers.emitLoweredSumConstructionIntoLocal(
             baseLocal, *returnSumDef, returnValueExpr, locals)) {
       return SumReturnResult::Failed;
@@ -174,8 +179,10 @@ tryEmitResultSumReturn(const HirExprView &returnValueExpr,
         return SumReturnResult::Failed;
       }
       const int32_t ptrLocal = nextLocal++;
-      instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
       return emitReturnSumStorage(ptrLocal, totalSlots) ? SumReturnResult::Emitted
                                                         : SumReturnResult::Failed;
     }
@@ -250,17 +257,22 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
     baseLocal = nextLocal;
     nextLocal += layout.totalSlots;
     ptrLocal = nextLocal++;
-    instructions.push_back(
-        {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1))});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
-    instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::PushI32,
+              static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1)));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
   }
   const int32_t srcPtrLocal = services.allocTempLocal();
   if (!services.emitExpr(stableReturnValueExpr, *emittedLocals)) {
     return false;
   }
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
   sumHelpers.emitKeepSumBlockInFrame(intoCallerBlock ? aggregateStructPath : std::string());
   if (intoCallerBlock ? !services.emitStructCopyFromPtrs(ptrLocal, srcPtrLocal, layout.totalSlots)
                       : !services.emitStructCopySlots(baseLocal, srcPtrLocal, layout.totalSlots)) {
@@ -269,7 +281,7 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
   if (stableReturnValueExpr.kind() == HirExprKind::Name ||
       services.isTemporaryStructCopySource(stableReturnValueExpr, *emittedLocals)) {
     emitDisarmTemporaryStructAfterCopy(
-        [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
+        [&](IrOpcode op, uint64_t imm) { IrLowererFunctionEmitter(instructions).emit(op, imm); },
         srcPtrLocal,
         aggregateStructPath);
   } else {

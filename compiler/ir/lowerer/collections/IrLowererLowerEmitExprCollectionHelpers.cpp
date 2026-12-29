@@ -589,8 +589,10 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
                 return emitExpr(nestedExpr, nestedLocals);
               },
               [&]() { emitArrayIndexOutOfBounds(); },
-              [&]() { return function.instructions.size(); },
-              [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+              [&]() { return IrLowererFunctionEmitter(function.instructions).currentPosition(); },
+              [&](IrOpcode op, uint64_t imm) {
+                IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+              },
               [&](size_t indexToPatch, uint64_t target) {
                 patchJumpTarget(function, indexToPatch, static_cast<uint64_t>(target));
               },
@@ -632,19 +634,25 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         return false;
       }
       const int32_t srcPtrLocal = allocTempLocal();
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
-      function.instructions.push_back(
-          {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1))});
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
-      function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(materializedInfo.index)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::PushI32,
+                static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1)));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(materializedInfo.index));
       if (!emitStructCopySlots(baseLocal, srcPtrLocal, layout.totalSlots)) {
         return false;
       }
       if (isTemporaryStructCopySource(*receiverExpr, localsIn)) {
         ir_lowerer::emitDisarmTemporaryStructAfterCopy(
-            [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+            [&](IrOpcode op, uint64_t imm) {
+              IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+            },
             srcPtrLocal,
             collectionStructPath);
       }
@@ -689,8 +697,8 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       if (!emitCollectionReceiverValue(*receiverExpr)) {
         return false;
       }
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(materializedInfo.index)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(materializedInfo.index));
     }
 
     HirBuiltExpr rewrittenExpr = callExpr.toExpr();

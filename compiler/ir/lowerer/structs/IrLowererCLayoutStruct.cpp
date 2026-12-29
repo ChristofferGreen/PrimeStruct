@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "structs/IrLowererCLayoutStruct.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -247,10 +248,11 @@ bool resolveCLayoutPlace(const HirExprView &expr,
 static void emitCLayoutAddress(std::vector<IrInstruction> &instructions,
                                const LocalInfo &local,
                                uint32_t offsetBytes) {
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(local.index)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(local.index));
   if (offsetBytes != 0) {
-    instructions.push_back({IrOpcode::PushI64, offsetBytes});
-    instructions.push_back({IrOpcode::AddI64, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, offsetBytes);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
   }
 }
 
@@ -301,9 +303,9 @@ void emitCLayoutCopy(std::vector<IrInstruction> &instructions,
     const uint32_t width = left >= 8 ? 8u : left >= 4 ? 4u : left >= 2 ? 2u : 1u;
     emitCLayoutAddress(instructions, destination, destinationOffset + done);
     emitCLayoutAddress(instructions, *source.local, source.offsetBytes + done);
-    instructions.push_back({IrOpcode::LoadWidth, static_cast<uint64_t>(kind)});
-    instructions.push_back({IrOpcode::StoreWidth, static_cast<uint64_t>(kind)});
-    instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadWidth, static_cast<uint64_t>(kind));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreWidth, static_cast<uint64_t>(kind));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
     done += width;
   }
 }
@@ -319,13 +321,15 @@ tryEmitCLayoutAssignThroughPointer(const HirExprView &value,
   }
   const int32_t destination = allocTempLocal();
   const int32_t from = allocTempLocal();
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destination)});
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(source.local->index)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destination));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(source.local->index));
   if (source.offsetBytes != 0) {
-    instructions.push_back({IrOpcode::PushI64, source.offsetBytes});
-    instructions.push_back({IrOpcode::AddI64, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, source.offsetBytes);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
   }
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(from)});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreLocal, static_cast<uint64_t>(from));
   uint32_t done = 0;
   while (done < source.sizeBytes) {
     const uint32_t left = source.sizeBytes - done;
@@ -335,21 +339,22 @@ tryEmitCLayoutAssignThroughPointer(const HirExprView &value,
                                                 : IrForeignValueKind::U8;
     const uint32_t width = left >= 8 ? 8u : left >= 4 ? 4u : left >= 2 ? 2u : 1u;
     for (const int32_t base : {destination, from}) {
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(base)});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadLocal, static_cast<uint64_t>(base));
       if (done != 0) {
-        instructions.push_back({IrOpcode::PushI64, done});
-        instructions.push_back({IrOpcode::AddI64, 0});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, done);
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
       }
       if (base == destination) {
         continue;
       }
-      instructions.push_back({IrOpcode::LoadWidth, static_cast<uint64_t>(kind)});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadWidth, static_cast<uint64_t>(kind));
     }
-    instructions.push_back({IrOpcode::StoreWidth, static_cast<uint64_t>(kind)});
-    instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreWidth, static_cast<uint64_t>(kind));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
     done += width;
   }
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(destination)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(destination));
   return true;
 }
 
@@ -384,14 +389,15 @@ void emitCLayoutCopyFromAddress(std::vector<IrInstruction> &instructions,
                                                 : IrForeignValueKind::U8;
     const uint32_t width = left >= 8 ? 8u : left >= 4 ? 4u : left >= 2 ? 2u : 1u;
     emitCLayoutAddress(instructions, destination, destinationOffset + done);
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(sourceAddressLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(sourceAddressLocal));
     if (done != 0) {
-      instructions.push_back({IrOpcode::PushI64, done});
-      instructions.push_back({IrOpcode::AddI64, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, done);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
     }
-    instructions.push_back({IrOpcode::LoadWidth, static_cast<uint64_t>(kind)});
-    instructions.push_back({IrOpcode::StoreWidth, static_cast<uint64_t>(kind)});
-    instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadWidth, static_cast<uint64_t>(kind));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreWidth, static_cast<uint64_t>(kind));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
     done += width;
   }
 }
@@ -471,7 +477,8 @@ bool emitCLayoutStructAssign(const LocalInfo &destination,
       return false;
     }
     const int32_t addressLocal = allocTempLocal();
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal));
     emitCLayoutCopyFromAddress(instructions, destination, offsetBytes, addressLocal, sizeBytes);
   } else if (field == nullptr && services.slots != nullptr && isCLayoutSlotElementExpr(value) &&
              inferStructExprPath(value, locals) == structPath) {
@@ -479,7 +486,8 @@ bool emitCLayoutStructAssign(const LocalInfo &destination,
       return false;
     }
     const int32_t addressLocal = allocTempLocal();
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal));
     if (!emitCLayoutFromSlots(instructions,
                               *services.slots,
                               structPath,
@@ -496,7 +504,7 @@ bool emitCLayoutStructAssign(const LocalInfo &destination,
             targetName;
     return false;
   }
-  instructions.push_back({IrOpcode::PushI64, 0});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 0);
   return true;
 }
 
@@ -532,10 +540,11 @@ std::optional<bool> tryEmitCLayoutCallFieldRead(
     return false;
   }
   if (field->offsetBytes != 0) {
-    instructions.push_back({IrOpcode::PushI64, field->offsetBytes});
-    instructions.push_back({IrOpcode::AddI64, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, field->offsetBytes);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
   }
-  instructions.push_back({IrOpcode::LoadWidth, static_cast<uint64_t>(field->kind)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadWidth, static_cast<uint64_t>(field->kind));
   return true;
 }
 
@@ -548,12 +557,15 @@ static void allocCLayoutCells(std::vector<IrInstruction> &instructions,
   const int32_t baseLocal = nextLocal;
   nextLocal += static_cast<int32_t>(cells);
   for (uint32_t cell = 0; cell < cells; ++cell) {
-    instructions.push_back({IrOpcode::PushI64, 0});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal) + cell});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal) + cell);
   }
   info.cLayout = layout;
-  instructions.push_back({IrOpcode::AddressOfLocalBytes, static_cast<uint64_t>(baseLocal)});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::AddressOfLocalBytes, static_cast<uint64_t>(baseLocal));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(info.index));
 }
 
 bool bindCLayoutInlineParameter(const HirExprView &param,
@@ -675,7 +687,8 @@ static bool storeCLayoutConstructor(const CLayoutBuildServices &s,
             return false;
           }
           const int32_t addressLocal = s.allocTempLocal();
-          instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal)});
+          IrLowererFunctionEmitter(instructions)
+              .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal));
           emitCLayoutCopyFromAddress(
               instructions, local, field->offsetBytes, addressLocal, field->sizeBytes);
           continue;
@@ -695,8 +708,9 @@ static bool storeCLayoutConstructor(const CLayoutBuildServices &s,
     if (!s.emitExpr(*orderedArgs[i], localsIn)) {
       return false;
     }
-    instructions.push_back({IrOpcode::StoreWidth, static_cast<uint64_t>(field->kind)});
-    instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreWidth, static_cast<uint64_t>(field->kind));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
   }
   return true;
 }
@@ -707,7 +721,8 @@ int32_t emitCLayoutResultBlock(std::vector<IrInstruction> &instructions,
   LocalInfo block;
   block.index = nextLocal++;
   allocCLayoutCells(instructions, nextLocal, layout, block);
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(block.index)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(block.index));
   return block.index;
 }
 
@@ -720,10 +735,11 @@ bool emitCLayoutValueAddress(const CLayoutBuildServices &s,
   CLayoutValue value;
   if (resolveCLayoutStructValue(arg, locals, value) && value.local->structTypeName == structPath &&
       value.sizeBytes == layout->sizeBytes) {
-    s.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(value.local->index)});
+    IrLowererFunctionEmitter(s.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(value.local->index));
     if (value.offsetBytes != 0) {
-      s.instructions.push_back({IrOpcode::PushI64, value.offsetBytes});
-      s.instructions.push_back({IrOpcode::AddI64, 0});
+      IrLowererFunctionEmitter(s.instructions).emit(IrOpcode::PushI64, value.offsetBytes);
+      IrLowererFunctionEmitter(s.instructions).emit(IrOpcode::AddI64, 0);
     }
     return true;
   }
@@ -749,7 +765,8 @@ bool emitCLayoutValueAddress(const CLayoutBuildServices &s,
   if (!storeCLayoutConstructor(s, arg, *callee, "", block, scratch)) {
     return false;
   }
-  s.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(block.index)});
+  IrLowererFunctionEmitter(s.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(block.index));
   return true;
 }
 
@@ -808,7 +825,8 @@ std::optional<bool> tryEmitCLayoutReturn(const StatementServices &s,
     copy.index = s.nextLocal++;
     allocCLayoutCells(instructions, s.nextLocal, layout, copy);
     emitCLayoutCopy(instructions, copy, 0, source);
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(copy.index)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(copy.index));
   } else if (value.kind() == HirExprKind::Call && value.isBraceConstructor &&
              !value.isFieldAccess) {
     HirDefinitionPtr callee = s.resolveDefinitionCall(value);
@@ -823,7 +841,8 @@ std::optional<bool> tryEmitCLayoutReturn(const StatementServices &s,
     if (!storeCLayoutConstructor(buildServicesOf(s), value, *callee, "", fresh, locals)) {
       return false;
     }
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(fresh.index)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(fresh.index));
   } else if (isCLayoutCallExpr(value, structPath, locals, s.inferStructExprPath)) {
     if (!s.emitExpr(value, locals)) {
       return false;
@@ -836,7 +855,8 @@ std::optional<bool> tryEmitCLayoutReturn(const StatementServices &s,
   if (s.activeInlineContext == nullptr) {
     // A real call: the bytes go into the caller's result block (a machine address), which the call returns.
     const int32_t sourceLocal = s.allocTempLocal();
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(sourceLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(sourceLocal));
     for (uint32_t done = 0; done < layout->sizeBytes;) {
       const uint32_t left = layout->sizeBytes - done;
       const IrForeignValueKind kind = left >= 8   ? IrForeignValueKind::U64
@@ -844,30 +864,33 @@ std::optional<bool> tryEmitCLayoutReturn(const StatementServices &s,
                                       : left >= 2 ? IrForeignValueKind::U16
                                                   : IrForeignValueKind::U8;
       for (const int32_t base : {s.realCallStructReturnLocal, sourceLocal}) {
-        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(base)});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(base));
         if (done != 0) {
-          instructions.push_back({IrOpcode::PushI64, done});
-          instructions.push_back({IrOpcode::AddI64, 0});
+          IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, done);
+          IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
         }
       }
-      instructions.push_back({IrOpcode::LoadWidth, static_cast<uint64_t>(kind)});
-      instructions.push_back({IrOpcode::StoreWidth, static_cast<uint64_t>(kind)});
-      instructions.push_back({IrOpcode::Pop, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadWidth, static_cast<uint64_t>(kind));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreWidth, static_cast<uint64_t>(kind));
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
       done += left >= 8 ? 8u : left >= 4 ? 4u : left >= 2 ? 2u : 1u;
     }
-    instructions.push_back(
-        {IrOpcode::LoadLocal, static_cast<uint64_t>(s.realCallStructReturnLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(s.realCallStructReturnLocal));
     if (!s.stateOut.emitSharedReturn || !s.stateOut.emitSharedReturn(IrOpcode::ReturnI64, -1)) {
       s.emitFileScopeCleanupAll();
-      instructions.push_back({IrOpcode::ReturnI64, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::ReturnI64, 0);
     }
     s.sawReturn = true;
     return true;
   }
-  instructions.push_back(
-      {IrOpcode::StoreLocal, static_cast<uint64_t>(s.activeInlineContext->returnLocal)});
-  s.activeInlineContext->returnJumps.push_back(instructions.size());
-  instructions.push_back({IrOpcode::Jump, 0});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(s.activeInlineContext->returnLocal));
+  s.activeInlineContext->returnJumps.push_back(
+      IrLowererFunctionEmitter(instructions).currentPosition());
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
   return true;
 }
 
@@ -914,14 +937,16 @@ std::optional<bool> tryLowerCLayoutStructBinding(const StatementServices &s,
       return false;
     }
     const int32_t addressLocal = s.allocTempLocal();
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal));
     emitCLayoutCopyFromAddress(instructions, info, 0, addressLocal, layout->sizeBytes);
   } else if (isSlotElement) {
     if (!s.emitExpr(init, localsIn)) {
       return false;
     }
     const int32_t addressLocal = s.allocTempLocal();
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal));
     if (!emitCLayoutFromSlots(instructions,
                               cLayoutSlotLayoutOf(s.resolveStructSlotLayout),
                               info.structTypeName,

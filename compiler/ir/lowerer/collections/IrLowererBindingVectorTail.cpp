@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "collections/IrLowererBindingVectorTail.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -70,8 +71,10 @@ bool lowerBuiltinVectorBindingTail(const HirExprView &stmt,
       return false;
     }
     const int32_t recordPtrLocal = services.allocTempLocal();
-    instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(recordBaseLocal)});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(recordPtrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(recordBaseLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(recordPtrLocal));
     if (!ir_lowerer::emitBuiltinVectorCopyFromPtrs(
             recordPtrLocal,
             info.index,
@@ -90,8 +93,10 @@ bool lowerBuiltinVectorBindingTail(const HirExprView &stmt,
             error)) {
       return false;
     }
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(recordPtrLocal)});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(recordPtrLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(info.index));
   }
   // A builtin vector local that owns its record destroys its elements and frees its buffer
   // at scope end, like an owning stdlib vector local (docs/spec/value-lifecycle.md).

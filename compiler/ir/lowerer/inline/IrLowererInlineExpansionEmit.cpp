@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "inline/IrLowererInlineExpansion.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -48,8 +49,8 @@ bool InlineExpansion::emitAddressAbiCall() {
       popInlineStack();
       return false;
     }
-    function.instructions.push_back(
-        {IrOpcode::LoadLocal, static_cast<uint64_t>(paramIt->second.index)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(paramIt->second.index));
   }
   // A struct result is written into a block of this frame, whose address is the last argument; the callee
   // returns that address, the value an inlined call leaves. A builtin vector is a 5-slot record the same way.
@@ -83,15 +84,16 @@ bool InlineExpansion::emitAddressAbiCall() {
   if (structResult) {
     const int32_t blockBase = nextLocal;
     nextLocal += resultSlots;
-    function.instructions.push_back(
-        {resultInCLayout ? IrOpcode::AddressOfLocalBytes : IrOpcode::AddressOfLocal,
-         static_cast<uint64_t>(blockBase)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(resultInCLayout ? IrOpcode::AddressOfLocalBytes : IrOpcode::AddressOfLocal,
+              static_cast<uint64_t>(blockBase));
   }
   const uint32_t pushedArgSlots =
       static_cast<uint32_t>(callParams.size()) + (structResult ? 1u : 0u);
-  setupStage.placeholderCallPopsByInstruction[function.instructions.size()] = pushedArgSlots;
-  function.instructions.push_back(
-      {returnInfo.returnsVoid ? IrOpcode::CallVoid : IrOpcode::Call, *addressAbiCallImm});
+  setupStage.placeholderCallPopsByInstruction[IrLowererFunctionEmitter(function.instructions)
+                                                  .currentPosition()] = pushedArgSlots;
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(returnInfo.returnsVoid ? IrOpcode::CallVoid : IrOpcode::Call, *addressAbiCallImm);
   // Temporaries the parameters own (a call result or constructor passed as an argument) end with the call; the
   // result waits in a local while they are destroyed. A frame's size is its highest local index, so the address of
   // a result block (a discarded one too) goes into a local allocated after it, which keeps the block in the frame.
@@ -100,16 +102,18 @@ bool InlineExpansion::emitAddressAbiCall() {
   if (!returnInfo.returnsVoid && (ownsTemporaries || !requireValue || structResult)) {
     if (requireValue || structResult) {
       resultLocal = allocTempLocal();
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal));
     } else {
-      function.instructions.push_back({IrOpcode::Pop, 0});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Pop, 0);
     }
   }
   emitFileScopeCleanup(fileScopeStack.back());
   popFileScope();
   popInlineStack();
   if (resultLocal >= 0 && requireValue) {
-    function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal));
   }
   return true;
 }
@@ -179,7 +183,8 @@ bool InlineExpansion::emitCalleeBody() {
               .definitionReturnsVoid = context.returnsVoid,
               .activateInlineContext =
                   [&]() {
-                    context.bodyStartInstructionIndex = function.instructions.size();
+                    context.bodyStartInstructionIndex =
+                        IrLowererFunctionEmitter(function.instructions).currentPosition();
                     activeInlineContext = &context;
                   },
               .restoreInlineContext = [&]() { activeInlineContext = prevContext; },
@@ -246,7 +251,7 @@ bool InlineExpansion::emitCalleeBody() {
     return false;
   }
   if (requireValue && context.returnsVoid && !structDef && isGeneratedMapInsertHelper(callee)) {
-    function.instructions.push_back({IrOpcode::PushI32, 0});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
   }
   publishReturnedArrayResult(
       function.instructions, setupStage.returnedArrayResult, context, prevContext);

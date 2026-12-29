@@ -143,8 +143,8 @@ public:
         !hasSingleStdlibResultSumForTryInfo()) {
       return false;
     }
-    function.instructions.push_back(
-        {IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index));
     return true;
   }
   bool emitOnErrorHandlerCall(int32_t errorLocal) {
@@ -227,31 +227,33 @@ public:
         return false;
       }
       emitNestedScopeCleanupForInlineExit(context);
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal));
       if (returnHasValue) {
-        function.instructions.push_back({IrOpcode::PushI64, 4294967296ull});
-        function.instructions.push_back({IrOpcode::MulI64, 0});
+        IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, 4294967296ull);
+        IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::MulI64, 0);
       }
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(context.returnLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(context.returnLocal));
       ir_lowerer::emitInlineExitOperandStackPop(function,
                                                 setupStage.outModule,
                                                 &setupStage.placeholderCallPopsByInstruction,
                                                 context.returnJumps,
                                                 context.bodyStartInstructionIndex);
-      size_t jumpIndex = function.instructions.size();
-      function.instructions.push_back({IrOpcode::Jump, 0});
+      size_t jumpIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
       context.returnJumps.push_back(jumpIndex);
       return true;
     }
     emitFileScopeCleanupAll();
-    function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(errorLocal));
     if (returnHasValue) {
-      function.instructions.push_back({IrOpcode::PushI64, 4294967296ull});
-      function.instructions.push_back({IrOpcode::MulI64, 0});
-      function.instructions.push_back({IrOpcode::ReturnI64, 0});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, 4294967296ull);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::MulI64, 0);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::ReturnI64, 0);
     } else {
-      function.instructions.push_back({IrOpcode::ReturnI32, 0});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::ReturnI32, 0);
     }
     return true;
   }
@@ -268,7 +270,8 @@ public:
       }
     }
     resultLocal = allocTempLocal();
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal));
     return true;
   }
 
@@ -492,13 +495,15 @@ public:
 
   bool emitLoadOkPayload(int32_t sumPtrLocal) {
     if (!okVariant->hasPayload) {
-      function.instructions.push_back({IrOpcode::PushI32, 0});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
       return true;
     }
     if (okPayload.isAggregate) {
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(sumPtrLocal)});
-      function.instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(2) * IrSlotBytes});
-      function.instructions.push_back({IrOpcode::AddI64, 0});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(sumPtrLocal));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(2) * IrSlotBytes);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
       return true;
     }
     sumHelpers.emitLoadSumSlotIndirect(sumPtrLocal, 2);
@@ -536,20 +541,23 @@ public:
     }
     if (sourcePayload.isAggregate) {
       const int32_t srcPtrLocal = allocTempLocal();
-      function.instructions.push_back(
-          {IrOpcode::LoadLocal, static_cast<uint64_t>(sourceSumPtrLocal)});
-      function.instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(2) * IrSlotBytes});
-      function.instructions.push_back({IrOpcode::AddI64, 0});
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(sourceSumPtrLocal));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(2) * IrSlotBytes);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
       const int32_t destPtrLocal = allocTempLocal();
-      function.instructions.push_back(
-          {IrOpcode::AddressOfLocal, static_cast<uint64_t>(targetBaseLocal + 2)});
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(targetBaseLocal + 2));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
       return emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, sourcePayload.slotCount);
     }
     sumHelpers.emitLoadSumSlotIndirect(sourceSumPtrLocal, 2);
-    function.instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(targetBaseLocal + 2)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(targetBaseLocal + 2));
     return true;
   }
 
@@ -575,15 +583,19 @@ public:
     nextLocal += totalSlots;
     const int32_t ptrLocal = nextLocal++;
     sumHelpers.emitLoweredSumHeader(baseLocal, totalSlots);
-    function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
     int32_t targetErrorTag = 0;
     if (!sumHelpers.resolveSemanticProductSumVariantTag(
             targetSumDef, *targetErrorVariant, "try target error", targetErrorTag)) {
       return false;
     }
-    function.instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(targetErrorTag)});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::PushI32, static_cast<uint64_t>(targetErrorTag));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1));
     if (!emitCopyTryResultErrorPayload(sourceSumDef,
                                        sourceErrorVariant,
                                        targetSumDef,
@@ -599,16 +611,17 @@ public:
         return false;
       }
       emitNestedScopeCleanupForInlineExit(context);
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(context.returnLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(context.returnLocal));
       ir_lowerer::emitInlineExitOperandStackPop(function,
                                                 setupStage.outModule,
                                                 &setupStage.placeholderCallPopsByInstruction,
                                                 context.returnJumps,
                                                 context.bodyStartInstructionIndex);
-      size_t jumpIndex = function.instructions.size();
-      function.instructions.push_back({IrOpcode::Jump, 0});
+      size_t jumpIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
       context.returnJumps.push_back(jumpIndex);
       return true;
     }
@@ -620,14 +633,15 @@ public:
         return false;
       }
       emitFileScopeCleanupAll();
-      function.instructions.push_back(
-          {IrOpcode::LoadLocal, static_cast<uint64_t>(callerBlockLocal)});
-      function.instructions.push_back({IrOpcode::ReturnI64, 0});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(callerBlockLocal));
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::ReturnI64, 0);
       return true;
     }
     emitFileScopeCleanupAll();
-    function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
-    function.instructions.push_back({IrOpcode::ReturnI64, 0});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::ReturnI64, 0);
     return true;
   }
 
@@ -670,20 +684,21 @@ public:
       return false;
     }
     sumHelpers.emitSumTagComparison(sumPtrLocal, sourceOkTag);
-    size_t jumpError = function.instructions.size();
-    function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+    size_t jumpError = IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
     if (!emitLoadOkPayload(sumPtrLocal)) {
       return false;
     }
-    size_t jumpEnd = function.instructions.size();
-    function.instructions.push_back({IrOpcode::Jump, 0});
-    size_t errorIndex = function.instructions.size();
+    size_t jumpEnd = IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
+    size_t errorIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
     patchJumpTarget(function, jumpError, static_cast<uint64_t>(static_cast<int32_t>(errorIndex)));
     const int32_t errorLocal = allocTempLocal();
     if (!emitLoadIntBackedErrorPayload(sumPtrLocal)) {
       return false;
     }
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(errorLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(errorLocal));
     if (returnSumDef != nullptr) {
       if (!emitOnErrorHandlerCall(errorLocal)) {
         return false;
@@ -694,7 +709,7 @@ public:
     } else if (!emitOnErrorReturn(errorLocal)) {
       return false;
     }
-    size_t endIndex = function.instructions.size();
+    size_t endIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
     patchJumpTarget(function, jumpEnd, static_cast<uint64_t>(static_cast<int32_t>(endIndex)));
     emittedOut = true;
     return true;

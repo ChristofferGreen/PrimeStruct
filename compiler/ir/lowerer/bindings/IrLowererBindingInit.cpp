@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "bindings/IrLowererBindingInit.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -37,7 +38,8 @@ BindingInitOutcome lowerMapLikeBindingInit(const BindingInitContext &context) {
     return BindingInitOutcome::Failed;
   }
   context.info.index = context.nextLocal++;
-  context.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(context.info.index)});
+  IrLowererFunctionEmitter(context.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(context.info.index));
   if (returnsMapLikeValue(initCallee)) {
     context.registerOwned(context.info);
   }
@@ -106,7 +108,7 @@ bool lowerBraceConstructorBindingInit(const BindingInitContext &context,
           services.inferFieldLocalInfo,
           services.emitStructCopySlots,
           services.allocTempLocal,
-          [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
+          [&](IrOpcode op, uint64_t imm) { IrLowererFunctionEmitter(instructions).emit(op, imm); },
           error,
           baseLocal,
           emitPlaceCopyHelpers,

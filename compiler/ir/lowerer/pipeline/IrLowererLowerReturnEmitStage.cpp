@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -459,12 +460,13 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     }
     auto &instructions = function.instructions;
     if (stateOut.isTemporaryStructCopySource(valueExpr, locals)) {
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(srcPtrLocal)});
-      instructions.push_back({IrOpcode::PushI64, 4 * IrSlotBytes});
-      instructions.push_back({IrOpcode::AddI64, 0});
-      instructions.push_back({IrOpcode::PushI32, 0});
-      instructions.push_back({IrOpcode::StoreIndirect, 0});
-      instructions.push_back({IrOpcode::Pop, 0});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(srcPtrLocal));
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 4 * IrSlotBytes);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 0);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreIndirect, 0);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
       return true;
     }
     return ir_lowerer::emitBuiltinVectorCopyFromPtrs(
@@ -568,7 +570,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     const bool addressWanted = ir_lowerer::takeReferenceCallAddressWanted();
     const ir_lowerer::InlineExpansionScope expansionScope(
         setupStage.inlineExpansionCounter, callee.fullPath, [&]() {
-          return setupStage.function.instructions.size();
+          return IrLowererFunctionEmitter(setupStage.function.instructions).currentPosition();
         });
     const int32_t firstInlineSlot = setupStage.nextLocal;
     ++setupStage.inlineDebugDepth;
@@ -596,7 +598,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     if (requireValue && !addressWanted &&
         ir_lowerer::definitionReturnsReference(callee, referentType) &&
         valueKindFromTypeName(referentType) != LocalInfo::ValueKind::Unknown) {
-      setupStage.function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+      IrLowererFunctionEmitter(setupStage.function.instructions).emit(IrOpcode::LoadIndirect, 0);
     }
     return true;
   };
@@ -662,9 +664,11 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     }
     if (!fileScopeStack.back().empty()) {
       const int32_t resultLocal = allocTempLocal();
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal));
       emitFileScopeCleanup(fileScopeStack.back());
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal));
     }
     popFileScope();
     return true;

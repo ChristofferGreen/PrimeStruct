@@ -23,44 +23,55 @@ bool emitBuiltinVectorDropEntry(const LowerSetupStageState::DropEntry &entry,
   const auto &emitInlineDefinitionCall = services.emitInlineDefinitionCall;
   auto &instructions = function.instructions;
   const int32_t dataLocal = allocTempLocal();
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(entry.ptrLocal)});
-  instructions.push_back({IrOpcode::PushI64, 3 * IrSlotBytes});
-  instructions.push_back({IrOpcode::AddI64, 0});
-  instructions.push_back({IrOpcode::LoadIndirect, 0});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(dataLocal)});
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(dataLocal)});
-  instructions.push_back({IrOpcode::PushI64, 0});
-  instructions.push_back({IrOpcode::CmpEqI64, 0});
-  const size_t skipEmptyJump = instructions.size();
-  instructions.push_back({IrOpcode::JumpIfZero, 0});
-  const size_t toEndJump = instructions.size();
-  instructions.push_back({IrOpcode::Jump, 0});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(entry.ptrLocal));
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 3 * IrSlotBytes);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(dataLocal));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dataLocal));
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 0);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::CmpEqI64, 0);
+  const size_t skipEmptyJump = IrLowererFunctionEmitter(instructions).currentPosition();
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
+  const size_t toEndJump = IrLowererFunctionEmitter(instructions).currentPosition();
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
   patchJumpToHere(instructions, skipEmptyJump);
   if (!entry.structPath.empty()) {
     const int32_t countLocal = allocTempLocal();
     const int32_t indexLocal = allocTempLocal();
     const int32_t elementPtrLocal = allocTempLocal();
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(entry.ptrLocal)});
-    instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
-    instructions.push_back({IrOpcode::AddI64, 0});
-    instructions.push_back({IrOpcode::LoadIndirect, 0});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(countLocal)});
-    instructions.push_back({IrOpcode::PushI32, 0});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
-    const size_t loopStart = instructions.size();
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal)});
-    instructions.push_back({IrOpcode::CmpLtI32, 0});
-    const size_t loopExitJump = instructions.size();
-    instructions.push_back({IrOpcode::JumpIfZero, 0});
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(dataLocal)});
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
-    instructions.push_back(
-        {IrOpcode::PushI32,
-         static_cast<uint64_t>(entry.builtinVectorElementSlots * IrSlotBytesI32)});
-    instructions.push_back({IrOpcode::MulI32, 0});
-    instructions.push_back({IrOpcode::AddI64, 0});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(elementPtrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(entry.ptrLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, IrSlotBytes);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(countLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
+    const size_t loopStart = IrLowererFunctionEmitter(instructions).currentPosition();
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::CmpLtI32, 0);
+    const size_t loopExitJump = IrLowererFunctionEmitter(instructions).currentPosition();
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dataLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::PushI32,
+              static_cast<uint64_t>(entry.builtinVectorElementSlots * IrSlotBytesI32));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI32, 0);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(elementPtrLocal));
     if (!ir_lowerer::emitStructDestroyHelpersFromPtr(
             elementPtrLocal,
             entry.structPath,
@@ -77,15 +88,19 @@ bool emitBuiltinVectorDropEntry(const LowerSetupStageState::DropEntry &entry,
             error)) {
       return false;
     }
-    function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
-    function.instructions.push_back({IrOpcode::PushI32, 1});
-    function.instructions.push_back({IrOpcode::AddI32, 0});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
-    function.instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(loopStart)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 1);
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI32, 0);
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::Jump, static_cast<uint64_t>(loopStart));
     patchJumpToHere(function, loopExitJump);
   }
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(dataLocal)});
-  function.instructions.push_back({IrOpcode::HeapFree, 0});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dataLocal));
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::HeapFree, 0);
   patchJumpToHere(function, toEndJump);
   return true;
 }
@@ -118,15 +133,18 @@ bool emitDropEntryCleanup(const LowerSetupStageState::DropEntry &entry,
         entry.flagLocal,
         elementLayout.totalSlots,
         &helpers);
-    function.instructions.push_back({IrOpcode::PushI32, 0});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(entry.flagLocal)});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(entry.flagLocal));
     return emitted;
   }
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(entry.flagLocal)});
-  const size_t skipJump = function.instructions.size();
-  function.instructions.push_back({IrOpcode::JumpIfZero, 0});
-  function.instructions.push_back({IrOpcode::PushI32, 0});
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(entry.flagLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(entry.flagLocal));
+  const size_t skipJump = IrLowererFunctionEmitter(function.instructions).currentPosition();
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(entry.flagLocal));
   if (entry.sumDef != nullptr) {
     const bool emitted =
         sumHelpers.emitActiveSumPayloadDestroyFromSumPtr(*entry.sumDef, entry.ptrLocal, LocalMap{});
@@ -134,8 +152,9 @@ bool emitDropEntryCleanup(const LowerSetupStageState::DropEntry &entry,
     return emitted;
   }
   if (entry.ownedArrayBuffer) {
-    function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(entry.ptrLocal)});
-    function.instructions.push_back({IrOpcode::HeapFree, 0});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(entry.ptrLocal));
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::HeapFree, 0);
     patchJumpToHere(function, skipJump);
     return true;
   }

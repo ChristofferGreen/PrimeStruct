@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
@@ -109,7 +110,8 @@ FieldAccessEmitter::tryEmitScalarFieldOfTemporary(const std::string &temporaryRe
     return false;
   }
   const int32_t receiverPtrLocal = s_.allocTempLocal();
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(receiverPtrLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(receiverPtrLocal));
   LocalInfo receiverInfo;
   receiverInfo.kind = LocalInfo::Kind::Value;
   receiverInfo.valueKind = LocalInfo::ValueKind::Int64;
@@ -128,7 +130,8 @@ FieldAccessEmitter::tryEmitScalarFieldOfTemporary(const std::string &temporaryRe
     return false;
   }
   const int32_t fieldValueLocal = s_.allocTempLocal();
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(fieldValueLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(fieldValueLocal));
   if (!emitStructDestroyHelpersFromPtr(
           receiverPtrLocal,
           temporaryReceiverStruct,
@@ -145,7 +148,8 @@ FieldAccessEmitter::tryEmitScalarFieldOfTemporary(const std::string &temporaryRe
           s_.error)) {
     return false;
   }
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(fieldValueLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(fieldValueLocal));
   return true;
 }
 
@@ -304,32 +308,44 @@ bool FieldAccessEmitter::emitRawSoaStorageField(const StructSlotFieldInfo &field
   if (!s_.emitExpr(receiver_, localsIn_)) {
     return false;
   }
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(receiverPtrLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(receiverPtrLocal));
 
-  function.instructions.push_back(
-      {IrOpcode::PushI32,
-       static_cast<uint64_t>(static_cast<int32_t>(storageLayout.totalSlots - 1))});
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::PushI32,
+            static_cast<uint64_t>(static_cast<int32_t>(storageLayout.totalSlots - 1)));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
 
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(receiverPtrLocal)});
-  function.instructions.push_back({IrOpcode::LoadIndirect, 0});
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(receiverPtrLocal));
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1));
 
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(receiverPtrLocal)});
-  function.instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(IrSlotBytes)});
-  function.instructions.push_back({IrOpcode::AddI64, 0});
-  function.instructions.push_back({IrOpcode::LoadIndirect, 0});
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 2)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(receiverPtrLocal));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::PushI64, static_cast<uint64_t>(IrSlotBytes));
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 2));
 
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(receiverPtrLocal)});
-  function.instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(2 * IrSlotBytes)});
-  function.instructions.push_back({IrOpcode::AddI64, 0});
-  function.instructions.push_back({IrOpcode::LoadIndirect, 0});
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 3)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(receiverPtrLocal));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::PushI64, static_cast<uint64_t>(2 * IrSlotBytes));
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 3));
 
-  function.instructions.push_back({IrOpcode::PushI32, 0});
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 4)});
-  function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 4));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
   return true;
 }
 
@@ -340,13 +356,15 @@ bool FieldAccessEmitter::emitFieldOfPlace(const StructSlotFieldInfo &fieldInfo) 
     return false;
   }
   const int32_t ptrLocal = s_.allocTempLocal();
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
   const uint64_t offsetBytes = static_cast<uint64_t>(fieldInfo.slotOffset) * IrSlotBytes;
-  function.instructions.push_back({IrOpcode::PushI64, offsetBytes});
-  function.instructions.push_back({IrOpcode::AddI64, 0});
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, offsetBytes);
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
   if (fieldInfo.structPath.empty()) {
-    function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
   }
   return true;
 }
@@ -382,8 +400,8 @@ bool FieldAccessEmitter::emit() {
       return false;
     }
     emitCLayoutFieldAddress(s_.setupStage.function.instructions, *place.local, *place.field);
-    s_.setupStage.function.instructions.push_back(
-        {IrOpcode::LoadWidth, static_cast<uint64_t>(place.field->kind)});
+    IrLowererFunctionEmitter(s_.setupStage.function.instructions)
+        .emit(IrOpcode::LoadWidth, static_cast<uint64_t>(place.field->kind));
     return true;
   } else if (!cLayoutError.empty()) {
     s_.error = cLayoutError;

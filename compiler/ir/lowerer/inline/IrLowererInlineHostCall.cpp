@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "inline/IrLowererInlineHostCall.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -177,10 +178,10 @@ bool emitHostCallArguments(const InlineCallContext &context, const HostCallSigna
         error = "/std/text/String has no data field";
         return false;
       }
-      function.instructions.push_back(
-          {IrOpcode::PushI64, static_cast<uint64_t>(dataSlot) * IrSlotBytes});
-      function.instructions.push_back({IrOpcode::AddI64, 0});
-      function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(dataSlot) * IrSlotBytes);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
     }
     ++hostArgIndex;
   }
@@ -238,35 +239,43 @@ bool emitHostTextResult(const InlineCallContext &context, std::vector<IrHostImpo
   const uint64_t freeImport =
       textImport("std/text/__pstext_free", IrHostValueKind::U64, IrHostValueKind::Void);
   const int32_t blockLocal = allocTempLocal();
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(blockLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(blockLocal));
   if (!requireValue) {
-    function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal)});
-    function.instructions.push_back({IrOpcode::CallHost, freeImport});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal));
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CallHost, freeImport);
     return true;
   }
   const int32_t baseLocal = nextLocal;
   nextLocal += stringLayout.totalSlots;
-  function.instructions.push_back(
-      {IrOpcode::PushI32,
-       static_cast<uint64_t>(static_cast<int32_t>(stringLayout.totalSlots - 1))});
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal)});
-  function.instructions.push_back(
-      {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + dataSlot)});
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal)});
-  function.instructions.push_back({IrOpcode::CallHost, lengthImport});
-  function.instructions.push_back(
-      {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + lengthSlot)});
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal)});
-  function.instructions.push_back({IrOpcode::CallHost, usableImport});
-  function.instructions.push_back(
-      {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + capacitySlot)});
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal)});
-  function.instructions.push_back({IrOpcode::PushI64, 0});
-  function.instructions.push_back({IrOpcode::CmpNeI64, 0});
-  function.instructions.push_back(
-      {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + ownsSlot)});
-  function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::PushI32,
+            static_cast<uint64_t>(static_cast<int32_t>(stringLayout.totalSlots - 1)));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + dataSlot));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal));
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CallHost, lengthImport);
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + lengthSlot));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal));
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CallHost, usableImport);
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + capacitySlot));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal));
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, 0);
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CmpNeI64, 0);
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + ownsSlot));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
   return true;
 }
 
@@ -294,15 +303,15 @@ bool emitInlineHostCall(const InlineCallContext &context) {
   if (importIndex == imports.size()) {
     imports.push_back(std::move(signature.hostImport));
   }
-  function.instructions.push_back({IrOpcode::CallHost, importIndex});
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CallHost, importIndex);
   emitNarrowIntegerCut(signature.narrowResult, [&](IrOpcode op, uint64_t imm) {
-    function.instructions.push_back({op, imm});
+    IrLowererFunctionEmitter(function.instructions).emit(op, imm);
   });
   if (signature.textStructResult) {
     return emitHostTextResult(context, imports);
   }
   if (imports[importIndex].returnKind != IrHostValueKind::Void && !context.requireValue) {
-    function.instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Pop, 0);
   }
   return true;
 }

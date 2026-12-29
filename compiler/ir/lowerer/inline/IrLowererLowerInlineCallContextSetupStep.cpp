@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "inline/IrLowererLowerInlineCallContextSetupStep.h"
 
 #include "collections/IrLowererReturnedArray.h"
@@ -38,8 +39,9 @@ bool runLowerInlineCallContextSetupStep(const LowerInlineCallContextSetupStepInp
     } else if (output.returnKind == LocalInfo::ValueKind::Float32) {
       zeroOp = IrOpcode::PushF32;
     }
-    input.function->instructions.push_back({zeroOp, 0});
-    input.function->instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(output.returnLocal)});
+    IrLowererFunctionEmitter(input.function->instructions).emit(zeroOp, 0);
+    IrLowererFunctionEmitter(input.function->instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(output.returnLocal));
     if (output.returnsArray && input.allocateOwnedResultFlag) {
       output.ownedResultFlagLocal =
           emitReturnedArrayFlagInit(input.function->instructions, input.allocTempLocal);

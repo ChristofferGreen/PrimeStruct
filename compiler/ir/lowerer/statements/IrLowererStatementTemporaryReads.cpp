@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include <algorithm>
 #include "statements/IrLowererStatementTemporaryReads.h"
 #include "core/IrLowererHirDefinitionView.h"
@@ -265,10 +266,12 @@ RuleResult tryEmitFreshVectorRead(const StatementTemporaryServices &s,
     return false;
   }
   const int32_t resultLocal = s.allocTempLocal();
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal));
   s.emitFileScopeCleanup(s.setupStage.fileScopeStack.back());
   s.popFileScope();
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal));
   return true;
 }
 

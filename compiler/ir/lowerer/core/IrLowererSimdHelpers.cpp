@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererSimdHelpers.h"
 
 #include "primec/ir/IrSimd.h"
@@ -180,7 +181,7 @@ bool emitPack4(const OperatorExprServices &s,
   if (!s.emitExpr(expr.args()[firstArg], localsIn)) {
     return false;
   }
-  instructions.push_back({IrOpcode::SimdSplat, packSimdLaneTypeImm(laneType)});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdSplat, packSimdLaneTypeImm(laneType));
   for (uint8_t lane = 1; lane < 4; ++lane) {
     if (!s.emitExpr(expr.args()[firstArg + lane], localsIn)) {
       return false;
@@ -190,7 +191,7 @@ bool emitPack4(const OperatorExprServices &s,
       s.error = "invalid SIMD lane index";
       return false;
     }
-    instructions.push_back({IrOpcode::SimdReplaceLane, laneImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdReplaceLane, laneImm);
   }
   return true;
 }
@@ -202,7 +203,7 @@ bool emitLoadVec(const OperatorExprServices &s,
   if (!s.emitExpr(ptrExpr, localsIn)) {
     return false;
   }
-  s.setupStage.function.instructions.push_back({IrOpcode::SimdLoad, memImm});
+  IrLowererFunctionEmitter(s.setupStage.function.instructions).emit(IrOpcode::SimdLoad, memImm);
   return true;
 }
 
@@ -300,28 +301,33 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
     }
     uint64_t mulImm = 0;
     packSimdOpImm(SimdLaneType::F32x4, SimdBinaryOp::Mul, mulImm);
-    instructions.push_back({IrOpcode::SimdBinary, mulImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdBinary, mulImm);
 
     // Extract lanes via Dup (keeps the Simd128 strictly on the SSA stack, never in a 64-bit
     // local slot) and sum left-to-right ((p0 + p1) + p2) + p3 to match scalar dot order.
     int32_t laneLocals[4] = {};
     for (uint8_t lane = 0; lane < 4; ++lane) {
       if (lane < 3) {
-        instructions.push_back({IrOpcode::Dup, 0});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::Dup, 0);
       }
       uint64_t extractImm = 0;
       packSimdLaneImm(SimdLaneType::F32x4, lane, extractImm);
-      instructions.push_back({IrOpcode::SimdExtractLane, extractImm});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdExtractLane, extractImm);
       laneLocals[lane] = s.allocTempLocal();
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(laneLocals[lane])});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(laneLocals[lane]));
     }
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(laneLocals[0])});
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(laneLocals[1])});
-    instructions.push_back({IrOpcode::AddF32, 0});
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(laneLocals[2])});
-    instructions.push_back({IrOpcode::AddF32, 0});
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(laneLocals[3])});
-    instructions.push_back({IrOpcode::AddF32, 0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(laneLocals[0]));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(laneLocals[1]));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddF32, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(laneLocals[2]));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddF32, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(laneLocals[3]));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddF32, 0);
     return true;
   }
 
@@ -344,8 +350,8 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
     uint64_t laneImm = 0;
     packSimdOpImm(laneType, op, opImm);
     packSimdLaneImm(laneType, lane, laneImm);
-    instructions.push_back({IrOpcode::SimdUnary, opImm});
-    instructions.push_back({IrOpcode::SimdExtractLane, laneImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdUnary, opImm);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdExtractLane, laneImm);
     return true;
   };
 
@@ -368,8 +374,8 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
     uint64_t laneImm = 0;
     packSimdOpImm(laneType, op, opImm);
     packSimdLaneImm(laneType, lane, laneImm);
-    instructions.push_back({IrOpcode::SimdBinary, opImm});
-    instructions.push_back({IrOpcode::SimdExtractLane, laneImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdBinary, opImm);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdExtractLane, laneImm);
     return true;
   };
 
@@ -406,8 +412,8 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
     uint64_t laneImm = 0;
     packSimdOpImm(SimdLaneType::F32x4, op, opImm);
     packSimdLaneImm(SimdLaneType::F32x4, lane, laneImm);
-    instructions.push_back({IrOpcode::SimdTernary, opImm});
-    instructions.push_back({IrOpcode::SimdExtractLane, laneImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdTernary, opImm);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdExtractLane, laneImm);
     return true;
   }
 
@@ -430,7 +436,7 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
     if (!emitLoadVec(s, expr.args()[0], localsIn, memImm)) {
       return false;
     }
-    instructions.push_back({IrOpcode::SimdExtractLane, laneImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdExtractLane, laneImm);
     return true;
   };
 
@@ -456,8 +462,8 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
     if (!s.emitExpr(expr.args()[1], localsIn) || !s.emitExpr(expr.args()[2], localsIn)) {
       return false;
     }
-    instructions.push_back({IrOpcode::SimdSplat, packSimdLaneTypeImm(laneType)});
-    instructions.push_back({IrOpcode::SimdStore, memImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdSplat, packSimdLaneTypeImm(laneType));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdStore, memImm);
     return true;
   }
 
@@ -476,8 +482,8 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
         !s.emitExpr(expr.args()[4], localsIn)) {
       return false;
     }
-    instructions.push_back({IrOpcode::SimdReplaceLane, laneImm});
-    instructions.push_back({IrOpcode::SimdStore, memImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdReplaceLane, laneImm);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdStore, memImm);
     return true;
   }
 
@@ -499,8 +505,8 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
     if (!s.emitExpr(expr.args()[2], localsIn) || !emitLoadVec(s, expr.args()[3], localsIn, memImm)) {
       return false;
     }
-    instructions.push_back({IrOpcode::SimdUnary, opImm});
-    instructions.push_back({IrOpcode::SimdStore, memImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdUnary, opImm);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdStore, memImm);
     return true;
   }
 
@@ -523,8 +529,8 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
         !emitLoadVec(s, expr.args()[4], localsIn, memImm)) {
       return false;
     }
-    instructions.push_back({IrOpcode::SimdBinary, opImm});
-    instructions.push_back({IrOpcode::SimdStore, memImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdBinary, opImm);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdStore, memImm);
     return true;
   }
 
@@ -548,8 +554,8 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
         !emitLoadVec(s, expr.args()[5], localsIn, memImm)) {
       return false;
     }
-    instructions.push_back({IrOpcode::SimdTernary, opImm});
-    instructions.push_back({IrOpcode::SimdStore, memImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdTernary, opImm);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdStore, memImm);
     return true;
   }
 
@@ -572,8 +578,8 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
         !emitLoadVec(s, expr.args()[4], localsIn, memImm)) {
       return false;
     }
-    instructions.push_back({IrOpcode::SimdCmp, opImm});
-    instructions.push_back({IrOpcode::SimdStore, memImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdCmp, opImm);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdStore, memImm);
     return true;
   }
 
@@ -588,8 +594,9 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
         !emitLoadVec(s, expr.args()[4], localsIn, memImm)) {
       return false;
     }
-    instructions.push_back({IrOpcode::SimdSelect, packSimdLaneTypeImm(laneType)});
-    instructions.push_back({IrOpcode::SimdStore, memImm});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::SimdSelect, packSimdLaneTypeImm(laneType));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdStore, memImm);
     return true;
   }
 
@@ -609,8 +616,8 @@ std::optional<bool> tryEmitSimdBuiltinExpr(const OperatorExprServices &s,
     if (!s.emitExpr(expr.args()[0], localsIn) || !emitLoadVec(s, expr.args()[1], localsIn, memImm)) {
       return false;
     }
-    instructions.push_back({IrOpcode::SimdShuffle, shuffleMask});
-    instructions.push_back({IrOpcode::SimdStore, memImm});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdShuffle, shuffleMask);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::SimdStore, memImm);
     return true;
   }
 

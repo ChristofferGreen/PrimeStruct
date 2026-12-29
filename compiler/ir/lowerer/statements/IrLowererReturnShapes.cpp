@@ -81,14 +81,18 @@ void materializePackedSingleSlotPayload(
   const int32_t baseLocal = nextLocal;
   nextLocal += payloadInfo.slotCount;
   const int32_t ptrLocal = allocTempLocal();
-  instructions.push_back(
-      {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(payloadInfo.slotCount - 1))});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
-  instructions.push_back(
-      {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + payloadInfo.fieldOffset)});
-  instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::PushI32,
+            static_cast<uint64_t>(static_cast<int32_t>(payloadInfo.slotCount - 1)));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + payloadInfo.fieldOffset));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
 }
 
 void emitPackedResultBlockReturnValue(
@@ -98,27 +102,32 @@ void emitPackedResultBlockReturnValue(
     int32_t slots,
     const std::function<bool(int32_t, int32_t, int32_t)> &copyFromPtrs) {
   constexpr uint64_t HalfShift = 4294967296ull;
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal)});
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal)});
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal)});
-  instructions.push_back({IrOpcode::PushI64, HalfShift});
-  instructions.push_back({IrOpcode::DivI64, 0});
-  instructions.push_back({IrOpcode::PushI64, HalfShift});
-  instructions.push_back({IrOpcode::MulI64, 0});
-  instructions.push_back({IrOpcode::SubI64, 0});
-  const size_t jumpError = instructions.size();
-  instructions.push_back({IrOpcode::JumpIfZero, 0});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(valueLocal));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal));
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, HalfShift);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::DivI64, 0);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, HalfShift);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI64, 0);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::SubI64, 0);
+  const size_t jumpError = IrLowererFunctionEmitter(instructions).currentPosition();
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
   (void)copyFromPtrs(callerBlockLocal, valueLocal, slots);
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(callerBlockLocal)});
-  const size_t jumpEnd = instructions.size();
-  instructions.push_back({IrOpcode::Jump, 0});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(callerBlockLocal));
+  const size_t jumpEnd = IrLowererFunctionEmitter(instructions).currentPosition();
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
   patchJumpToHere(instructions, jumpError);
   // The error is rebuilt from its code: the frame-address validation follows adds and subtracts only.
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal)});
-  instructions.push_back({IrOpcode::PushI64, HalfShift});
-  instructions.push_back({IrOpcode::DivI64, 0});
-  instructions.push_back({IrOpcode::PushI64, HalfShift});
-  instructions.push_back({IrOpcode::MulI64, 0});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal));
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, HalfShift);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::DivI64, 0);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, HalfShift);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI64, 0);
   patchJumpToHere(instructions, jumpEnd);
 }
 
@@ -245,13 +254,14 @@ bool emitRealCallVectorReturn(
   if (!emitExpr(valueExpr, locals)) {
     return false;
   }
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
   if (!emitStructCopyFromPtrs(instructions, resultBlockLocal, srcPtrLocal, VectorRecordSlots)) {
     return false;
   }
-  instructions.push_back({IrOpcode::PushI32, 0});
-  instructions.push_back(
-      {IrOpcode::StoreLocal, static_cast<uint64_t>(vectorIt->second.dropFlagLocal)});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 0);
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(vectorIt->second.dropFlagLocal));
   rewrittenLocals = locals;
   LocalInfo returnInfo;
   returnInfo.kind = LocalInfo::Kind::Value;
@@ -289,11 +299,12 @@ bool emitSumStorageReturn(int32_t ptrLocal,
       error = "native backend missing inline return local";
       return false;
     }
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
-    instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(inlineContext->returnLocal)});
-    const size_t jumpIndex = instructions.size();
-    instructions.push_back({IrOpcode::Jump, 0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(inlineContext->returnLocal));
+    const size_t jumpIndex = IrLowererFunctionEmitter(instructions).currentPosition();
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
     if (inlineContext->returnJumps != nullptr) {
       inlineContext->returnJumps->push_back(jumpIndex);
     }
@@ -301,8 +312,9 @@ bool emitSumStorageReturn(int32_t ptrLocal,
   }
   if (!emitSharedReturn(IrOpcode::ReturnI64, ptrLocal)) {
     cleanupAll();
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
-    instructions.push_back({IrOpcode::ReturnI64, 0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::ReturnI64, 0);
   }
   sawReturn = true;
   return true;

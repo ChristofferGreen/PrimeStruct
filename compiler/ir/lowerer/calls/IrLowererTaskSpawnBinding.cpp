@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "calls/IrLowererTaskSpawnBinding.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -244,16 +245,19 @@ bool emitScalarTaskSpawn(const HirExprView &stmt,
     }
   }
   const uint64_t reservation = ir_lowerer::reserveTaskSpawnTarget(setupStage, *spawnedCallee);
-  setupStage.placeholderCallPopsByInstruction[function.instructions.size()] =
+  setupStage.placeholderCallPopsByInstruction[IrLowererFunctionEmitter(function.instructions)
+                                                  .currentPosition()] =
       static_cast<uint32_t>(taskArgs.size());
-  function.instructions.push_back({IrOpcode::TaskSpawn, (uint64_t(1) << 32) | reservation});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::TaskSpawn, (uint64_t(1) << 32) | reservation);
   LocalInfo handleInfo;
   handleInfo.kind = LocalInfo::Kind::Value;
   handleInfo.isTaskHandle = true;
   handleInfo.valueKind = taskResultType == "void" ? LocalInfo::ValueKind::Unknown
                                                   : valueKindFromTypeName(taskResultType);
   handleInfo.index = nextLocal++;
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(handleInfo.index)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(handleInfo.index));
   localsIn.emplace(stmt.name(), handleInfo);
   return true;
 }
@@ -312,8 +316,8 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
         return false;
       }
       argument.local = allocTempLocal();
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(argument.local)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(argument.local));
       continue;
     }
     const bool vectorArgument =
@@ -365,9 +369,9 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
       argument.slots = VectorRecordSlots;
       argument.blockOffset = blockSlots;
       blockSlots += VectorRecordSlots;
-      function.instructions.push_back({IrOpcode::PushI32, 0});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(argumentIt->second.dropFlagLocal)});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(argumentIt->second.dropFlagLocal));
       if (parameter.kind == ir_lowerer::TaskSpawnParameterShape::Kind::Vector) {
         site.lentArgumentDropFlags.push_back(argumentIt->second.dropFlagLocal);
       }
@@ -416,9 +420,9 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
           return false;
         }
         if (argumentIt->second.dropFlagLocal >= 0) {
-          function.instructions.push_back({IrOpcode::PushI32, 1});
-          function.instructions.push_back(
-              {IrOpcode::StoreLocal, static_cast<uint64_t>(argumentIt->second.dropFlagLocal)});
+          IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 1);
+          IrLowererFunctionEmitter(function.instructions)
+              .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(argumentIt->second.dropFlagLocal));
         }
       }
     }
@@ -429,24 +433,27 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
     if (argumentIt->second.dropFlagLocal >= 0) {
       // While the task may read the value its owner must not destroy it; an owned (`copy` or `move`)
       // parameter is the task's to destroy.
-      function.instructions.push_back({IrOpcode::PushI32, 0});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(argumentIt->second.dropFlagLocal)});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(argumentIt->second.dropFlagLocal));
       if (parameter.kind == ir_lowerer::TaskSpawnParameterShape::Kind::Struct) {
         site.lentArgumentDropFlags.push_back(argumentIt->second.dropFlagLocal);
       }
     }
   }
   site.blockLocal = allocTempLocal();
-  function.instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(blockSlots)});
-  function.instructions.push_back({IrOpcode::HeapAlloc, 0});
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(site.blockLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::PushI32, static_cast<uint64_t>(blockSlots));
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::HeapAlloc, 0);
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(site.blockLocal));
   const auto emitBlockAddress = [&](int32_t slotOffset) {
-    function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(site.blockLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(site.blockLocal));
     if (slotOffset != 0) {
-      function.instructions.push_back(
-          {IrOpcode::PushI64, static_cast<uint64_t>(slotOffset) * IrSlotBytes});
-      function.instructions.push_back({IrOpcode::AddI64, 0});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(slotOffset) * IrSlotBytes);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
     }
   };
   for (size_t argIndex = 0; argIndex < taskArguments.size(); ++argIndex) {
@@ -456,7 +463,8 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
     }
     const int32_t destPtrLocal = allocTempLocal();
     emitBlockAddress(argument.blockOffset);
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
     if (!ir_lowerer::emitStructCopyFromPtrs(
             function.instructions, destPtrLocal, argument.local, argument.slots, [&]() {
               return allocTempLocal();
@@ -466,7 +474,8 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
   }
   for (const TaskArgument &argument : taskArguments) {
     if (argument.slots == 0) {
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(argument.local)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(argument.local));
     } else {
       emitBlockAddress(argument.blockOffset);
     }
@@ -475,11 +484,14 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
     emitBlockAddress(0);
   }
   const uint64_t reservation = ir_lowerer::reserveTaskSpawnTarget(setupStage, *spawnedCallee);
-  setupStage.placeholderCallPopsByInstruction[function.instructions.size()] =
+  setupStage.placeholderCallPopsByInstruction[IrLowererFunctionEmitter(function.instructions)
+                                                  .currentPosition()] =
       static_cast<uint32_t>(taskArguments.size()) + (site.resultSlots > 0 ? 1u : 0u);
-  function.instructions.push_back({IrOpcode::TaskSpawn, (uint64_t(1) << 32) | reservation});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::TaskSpawn, (uint64_t(1) << 32) | reservation);
   site.handleLocal = nextLocal++;
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(site.handleLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(site.handleLocal));
   LocalInfo taskInfo;
   taskInfo.kind = LocalInfo::Kind::Value;
   taskInfo.taskSpawnSite = siteIndex;
@@ -503,8 +515,10 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
     const int32_t resultBase = nextLocal;
     nextLocal += site.resultSlots;
     taskInfo.index = nextLocal++;
-    function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(resultBase)});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(taskInfo.index)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(resultBase));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(taskInfo.index));
     taskInfo.structTypeName = taskShape.resultStructPath;
     taskInfo.structSlotCount = site.resultSlots;
     if (!fileScopeStack.empty() &&
@@ -517,9 +531,9 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
               return resolveStructSlotLayout(path, layoutOut);
             })) {
       taskInfo.dropFlagLocal = allocTempLocal();
-      function.instructions.push_back({IrOpcode::PushI32, 0});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(taskInfo.dropFlagLocal)});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(taskInfo.dropFlagLocal));
       setupStage.dropEntries.push_back(
           {taskInfo.index, taskInfo.dropFlagLocal, taskInfo.structTypeName});
       fileScopeStack.back().push_back(-static_cast<int32_t>(setupStage.dropEntries.size()));
@@ -618,8 +632,9 @@ std::optional<bool> tryLowerTaskSpawnBinding(const HirExprView &stmt,
     LocalInfo doneInfo;
     doneInfo.kind = LocalInfo::Kind::Value;
     doneInfo.index = nextLocal++;
-    function.instructions.push_back({IrOpcode::PushI32, 0});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(doneInfo.index)});
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(doneInfo.index));
     localsIn.emplace(stmt.name(), doneInfo);
     return true;
   }

@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "bindings/IrLowererBindingValueInit.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -43,7 +44,8 @@ bool lowerValueBindingInit(const HirExprView &stmt,
     }
   }
   info.index = fileHandleStartsClosed ? info.index : nextLocal++;
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(info.index));
   bindOwnedArrayLocal(info,
                       init,
                       locals,

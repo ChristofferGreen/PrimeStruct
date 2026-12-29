@@ -1,4 +1,5 @@
 #pragma once
+#include "core/IrLowererFunctionEmitter.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -162,22 +163,27 @@ inline void emitVectorRecordHeader(std::vector<IrInstruction> &instructions,
                                    bool nullDataPointer,
                                    bool ownsData,
                                    bool packedBytes = false) {
-  instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(count)});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.count)});
-  instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(capacity)});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.capacity)});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, static_cast<uint64_t>(count));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.count));
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, static_cast<uint64_t>(capacity));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.capacity));
   if (nullDataPointer) {
-    instructions.push_back({IrOpcode::PushI64, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 0);
   } else {
-    instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(heapAllocSlots)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::PushI32, static_cast<uint64_t>(heapAllocSlots));
     // Packed u8 storage counts bytes, not slots.
-    instructions.push_back({packedBytes ? IrOpcode::HeapAllocBytes : IrOpcode::HeapAlloc, 0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(packedBytes ? IrOpcode::HeapAllocBytes : IrOpcode::HeapAlloc, 0);
   }
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.data)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.data));
   if (slots.ownsData >= 0) {
-    instructions.push_back({IrOpcode::PushI32, ownsData ? 1ull : 0ull});
-    instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.ownsData)});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, ownsData ? 1ull : 0ull);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + slots.ownsData));
   }
 }
 

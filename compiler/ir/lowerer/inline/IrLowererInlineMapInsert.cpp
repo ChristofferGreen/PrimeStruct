@@ -321,10 +321,11 @@ public:
         if (hasKeyValueKinds(valuesIt->second)) {
           valuesWrapperLocal = valuesIt->second.index;
           ptrLocal = allocTempLocal();
-          function.instructions.push_back(
-              {IrOpcode::LoadLocal, static_cast<uint64_t>(valuesIt->second.index)});
-          function.instructions.push_back({IrOpcode::LoadIndirect, 0});
-          function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+          IrLowererFunctionEmitter(function.instructions)
+              .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(valuesIt->second.index));
+          IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
+          IrLowererFunctionEmitter(function.instructions)
+              .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
         } else {
           ptrLocal = valuesIt->second.index;
         }
@@ -337,8 +338,10 @@ public:
               valueIt->second.index,
               valuesIt->second.keyValueKeyKind,
               [&]() { return allocTempLocal(); },
-              [&]() { return function.instructions.size(); },
-              [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+              [&]() { return IrLowererFunctionEmitter(function.instructions).currentPosition(); },
+              [&](IrOpcode op, uint64_t imm) {
+                IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+              },
               [&](size_t indexToPatch, uint64_t target) {
                 patchJumpTarget(function, indexToPatch, static_cast<uint64_t>(target));
               })) {
@@ -347,7 +350,7 @@ public:
         return false;
       }
       if (requireValue) {
-        function.instructions.push_back({IrOpcode::PushI32, 0});
+        IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 0);
       }
       emitFileScopeCleanup(fileScopeStack.back());
       popFileScope();

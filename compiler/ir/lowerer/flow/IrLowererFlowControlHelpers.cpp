@@ -18,27 +18,32 @@
 namespace primec::ir_lowerer {
 
 void emitFileCloseIfValid(std::vector<IrInstruction> &instructions, int32_t localIndex) {
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(localIndex)});
-  instructions.push_back({IrOpcode::PushI64, 0});
-  instructions.push_back({IrOpcode::CmpGeI64, 0});
-  const size_t jumpSkip = instructions.size();
-  instructions.push_back({IrOpcode::JumpIfZero, 0});
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(localIndex)});
-  instructions.push_back({IrOpcode::FileClose, 0});
-  instructions.push_back({IrOpcode::Pop, 0});
-  const size_t skipIndex = instructions.size();
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(localIndex));
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 0);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::CmpGeI64, 0);
+  const size_t jumpSkip = IrLowererFunctionEmitter(instructions).currentPosition();
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(localIndex));
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::FileClose, 0);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
+  const size_t skipIndex = IrLowererFunctionEmitter(instructions).currentPosition();
   patchJumpTarget(instructions, jumpSkip, static_cast<uint64_t>(static_cast<int32_t>(skipIndex)));
 }
 
 void emitSetI32Local(std::vector<IrInstruction> &instructions, int32_t localIndex, int32_t value) {
-  instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(value)});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(localIndex)});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, static_cast<uint64_t>(value));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(localIndex));
 }
 
 int32_t emitClosedFileHandleLocal(std::vector<IrInstruction> &instructions, int32_t &nextLocal) {
   const int32_t localIndex = nextLocal++;
-  instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(static_cast<int64_t>(-1))});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(localIndex)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::PushI64, static_cast<uint64_t>(static_cast<int64_t>(-1)));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(localIndex));
   return localIndex;
 }
 
@@ -239,19 +244,21 @@ bool emitForActiveSumPayload(int32_t sumPtrLocal,
     if (!needs(payload)) {
       continue;
     }
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(sumPtrLocal)});
-    instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
-    instructions.push_back({IrOpcode::AddI64, 0});
-    instructions.push_back({IrOpcode::LoadIndirect, 0});
-    instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(payload.tagValue)});
-    instructions.push_back({IrOpcode::CmpEqI32, 0});
-    const size_t nextVariantJump = instructions.size();
-    instructions.push_back({IrOpcode::JumpIfZero, 0});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(sumPtrLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, IrSlotBytes);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::PushI32, static_cast<uint64_t>(payload.tagValue));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::CmpEqI32, 0);
+    const size_t nextVariantJump = IrLowererFunctionEmitter(instructions).currentPosition();
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
     if (!body(payload)) {
       return false;
     }
-    endJumps.push_back(instructions.size());
-    instructions.push_back({IrOpcode::Jump, 0});
+    endJumps.push_back(IrLowererFunctionEmitter(instructions).currentPosition());
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Jump, 0);
     patchJumpToHere(instructions, nextVariantJump);
   }
   for (size_t jumpIndex : endJumps) {
@@ -265,10 +272,13 @@ int32_t emitSumPayloadAddress(int32_t sumPtrLocal,
                               const Int32ProviderFn &allocTempLocal,
                               std::vector<IrInstruction> &instructions) {
   const int32_t payloadPtrLocal = allocTempLocal();
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(sumPtrLocal)});
-  instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(2) * IrSlotBytes});
-  instructions.push_back({IrOpcode::AddI64, 0});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(payloadPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(sumPtrLocal));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::PushI64, static_cast<uint64_t>(2) * IrSlotBytes);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(payloadPtrLocal));
   return payloadPtrLocal;
 }
 
@@ -366,7 +376,9 @@ bool emitBuiltinVectorCopyAtDepth(
     elementNeedsCopy = structNeedsCopyHelpers(
         elementStructPath, findCopyHelper, resolveStructSlotLayout, depth + 1, true);
   }
-  auto emit = [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); };
+  auto emit = [&](IrOpcode op, uint64_t imm) {
+    IrLowererFunctionEmitter(instructions).emit(op, imm);
+  };
   auto pushFieldAddress = [&](int32_t recordPtrLocal, uint64_t slot) {
     emit(IrOpcode::LoadLocal, static_cast<uint64_t>(recordPtrLocal));
     emit(IrOpcode::PushI64, slot * IrSlotBytes);
@@ -391,11 +403,11 @@ bool emitBuiltinVectorCopyAtDepth(
       [&](int32_t indexLocal, int32_t limitLocal, const std::function<bool()> &body) {
         emit(IrOpcode::PushI32, 0);
         emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
-        const size_t loopStart = instructions.size();
+        const size_t loopStart = IrLowererFunctionEmitter(instructions).currentPosition();
         emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
         emit(IrOpcode::LoadLocal, static_cast<uint64_t>(limitLocal));
         emit(IrOpcode::CmpLtI32, 0);
-        const size_t loopExit = instructions.size();
+        const size_t loopExit = IrLowererFunctionEmitter(instructions).currentPosition();
         emit(IrOpcode::JumpIfZero, 0);
         if (!body()) {
           return false;
@@ -528,14 +540,18 @@ bool emitStructCopyHelpersAtDepth(
     const uint64_t offsetBytes = static_cast<uint64_t>(field.slotOffset) * IrSlotBytes;
     const int32_t fieldDestPtrLocal = allocTempLocal();
     const int32_t fieldSrcPtrLocal = allocTempLocal();
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal)});
-    instructions.push_back({IrOpcode::PushI64, offsetBytes});
-    instructions.push_back({IrOpcode::AddI64, 0});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(fieldDestPtrLocal)});
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(srcPtrLocal)});
-    instructions.push_back({IrOpcode::PushI64, offsetBytes});
-    instructions.push_back({IrOpcode::AddI64, 0});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(fieldSrcPtrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, offsetBytes);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(fieldDestPtrLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(srcPtrLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, offsetBytes);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(fieldSrcPtrLocal));
     if (ownedArray) {
       if (!emitOwnedArrayFieldCopyAtDepth(fieldDestPtrLocal,
                                           fieldSrcPtrLocal,
@@ -669,7 +685,9 @@ bool emitBuiltinVectorDestroyAtDepth(
     elementNeedsDestroy = structNeedsCopyHelpers(
         elementStructPath, findDestroyHelper, resolveStructSlotLayout, depth + 1, true);
   }
-  auto emit = [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); };
+  auto emit = [&](IrOpcode op, uint64_t imm) {
+    IrLowererFunctionEmitter(instructions).emit(op, imm);
+  };
   auto pushFieldAddress = [&](uint64_t slot) {
     emit(IrOpcode::LoadLocal, static_cast<uint64_t>(recordPtrLocal));
     emit(IrOpcode::PushI64, slot * IrSlotBytes);
@@ -685,7 +703,7 @@ bool emitBuiltinVectorDestroyAtDepth(
   // if (ownsData && data != 0) { destroy the elements; free(data) } then ownsData = data = 0
   pushFieldAddress(4);
   emit(IrOpcode::LoadIndirect, 0);
-  const size_t skipNotOwned = instructions.size();
+  const size_t skipNotOwned = IrLowererFunctionEmitter(instructions).currentPosition();
   emit(IrOpcode::JumpIfZero, 0);
   pushFieldAddress(3);
   emit(IrOpcode::LoadIndirect, 0);
@@ -693,7 +711,7 @@ bool emitBuiltinVectorDestroyAtDepth(
   emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dataLocal));
   emit(IrOpcode::PushI64, 0);
   emit(IrOpcode::CmpNeI64, 0);
-  const size_t skipEmpty = instructions.size();
+  const size_t skipEmpty = IrLowererFunctionEmitter(instructions).currentPosition();
   emit(IrOpcode::JumpIfZero, 0);
   if (elementNeedsDestroy) {
     const int32_t countLocal = allocTempLocal();
@@ -704,11 +722,11 @@ bool emitBuiltinVectorDestroyAtDepth(
     emit(IrOpcode::StoreLocal, static_cast<uint64_t>(countLocal));
     emit(IrOpcode::PushI32, 0);
     emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
-    const size_t loopStart = instructions.size();
+    const size_t loopStart = IrLowererFunctionEmitter(instructions).currentPosition();
     emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
     emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
     emit(IrOpcode::CmpLtI32, 0);
-    const size_t loopExit = instructions.size();
+    const size_t loopExit = IrLowererFunctionEmitter(instructions).currentPosition();
     emit(IrOpcode::JumpIfZero, 0);
     emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dataLocal));
     emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
@@ -792,11 +810,13 @@ bool emitStructDestroyHelpersAtDepth(
       continue;
     }
     const int32_t fieldPtrLocal = allocTempLocal();
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(valuePtrLocal)});
-    instructions.push_back(
-        {IrOpcode::PushI64, static_cast<uint64_t>(fieldIt->slotOffset) * IrSlotBytes});
-    instructions.push_back({IrOpcode::AddI64, 0});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(fieldPtrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(valuePtrLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::PushI64, static_cast<uint64_t>(fieldIt->slotOffset) * IrSlotBytes);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(fieldPtrLocal));
     if (ownedArray) {
       // Elements that need destroy code are destroyed before the buffer goes.
       if (fieldIt->arrayElementNeedsLifecycle &&

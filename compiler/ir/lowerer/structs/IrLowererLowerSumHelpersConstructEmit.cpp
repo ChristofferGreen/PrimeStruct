@@ -22,21 +22,22 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
                                                             const HirDefinitionView &sumDef,
                                                             const HirExprView &initializer,
                                                             const LocalMap &valueLocals) {
-  auto emitLoadSumSlotIndirectForConstruction =
-      [&](int32_t sumPtrLocal, int32_t slotOffset) {
-        function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(sumPtrLocal)});
-        if (slotOffset != 0) {
-          function.instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(slotOffset) * IrSlotBytes});
-          function.instructions.push_back({IrOpcode::AddI64, 0});
-        }
-        function.instructions.push_back({IrOpcode::LoadIndirect, 0});
-      };
+  auto emitLoadSumSlotIndirectForConstruction = [&](int32_t sumPtrLocal, int32_t slotOffset) {
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(sumPtrLocal));
+    if (slotOffset != 0) {
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(slotOffset) * IrSlotBytes);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+    }
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
+  };
   auto emitSumTagComparisonForConstruction =
       [&](int32_t sumPtrLocal, int32_t tagValue) {
         emitLoadSumSlotIndirectForConstruction(sumPtrLocal, 1);
-        function.instructions.push_back(
-            {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(tagValue))});
-        function.instructions.push_back({IrOpcode::CmpEqI32, 0});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(tagValue)));
+        IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::CmpEqI32, 0);
       };
   auto findResultLambdaValueExpr = [](const HirExprView &lambdaExpr) -> HirExprPtr {
     for (size_t i = 0; i < lambdaExpr.bodyArguments().size(); ++i) {
@@ -102,14 +103,16 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     payloadInfo.structSlotCount = payloadStorage.slotCount;
     payloadInfo.index = nextLocal++;
     if (payloadStorage.isAggregate) {
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(sumPtrLocal)});
-      function.instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(2) * IrSlotBytes});
-      function.instructions.push_back({IrOpcode::AddI64, 0});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(sumPtrLocal));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(2) * IrSlotBytes);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
     } else {
       emitLoadSumSlotIndirectForConstruction(sumPtrLocal, 2);
     }
-    function.instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(payloadInfo.index)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(payloadInfo.index));
     if (payloadInfo.valueKind == LocalInfo::ValueKind::String &&
         payloadInfo.structTypeName.empty()) {
       payloadInfo.stringSource = LocalInfo::StringSource::RuntimeIndex;
@@ -154,20 +157,23 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     }
     if (sourcePayload.isAggregate) {
       const int32_t srcPtrLocal = allocTempLocal();
-      function.instructions.push_back(
-          {IrOpcode::LoadLocal, static_cast<uint64_t>(sourceSumPtrLocal)});
-      function.instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(2) * IrSlotBytes});
-      function.instructions.push_back({IrOpcode::AddI64, 0});
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(sourceSumPtrLocal));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::PushI64, static_cast<uint64_t>(2) * IrSlotBytes);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
       const int32_t destPtrLocal = allocTempLocal();
-      function.instructions.push_back(
-          {IrOpcode::AddressOfLocal, static_cast<uint64_t>(targetBaseLocal + 2)});
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(targetBaseLocal + 2));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
       return emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, sourcePayload.slotCount);
     }
     emitLoadSumSlotIndirectForConstruction(sourceSumPtrLocal, 2);
-    function.instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(targetBaseLocal + 2)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(targetBaseLocal + 2));
     return true;
   };
   // An element of a builtin vector of this sum (`values[i]`, `at(values, i)`) is stored inline: its address is
@@ -315,10 +321,11 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       return false;
     }
     const int32_t sourceSumPtrLocal = allocTempLocal();
-    function.instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(sourceSumPtrLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(sourceSumPtrLocal));
     emitLoadSumSlotIndirectForConstruction(sourceSumPtrLocal, 1);
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1));
     std::vector<size_t> endJumps;
     for (const auto &variant : sumDef.sumVariants) {
       int32_t tagValue = 0;
@@ -326,8 +333,9 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
         return false;
       }
       emitSumTagComparisonForConstruction(sourceSumPtrLocal, tagValue);
-      const size_t nextVariantJump = function.instructions.size();
-      function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+      const size_t nextVariantJump =
+          IrLowererFunctionEmitter(function.instructions).currentPosition();
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
       if (variant.hasPayload && !emitCopySumPayload(sumDef,
                                                     variant,
                                                     variant,
@@ -337,8 +345,8 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
                                                     variant.name)) {
         return false;
       }
-      endJumps.push_back(function.instructions.size());
-      function.instructions.push_back({IrOpcode::Jump, 0});
+      endJumps.push_back(IrLowererFunctionEmitter(function.instructions).currentPosition());
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
       patchJumpToHere(function, nextVariantJump);
     }
     for (size_t jumpIndex : endJumps) {
@@ -359,9 +367,10 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
             selectedSumDef, *selection.variant, "sum construction", activeTag)) {
       return false;
     }
-    function.instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(activeTag)});
-    function.instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(targetBaseLocal + 1)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::PushI32, static_cast<uint64_t>(activeTag));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(targetBaseLocal + 1));
     if (!selection.variant->hasPayload) {
       return true;
     }
@@ -375,17 +384,21 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
         return false;
       }
       const int32_t srcPtrLocal = allocTempLocal();
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
       const int32_t destPtrLocal = allocTempLocal();
-      function.instructions.push_back(
-          {IrOpcode::AddressOfLocal, static_cast<uint64_t>(targetBaseLocal + 2)});
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(targetBaseLocal + 2));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
       if (!emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, selection.payloadSlotCount)) {
         return false;
       }
       if (returnEmitStage.isTemporaryStructCopySource(*selection.payloadExpr, selectedLocals)) {
         ir_lowerer::emitDisarmTemporaryStructAfterCopy(
-            [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+            [&](IrOpcode op, uint64_t imm) {
+              IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+            },
             srcPtrLocal,
             selection.payloadStructPath);
       } else if (!isStdlibResultSumDefinition(selectedSumDef)) {
@@ -415,8 +428,8 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     if (!emitExpr(*selection.payloadExpr, selectedLocals)) {
       return false;
     }
-    function.instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(targetBaseLocal + 2)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(targetBaseLocal + 2));
     return true;
   };
   auto emitMappedValueIntoSum = [&](const HirExprView &mappedExpr,
@@ -436,25 +449,29 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       if (!emitExpr(mappedExpr, mappedLocals)) {
         return false;
       }
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(targetBaseLocal + 2)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(targetBaseLocal + 2));
       return true;
     }
     if (!emitExpr(mappedExpr, mappedLocals)) {
       return false;
     }
     const int32_t srcPtrLocal = allocTempLocal();
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
     const int32_t destPtrLocal = allocTempLocal();
-    function.instructions.push_back(
-        {IrOpcode::AddressOfLocal, static_cast<uint64_t>(targetBaseLocal + 2)});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(targetBaseLocal + 2));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
     if (!emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, targetPayload.slotCount)) {
       return false;
     }
     if (returnEmitStage.isTemporaryStructCopySource(mappedExpr, mappedLocals)) {
       ir_lowerer::emitDisarmTemporaryStructAfterCopy(
-          [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+          [&](IrOpcode op, uint64_t imm) {
+            IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+          },
           srcPtrLocal,
           targetPayload.structPath);
     }
@@ -470,11 +487,11 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
           return false;
         }
         const int32_t sourceSumPtrLocal = allocTempLocal();
-        function.instructions.push_back(
-            {IrOpcode::StoreLocal, static_cast<uint64_t>(sourceSumPtrLocal)});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(sourceSumPtrLocal));
         emitLoadSumSlotIndirectForConstruction(sourceSumPtrLocal, 1);
-        function.instructions.push_back(
-            {IrOpcode::StoreLocal, static_cast<uint64_t>(targetBaseLocal + 1)});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(targetBaseLocal + 1));
         std::vector<size_t> endJumps;
         for (const auto &variant : sumDef.sumVariants) {
           int32_t tagValue = 0;
@@ -483,8 +500,9 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
             return false;
           }
           emitSumTagComparisonForConstruction(sourceSumPtrLocal, tagValue);
-          const size_t nextVariantJump = function.instructions.size();
-          function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+          const size_t nextVariantJump =
+              IrLowererFunctionEmitter(function.instructions).currentPosition();
+          IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
           if (variant.hasPayload && !emitCopySumPayload(sumDef,
                                                         variant,
                                                         variant,
@@ -494,8 +512,8 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
                                                         variant.name)) {
             return false;
           }
-          endJumps.push_back(function.instructions.size());
-          function.instructions.push_back({IrOpcode::Jump, 0});
+          endJumps.push_back(IrLowererFunctionEmitter(function.instructions).currentPosition());
+          IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
           patchJumpToHere(function, nextVariantJump);
         }
         for (size_t jumpIndex : endJumps) {
@@ -590,10 +608,10 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       }
       sourceOut.sumDef = sourceSumDef;
       sourceOut.sumPtrLocal = allocTempLocal();
-      function.instructions.push_back(
-          {IrOpcode::LoadLocal, static_cast<uint64_t>(sourceIt->second.index)});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(sourceOut.sumPtrLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(sourceIt->second.index));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(sourceOut.sumPtrLocal));
       return true;
     }
     if (sourceExpr.kind() != HirExprKind::Call) {
@@ -639,9 +657,10 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       }
       sourceOut.sumDef = sourceSumDef;
       sourceOut.sumPtrLocal = allocTempLocal();
-      function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(sourceOut.sumPtrLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(sourceOut.sumPtrLocal));
       return true;
     }
     auto tryMaterializePackedResultCallSource = [&]() -> std::optional<bool> {
@@ -665,9 +684,10 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
         return decoded;
       }
       sourceOut.sumPtrLocal = allocTempLocal();
-      function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(sourceOut.sumPtrLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(sourceOut.sumPtrLocal));
       sourceOut.sumDef = sourceSumDef;
       return true;
     };
@@ -680,8 +700,8 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     }
     sourceOut.sumDef = sourceSumDef;
     sourceOut.sumPtrLocal = allocTempLocal();
-    function.instructions.push_back(
-        {IrOpcode::StoreLocal, static_cast<uint64_t>(sourceOut.sumPtrLocal)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(sourceOut.sumPtrLocal));
     return true;
   };
   auto tryEmitLoweredResultMapIntoLocal = [&]() -> std::optional<bool> {
@@ -735,11 +755,13 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     }
 
     emitSumTagComparisonForConstruction(source.sumPtrLocal, sourceOkTag);
-    const size_t jumpErrorIndex = function.instructions.size();
-    function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+    const size_t jumpErrorIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
 
-    function.instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(targetOkTag)});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::PushI32, static_cast<uint64_t>(targetOkTag));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1));
     LocalMap lambdaLocals = valueLocals;
     if (!bindSumPayloadLocal(*source.sumDef,
                              *sourceOkVariant,
@@ -759,13 +781,15 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
                                 baseLocal)) {
       return false;
     }
-    const size_t jumpEndIndex = function.instructions.size();
-    function.instructions.push_back({IrOpcode::Jump, 0});
+    const size_t jumpEndIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
 
-    const size_t errorIndex = function.instructions.size();
+    const size_t errorIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
     patchJumpTarget(function, jumpErrorIndex, static_cast<uint64_t>(errorIndex));
-    function.instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(targetErrorTag)});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::PushI32, static_cast<uint64_t>(targetErrorTag));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1));
     if (!emitCopySumPayload(*source.sumDef,
                             *sourceErrorVariant,
                             *targetErrorVariant,
@@ -776,7 +800,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       return false;
     }
 
-    const size_t endIndex = function.instructions.size();
+    const size_t endIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
     patchJumpTarget(function, jumpEndIndex, static_cast<uint64_t>(endIndex));
     return true;
   };
@@ -830,8 +854,8 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     }
 
     emitSumTagComparisonForConstruction(source.sumPtrLocal, sourceOkTag);
-    const size_t jumpErrorIndex = function.instructions.size();
-    function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+    const size_t jumpErrorIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
 
     LocalMap lambdaLocals = valueLocals;
     if (!bindSumPayloadLocal(*source.sumDef,
@@ -848,13 +872,15 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     if (!emitAndThenResultIntoSum(*chainedResultExpr, lambdaLocals, baseLocal)) {
       return false;
     }
-    const size_t jumpEndIndex = function.instructions.size();
-    function.instructions.push_back({IrOpcode::Jump, 0});
+    const size_t jumpEndIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
 
-    const size_t errorIndex = function.instructions.size();
+    const size_t errorIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
     patchJumpTarget(function, jumpErrorIndex, static_cast<uint64_t>(errorIndex));
-    function.instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(targetErrorTag)});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::PushI32, static_cast<uint64_t>(targetErrorTag));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1));
     if (!emitCopySumPayload(*source.sumDef,
                             *sourceErrorVariant,
                             *targetErrorVariant,
@@ -865,7 +891,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       return false;
     }
 
-    const size_t endIndex = function.instructions.size();
+    const size_t endIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
     patchJumpTarget(function, jumpEndIndex, static_cast<uint64_t>(endIndex));
     return true;
   };
@@ -937,15 +963,19 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     }
 
     emitSumTagComparisonForConstruction(left.sumPtrLocal, leftOkTag);
-    const size_t jumpLeftErrorIndex = function.instructions.size();
-    function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+    const size_t jumpLeftErrorIndex =
+        IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
 
     emitSumTagComparisonForConstruction(right.sumPtrLocal, rightOkTag);
-    const size_t jumpRightErrorIndex = function.instructions.size();
-    function.instructions.push_back({IrOpcode::JumpIfZero, 0});
+    const size_t jumpRightErrorIndex =
+        IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::JumpIfZero, 0);
 
-    function.instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(targetOkTag)});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::PushI32, static_cast<uint64_t>(targetOkTag));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1));
     LocalMap lambdaLocals = valueLocals;
     if (!bindSumPayloadLocal(*left.sumDef,
                              *leftOkVariant,
@@ -973,13 +1003,15 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
                                 baseLocal)) {
       return false;
     }
-    const size_t jumpEndIndex = function.instructions.size();
-    function.instructions.push_back({IrOpcode::Jump, 0});
+    const size_t jumpEndIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
 
-    const size_t leftErrorIndex = function.instructions.size();
+    const size_t leftErrorIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
     patchJumpTarget(function, jumpLeftErrorIndex, static_cast<uint64_t>(leftErrorIndex));
-    function.instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(targetErrorTag)});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::PushI32, static_cast<uint64_t>(targetErrorTag));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1));
     if (!emitCopySumPayload(*left.sumDef,
                             *leftErrorVariant,
                             *targetErrorVariant,
@@ -989,13 +1021,17 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
                             "left error")) {
       return false;
     }
-    const size_t jumpAfterLeftErrorIndex = function.instructions.size();
-    function.instructions.push_back({IrOpcode::Jump, 0});
+    const size_t jumpAfterLeftErrorIndex =
+        IrLowererFunctionEmitter(function.instructions).currentPosition();
+    IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::Jump, 0);
 
-    const size_t rightErrorIndex = function.instructions.size();
+    const size_t rightErrorIndex =
+        IrLowererFunctionEmitter(function.instructions).currentPosition();
     patchJumpTarget(function, jumpRightErrorIndex, static_cast<uint64_t>(rightErrorIndex));
-    function.instructions.push_back({IrOpcode::PushI32, static_cast<uint64_t>(targetErrorTag)});
-    function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::PushI32, static_cast<uint64_t>(targetErrorTag));
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + 1));
     if (!emitCopySumPayload(*right.sumDef,
                             *rightErrorVariant,
                             *targetErrorVariant,
@@ -1006,7 +1042,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       return false;
     }
 
-    const size_t endIndex = function.instructions.size();
+    const size_t endIndex = IrLowererFunctionEmitter(function.instructions).currentPosition();
     patchJumpTarget(function, jumpEndIndex, static_cast<uint64_t>(endIndex));
     patchJumpTarget(function, jumpAfterLeftErrorIndex, static_cast<uint64_t>(endIndex));
     return true;

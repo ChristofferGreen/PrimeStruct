@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "calls/IrLowererDirectDefinitionCall.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -225,9 +226,9 @@ RuleResult tryEmitInternalSoaMetadataRead(const DirectDefinitionCallServices &s,
         return false;
       }
       const uint64_t slotOffset = metadataLeaf == "field_capacity" ? IrSlotBytes * 2 : IrSlotBytes;
-      s.instructions.push_back({IrOpcode::PushI64, slotOffset});
-      s.instructions.push_back({IrOpcode::AddI64, 0});
-      s.instructions.push_back({IrOpcode::LoadIndirect, 0});
+      IrLowererFunctionEmitter(s.instructions).emit(IrOpcode::PushI64, slotOffset);
+      IrLowererFunctionEmitter(s.instructions).emit(IrOpcode::AddI64, 0);
+      IrLowererFunctionEmitter(s.instructions).emit(IrOpcode::LoadIndirect, 0);
       return true;
     }
   }
@@ -240,9 +241,9 @@ RuleResult tryEmitInternalSoaMetadataRead(const DirectDefinitionCallServices &s,
       return false;
     }
     const uint64_t slotOffset = isSimpleCallName(expr, "field_count") ? 1ull : 2ull;
-    s.instructions.push_back({IrOpcode::PushI64, slotOffset * IrSlotBytes});
-    s.instructions.push_back({IrOpcode::AddI64, 0});
-    s.instructions.push_back({IrOpcode::LoadIndirect, 0});
+    IrLowererFunctionEmitter(s.instructions).emit(IrOpcode::PushI64, slotOffset * IrSlotBytes);
+    IrLowererFunctionEmitter(s.instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(s.instructions).emit(IrOpcode::LoadIndirect, 0);
     return true;
   }
   return std::nullopt;

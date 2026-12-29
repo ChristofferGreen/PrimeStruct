@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "operators/IrLowererOperatorExpLogHyperbolicHelpers.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -31,7 +32,7 @@ emitExpOperatorExpr(const HirExprView &expr,
   // The argument is widened to f64, and an f32 result narrowed once at the end.
   const bool isF32 = argKind == LocalInfo::ValueKind::Float32;
   if (isF32) {
-    instructions.push_back({IrOpcode::ConvertF32ToF64, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::ConvertF32ToF64, 0);
   }
   MathEmitter f64(LocalInfo::ValueKind::Float64, instructions);
   const int32_t tempX = allocTempLocal();
@@ -56,7 +57,7 @@ emitExpOperatorExpr(const HirExprView &expr,
   emitPreciseExp(f64, allocTempLocal, tempX, tempLo, tempOut);
   f64.load(tempOut);
   if (isF32) {
-    instructions.push_back({IrOpcode::ConvertF64ToF32, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::ConvertF64ToF32, 0);
   }
   return OperatorArcHyperbolicEmitResult::Handled;
 }
@@ -84,7 +85,7 @@ emitLogOperatorExpr(const HirExprView &expr,
   }
   const bool isF32 = argKind == LocalInfo::ValueKind::Float32;
   if (isF32) {
-    instructions.push_back({IrOpcode::ConvertF32ToF64, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::ConvertF32ToF64, 0);
   }
   MathEmitter f64(LocalInfo::ValueKind::Float64, instructions);
   const int32_t tempX = allocTempLocal();
@@ -114,7 +115,7 @@ emitLogOperatorExpr(const HirExprView &expr,
   }
   f64.load(tempOut);
   if (isF32) {
-    instructions.push_back({IrOpcode::ConvertF64ToF32, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::ConvertF64ToF32, 0);
   }
   return OperatorArcHyperbolicEmitResult::Handled;
 }
@@ -229,7 +230,7 @@ emitArcHyperbolicBuiltinExpr(const HirExprView &expr,
   fe.load(tempX).load(tempX).mul().store(tempX2);
 
   fe.load(tempX2).push(1.0);
-  instructions.push_back({arcHyperName == "asinh" ? fe.ops.add : fe.ops.sub, 0});
+  IrLowererFunctionEmitter(instructions).emit(arcHyperName == "asinh" ? fe.ops.add : fe.ops.sub, 0);
   fe.store(tempInner);
 
   emitSqrtSeries(fe, allocTempLocal, tempInner, tempSqrt);

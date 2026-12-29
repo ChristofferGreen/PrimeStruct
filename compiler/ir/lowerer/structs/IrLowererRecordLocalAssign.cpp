@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "structs/IrLowererRecordLocalAssign.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -26,13 +27,16 @@ bool emitAssignToRecordLocal(ConversionsAndCallsOperatorContext &context,
     return false;
   }
   const int32_t destPtrLocal = context.allocTempLocal();
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(recordAddressLocal)});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(recordAddressLocal));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
   if (!context.emitExpr(rhsExpr, context.localsIn)) {
     return false;
   }
   const int32_t srcPtrLocal = context.allocTempLocal();
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
   const bool copied =
       context.emitOwnedStructAssign
           ? context.emitOwnedStructAssign(
@@ -41,7 +45,8 @@ bool emitAssignToRecordLocal(ConversionsAndCallsOperatorContext &context,
   if (!copied) {
     return false;
   }
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(recordAddressLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(recordAddressLocal));
   return true;
 }
 

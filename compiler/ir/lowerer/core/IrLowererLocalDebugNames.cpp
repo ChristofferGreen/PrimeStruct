@@ -103,7 +103,7 @@ void addStructBlock(IrFunction &function,
 // The frame slot a statement made into the address of its own block: the `AddressOfLocal` the binding stores into
 // the local's slot. -1 when the local only holds the address of a block that lives elsewhere.
 int32_t ownedBlockBase(const IrFunction &function, size_t firstInstruction, int32_t localSlot) {
-  for (size_t i = firstInstruction; i + 1 < function.instructions.size(); ++i) {
+  for (size_t i = firstInstruction; i + 1 < emittedInstructionCount(function); ++i) {
     const IrInstruction &address = instructionAt(function, i);
     const IrInstruction &store = instructionAt(function, i + 1);
     if (address.op == IrOpcode::AddressOfLocal && store.op == IrOpcode::StoreLocal &&

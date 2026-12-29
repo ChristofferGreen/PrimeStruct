@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "inline/IrLowererLowerInlineCallStatementStep.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -19,12 +20,16 @@ bool runLowerInlineCallStatementStep(const LowerInlineCallStatementStepInput &in
     return false;
   }
 
-  const size_t startInstructionIndex = input.function->instructions.size();
+  const size_t startInstructionIndex =
+      IrLowererFunctionEmitter(input.function->instructions).currentPosition();
   if (!input.emitStatement(stmt)) {
     return false;
   }
   input.appendInstructionSourceRange(
-      input.function->name, stmt, startInstructionIndex, input.function->instructions.size());
+      input.function->name,
+      stmt,
+      startInstructionIndex,
+      IrLowererFunctionEmitter(input.function->instructions).currentPosition());
   return true;
 }
 

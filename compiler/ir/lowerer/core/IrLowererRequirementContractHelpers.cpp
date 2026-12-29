@@ -33,9 +33,9 @@ bool emitContractChecks(const HirDefinitionView &definition,
         std::string(messagePrefix) + definition.fullPath + ": " + check.sourceText;
     const uint64_t flags = encodePrintFlags(true, true);
     const int32_t messageIndex = internString(message);
-    function.instructions.push_back(
-        {IrOpcode::PrintString,
-         encodePrintStringImm(static_cast<uint64_t>(messageIndex), flags)});
+    IrLowererFunctionEmitter(function.instructions)
+        .emit(IrOpcode::PrintString,
+              encodePrintStringImm(static_cast<uint64_t>(messageIndex), flags));
     RuntimeErrorsTrapScope::emitExitWithCodeThree(function);
     patchJumpToHere(function, jumpOverFailIndex);
   }
@@ -151,7 +151,8 @@ bool lowerRealCallEnsureContracts(const HirDefinitionView &callee,
   IrLowererFunctionEmitter emitter(function);
   const uint64_t epilogue = emitter.currentPosition();
   emitter.rewriteReturnExitsToJump(bodyStart, epilogue);
-  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal));
   if (!lowerEnsureContracts(callee,
                             calleeLocals,
                             resultLocal,
@@ -162,8 +163,10 @@ bool lowerRealCallEnsureContracts(const HirDefinitionView &callee,
                             error)) {
     return false;
   }
-  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
-  function.instructions.push_back({wide ? IrOpcode::ReturnI64 : IrOpcode::ReturnI32, 0});
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal));
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(wide ? IrOpcode::ReturnI64 : IrOpcode::ReturnI32, 0);
   return true;
 }
 

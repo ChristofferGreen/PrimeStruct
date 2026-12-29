@@ -116,8 +116,10 @@ bool InlineExpansion::bindParameters() {
                 return emitStructCopySlots(destBaseLocal, srcPtrLocal, slotCount);
               },
           .allocTempLocal = [&]() { return allocTempLocal(); },
-          .emitInstruction = [&](IrOpcode op,
-                                 uint64_t imm) { function.instructions.push_back({op, imm}); },
+          .emitInstruction =
+              [&](IrOpcode op, uint64_t imm) {
+                IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+              },
           .trackFileHandleLocal =
               [&](int32_t localIndex) { fileScopeStack.back().push_back(localIndex); },
           .error = error,
@@ -150,7 +152,8 @@ bool InlineExpansion::bindParameters() {
             infoError.clear();
             return true;
           },
-          .instructionCount = [&]() { return function.instructions.size(); },
+          .instructionCount =
+              [&]() { return IrLowererFunctionEmitter(function.instructions).currentPosition(); },
           .patchInstructionImm =
               [&](size_t index, uint64_t target) {
                 patchJumpTarget(function, index, static_cast<uint64_t>(target));
@@ -329,10 +332,10 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParame
           return ParameterOwnership::Failed;
         }
         const int32_t recordPtrLocal = allocTempLocal();
-        function.instructions.push_back(
-            {IrOpcode::AddressOfLocal, static_cast<uint64_t>(recordBaseLocal)});
-        function.instructions.push_back(
-            {IrOpcode::StoreLocal, static_cast<uint64_t>(recordPtrLocal)});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(recordBaseLocal));
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(recordPtrLocal));
         if (!ir_lowerer::emitBuiltinVectorCopyFromPtrs(
                 recordPtrLocal,
                 vectorInfo.index,
@@ -351,10 +354,10 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParame
                 error)) {
           return ParameterOwnership::Failed;
         }
-        function.instructions.push_back(
-            {IrOpcode::LoadLocal, static_cast<uint64_t>(recordPtrLocal)});
-        function.instructions.push_back(
-            {IrOpcode::StoreLocal, static_cast<uint64_t>(vectorInfo.index)});
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(recordPtrLocal));
+        IrLowererFunctionEmitter(function.instructions)
+            .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(vectorInfo.index));
       }
       std::string destroyElementPath;
       if (!elementStructPath.empty() &&
@@ -375,9 +378,9 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParame
         return ParameterOwnership::Handled;
       }
       vectorInfo.dropFlagLocal = allocTempLocal();
-      function.instructions.push_back({IrOpcode::PushI32, 1});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(vectorInfo.dropFlagLocal)});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 1);
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(vectorInfo.dropFlagLocal));
       LowerSetupStageState::DropEntry entry{
           vectorInfo.index, vectorInfo.dropFlagLocal, destroyElementPath};
       entry.builtinVectorElementSlots =
@@ -413,13 +416,15 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerArgsPackParameter(
       const int32_t flagLocal = allocTempLocal();
       const uint64_t offsetBytes =
           static_cast<uint64_t>(1 + element * packInfo.structSlotCount) * IrSlotBytes;
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(packInfo.index)});
-      function.instructions.push_back({IrOpcode::PushI64, offsetBytes});
-      function.instructions.push_back({IrOpcode::AddI64, 0});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(elementPtrLocal)});
-      function.instructions.push_back({IrOpcode::PushI32, 1});
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(flagLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(packInfo.index));
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, offsetBytes);
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(elementPtrLocal));
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 1);
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(flagLocal));
       setupStage.dropEntries.push_back({elementPtrLocal, flagLocal, packInfo.structTypeName});
       fileScopeStack.back().push_back(-static_cast<int32_t>(setupStage.dropEntries.size()));
     }
@@ -451,9 +456,9 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerOwnedValueParameter
         sumDef != nullptr && sumHelpers.sumPayloadsNeedDestroy(*sumDef)) {
       LocalInfo &sumInfo = ownedIt->second;
       sumInfo.dropFlagLocal = allocTempLocal();
-      function.instructions.push_back({IrOpcode::PushI32, 1});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(sumInfo.dropFlagLocal)});
+      IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 1);
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(sumInfo.dropFlagLocal));
       LowerSetupStageState::DropEntry entry{sumInfo.index, sumInfo.dropFlagLocal, sumDef->fullPath};
       entry.sumDef = sumDef;
       setupStage.dropEntries.push_back(std::move(entry));
@@ -476,9 +481,9 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerOwnedValueParameter
   }
   LocalInfo &ownedInfo = ownedIt->second;
   ownedInfo.dropFlagLocal = allocTempLocal();
-  function.instructions.push_back({IrOpcode::PushI32, 1});
-  function.instructions.push_back(
-      {IrOpcode::StoreLocal, static_cast<uint64_t>(ownedInfo.dropFlagLocal)});
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI32, 1);
+  IrLowererFunctionEmitter(function.instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ownedInfo.dropFlagLocal));
   setupStage.dropEntries.push_back(
       {ownedInfo.index, ownedInfo.dropFlagLocal, ownedInfo.structTypeName});
   fileScopeStack.back().push_back(-static_cast<int32_t>(setupStage.dropEntries.size()));

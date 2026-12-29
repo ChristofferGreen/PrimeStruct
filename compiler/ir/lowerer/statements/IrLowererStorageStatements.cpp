@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "statements/IrLowererStorageStatements.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -27,7 +28,7 @@ std::optional<bool> tryLowerUninitializedInitDropStatement(const StatementServic
     // The initialized storage (a container slot, for example) owns the value now.
     ir_lowerer::emitReleaseDropFlag(
         localsIn, stmt.args()[1].name(), [&](IrOpcode op, uint64_t imm) {
-          s.function.instructions.push_back({op, imm});
+          IrLowererFunctionEmitter(s.function.instructions).emit(op, imm);
         });
   }
   const auto uninitializedInitDropResult = ir_lowerer::tryEmitUninitializedStorageInitDropStatement(

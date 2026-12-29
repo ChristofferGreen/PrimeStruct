@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "emit/IrLowererNameLiteralEmit.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -19,11 +20,13 @@ using TaskSpawnSite = LowerSetupStageState::TaskSpawnSite;
 // it lent back to their owners and frees the block.
 void emitTaskBlockRelease(std::vector<IrInstruction> &instructions, const TaskSpawnSite &site) {
   for (const int32_t dropFlagLocal : site.lentArgumentDropFlags) {
-    instructions.push_back({IrOpcode::PushI32, 1});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(dropFlagLocal)});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 1);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(dropFlagLocal));
   }
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(site.blockLocal)});
-  instructions.push_back({IrOpcode::HeapFree, 0});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(site.blockLocal));
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::HeapFree, 0);
 }
 
 // A struct result: the task wrote it at the block's start, and the binding's own block takes it over.
@@ -31,15 +34,17 @@ bool emitTaskStructResultTakeOver(const NameLiteralServices &s,
                                   const LocalInfo &local,
                                   const TaskSpawnSite &site) {
   auto &instructions = s.setupStage.function.instructions;
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(site.handleLocal)});
-  instructions.push_back({IrOpcode::TaskWait, 0});
-  instructions.push_back({IrOpcode::Pop, 0});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(site.handleLocal));
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::TaskWait, 0);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
   if (!emitStructCopyFromPtrs(instructions, local.index, site.blockLocal, site.resultSlots)) {
     return false;
   }
   if (local.dropFlagLocal >= 0) {
-    instructions.push_back({IrOpcode::PushI32, 1});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(local.dropFlagLocal)});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 1);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(local.dropFlagLocal));
   }
   emitTaskBlockRelease(instructions, site);
   return true;
@@ -49,12 +54,13 @@ bool emitTaskStructResultTakeOver(const NameLiteralServices &s,
 // the value, and the waiter owns the vector it holds.
 bool emitTaskVectorResultWait(const NameLiteralServices &s, const TaskSpawnSite &vectorSite) {
   auto &instructions = s.setupStage.function.instructions;
-  instructions.push_back({IrOpcode::TaskWait, 0});
-  instructions.push_back({IrOpcode::Pop, 0});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::TaskWait, 0);
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
   const int32_t destPtrLocal = s.allocTempLocal();
-  instructions.push_back(
-      {IrOpcode::AddressOfLocal, static_cast<uint64_t>(vectorSite.resultRecordLocal)});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(vectorSite.resultRecordLocal));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
   if (!emitStructCopyFromPtrs(
           instructions, destPtrLocal, vectorSite.blockLocal, vectorSite.resultSlots, [&]() {
             return s.allocTempLocal();
@@ -62,8 +68,8 @@ bool emitTaskVectorResultWait(const NameLiteralServices &s, const TaskSpawnSite 
     return false;
   }
   emitTaskBlockRelease(instructions, vectorSite);
-  instructions.push_back(
-      {IrOpcode::AddressOfLocal, static_cast<uint64_t>(vectorSite.resultRecordLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(vectorSite.resultRecordLocal));
   return true;
 }
 
@@ -78,7 +84,7 @@ bool emitTaskHandleWait(const NameLiteralServices &s, const LocalInfo &local) {
       return emitTaskVectorResultWait(s, vectorSite);
     }
   }
-  instructions.push_back({IrOpcode::TaskWait, 0});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::TaskWait, 0);
   if (local.taskSpawnSite >= 0) {
     emitTaskBlockRelease(instructions,
                          s.setupStage.taskSpawnSites[static_cast<size_t>(local.taskSpawnSite)]);
@@ -100,7 +106,8 @@ bool emitLocalRead(const NameLiteralServices &s, const LocalInfo &local) {
               "(whole-value uses other than copies, passing and returning are not built)";
     return false;
   }
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(local.index)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(local.index));
   if (local.isTaskHandle) {
     return emitTaskHandleWait(s, local);
   }
@@ -109,7 +116,7 @@ bool emitLocalRead(const NameLiteralServices &s, const LocalInfo &local) {
       (!local.structTypeName.empty() || local.referenceToArray || local.referenceToVector ||
        hasKeyValueKinds(local) || local.referenceToBuffer);
   if (local.kind == LocalInfo::Kind::Reference && !isAggregateReference) {
-    instructions.push_back({IrOpcode::LoadIndirect, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
   }
   return true;
 }
@@ -123,7 +130,7 @@ bool emitIntegerLiteral(const NameLiteralServices &s, const HirExprView &expr) {
     IrInstruction inst;
     inst.op = IrOpcode::PushI64;
     inst.imm = expr.literalValue();
-    instructions.push_back(inst);
+    IrLowererFunctionEmitter(instructions).emit(inst);
     return true;
   }
   int64_t value = static_cast<int64_t>(expr.literalValue());
@@ -134,7 +141,7 @@ bool emitIntegerLiteral(const NameLiteralServices &s, const HirExprView &expr) {
   IrInstruction inst;
   inst.op = IrOpcode::PushI32;
   inst.imm = static_cast<int32_t>(value);
-  instructions.push_back(inst);
+  IrLowererFunctionEmitter(instructions).emit(inst);
   return true;
 }
 
@@ -144,8 +151,8 @@ bool emitStringLiteral(const NameLiteralServices &s, const HirExprView &expr) {
     return false;
   }
   int32_t index = s.internString(decoded);
-  s.setupStage.function.instructions.push_back(
-      {stringLiteralPushOp(IrOpcode::PushI64), static_cast<uint64_t>(index)});
+  IrLowererFunctionEmitter(s.setupStage.function.instructions)
+      .emit(stringLiteralPushOp(IrOpcode::PushI64), static_cast<uint64_t>(index));
   return true;
 }
 
@@ -153,7 +160,7 @@ bool emitBoolLiteral(const NameLiteralServices &s, const HirExprView &expr) {
   IrInstruction inst;
   inst.op = IrOpcode::PushI32;
   inst.imm = expr.boolValue ? 1 : 0;
-  s.setupStage.function.instructions.push_back(inst);
+  IrLowererFunctionEmitter(s.setupStage.function.instructions).emit(inst);
   return true;
 }
 
@@ -178,7 +185,7 @@ bool emitNameExpr(const NameLiteralServices &s, const HirExprView &expr, const L
     }
     uint64_t bits = 0;
     std::memcpy(&bits, &value, sizeof(bits));
-    s.setupStage.function.instructions.push_back({IrOpcode::PushF64, bits});
+    IrLowererFunctionEmitter(s.setupStage.function.instructions).emit(IrOpcode::PushF64, bits);
     return true;
   }
   s.error = "native backend does not know identifier: " + expr.name();

@@ -107,18 +107,18 @@ private:
       switch (generatedPrimitiveDefaultKind()) {
       case LocalInfo::ValueKind::Int32:
       case LocalInfo::ValueKind::Bool:
-        instructions.push_back({IrOpcode::PushI32, 0});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 0);
         return true;
       case LocalInfo::ValueKind::Int64:
       case LocalInfo::ValueKind::UInt64:
       case LocalInfo::ValueKind::UInt8:
-        instructions.push_back({IrOpcode::PushI64, 0});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 0);
         return true;
       case LocalInfo::ValueKind::Float32:
-        instructions.push_back({IrOpcode::PushF32, 0});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushF32, 0);
         return true;
       case LocalInfo::ValueKind::Float64:
-        instructions.push_back({IrOpcode::PushF64, 0});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushF64, 0);
         return true;
       default:
         break;
@@ -228,8 +228,10 @@ private:
                 },
                 emitStringIndexOutOfBounds,
                 emitArrayIndexOutOfBounds,
-                [&]() { return instructions.size(); },
-                [&](IrOpcode opcode, uint64_t imm) { instructions.push_back({opcode, imm}); },
+                [&]() { return IrLowererFunctionEmitter(instructions).currentPosition(); },
+                [&](IrOpcode opcode, uint64_t imm) {
+                  IrLowererFunctionEmitter(instructions).emit(opcode, imm);
+                },
                 [&](size_t instructionIndex, uint64_t imm) {
                   patchJumpTarget(instructions, instructionIndex, static_cast<uint64_t>(imm));
                 },
@@ -310,7 +312,7 @@ private:
         if (!emitExpr(rewrittenStringTarget, localsIn)) {
           return false;
         }
-        instructions.push_back({IrOpcode::LoadStringLength, 0});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadStringLength, 0);
         return true;
       }
       auto semanticFactTypeText = [&](SymbolId typeTextId, const std::string &fallback) {
@@ -365,7 +367,7 @@ private:
         if (!emitExpr(stringCountTarget, localsIn)) {
           return false;
         }
-        instructions.push_back({IrOpcode::LoadStringLength, 0});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadStringLength, 0);
         return true;
       }
     }
@@ -567,7 +569,9 @@ private:
         [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
           return emitExpr(valueExpr, valueLocals);
         },
-        [&](IrOpcode opcode, uint64_t imm) { instructions.push_back({opcode, imm}); },
+        [&](IrOpcode opcode, uint64_t imm) {
+          IrLowererFunctionEmitter(instructions).emit(opcode, imm);
+        },
         error);
     if (countAccessResult == CountAccessCallEmitResult::Emitted) {
       return true;

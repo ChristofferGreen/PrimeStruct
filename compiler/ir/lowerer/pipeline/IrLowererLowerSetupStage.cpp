@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirProgramView.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
@@ -451,9 +452,9 @@ bool registerRealCallOwnedParameters(
           vectorInfo.vectorElementLifecyclePath = elementStructPath;
         }
         vectorInfo.dropFlagLocal = allocTempLocal();
-        instructions.push_back({IrOpcode::PushI32, 1});
-        instructions.push_back(
-            {IrOpcode::StoreLocal, static_cast<uint64_t>(vectorInfo.dropFlagLocal)});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 1);
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(vectorInfo.dropFlagLocal));
         LowerSetupStageState::DropEntry entry{
             vectorInfo.index, vectorInfo.dropFlagLocal, destroyElementPath};
         entry.builtinVectorElementSlots =
@@ -474,9 +475,9 @@ bool registerRealCallOwnedParameters(
           sumDef != nullptr) {
         LocalInfo &sumInfo = ownedIt->second;
         sumInfo.dropFlagLocal = allocTempLocal();
-        instructions.push_back({IrOpcode::PushI32, 1});
-        instructions.push_back(
-            {IrOpcode::StoreLocal, static_cast<uint64_t>(sumInfo.dropFlagLocal)});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 1);
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(sumInfo.dropFlagLocal));
         LowerSetupStageState::DropEntry entry{
             sumInfo.index, sumInfo.dropFlagLocal, sumDef->fullPath};
         entry.sumDef = sumDef;
@@ -496,8 +497,9 @@ bool registerRealCallOwnedParameters(
     }
     LocalInfo &ownedInfo = ownedIt->second;
     ownedInfo.dropFlagLocal = allocTempLocal();
-    instructions.push_back({IrOpcode::PushI32, 1});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ownedInfo.dropFlagLocal)});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 1);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ownedInfo.dropFlagLocal));
     dropEntries.push_back({ownedInfo.index, ownedInfo.dropFlagLocal, ownedInfo.structTypeName});
     fileScopeStack.back().push_back(-static_cast<int32_t>(dropEntries.size()));
   }

@@ -182,9 +182,9 @@ std::optional<bool> tryEmitInternalSoaMetadataCall(const HirExprView &nativeTail
     return false;
   }
   const uint64_t slotOffset = metadataLeaf == "field_capacity" ? IrSlotBytes * 2 : IrSlotBytes;
-  function.instructions.push_back({IrOpcode::PushI64, slotOffset});
-  function.instructions.push_back({IrOpcode::AddI64, 0});
-  function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::PushI64, slotOffset);
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::AddI64, 0);
+  IrLowererFunctionEmitter(function.instructions).emit(IrOpcode::LoadIndirect, 0);
   return true;
 }
 
@@ -286,9 +286,12 @@ std::optional<bool> tryEmitNativeCallTailRule(const HirExprView &nativeTailExpr,
           .emitStringIndexOutOfBounds = [&]() { emitStringIndexOutOfBounds(); },
           .emitMapKeyNotFound = [&]() { emitMapKeyNotFound(); },
           .emitArrayIndexOutOfBounds = [&]() { emitArrayIndexOutOfBounds(); },
-          .instructionCount = [&]() { return function.instructions.size(); },
-          .emitInstruction = [&](IrOpcode op,
-                                 uint64_t imm) { function.instructions.push_back({op, imm}); },
+          .instructionCount =
+              [&]() { return IrLowererFunctionEmitter(function.instructions).currentPosition(); },
+          .emitInstruction =
+              [&](IrOpcode op, uint64_t imm) {
+                IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+              },
           .patchInstructionImm =
               [&](size_t instructionIndex, uint64_t imm) {
                 patchJumpTarget(function, instructionIndex, static_cast<uint64_t>(imm));

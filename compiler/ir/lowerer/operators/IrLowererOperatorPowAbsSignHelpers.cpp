@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "operators/IrLowererOperatorPowAbsSignHelpers.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -52,14 +53,14 @@ emitPowAbsSignOperatorExpr(const HirExprView &expr,
           return OperatorPowAbsSignEmitResult::Error;
         }
         if (isF32) {
-          instructions.push_back({IrOpcode::ConvertF32ToF64, 0});
+          IrLowererFunctionEmitter(instructions).emit(IrOpcode::ConvertF32ToF64, 0);
         }
         f64.store(local);
       }
       emitPrecisePow(f64, allocTempLocal, tempBase, tempExponent, tempOut);
       f64.load(tempOut);
       if (isF32) {
-        instructions.push_back({IrOpcode::ConvertF64ToF32, 0});
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::ConvertF64ToF32, 0);
       }
       return OperatorPowAbsSignEmitResult::Handled;
     }
@@ -107,7 +108,7 @@ emitPowAbsSignOperatorExpr(const HirExprView &expr,
       fe.patch(jumpNonNegative);
     }
 
-    instructions.push_back({pushOp, 1});
+    IrLowererFunctionEmitter(instructions).emit(pushOp, 1);
     fe.store(tempOut);
 
     const size_t loopStart = fe.here();
@@ -117,14 +118,14 @@ emitPowAbsSignOperatorExpr(const HirExprView &expr,
 
     fe.load(tempOut).load(tempBase).op(mulOp);
     if (mulOp == IrOpcode::MulI32) {
-      instructions.push_back({IrOpcode::SextI32, 0}); // i32 wraps at 32 bits
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::SextI32, 0); // i32 wraps at 32 bits
     } else if (powKind == LocalInfo::ValueKind::UInt8) {
-      instructions.push_back({IrOpcode::ZextU8, 0}); // u8 wraps at 8 bits
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::ZextU8, 0); // u8 wraps at 8 bits
     }
     fe.store(tempOut);
 
     fe.load(tempExp);
-    instructions.push_back({pushOp, 1});
+    IrLowererFunctionEmitter(instructions).emit(pushOp, 1);
     fe.op(subOp).store(tempExp);
 
     fe.jumpTo(loopStart);
@@ -158,8 +159,8 @@ emitPowAbsSignOperatorExpr(const HirExprView &expr,
         fe.push(0.0);
         return;
       }
-      instructions.push_back(
-          {argKind == LocalInfo::ValueKind::Int32 ? IrOpcode::PushI32 : IrOpcode::PushI64, 0});
+      IrLowererFunctionEmitter(instructions)
+          .emit(argKind == LocalInfo::ValueKind::Int32 ? IrOpcode::PushI32 : IrOpcode::PushI64, 0);
     };
     auto pushOne = [&](double value) {
       if (argKind == LocalInfo::ValueKind::Float32 || argKind == LocalInfo::ValueKind::Float64) {
@@ -167,11 +168,11 @@ emitPowAbsSignOperatorExpr(const HirExprView &expr,
         return;
       }
       if (argKind == LocalInfo::ValueKind::Int32) {
-        instructions.push_back(
-            {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(value))});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(value)));
       } else {
-        instructions.push_back(
-            {IrOpcode::PushI64, static_cast<uint64_t>(static_cast<int64_t>(value))});
+        IrLowererFunctionEmitter(instructions)
+            .emit(IrOpcode::PushI64, static_cast<uint64_t>(static_cast<int64_t>(value)));
       }
     };
 
@@ -198,7 +199,7 @@ emitPowAbsSignOperatorExpr(const HirExprView &expr,
       size_t useValue = fe.jumpIfZero();
       fe.load(tempValue).op(negOp);
       if (negOp == IrOpcode::NegI32) {
-        instructions.push_back({IrOpcode::SextI32, 0}); // abs(i32 min) wraps
+        IrLowererFunctionEmitter(instructions).emit(IrOpcode::SextI32, 0); // abs(i32 min) wraps
       }
       fe.store(tempOut);
       size_t jumpToEnd = fe.jump();

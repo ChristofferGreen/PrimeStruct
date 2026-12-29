@@ -241,11 +241,11 @@ emitEntryCallableExecutionWithCleanup(const HirDefinitionView &entryDef,
       return false;
     }
     const HirExprView last = entryDef.statements.back();
+    const IrLowererFunctionEmitter emitter(instructions);
     if (last.kind() != HirExprKind::Call || last.isBinding || last.name() != "return" ||
-        instructions.empty()) {
+        emitter.isEmpty()) {
       return false;
     }
-    const IrLowererFunctionEmitter emitter(instructions);
     const std::optional<IrOpcode> lastOpOpt = emitter.lastOpcode();
     if (!lastOpOpt.has_value()) {
       return false;
@@ -260,10 +260,7 @@ emitEntryCallableExecutionWithCleanup(const HirDefinitionView &entryDef,
         !(sharedReturnExits.endsWithExit && sharedReturnExits.endsWithExit())) {
       return false;
     }
-    return std::none_of(instructions.begin(), instructions.end(), [&](const IrInstruction &inst) {
-      return (inst.op == IrOpcode::Jump || inst.op == IrOpcode::JumpIfZero) &&
-             inst.imm == instructions.size();
-    });
+    return !emitter.hasJumpTo(static_cast<uint64_t>(emitter.currentPosition()));
   }();
   if (!endsWithReturn) {
     emitCurrentFileScopeCleanup();
@@ -277,17 +274,14 @@ emitEntryCallableExecutionWithCleanup(const HirDefinitionView &entryDef,
       return op == IrOpcode::ReturnVoid || op == IrOpcode::ReturnI32 || op == IrOpcode::ReturnI64 ||
              op == IrOpcode::ReturnF32 || op == IrOpcode::ReturnF64;
     };
-    const bool jumpReachesEnd =
-        std::any_of(instructions.begin(), instructions.end(), [&](const IrInstruction &inst) {
-          return (inst.op == IrOpcode::Jump || inst.op == IrOpcode::JumpIfZero) &&
-                 inst.imm == instructions.size();
-        });
+    const IrLowererFunctionEmitter emitter(instructions);
+    const bool jumpReachesEnd = emitter.hasJumpTo(static_cast<uint64_t>(emitter.currentPosition()));
     const bool endsWithSharedExit =
         sharedReturnExits.endsWithExit && sharedReturnExits.endsWithExit();
-    const std::optional<IrOpcode> lastOpOpt = IrLowererFunctionEmitter(instructions).lastOpcode();
+    const std::optional<IrOpcode> lastOpOpt = emitter.lastOpcode();
     if (!lastOpOpt.has_value() || (!isReturnOpcode(*lastOpOpt) && !endsWithSharedExit) ||
         jumpReachesEnd) {
-      instructions.push_back({IrOpcode::ReturnVoid, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::ReturnVoid, 0);
     }
   } else if (!sawReturn) {
     error = "native backend requires an explicit return statement";

@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "operators/IrLowererOperatorExprRules.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -35,15 +36,16 @@ arithmeticRule(const OperatorExprServices &s, const HirExprView &expr, const Loc
       s.inferExprKind,
       s.inferStructExprPath,
       s.combineNumericKinds,
-      [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
+      [&](IrOpcode op, uint64_t imm) { IrLowererFunctionEmitter(instructions).emit(op, imm); },
       s.error);
   if (result == OperatorArithmeticEmitResult::Error) {
     return false;
   }
   if (result == OperatorArithmeticEmitResult::Handled) {
     // An `i8`, `i16`, `u16` or `u32` result is cut back into its width.
-    emitNarrowIntegerCut(narrowIntegerOfExpr(expr),
-                         [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); });
+    emitNarrowIntegerCut(narrowIntegerOfExpr(expr), [&](IrOpcode op, uint64_t imm) {
+      IrLowererFunctionEmitter(instructions).emit(op, imm);
+    });
     return true;
   }
   return std::nullopt;

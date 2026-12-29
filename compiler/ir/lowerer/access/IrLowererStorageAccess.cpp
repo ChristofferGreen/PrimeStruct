@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "access/IrLowererStorageAccess.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -21,12 +22,15 @@ int32_t allocateRecord(const StorageAccessServices &s, int32_t slotCount) {
   auto &instructions = instructionsOf(s);
   const int32_t baseLocal = s.nextLocal;
   s.nextLocal += slotCount;
-  instructions.push_back(
-      {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(slotCount - 1))});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(slotCount - 1)));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
   const int32_t destPtrLocal = s.allocTempLocal();
-  instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
   return destPtrLocal;
 }
 
@@ -35,7 +39,8 @@ bool takeFromLocal(const StorageAccessServices &s, const Access &access, bool is
   const LocalInfo &storageInfo = *access.local;
   if (!storageInfo.isFileHandle && !storageInfo.structTypeName.empty()) {
     if (isBorrowCall) {
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(storageInfo.index)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(storageInfo.index));
       return true;
     }
     StructSlotLayoutInfo layout;
@@ -44,18 +49,23 @@ bool takeFromLocal(const StorageAccessServices &s, const Access &access, bool is
     }
     const int32_t destPtrLocal = allocateRecord(s, layout.totalSlots);
     const int32_t srcPtrLocal = s.allocTempLocal();
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(storageInfo.index)});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(storageInfo.index));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
     if (!s.emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, layout.totalSlots)) {
       return false;
     }
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal));
     return true;
   }
   if (isBorrowCall) {
-    instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(storageInfo.index)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(storageInfo.index));
   } else {
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(storageInfo.index)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(storageInfo.index));
   }
   return true;
 }
@@ -69,17 +79,21 @@ bool emitFieldPointer(const StorageAccessServices &s,
                       const LocalMap &localsIn) {
   auto &instructions = instructionsOf(s);
   if (receiverLocal != nullptr) {
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(receiverLocal->index)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(receiverLocal->index));
   } else if (!s.emitExpr(receiver, localsIn)) {
     return false;
   }
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
   const uint64_t offsetBytes = static_cast<uint64_t>(field.slotOffset) * IrSlotBytes;
   if (offsetBytes != 0) {
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
-    instructions.push_back({IrOpcode::PushI64, offsetBytes});
-    instructions.push_back({IrOpcode::AddI64, 0});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, offsetBytes);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
   }
   return true;
 }
@@ -97,36 +111,42 @@ bool takeFromField(const StorageAccessServices &s,
     return false;
   }
   if (isBorrowCall) {
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
     return true;
   }
   if (!field.structPath.empty()) {
     const int32_t baseLocal = s.nextLocal;
     s.nextLocal += field.slotCount;
-    instructions.push_back(
-        {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(field.slotCount - 1))});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(field.slotCount - 1)));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
     const int32_t destPtrLocal = s.allocTempLocal();
-    instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
     if (!s.emitStructCopyFromPtrs(destPtrLocal, ptrLocal, field.slotCount)) {
       return false;
     }
     // The record moved out: its owner flag in the field is cleared, so the struct that holds the field never frees
     // the buffer the taken vector owns now.
     if (field.slotCount == 5 && field.structPath == vectorBuiltinStructNormalizedPath()) {
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
-      instructions.push_back({IrOpcode::PushI64, 4 * IrSlotBytes});
-      instructions.push_back({IrOpcode::AddI64, 0});
-      instructions.push_back({IrOpcode::PushI32, 0});
-      instructions.push_back({IrOpcode::StoreIndirect, 0});
-      instructions.push_back({IrOpcode::Pop, 0});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, 4 * IrSlotBytes);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 0);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreIndirect, 0);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
     }
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal));
     return true;
   }
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
-  instructions.push_back({IrOpcode::LoadIndirect, 0});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
   return true;
 }
 
@@ -140,15 +160,18 @@ bool emitIndirectPointer(const StorageAccessServices &s,
     auto it = localsIn.find(pointerExpr.name());
     if (it != localsIn.end() && (it->second.kind == LocalInfo::Kind::Pointer ||
                                  it->second.kind == LocalInfo::Kind::Reference)) {
-      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
-      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
       return true;
     }
   }
   if (!s.emitExpr(pointerExpr, localsIn)) {
     return false;
   }
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
   return true;
 }
 
@@ -163,7 +186,8 @@ bool takeFromIndirect(const StorageAccessServices &s,
     return false;
   }
   if (isBorrowCall) {
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
     return true;
   }
   if (!(access.pointer != nullptr && access.pointer->isFileHandle) &&
@@ -176,11 +200,12 @@ bool takeFromIndirect(const StorageAccessServices &s,
     if (!s.emitStructCopyFromPtrs(destPtrLocal, ptrLocal, layout.totalSlots)) {
       return false;
     }
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal));
     return true;
   }
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal)});
-  instructions.push_back({IrOpcode::LoadIndirect, 0});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
   return true;
 }
 
@@ -228,7 +253,8 @@ std::optional<bool> tryEmitCallWithBody(const StorageAccessServices &s,
     return false;
   }
   const int32_t resultLocal = s.allocTempLocal();
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal));
   s.pushFileScope();
   LocalMap blockLocals = localsIn;
   for (const auto &bodyExpr : expr.bodyArguments()) {
@@ -238,7 +264,8 @@ std::optional<bool> tryEmitCallWithBody(const StorageAccessServices &s,
   }
   s.emitFileScopeCleanup(s.setupStage.fileScopeStack.back());
   s.popFileScope();
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal));
   return true;
 }
 

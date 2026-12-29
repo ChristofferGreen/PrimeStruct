@@ -197,30 +197,30 @@ void emitReturnedArrayAliasHandoff(std::vector<IrInstruction> &instructions,
   if (resultFlagLocal < 0) {
     // The result carries no ownership flag, so it could be a hoisted buffer nobody would free: leave them alone.
     for (const HoistedReturnedArray &hidden : hoisted) {
-      instructions.push_back({IrOpcode::PushI32, 0});
-      instructions.push_back({IrOpcode::StoreLocal, local(hidden.flagLocal)});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 0);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreLocal, local(hidden.flagLocal));
     }
     return;
   }
   const int32_t resultLocal = allocTempLocal();
-  instructions.push_back({IrOpcode::StoreLocal, local(resultLocal)});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreLocal, local(resultLocal));
   for (const HoistedReturnedArray &hidden : hoisted) {
-    instructions.push_back({IrOpcode::LoadLocal, local(resultLocal)});
-    instructions.push_back({IrOpcode::LoadLocal, local(hidden.slotLocal)});
-    instructions.push_back({IrOpcode::CmpEqI64, 0});
-    const size_t skipJump = instructions.size();
-    instructions.push_back({IrOpcode::JumpIfZero, 0});
-    instructions.push_back({IrOpcode::LoadLocal, local(hidden.flagLocal)});
-    instructions.push_back({IrOpcode::StoreLocal, local(resultFlagLocal)});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadLocal, local(resultLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadLocal, local(hidden.slotLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::CmpEqI64, 0);
+    const size_t skipJump = IrLowererFunctionEmitter(instructions).currentPosition();
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadLocal, local(hidden.flagLocal));
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreLocal, local(resultFlagLocal));
     if (parentFlagLocal >= 0) {
-      instructions.push_back({IrOpcode::LoadLocal, local(hidden.flagLocal)});
-      instructions.push_back({IrOpcode::StoreLocal, local(parentFlagLocal)});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadLocal, local(hidden.flagLocal));
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreLocal, local(parentFlagLocal));
     }
-    instructions.push_back({IrOpcode::PushI32, 0});
-    instructions.push_back({IrOpcode::StoreLocal, local(hidden.flagLocal)});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, 0);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreLocal, local(hidden.flagLocal));
     patchJumpToHere(instructions, skipJump);
   }
-  instructions.push_back({IrOpcode::LoadLocal, local(resultLocal)});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadLocal, local(resultLocal));
 }
 
 } // namespace primec::ir_lowerer

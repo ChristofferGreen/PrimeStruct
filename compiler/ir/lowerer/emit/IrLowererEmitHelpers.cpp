@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -109,14 +110,16 @@ void installEmitHelpers(const EmitHelperServices &services) {
       return false;
     }
     if (valueLocal >= 0) {
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal)});
+      IrLowererFunctionEmitter(function.instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(valueLocal));
     }
     sharedReturnExits.emitExit(
         function.instructions, returnOp, entries, [&]() { return allocTempLocal(); });
     return true;
   };
   stateOut.endsWithSharedReturnExit = [&]() {
-    return sharedReturnExits.endsWithSharedExit(function.instructions.size());
+    return sharedReturnExits.endsWithSharedExit(
+        IrLowererFunctionEmitter(function.instructions).currentPosition());
   };
   stateOut.finishSharedReturnExits = [&]() {
     // Destroy helpers lower inline calls, which push scopes of their own: give them a scope to push onto.
@@ -187,7 +190,9 @@ void installEmitHelpers(const EmitHelperServices &services) {
         arg,
         callerLocals,
         internString,
-        [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+        [&](IrOpcode op, uint64_t imm) {
+          IrLowererFunctionEmitter(function.instructions).emit(op, imm);
+        },
         [&](const HirExprView &callExpr, std::string &accessName) {
           if (getBuiltinArrayAccessName(callExpr, accessName)) {
             return true;
@@ -242,8 +247,10 @@ void installEmitHelpers(const EmitHelperServices &services) {
         },
         [&](const HirExprView &valueExpr) { return inferExprKind(valueExpr, callerLocals); },
         [&]() { return allocTempLocal(); },
-        [&]() { return function.instructions.size(); },
-        [&](size_t index, int32_t imm) { function.instructions.at(index).imm = imm; },
+        [&]() { return IrLowererFunctionEmitter(function.instructions).currentPosition(); },
+        [&](size_t index, int32_t imm) {
+          patchJumpTarget(function, index, static_cast<uint64_t>(imm));
+        },
         [&]() { emitArrayIndexOutOfBounds(); },
         sourceOut,
         stringIndexOut,

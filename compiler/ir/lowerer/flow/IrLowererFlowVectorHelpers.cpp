@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -28,17 +29,20 @@ bool emitVectorDestroySlot(
   }
 
   const int32_t slotPtrLocal = allocTempLocal();
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(dataPtrLocal)});
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dataPtrLocal));
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
   if (indexKind == LocalInfo::ValueKind::Int32) {
-    instructions.push_back({IrOpcode::PushI32, IrSlotBytesI32});
-    instructions.push_back({IrOpcode::MulI32, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, IrSlotBytesI32);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI32, 0);
   } else {
-    instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
-    instructions.push_back({IrOpcode::MulI64, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, IrSlotBytes);
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI64, 0);
   }
-  instructions.push_back({IrOpcode::AddI64, 0});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(slotPtrLocal)});
+  IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(slotPtrLocal));
   return emitDestroyHelperFromPtr(
       slotPtrLocal, structPath, destroyHelper, localsIn, emitInlineDefinitionCall, error);
 }
@@ -67,17 +71,20 @@ bool emitVectorMoveSlot(std::vector<IrInstruction> &instructions,
   const int32_t srcPtrLocal = allocTempLocal();
 
   auto emitStoreSlotPtr = [&](int32_t indexLocal, int32_t ptrLocal) {
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(dataPtrLocal)});
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dataPtrLocal));
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
     if (indexKind == LocalInfo::ValueKind::Int32) {
-      instructions.push_back({IrOpcode::PushI32, IrSlotBytesI32});
-      instructions.push_back({IrOpcode::MulI32, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI32, IrSlotBytesI32);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI32, 0);
     } else {
-      instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
-      instructions.push_back({IrOpcode::MulI64, 0});
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::PushI64, IrSlotBytes);
+      IrLowererFunctionEmitter(instructions).emit(IrOpcode::MulI64, 0);
     }
-    instructions.push_back({IrOpcode::AddI64, 0});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
   };
 
   emitStoreSlotPtr(destIndexLocal, destPtrLocal);

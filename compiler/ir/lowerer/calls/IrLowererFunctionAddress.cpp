@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "calls/IrLowererFunctionAddress.h"
 #include "core/IrLowererHirDefinitionView.h"
 
@@ -36,9 +37,10 @@ bool lowerFunctionAddressCall(const HirDefinitionView &getter,
     reservation = setupStage.realCallReservationIndex.emplace(target.fullPath, index).first;
     setupStage.realCallEligibleOrder.push_back(target.fullPath);
   }
-  instructions.push_back({IrOpcode::FunctionAddress, (uint64_t(1) << 32) | reservation->second});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::FunctionAddress, (uint64_t(1) << 32) | reservation->second);
   if (!requireValue) {
-    instructions.push_back({IrOpcode::Pop, 0});
+    IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
   }
   return true;
 }

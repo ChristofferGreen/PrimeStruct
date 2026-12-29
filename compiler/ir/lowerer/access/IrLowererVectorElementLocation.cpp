@@ -44,12 +44,14 @@ bool emitVectorElementLocation(const HirExprView &target,
     return false;
   }
   const int32_t ptrLocal = context.allocTempLocal();
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
   if (!context.emitExpr(target.args()[1], context.localsIn)) {
     return false;
   }
   const int32_t indexLocal = context.allocTempLocal();
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
   emitArrayVectorAccessLoad(
       accessName,
       ptrLocal,
@@ -61,8 +63,8 @@ bool emitVectorElementLocation(const HirExprView &target,
       false,
       context.allocTempLocal,
       context.emitArrayIndexOutOfBounds,
-      [&]() { return instructions.size(); },
-      [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
+      [&]() { return IrLowererFunctionEmitter(instructions).currentPosition(); },
+      [&](IrOpcode op, uint64_t imm) { IrLowererFunctionEmitter(instructions).emit(op, imm); },
       [&](size_t index, uint64_t imm) {
         patchJumpTarget(instructions, index, static_cast<uint64_t>(imm));
       });

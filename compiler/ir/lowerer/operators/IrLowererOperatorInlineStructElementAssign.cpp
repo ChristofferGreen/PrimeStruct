@@ -1,3 +1,4 @@
+#include "core/IrLowererFunctionEmitter.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
 #include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererCLayoutStruct.h"
@@ -67,14 +68,16 @@ bool emitInlineStructElementAssign(ConversionsAndCallsOperatorContext &context,
     if (!*converted) {
       return false;
     }
-    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal)});
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal));
     return true;
   }
   if (!context.emitExpr(rhsExpr, context.localsIn)) {
     return false;
   }
   const int32_t srcPtrLocal = context.allocTempLocal();
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal));
   const bool copied =
       context.emitOwnedStructAssign
           ? context.emitOwnedStructAssign(
@@ -83,7 +86,8 @@ bool emitInlineStructElementAssign(ConversionsAndCallsOperatorContext &context,
   if (!copied) {
     return false;
   }
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal)});
+  IrLowererFunctionEmitter(instructions)
+      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal));
   return true;
 }
 
