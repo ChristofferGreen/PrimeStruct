@@ -707,23 +707,51 @@ bool foldEqIncDiamondChains(SsaFunction &function, const IrLocalEscapeInfo &esca
             more->accIn != nextBlock.params[prev.accParamIdx]) {
           break;
         }
-        // Keep the extra pass-through args consistent across bypassed blocks.
+        // Keep the extra pass-through args consistent across bypassed blocks. When the
+        // candidate diamond's exit has a different parameter layout (e.g. a loop latch
+        // carrying outer variables), allow it only as the final diamond in the chain so
+        // the rewritten exit edge can reuse its argument list directly.
         const auto &prevArgs = function.blocks[prev.condBlock].terminator.onFalse.args;
         const auto &moreArgs = function.blocks[more->condBlock].terminator.onFalse.args;
-        if (prevArgs.size() != moreArgs.size() || more->accParamIdx != prev.accParamIdx) {
-          break;
-        }
-        bool extraOk = true;
-        for (size_t qi = 0; qi < prevArgs.size(); ++qi) {
-          if (qi == prev.accParamIdx) {
-            continue;
+        bool sameShape =
+            prevArgs.size() == moreArgs.size() && more->accParamIdx == prev.accParamIdx;
+        if (sameShape) {
+          for (size_t qi = 0; qi < prevArgs.size(); ++qi) {
+            if (qi != prev.accParamIdx &&
+                (qi >= nextBlock.params.size() || moreArgs[qi] != nextBlock.params[qi])) {
+              sameShape = false;
+              break;
+            }
           }
-          if (qi >= nextBlock.params.size() || moreArgs[qi] != nextBlock.params[qi]) {
-            extraOk = false;
+        }
+        if (!sameShape) {
+          bool exitArgsOutsideChain = true;
+          for (size_t qi = 0; qi < moreArgs.size() && exitArgsOutsideChain; ++qi) {
+            if (qi == more->accParamIdx) {
+              continue;
+            }
+            const SsaValueId av = moreArgs[qi];
+            if (av == SsaNoValue || av >= function.values.size()) {
+              exitArgsOutsideChain = false;
+              break;
+            }
+            const SsaBlockId defBlock = function.values[av].block;
+            if (defBlock == more->condBlock || defBlock == more->thenBlock) {
+              exitArgsOutsideChain = false;
+              break;
+            }
+            for (const EqIncDiamond &d : chain) {
+              if (defBlock == d.condBlock || defBlock == d.thenBlock || defBlock == d.nextBlock) {
+                exitArgsOutsideChain = false;
+                break;
+              }
+            }
+          }
+          if (!exitArgsOutsideChain) {
             break;
           }
-        }
-        if (!extraOk) {
+          chain.push_back(*more);
+          visited[next] = 1;
           break;
         }
       }
@@ -794,12 +822,12 @@ bool foldEqIncDiamondChains(SsaFunction &function, const IrLocalEscapeInfo &esca
     const SsaValueId valueId = first->valueId;
     const bool useLocalAcc = first->useLocalAcc;
     const uint32_t accSlot = first->accSlot;
-    const uint32_t accParamIdx = first->accParamIdx;
+    const uint32_t accParamIdx = chain.back().accParamIdx;
     const SsaValueId initialAccIn = first->accIn;
     const int64_t delta = first->delta;
     const std::vector<SsaValueId> exitArgs =
         useLocalAcc ? std::vector<SsaValueId>{}
-                    : function.blocks[chain[0].condBlock].terminator.onFalse.args;
+                    : function.blocks[chain.back().condBlock].terminator.onFalse.args;
 
     // Build replacement blocks for each window, chaining `entry -> w1 -> w2 -> ... -> chainExit`.
     SsaBlockId prevTarget = chainExit;

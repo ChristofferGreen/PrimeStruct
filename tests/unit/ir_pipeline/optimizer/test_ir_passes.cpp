@@ -3050,10 +3050,8 @@ TEST_CASE("mem2reg inserts block parameter at branch join") {
   CHECK(f.result == 20);
 }
 
-TEST_CASE("mem2reg leaves loop-carried local untouched") {
+TEST_CASE("mem2reg promotes loop-carried local to loop header block parameter") {
   // i = 0; while (i < 5) { i = i + 1; } return i;
-  // Loop-carried locals require a phi at the loop header, which mem2reg skips so SsaToPsir does
-  // not emit back-edge parallel-copy shuffles or hide loop-carried accumulators from if-convert.
   primec::IrModule module = moduleOf(assemble({"PushI32 0",
                                                "StoreLocal 0",
                                                "LoadLocal 0",
@@ -3079,12 +3077,14 @@ TEST_CASE("mem2reg leaves loop-carried local untouched") {
       primec::optimizeSsaModule(ssa, options, primec::IrValidationTarget::Any, report, error),
       error);
   REQUIRE_MESSAGE(primec::verifySsaModule(ssa, error), error);
-  CHECK(report.runs.size() == 1);
-  CHECK_FALSE(report.runs[0].changed);
+  REQUIRE(!report.runs.empty());
+  CHECK(report.runs[0].changed);
   const std::string ssaText = primec::formatSsaModule(ssa);
   CAPTURE(ssaText);
-  CHECK(ssaText.find("StoreLocal #0") != std::string::npos);
-  CHECK(ssaText.find("LoadLocal #0") != std::string::npos);
+  CHECK(ssaText.find("StoreLocal #0") == std::string::npos);
+  CHECK(ssaText.find("LoadLocal #0") == std::string::npos);
+  REQUIRE(ssa.functions[0].blocks.size() >= 2);
+  CHECK(ssa.functions[0].blocks[1].params.size() == 1);
 
   primec::IrModule lowered;
   REQUIRE_MESSAGE(primec::convertSsaToPsir(ssa, lowered, error), error);

@@ -294,20 +294,6 @@ bool promoteLocals(SsaFunction &function, bool &changed, std::string &error) {
           slotOk = false;
           break;
         }
-        // Skip loop-carried locals (locals needing a block parameter at a loop header):
-        // SsaToPsir emits parallel-copy edge shuffles for loop phis (inflating Wasm byte size and
-        // blocking if-convert on loop-carried accumulators).
-        bool isLoopHeader = false;
-        for (const SsaBlockId pred : predecessors[y]) {
-          if (dominators.dominates(y, pred)) {
-            isLoopHeader = true;
-            break;
-          }
-        }
-        if (isLoopHeader) {
-          slotOk = false;
-          break;
-        }
         hasPhi[y] = 1;
         phiSlotsAtBlock[y].push_back(s);
         if (inWorklist[y] == 0) {
