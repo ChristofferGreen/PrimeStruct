@@ -27,9 +27,9 @@ None.
 ## Current Failures
 
 <!-- compile.sh:failing-tests:start -->
-- Last updated: `2026-12-21T15:37:59Z`
+- Last updated: `2026-12-29T11:16:15Z`
 - Build type: `Release`
 - Build dir: `build-release`
-- Command: `ctest --test-dir build-release --output-on-failure --parallel 16`
+- Command: `ctest --test-dir build-release --output-on-failure --parallel 22`
 - Result: no failing CTest cases.
 <!-- compile.sh:failing-tests:end -->
