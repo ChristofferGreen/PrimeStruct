@@ -162,7 +162,6 @@ of sync with them.
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
 | TODO-8090 | Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder` | deferred | ssa-lowerer |
-| TODO-8101 | Fix context-typed multi-field struct brace initialization VM fault and slim `WasmEmitterStructuredBody.cpp` | ready | struct-brace-init |
 
 ### Ready Now
 
@@ -180,7 +179,6 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): deferred TODO-8090; blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861
-- Struct brace initialization and Wasm headroom (struct-brace-init): claimed TODO-8101
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
@@ -802,16 +800,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - lowered `SsaModule` passes `verifySsaModule` across corpus and benchmarks with full backend parity
   - stop_rule: `compiler/ir/lowerer/` emitter migration and tests only.
-
-- [~] TODO-8101: Fix context-typed multi-field struct brace initialization VM fault and slim `WasmEmitterStructuredBody.cpp`
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-29
-  - phase: Bug fix and file-size headroom
-  - parallel_track: struct-brace-init
-  - scope: Reproduce and fix `[F32x4] a{1.0, 2.0, 3.0, 4.0}` compiling without diagnostic and faulting on VM with `invalid indirect address in IR` (following `docs/spec/literals-and-composite-construction.md` — lower cleanly or emit a clear compile-time diagnostic). Extract a cohesive helper out of `compiler/backends/wasm/src/WasmEmitterStructuredBody.cpp` (`1198 -> < 1100` lines) with zero behavioral or byte-size change (`-O2` Wasm benchmark sum stays `51525`).
-  - acceptance:
-    - regression test covers context-typed multi-field struct brace initialization (positive execution or negative diagnostic per spec)
-    - `WasmEmitterStructuredBody.cpp` is under 1,100 lines and `-O2` Wasm benchmark sum stays `51525` bytes
-  - stop_rule: struct brace-init fix, `WasmEmitterStructuredBody.cpp` helper extraction, and tests only.

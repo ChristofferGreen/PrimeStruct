@@ -3692,6 +3692,7 @@ are left unarchived.
 | TODO-8098 | Add 4-slot MRU bounds cache, `HeapFree` slot reuse, and `NativeEmitterFunctionEmit.cpp` headroom for ARM64... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8099 | Enable Pattern B unit-stride inner-loop auto-vectorization on `Native` in `SsaPassSimdVectorize` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8100 | Document portable 128-bit SIMD IR opcodes, intrinsics, and `std/simd` in spec and contributor guides | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
+| TODO-8101 | Fix context-typed multi-field struct brace initialization VM fault and slim `WasmEmitterStructuredBody.cpp` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 
 <!-- INDEX-END -->
 
