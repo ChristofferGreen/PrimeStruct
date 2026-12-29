@@ -666,6 +666,8 @@ void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &comman
   [self moved:event pressed:YES];
 }
 
+- (void)otherMouseDragged:(NSEvent *)event { [self moved:event pressed:YES]; }
+
 - (void)mouseExited:(NSEvent *)event {
   if (_dragging) {
     return;
