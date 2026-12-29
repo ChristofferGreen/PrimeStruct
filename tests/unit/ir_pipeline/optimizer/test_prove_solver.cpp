@@ -37,8 +37,7 @@ TEST_CASE("the solver discharges index_of_max") {
 
 TEST_CASE("the solver discharges binary_search") {
   REQUIRE_SOLVER_OR_SKIP();
-  // z3 5.3.3 leaves the `decreases` obligation unknown at the default rlimit 5000000, so raise the budget here.
-  const RunResult result = prove("binary_search.prime", "--prove-rlimit 20000000");
+  const RunResult result = prove("binary_search.prime");
   CHECK(result.exitCode == 0);
   CHECK(has(result.out, "22 obligations: 22 proved, 0 failed, 0 unknown, 0 unsupported\n"));
 }

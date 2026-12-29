@@ -1,6 +1,6 @@
 ; primec --prove: /Point/total
 (set-logic ALL)
-(set-option :rlimit 5000000)
+(set-option :rlimit 10000000)
 (declare-const this_x (_ BitVec 32))
 (declare-const this_y (_ BitVec 32))
 ; obligation 1 (ensure): ensure(equal(result, plus(this.x(), this.y())))
@@ -17,7 +17,7 @@
 
 ; primec --prove: /add_three_loop
 (set-logic ALL)
-(set-option :rlimit 5000000)
+(set-option :rlimit 10000000)
 (declare-const x (_ BitVec 32))
 (define-fun pc () Bool (bvsge x (_ bv0 32)))
 (define-fun pc_1 () Bool (and pc (bvslt x (_ bv100 32))))
@@ -45,7 +45,7 @@
 
 ; primec --prove: /sum_to
 (set-logic ALL)
-(set-option :rlimit 5000000)
+(set-option :rlimit 10000000)
 (declare-const n (_ BitVec 32))
 (define-fun pc () Bool (bvsge n (_ bv0 32)))
 ; obligation 1 (decreases-bounded): decreases(n) is not negative
@@ -105,7 +105,7 @@
 
 ; primec --prove: /unwrap_nonneg
 (set-logic ALL)
-(set-option :rlimit 5000000)
+(set-option :rlimit 10000000)
 (declare-datatype dt_MaybeI32 ( (dt_MaybeI32_none) (dt_MaybeI32_some (dt_MaybeI32_some_payload (_ BitVec 32))) ))
 (declare-const m dt_MaybeI32)
 (define-fun if_value () (_ BitVec 32) (ite (bvsge (dt_MaybeI32_some_payload m) (_ bv0 32)) (dt_MaybeI32_some_payload m) (_ bv0 32)))
@@ -124,7 +124,7 @@
 
 ; primec --prove: /wrap_i32
 (set-logic ALL)
-(set-option :rlimit 5000000)
+(set-option :rlimit 10000000)
 (declare-const x (_ BitVec 32))
 (declare-datatype dt_MaybeI32 ( (dt_MaybeI32_none) (dt_MaybeI32_some (dt_MaybeI32_some_payload (_ BitVec 32))) ))
 ; obligation 1 (ensure): ensure(equal(result, MaybeI32([some] x)))

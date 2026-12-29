@@ -133,7 +133,7 @@ primec --prove --emit-smt <file.prime>
 
 `primec --prove` translates every `[pure prove]` function in the program's user files into deterministic SMT-LIB2 verification conditions (bit-vector exact wrapping integers, arrays/vectors with bounds obligations, non-zero divisor obligations, loop invariants, ranking `decreases` terms, and vacuity checks):
 
-- **Deterministic step budget:** Uses solver `(set-option :rlimit <n>)` (default `5000000` steps) rather than wall-clock timeouts, ensuring proof verdicts never flake under machine load.
+- **Deterministic step budget:** Uses solver `(set-option :rlimit <n>)` (default `10000000` steps) rather than wall-clock timeouts, ensuring proof verdicts never flake under machine load.
 - **Vacuity detection:** Automatically checks that `require(...)` clauses are jointly satisfiable (`vacuity-require`, error on contradiction) and that `ensure(...)` clauses are non-tautological (`vacuity-ensure`, warning).
 - **Content-addressed proof cache:** Caches solver verdicts in `.ps/proof-cache/` keyed by canonical SMT script SHA-256, solver version, and `rlimit`. Editing a helper's body without changing its `require`/`ensure` contract preserves cache hits for all callers.
 - **Strict CI mode (`--prove-strict`):** Rejects any proof relying on `assume(...)` or bounded loop unrolling `[prove(bounded(N))]`.

@@ -83,7 +83,7 @@ struct ProveScript {
 
 struct ProveSettings {
   // The step budget of one `(check-sat)` (`(set-option :rlimit N)`): deterministic, never a wall-clock timeout.
-  uint64_t rlimit = 5000000;
+  uint64_t rlimit = 10000000;
 };
 
 // The functions of `definitions` that `prove` applies to, by path: the ones that carry it and the functions of a

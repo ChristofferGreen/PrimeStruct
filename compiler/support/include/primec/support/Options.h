@@ -83,7 +83,7 @@ struct Options {
   // `--prove-no-cache` (with `--prove`): neither read nor write `<dir of the file>/.ps/proof-cache/`.
   bool proveNoCache = false;
   // `--prove-rlimit <n>` (with `--prove`): the step budget of each solver check (a deterministic count, not a time).
-  uint64_t proveRlimit = 5000000;
+  uint64_t proveRlimit = 10000000;
   // `--prove-solver <name-or-path>` (with `--prove`): the solver to run; empty looks for `z3`, then `cvc5`, on `PATH`.
   std::string proveSolver;
   // `--prove-jobs <n>` (with `--prove`): max parallel SMT solver processes; 0 picks hardware concurrency at runtime.

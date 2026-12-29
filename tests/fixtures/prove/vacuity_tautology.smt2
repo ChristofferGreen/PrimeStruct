@@ -1,6 +1,6 @@
 ; primec --prove: /anything
 (set-logic ALL)
-(set-option :rlimit 5000000)
+(set-option :rlimit 10000000)
 (declare-const x (_ BitVec 32))
 (declare-const result (_ BitVec 32))
 ; obligation 1 (vacuity-ensure): ensure(true)

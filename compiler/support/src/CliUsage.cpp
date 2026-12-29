@@ -87,10 +87,11 @@ void printDiagnosticsSection(std::ostream &err) {
   flagLine(err,
            "--prove-no-cache",
            "With --prove, do not read or write .ps/proof-cache/ next to the file");
-  flagLine(err,
-           "--prove-rlimit <n>",
-           "With --prove, the step budget of each solver check (default 5000000; a count of steps, "
-           "not a time)");
+  flagLine(
+      err,
+      "--prove-rlimit <n>",
+      "With --prove, the step budget of each solver check (default 10000000; a count of steps, "
+      "not a time)");
   flagLine(err,
            "--prove-solver <name-or-path>",
            "With --prove, the solver to run instead of the first of z3 and cvc5 found on PATH");

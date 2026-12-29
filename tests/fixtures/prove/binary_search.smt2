@@ -1,6 +1,6 @@
 ; primec --prove: /binary_search
 (set-logic ALL)
-(set-option :rlimit 5000000)
+(set-option :rlimit 10000000)
 (declare-const values (Array (_ BitVec 32) (_ BitVec 32)))
 (declare-const values_len (_ BitVec 32))
 (assert (bvsge values_len (_ bv0 32)))

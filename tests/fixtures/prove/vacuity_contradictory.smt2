@@ -1,6 +1,6 @@
 ; primec --prove: /never
 (set-logic ALL)
-(set-option :rlimit 5000000)
+(set-option :rlimit 10000000)
 (declare-const x (_ BitVec 32))
 (define-fun pc () Bool (bvsgt x (_ bv0 32)))
 (define-fun pc_1 () Bool (and pc (bvslt x (_ bv0 32))))

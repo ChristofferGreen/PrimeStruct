@@ -96,7 +96,7 @@ TEST_CASE("an unknown answer is solver_timeout and names the vc and its hotspots
   CHECK(result.exitCode == 1);
   CHECK(has(result.err, "\"proof\":{\"class\":\"solver_timeout\",\"function\":\"/binary_search\",\"obligation\":{\"number\":" +
                             std::to_string(preserved) + ",\"kind\":\"invariant-preserved\""));
-  CHECK(has(result.err, "\"rlimit\":5000000,\"reason\":\"canceled\",\"budget_exhausted\":true"));
+  CHECK(has(result.err, "\"rlimit\":10000000,\"reason\":\"canceled\",\"budget_exhausted\":true"));
   CHECK(has(result.err, "\"hotspots\":[{\"kind\":\"quantifier\",\"term\":\"(forall ((q_k_"));
   // The quantifier of the failed check is listed first, and the ones of the contract before it follow.
   CHECK(has(result.err, "\"in_check\":true},{\"kind\":\"quantifier\""));

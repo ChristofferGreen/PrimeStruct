@@ -28,13 +28,13 @@ TEST_CASE("the script is the same on every run") {
   const RunResult first = prove("binary_search.prime", "--emit-smt");
   const RunResult second = prove("binary_search.prime", "--emit-smt");
   CHECK(first.out == second.out);
-  CHECK(has(first.out, "(set-option :rlimit 5000000)\n"));
+  CHECK(has(first.out, "(set-option :rlimit 10000000)\n"));
 }
 
 TEST_CASE("--prove-rlimit sets the step budget and nothing else") {
   const RunResult result = prove("index_of_max.prime", "--emit-smt --prove-rlimit 1234");
   CHECK(has(result.out, "(set-option :rlimit 1234)\n"));
-  CHECK_FALSE(has(result.out, "5000000"));
+  CHECK_FALSE(has(result.out, "10000000"));
   CHECK_FALSE(has(result.out, "timeout"));
 }
 

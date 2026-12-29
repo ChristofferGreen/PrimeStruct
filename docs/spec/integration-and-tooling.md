@@ -998,7 +998,7 @@ primec --prove --emit-smt <file>
   installs or downloads a solver. With none, the command prints `primec --prove: no SMT solver found on PATH (looked for
   z3 and cvc5); install one, or use --emit-smt to print the verification conditions` to standard error and exits 2.
 - **Budget.** The script starts with `(set-option :rlimit N)`: a step budget the solver counts, never a wall-clock
-  timeout, so a verdict does not depend on the machine's load. `--prove-rlimit <n>` sets it (default 5000000). An
+  timeout, so a verdict does not depend on the machine's load. `--prove-rlimit <n>` sets it (default 10000000). An
   obligation the solver cannot decide within it is `unknown`.
 - **`--emit-smt`** prints the scripts and runs no solver (exit 0). The output is deterministic: names are numbered in
   order of creation and every container is ordered. `tests/fixtures/prove/*.smt2` are golden scripts.
