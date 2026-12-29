@@ -167,7 +167,6 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8081 | Reject `bounded(N)` under `--prove-strict` even on functions without loops | deferred | verify-smt |
 
 ### Ready Now
 
@@ -878,16 +877,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8081: Reject `bounded(N)` under `--prove-strict` even on functions without loops
-  - owner: ai
-  - status: deferred
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-28
-  - phase: Formal Verification — Phase 3 follow-up (found by TODO-8009)
-  - parallel_track: verify-smt
-  - scope: On a `[i32 pure effects(none) prove bounded(4)] f([i32] x) { return(x) }` program, `primec --prove --prove-strict` exited 0 with `0 obligations` instead of rejecting `bounded(4)`. Ensure `rejectUnderStrict` in `ProveCommand.cpp` rejects `bounded(N)` consistently whenever declared on a `[prove]` function (or document/reject useless `bounded(N)` on loop-free functions).
-  - acceptance:
-    - `primec --prove --prove-strict` rejects `bounded(4)` on the minimal repro above (exit 1)
-    - unit test covers `--prove-strict` rejection of `bounded(N)`
-  - stop_rule: `--prove-strict` `bounded(N)` handling and test only.

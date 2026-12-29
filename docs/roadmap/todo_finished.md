@@ -3667,6 +3667,7 @@ are left unarchived.
 | TODO-8078 | Retire obsolete SoA test-duration waiver and stale 2400s comment | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8079 | Handle Z3 `push canceled` under tiny `--prove-rlimit` as `solver_timeout` instead of exit 2 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8080 | Decide `binary_search.prime` `decreases` under default `--prove-rlimit` on Z3 5.3.3 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
+| TODO-8081 | Reject `bounded(N)` under `--prove-strict` even on functions without loops | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8082 | Add LSP Phase 2 in-memory outline, raise-lint codeAction, and references | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8083 | Remove the last 5 `compiler/ir/lowerer/*` collection surface-audit exemptions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8084 | Fix `SsaToPsir` live block-param slot reuse on backedges when `emptyStackBetweenBlocks=false` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
