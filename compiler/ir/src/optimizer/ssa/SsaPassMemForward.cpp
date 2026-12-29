@@ -62,6 +62,8 @@ bool mayClobberMemory(IrOpcode op, bool hasPinnedLocals) {
     return hasPinnedLocals && op == IrOpcode::StoreLocal;
   case IrOpCategory::Memory:
     return op == IrOpcode::StoreIndirect || op == IrOpcode::StoreU8 || op == IrOpcode::StoreWidth;
+  case IrOpCategory::Simd:
+    return op == IrOpcode::SimdStore;
   case IrOpCategory::Other:
     return op != IrOpcode::PushArgc && op != IrOpcode::FmaF32 && op != IrOpcode::FmaF64 &&
            op != IrOpcode::FunctionAddress;

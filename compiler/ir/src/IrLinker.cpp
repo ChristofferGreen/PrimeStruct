@@ -329,6 +329,7 @@ bool relocateInstruction(IrInstruction &inst,
   case IrOperandClass::ExitCode:
   case IrOperandClass::ParameterCount:
   case IrOperandClass::MemoryKind:
+  case IrOperandClass::Simd:
     return true;
   case IrOperandClass::ForeignImport:
     if (inst.imm >= maps.foreignImports.size() ||

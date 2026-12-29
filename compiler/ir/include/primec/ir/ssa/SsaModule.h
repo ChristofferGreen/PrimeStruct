@@ -36,11 +36,15 @@ enum class SsaType : uint8_t {
   F64,
   Bool,
   Ptr,
+  F32x4,
+  I32x4,
+  I16x8,
+  U8x16,
 };
 
-constexpr uint8_t SsaTypeCount = static_cast<uint8_t>(SsaType::Ptr) + 1;
+constexpr uint8_t SsaTypeCount = static_cast<uint8_t>(SsaType::U8x16) + 1;
 
-// `i32`, `i64`, `u64`, `u8`, `f32`, `f64`, `bool`, `ptr`, or `void`.
+// `i32`, `i64`, `u64`, `u8`, `f32`, `f64`, `bool`, `ptr`, `f32x4`, `i32x4`, `i16x8`, `u8x16`, or `void`.
 const char *ssaTypeName(SsaType type);
 
 using SsaValueId = uint32_t;

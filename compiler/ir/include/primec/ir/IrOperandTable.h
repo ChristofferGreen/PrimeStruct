@@ -30,6 +30,7 @@ enum class IrOperandClass : uint8_t {
   ExitCode,   // the exit code of Trap
   ParameterCount, // the parameter count of the callee of CallIndirect and CallIndirectVoid; never rewritten
   MemoryKind, // an IrForeignValueKind (LoadWidth, StoreWidth); never rewritten
+  Simd,       // packed 128-bit SIMD descriptor (primec/ir/IrSimd.h); never rewritten
 };
 
 // One row per IrOpcode enumerator, in enum order: X(Name, operandClass). scripts/checks/check_ir_opcode_table.py (ctest)
@@ -186,7 +187,18 @@ enum class IrOperandClass : uint8_t {
   X(CallForeign, ForeignImport)                                                                    \
   X(LoadWidth, MemoryKind)                                                                         \
   X(StoreWidth, MemoryKind)                                                                        \
-  X(AddressOfLocalBytes, Local)
+  X(AddressOfLocalBytes, Local)                                                                    \
+  X(SimdSplat, Simd)                                                                               \
+  X(SimdExtractLane, Simd)                                                                         \
+  X(SimdReplaceLane, Simd)                                                                         \
+  X(SimdLoad, Simd)                                                                                \
+  X(SimdStore, Simd)                                                                               \
+  X(SimdUnary, Simd)                                                                               \
+  X(SimdBinary, Simd)                                                                              \
+  X(SimdTernary, Simd)                                                                             \
+  X(SimdCmp, Simd)                                                                                 \
+  X(SimdShuffle, Simd)                                                                             \
+  X(SimdSelect, Simd)
 
 struct IrOperandInfo {
   IrOpcode op;

@@ -230,6 +230,22 @@ bool computeIrStackEffect(const IrInstruction &instruction,
   case IrOpcode::FmaF32:
   case IrOpcode::FmaF64:
     return set(3, 1);
+  // 128-bit SIMD opcodes (primec/ir/IrSimd.h).
+  case IrOpcode::SimdSplat:
+  case IrOpcode::SimdExtractLane:
+  case IrOpcode::SimdLoad:
+  case IrOpcode::SimdUnary:
+  case IrOpcode::SimdShuffle:
+    return set(1, 1);
+  case IrOpcode::SimdStore:
+    return set(2, 0);
+  case IrOpcode::SimdReplaceLane:
+  case IrOpcode::SimdBinary:
+  case IrOpcode::SimdCmp:
+    return set(2, 1);
+  case IrOpcode::SimdTernary:
+  case IrOpcode::SimdSelect:
+    return set(3, 1);
   case IrOpcode::CallForeign: {
     uint32_t parameterCount = 0;
     uint32_t pushes = 0;

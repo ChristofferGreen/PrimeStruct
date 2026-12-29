@@ -20,9 +20,13 @@ constexpr SsaTypeMask ssaMaskOf(SsaType type) {
 constexpr SsaTypeMask SsaMaskIntLike = ssaMaskOf(SsaType::I32) | ssaMaskOf(SsaType::I64) |
                                        ssaMaskOf(SsaType::U64) | ssaMaskOf(SsaType::U8) |
                                        ssaMaskOf(SsaType::Bool);
+// The 128-bit portable SIMD vector types.
+constexpr SsaTypeMask SsaMaskSimd = ssaMaskOf(SsaType::F32x4) | ssaMaskOf(SsaType::I32x4) |
+                                    ssaMaskOf(SsaType::I16x8) | ssaMaskOf(SsaType::U8x16);
 // Every type a value can have.
-constexpr SsaTypeMask SsaMaskAnyValue =
-    SsaMaskIntLike | ssaMaskOf(SsaType::F32) | ssaMaskOf(SsaType::F64) | ssaMaskOf(SsaType::Ptr);
+constexpr SsaTypeMask SsaMaskAnyValue = SsaMaskIntLike | ssaMaskOf(SsaType::F32) |
+                                        ssaMaskOf(SsaType::F64) | ssaMaskOf(SsaType::Ptr) |
+                                        SsaMaskSimd;
 
 constexpr bool ssaMaskHas(SsaTypeMask mask, SsaType type) {
   return (mask & ssaMaskOf(type)) != 0;

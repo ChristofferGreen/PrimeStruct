@@ -2,6 +2,7 @@
 
 #include "primec/ir/IrCfg.h"
 #include "IrForeignValidation.h"
+#include "IrSimdValidation.h"
 #include "primec/ir/IrNativeTextHost.h"
 #include "primec/ir/IrOpcodeTable.h"
 
@@ -1158,7 +1159,8 @@ bool validateIrModule(const IrModule &module,
               function.importLibrary + " that was not linked";
       return false;
     }
-    if (!validateFunction(module, functionIndex, function, target, error)) {
+    if (!validateSimdFunction(functionIndex, function, target, error) ||
+        !validateFunction(module, functionIndex, function, target, error)) {
       return false;
     }
     if (!validateStackBalance(module, functionIndex, function, error)) {

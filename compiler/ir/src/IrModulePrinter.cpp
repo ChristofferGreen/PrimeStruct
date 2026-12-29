@@ -153,6 +153,19 @@ std::string formatIrInstruction(const IrModule &module, const IrInstruction &ins
                 ? std::string(" ") + irForeignValueKindName(static_cast<IrForeignValueKind>(imm))
                 : " " + std::to_string(imm);
     break;
+  case IrOpcode::SimdSplat:
+  case IrOpcode::SimdExtractLane:
+  case IrOpcode::SimdReplaceLane:
+  case IrOpcode::SimdLoad:
+  case IrOpcode::SimdStore:
+  case IrOpcode::SimdUnary:
+  case IrOpcode::SimdBinary:
+  case IrOpcode::SimdTernary:
+  case IrOpcode::SimdCmp:
+  case IrOpcode::SimdShuffle:
+  case IrOpcode::SimdSelect:
+    text += " simd " + std::to_string(imm);
+    break;
   case IrOpcode::CallForeign:
     text += " " + std::to_string(imm);
     if (imm < module.foreignImports.size()) {

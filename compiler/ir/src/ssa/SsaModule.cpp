@@ -22,6 +22,14 @@ const char *ssaTypeName(SsaType type) {
     return "bool";
   case SsaType::Ptr:
     return "ptr";
+  case SsaType::F32x4:
+    return "f32x4";
+  case SsaType::I32x4:
+    return "i32x4";
+  case SsaType::I16x8:
+    return "i16x8";
+  case SsaType::U8x16:
+    return "u8x16";
   }
   return "void";
 }

@@ -1,5 +1,7 @@
 #include "primec/ir/ssa/SsaOpSignature.h"
 
+#include "primec/ir/IrSimd.h"
+
 #include <utility>
 
 namespace primec {
@@ -145,6 +147,14 @@ indirectCallSignature(const SignatureBuilder &build, uint64_t imm, bool hasResul
     operands.push_back(SsaMaskAnyValue);
   }
   return hasResult ? build.free(std::move(operands)) : build.none(std::move(operands));
+}
+
+SsaType simdVectorSsaType(SimdLaneType laneType) {
+  return static_cast<SsaType>(simdLaneVectorValueType(laneType));
+}
+
+SsaType simdScalarSsaType(SimdLaneType laneType) {
+  return static_cast<SsaType>(simdLaneScalarValueType(laneType));
 }
 
 } // namespace
@@ -445,6 +455,92 @@ ssaOpSignature(const SsaModule &module, IrOpcode op, uint64_t imm, SsaOpSignatur
     return build.none({MaskPtr});
   case IrOpcode::ConditionWait:
     return build.none({MaskPtr, MaskPtr});
+
+  // Portable 128-bit SIMD operations.
+  case IrOpcode::SimdSplat: {
+    SimdLaneType laneType = SimdLaneType::F32x4;
+    if (!unpackSimdLaneTypeImm(imm, laneType)) {
+      return SsaSignatureStatus::BadImmediate;
+    }
+    return build.fixed({ssaMaskOf(simdScalarSsaType(laneType))}, simdVectorSsaType(laneType));
+  }
+  case IrOpcode::SimdExtractLane: {
+    SimdLaneImm decoded{};
+    if (!unpackSimdLaneImm(imm, decoded)) {
+      return SsaSignatureStatus::BadImmediate;
+    }
+    return build.fixed({ssaMaskOf(simdVectorSsaType(decoded.laneType))},
+                       simdScalarSsaType(decoded.laneType));
+  }
+  case IrOpcode::SimdReplaceLane: {
+    SimdLaneImm decoded{};
+    if (!unpackSimdLaneImm(imm, decoded)) {
+      return SsaSignatureStatus::BadImmediate;
+    }
+    const SsaType vecType = simdVectorSsaType(decoded.laneType);
+    return build.fixed({ssaMaskOf(vecType), ssaMaskOf(simdScalarSsaType(decoded.laneType))},
+                       vecType);
+  }
+  case IrOpcode::SimdLoad: {
+    SimdMemoryImm decoded{};
+    if (!unpackSimdMemoryImm(imm, decoded)) {
+      return SsaSignatureStatus::BadImmediate;
+    }
+    return build.fixed({MaskPtr}, simdVectorSsaType(decoded.laneType));
+  }
+  case IrOpcode::SimdStore: {
+    SimdMemoryImm decoded{};
+    if (!unpackSimdMemoryImm(imm, decoded)) {
+      return SsaSignatureStatus::BadImmediate;
+    }
+    return build.none({MaskPtr, ssaMaskOf(simdVectorSsaType(decoded.laneType))});
+  }
+  case IrOpcode::SimdUnary: {
+    SimdOpImm<SimdUnaryOp> decoded{};
+    if (!unpackSimdUnaryImm(imm, decoded)) {
+      return SsaSignatureStatus::BadImmediate;
+    }
+    const SsaType vecType = simdVectorSsaType(decoded.laneType);
+    return build.fixed({ssaMaskOf(vecType)}, vecType);
+  }
+  case IrOpcode::SimdBinary: {
+    SimdOpImm<SimdBinaryOp> decoded{};
+    if (!unpackSimdBinaryImm(imm, decoded)) {
+      return SsaSignatureStatus::BadImmediate;
+    }
+    const SsaType vecType = simdVectorSsaType(decoded.laneType);
+    const SsaTypeMask mask = ssaMaskOf(vecType);
+    return build.fixed({mask, mask}, vecType);
+  }
+  case IrOpcode::SimdTernary: {
+    SimdOpImm<SimdTernaryOp> decoded{};
+    if (!unpackSimdTernaryImm(imm, decoded)) {
+      return SsaSignatureStatus::BadImmediate;
+    }
+    const SsaType vecType = simdVectorSsaType(decoded.laneType);
+    const SsaTypeMask mask = ssaMaskOf(vecType);
+    return build.fixed({mask, mask, mask}, vecType);
+  }
+  case IrOpcode::SimdCmp: {
+    SimdOpImm<SimdCmpOp> decoded{};
+    if (!unpackSimdCmpImm(imm, decoded)) {
+      return SsaSignatureStatus::BadImmediate;
+    }
+    const SsaType vecType = simdVectorSsaType(decoded.laneType);
+    const SsaTypeMask mask = ssaMaskOf(vecType);
+    return build.fixed({mask, mask}, vecType);
+  }
+  case IrOpcode::SimdShuffle:
+    return build.sameAs({SsaMaskSimd}, 0);
+  case IrOpcode::SimdSelect: {
+    SimdLaneType laneType = SimdLaneType::F32x4;
+    if (!unpackSimdLaneTypeImm(imm, laneType)) {
+      return SsaSignatureStatus::BadImmediate;
+    }
+    const SsaType vecType = simdVectorSsaType(laneType);
+    const SsaTypeMask mask = ssaMaskOf(vecType);
+    return build.fixed({mask, mask, mask}, vecType);
+  }
   }
   return SsaSignatureStatus::NoInstructionForm;
 }

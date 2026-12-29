@@ -30,6 +30,7 @@ enum class IrOpCategory : uint8_t {
   Memory, // indirect and byte loads and stores, string byte and length reads
   Heap,
   Sync, // tasks, atomics, mutexes, condition variables
+  Simd, // 128-bit portable SIMD operations
   Other,
 };
 
@@ -200,7 +201,18 @@ enum class IrOpResult : uint8_t { None, Bool, I32, I64, U64, F32, F64 };
   X(CallForeign, Call, None, None, 0, 0, 0)                                                        \
   X(LoadWidth, Memory, None, None, 0, 0, 0)                                                        \
   X(StoreWidth, Memory, None, None, 0, 0, 0)                                                       \
-  X(AddressOfLocalBytes, Local, None, None, 0, 0, 0)
+  X(AddressOfLocalBytes, Local, None, None, 0, 0, 0)                                               \
+  X(SimdSplat, Simd, None, None, 0, 0, 0)                                                          \
+  X(SimdExtractLane, Simd, None, None, 0, 0, 0)                                                    \
+  X(SimdReplaceLane, Simd, None, None, 0, 0, 0)                                                    \
+  X(SimdLoad, Simd, None, None, 0, 0, 0)                                                           \
+  X(SimdStore, Simd, None, None, 0, 0, 0)                                                          \
+  X(SimdUnary, Simd, None, None, 0, 0, 0)                                                          \
+  X(SimdBinary, Simd, None, None, 0, 0, 0)                                                         \
+  X(SimdTernary, Simd, None, None, 0, 0, 0)                                                        \
+  X(SimdCmp, Simd, None, None, 0, 0, 0)                                                            \
+  X(SimdShuffle, Simd, None, None, 0, 0, 0)                                                        \
+  X(SimdSelect, Simd, None, None, 0, 0, 0)
 
 struct IrOpcodeInfo {
   IrOpcode op;

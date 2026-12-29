@@ -59,6 +59,7 @@ primestructEnableWarnings(PrimeStruct_ir_cfg_tests)
 add_executable(PrimeStruct_ir_ssa_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/test_main.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_signature.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ir_simd.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_printer.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_verifier.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_post_lower_transforms.cpp

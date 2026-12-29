@@ -18,6 +18,10 @@ static_assert(static_cast<uint8_t>(IrValueType::F32) == static_cast<uint8_t>(Ssa
 static_assert(static_cast<uint8_t>(IrValueType::F64) == static_cast<uint8_t>(SsaType::F64));
 static_assert(static_cast<uint8_t>(IrValueType::Bool) == static_cast<uint8_t>(SsaType::Bool));
 static_assert(static_cast<uint8_t>(IrValueType::Ptr) == static_cast<uint8_t>(SsaType::Ptr));
+static_assert(static_cast<uint8_t>(IrValueType::F32x4) == static_cast<uint8_t>(SsaType::F32x4));
+static_assert(static_cast<uint8_t>(IrValueType::I32x4) == static_cast<uint8_t>(SsaType::I32x4));
+static_assert(static_cast<uint8_t>(IrValueType::I16x8) == static_cast<uint8_t>(SsaType::I16x8));
+static_assert(static_cast<uint8_t>(IrValueType::U8x16) == static_cast<uint8_t>(SsaType::U8x16));
 
 SsaType toSsaType(IrValueType type) {
   return static_cast<SsaType>(type);

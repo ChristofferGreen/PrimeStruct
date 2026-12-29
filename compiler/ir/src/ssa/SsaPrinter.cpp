@@ -1,6 +1,7 @@
 #include "primec/ir/ssa/SsaPrinter.h"
 
 #include "primec/ir/IrOpcodeTable.h"
+#include "primec/ir/IrSimd.h"
 
 #include <cstdio>
 
@@ -82,6 +83,60 @@ std::string immediateText(const SsaModule &module, const SsaInstruction &instruc
   case IrOpcode::AddressOfLocal:
   case IrOpcode::AddressOfLocalBytes:
     return "#" + std::to_string(instruction.imm);
+  case IrOpcode::SimdSplat:
+  case IrOpcode::SimdSelect: {
+    SimdLaneType laneType = SimdLaneType::F32x4;
+    return unpackSimdLaneTypeImm(instruction.imm, laneType) ? simdLaneTypeName(laneType)
+                                                            : "invalid#" + hex(instruction.imm);
+  }
+  case IrOpcode::SimdExtractLane:
+  case IrOpcode::SimdReplaceLane: {
+    SimdLaneImm decoded{};
+    if (!unpackSimdLaneImm(instruction.imm, decoded)) {
+      return "invalid#" + hex(instruction.imm);
+    }
+    return std::string(simdLaneTypeName(decoded.laneType)) + " lane#" +
+           std::to_string(decoded.laneIndex);
+  }
+  case IrOpcode::SimdLoad:
+  case IrOpcode::SimdStore: {
+    SimdMemoryImm decoded{};
+    if (!unpackSimdMemoryImm(instruction.imm, decoded)) {
+      return "invalid#" + hex(instruction.imm);
+    }
+    return std::string(simdLaneTypeName(decoded.laneType)) + " align#" +
+           std::to_string(simdAlignmentBytes(decoded.alignExp));
+  }
+  case IrOpcode::SimdUnary: {
+    SimdOpImm<SimdUnaryOp> decoded{};
+    if (!unpackSimdUnaryImm(instruction.imm, decoded)) {
+      return "invalid#" + hex(instruction.imm);
+    }
+    return std::string(simdLaneTypeName(decoded.laneType)) + "." + simdUnaryOpName(decoded.op);
+  }
+  case IrOpcode::SimdBinary: {
+    SimdOpImm<SimdBinaryOp> decoded{};
+    if (!unpackSimdBinaryImm(instruction.imm, decoded)) {
+      return "invalid#" + hex(instruction.imm);
+    }
+    return std::string(simdLaneTypeName(decoded.laneType)) + "." + simdBinaryOpName(decoded.op);
+  }
+  case IrOpcode::SimdTernary: {
+    SimdOpImm<SimdTernaryOp> decoded{};
+    if (!unpackSimdTernaryImm(instruction.imm, decoded)) {
+      return "invalid#" + hex(instruction.imm);
+    }
+    return std::string(simdLaneTypeName(decoded.laneType)) + "." + simdTernaryOpName(decoded.op);
+  }
+  case IrOpcode::SimdCmp: {
+    SimdOpImm<SimdCmpOp> decoded{};
+    if (!unpackSimdCmpImm(instruction.imm, decoded)) {
+      return "invalid#" + hex(instruction.imm);
+    }
+    return std::string(simdLaneTypeName(decoded.laneType)) + "." + simdCmpOpName(decoded.op);
+  }
+  case IrOpcode::SimdShuffle:
+    return "mask#" + hex(instruction.imm);
   default:
     return instruction.imm == 0 ? std::string() : "#" + std::to_string(instruction.imm);
   }

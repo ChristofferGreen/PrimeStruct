@@ -7,7 +7,7 @@
 namespace primec {
 
 constexpr uint32_t IrSchemaMagic = 0x50534952u; // "PSIR"
-constexpr uint32_t IrSchemaVersion = 48u;
+constexpr uint32_t IrSchemaVersion = 49u;
 // v34 only appends TaskSpawn and TaskWait, v35 only the Atomic* opcodes, v36 only MutexLock and MutexUnlock and v37
 // only ConditionWait and ConditionNotify, so a v33 to v36 module loads unchanged (it cannot hold the opcodes added
 // after it). v38 appends a section after the host imports (the functions that are imports of a library) and
@@ -44,6 +44,9 @@ constexpr uint32_t IrSchemaVersion = 48u;
 // Migration: none; the format of a module is otherwise the same as v46.
 // v48 appends a threading byte to each foreign import (IrForeignImport::threading) after its result kind; a v44 to v47
 // module loads with every import serialized (the default). Migration: a writer always writes v48.
+// v49 only appends the 11 compact 128-bit SIMD opcodes (SimdSplat to SimdSelect), so a v33 to v48 module loads
+// unchanged (it cannot hold them) and a writer always writes v49. Migration: none; the format of a module is otherwise
+// the same as v48.
 // The opcode bytes of a marked PushI32 and PushI64 in a serialized module (v39); no opcode may take these values, and
 // lowering uses them for the same pushes until it resolves them into IrInstruction::isStringLiteral.
 constexpr uint8_t IrStringPushI32Code = 0xFEu;
@@ -285,6 +288,20 @@ enum class IrOpcode : uint8_t {
   // StoreLocal (the lowering zero-initialises each), which is what sizes the frame. Added in PSIR v47. The optimized
   // C++ emitters and arm64 native run it; every other backend rejects a module that has one.
   AddressOfLocalBytes,
+  // Portable 128-bit SIMD opcodes (primec/ir/IrSimd.h; added in PSIR v49). All immediates are packed into uint64_t:
+  // lane type, sub-op, lane index, alignment exponent, or 16x4-bit byte shuffle mask. Backend lowering and execution
+  // follow in separate leaves.
+  SimdSplat,
+  SimdExtractLane,
+  SimdReplaceLane,
+  SimdLoad,
+  SimdStore,
+  SimdUnary,
+  SimdBinary,
+  SimdTernary,
+  SimdCmp,
+  SimdShuffle,
+  SimdSelect,
 };
 
 enum class IrStructFieldCategory : uint8_t {
@@ -440,6 +457,10 @@ enum class IrValueType : uint8_t {
   F64,
   Bool,
   Ptr,
+  F32x4,
+  I32x4,
+  I16x8,
+  U8x16,
 };
 
 struct IrFunction {

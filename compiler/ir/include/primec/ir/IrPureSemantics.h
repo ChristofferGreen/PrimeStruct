@@ -7,6 +7,7 @@
 #include <limits>
 
 #include "primec/ir/Ir.h"
+#include "primec/ir/IrSimdSemantics.h"
 #include "primec/support/U64Comparison.h"
 
 namespace primec {
