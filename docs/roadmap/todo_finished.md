@@ -3625,6 +3625,7 @@ are left unarchived.
 | TODO-8029 | Deduplicate transitive CMake link libraries to eliminate duplicate-library linker warnings | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8030 | Accept pre-built `SsaModule` in `IrOptimizer`/`IrSsaSession` and remove the last `buildIrCfg` in `IrOptimiz... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8031 | Replace raw `instructions[...]` backpatching and `pop_back()`/`back()` peeking in `IrLowerer` with a label/... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
+| TODO-8032 | Emit typed signatures and local/slot types from `HirModule` during lowering | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8034 | Extend SSA `peephole` with algebraic simplifications and strength reduction (`x*0`, `x*2^k`, `u/2^k`, `x-x`... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8035 | Add Sparse Conditional Constant Propagation (`sccp`) SSA pass | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8036 | Add dominator-tree Global Value Numbering / CSE (`gvn`) SSA pass | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |

@@ -160,8 +160,7 @@ of sync with them.
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | deferred | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | blocked | gemini-audit |
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | blocked | ssa-lowerer |
-| TODO-8032 | Emit typed signatures and local/slot types from `HirModule` during lowering | ready | ssa-lowerer |
-| TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
+| TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | ready | ssa-lowerer |
 | TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | blocked | ssa-loop-mem2reg |
 | TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering | deferred | simd-ir |
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
@@ -179,7 +178,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): blocked TODO-8032 -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033)
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): deferred TODO-8054; blocked TODO-8055 (after TODO-8054), TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
@@ -197,7 +196,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 ### Execution Queue
 
 1. Unclaimed ready leaves in the order of Immediate Next 10; a leaf with a `claimed_by` belongs to its worker.
-2. Direct SSA lowering and optimizer lane: TODO-8032 -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861; SSA wave leaves.. -> TODO-8053.
+2. Direct SSA lowering and optimizer lane: TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861; SSA wave leaves.. -> TODO-8053.
 3. SSA backends and wrap-opcode retirement: TODO-7391 -> TODO-7392, TODO-7393 -> TODO-6862.
 4. Portable SIMD lane: TODO-8054 -> TODO-8055 -> TODO-8056, TODO-8057.
 5. Native runtime and numeric parity lane (needs Linux x86_64): TODO-7492 -> TODO-6866; TODO-7546; TODO-6318 -> TODO-6315; TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
@@ -768,7 +767,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-8024: Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-8032, TODO-8033
+  - blocked_on: TODO-8033
   - created_at: 2026-12-23
   - phase: Architecture audit (2026-12-23)
   - parallel_track: ssa-lowerer
@@ -780,23 +779,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: direct `SsaModule` lowering from HIR in `compiler/ir/lowerer/` only.
   - notes: split 2026-12-23 (see `todo_log.md`) into TODO-8030 (Phase 1: pre-built `SsaModule` optimizer entry, remove `IrOptimizer.cpp:220` `buildIrCfg`), TODO-8031 (Phase 2: label/block emitter seam in `IrLowerer`), TODO-8032 (Phase 3: typed signatures/local types from `HirModule`), and TODO-8033 (Phase 4: `SsaBuilder`-backed emitter and pipeline cutover). Finishes when TODO-8030..TODO-8033 do.
 
-- [~] TODO-8032: Emit typed signatures and local/slot types from `HirModule` during lowering
+- [~] TODO-8033: Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa`
   - owner: ai
   - status: ready
   - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-23
-  - phase: Direct SSA lowering — Phase 3 (split from TODO-8024)
-  - parallel_track: ssa-lowerer
-  - scope: Supply `returnType`, `parameterTypes`, and local/slot types directly from `HirModule` during lowering so `SsaFromPsir`'s 6-round `SsaTypeTable` inference is no longer required for freshly lowered modules.
-  - acceptance:
-    - lowered modules carry complete typed signatures and local tables verified by `verifySsaModule`
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: typed metadata emission in `IrLowerer` only.
-
-- [ ] TODO-8033: Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa`
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-8032
   - created_at: 2026-12-23
   - phase: Direct SSA lowering — Phase 4 (split from TODO-8024)
   - parallel_track: ssa-lowerer
