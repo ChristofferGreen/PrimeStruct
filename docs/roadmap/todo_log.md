@@ -7,6 +7,15 @@ resolution note in `docs/roadmap/todo_finished.md` and delete its section
 here - this file only ever tracks OPEN tasks' history, same
 open-work-only scope rule as `docs/roadmap/todo.md` itself.
 
+## TODO-8054
+
+- 2026-12-29: First attempt stopped before editing after auditing the IR, SSA, VM, and `optcpp` value carriers:
+  1. All current value carriers (`VmFastKernel`, `VmExecutionKernel`, `IrPureSemantics::evalPureOpcode`, `opt_cpp` SSA locals/values) are strictly `uint64_t` (`IrSlotBytes = 16` is an address stride only).
+  2. `IrOpcode : uint8_t` has 101 free slots (`153..253`); `IrSchemaVersion = 48u` (bumps to `49`); `sizeof(IrInstruction) == 24` is static-asserted.
+  3. `SsaTypeMask = uint16_t` uses 9/16 bits, so `F32x4`, `I32x4`, `I16x8`, and `U8x16` (bits `9..12`) fit without widening `SsaTypeMask`.
+  Approved design: SSA-native `struct alignas(16) Simd128 { uint64_t lo = 0; uint64_t hi = 0; };` carrier (keeping 64-bit scalar stack/locals untouched) and 11 compact parameterized `IrOpcode`s (`SimdSplat`, `SimdExtractLane`, `SimdReplaceLane`, `SimdLoad`, `SimdStore`, `SimdUnary`, `SimdBinary`, `SimdTernary`, `SimdCmp`, `SimdShuffle`, `SimdSelect`) with lane type, sub-op, and lane/alignment/shuffle immediates packed into `uint64_t imm`.
+  Split into `TODO-8093` (IR/SSA types, opcodes, pack/unpack helpers, `IrPureSemantics` reference, verifier/printer/cfg/validation/serialization), `TODO-8094` (VM scalar emulation), and `TODO-8095` (`optcpp` lowering and bit-exact VM-vs-`optcpp` parity).
+
 ## TODO-8053
 
 - 2026-12-29: Lifting the non-loop-carried restriction in `SsaPassMem2Reg.cpp` passed semantics and parity (`ir_ssa` 77/77, `ir_ssa_corpus` 4/4, 7/7 benchmark `-O0` vs `-O2` on VM + ARM64 native + Wasm emit; only `test_ir_passes.cpp:3053` failed on its old contract), **but** regressed Wasm `-O2` byte size by **+1083 bytes (+2.09%)**:
