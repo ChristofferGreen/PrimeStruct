@@ -3,7 +3,7 @@
 #include "primec/ir/IrCfg.h"
 #include "IrForeignValidation.h"
 #include "IrSimdValidation.h"
-#include "primec/ir/IrNativeTextHost.h"
+#include "IrTargetValidationHelpers.h"
 #include "primec/ir/IrOpcodeTable.h"
 
 #include <algorithm>
@@ -19,10 +19,6 @@
 namespace primec {
 namespace {
 
-constexpr uint8_t MinOpcode = IrOpcodeMin;
-constexpr uint8_t MaxOpcode = IrOpcodeMax;
-constexpr uint64_t MaxGlslLocalIndex = 1023;
-constexpr uint32_t MaxCallParameterCount = 4096;
 constexpr uint64_t MaxValidationLocalSlots = 1ull << 20;
 constexpr uint64_t MaxValidationLocalAnalysisBytes = 512ull * 1024ull * 1024ull;
 
@@ -37,242 +33,6 @@ bool exceedsValidationLocalBitBudget(size_t blockCount, uint64_t frameSlots) {
   const uint64_t bytesPerBlock = wordsPerBlock * sizeof(uint64_t);
   return static_cast<uint64_t>(blockCount) > MaxValidationLocalAnalysisBytes / bytesPerBlock;
 }
-constexpr uint64_t KnownEffectMask =
-    EffectIoOut | EffectIoErr | EffectHeapAlloc | EffectPathSpaceNotify | EffectPathSpaceInsert |
-    EffectPathSpaceTake | EffectFileWrite | EffectGpuDispatch | EffectPathSpaceBind |
-    EffectPathSpaceSchedule | EffectFileRead | EffectTask | EffectNetIo | EffectAtomic |
-    EffectLock | EffectChannel | EffectBuildRun | EffectFfi;
-constexpr uint64_t KnownWasmWasiEffectMask = EffectIoOut | EffectIoErr | EffectHeapAlloc |
-                                             EffectFileWrite | EffectFileRead | EffectTask |
-                                             EffectAtomic | EffectLock | EffectChannel;
-constexpr uint64_t KnownWasmBrowserEffectMask = 0ull;
-// Effects a shader can never have: GLSL has no sockets.
-constexpr uint64_t GlslRejectedEffectMask = EffectNetIo;
-
-bool isWasmTarget(IrValidationTarget target) {
-  return target == IrValidationTarget::Wasm || target == IrValidationTarget::WasmBrowser;
-}
-
-bool isGlslTarget(IrValidationTarget target) {
-  return target == IrValidationTarget::Glsl;
-}
-
-const char *wasmTargetName(IrValidationTarget target) {
-  if (target == IrValidationTarget::WasmBrowser) {
-    return "wasm-browser";
-  }
-  return "wasm";
-}
-
-// The atomic opcodes (docs/spec/vm-design.md, Atomics): the VM, serialized bytecode and the C++ targets (a module
-// that uses them is emitted by the optimized emitter) run them.
-bool isAtomicOpcode(IrOpcode op) {
-  return op == IrOpcode::AtomicLoad || op == IrOpcode::AtomicStore || op == IrOpcode::AtomicAdd ||
-         op == IrOpcode::AtomicExchange || op == IrOpcode::AtomicCompareExchange;
-}
-
-// The mutex opcodes (docs/spec/vm-design.md, Mutexes) run where the atomic ones do.
-bool isMutexOpcode(IrOpcode op) {
-  return op == IrOpcode::MutexLock || op == IrOpcode::MutexUnlock;
-}
-
-// The condition opcodes (docs/spec/vm-design.md, Conditions), which a `/std/sync` Channel waits with.
-bool isConditionOpcode(IrOpcode op) {
-  return op == IrOpcode::ConditionWait || op == IrOpcode::ConditionNotify;
-}
-
-// The backend a module with atomic, mutex or condition opcodes is rejected for, or nullptr for a target that runs them.
-const char *atomicRejectingBackendName(IrValidationTarget target) {
-  switch (target) {
-  case IrValidationTarget::Native:
-    // arm64 native runs atomics, locks and conditions; the x86_64 emitter does not.
-#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
-    return nullptr;
-#else
-    return "native";
-#endif
-  case IrValidationTarget::Wasm:
-    return "wasm";
-  case IrValidationTarget::WasmBrowser:
-    return "wasm-browser";
-  case IrValidationTarget::Glsl:
-    return "glsl";
-  default:
-    return nullptr;
-  }
-}
-
-// The byte-memory opcodes and the u8 wrap step: the VM, the C++ emitters (a module that uses them is emitted by the
-// optimized emitter) and the arm64 native emitter run them; the other backends reject them.
-bool isByteOpcode(IrOpcode op) {
-  return op == IrOpcode::HeapAllocBytes || op == IrOpcode::LoadU8 || op == IrOpcode::StoreU8 ||
-         op == IrOpcode::ZextU8;
-}
-
-// Whether `op` is refused by the target as a byte-memory opcode. The Wasm targets lower all four (byte regions, the u8
-// access of byte regions and slots, the u8 wrap).
-bool byteOpcodeRefusedFor(IrOpcode op, IrValidationTarget target) {
-  if (!isByteOpcode(op)) {
-    return false;
-  }
-  return !isWasmTarget(target);
-}
-
-// Whether the native emitter of this build emits byte memory: only its arm64 emitter does.
-constexpr bool nativeEmitsByteMemory() {
-#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
-  return true;
-#else
-  return false;
-#endif
-}
-
-// Both predicates read the per-target flags of the opcode table.
-bool isGlslOpcodeAllowed(IrOpcode op) {
-  const IrOpcodeInfo *info = irOpcodeInfo(op);
-  return info != nullptr && info->glsl;
-}
-
-bool isWasmOpcodeAllowedForTarget(IrOpcode op, IrValidationTarget target) {
-  const IrOpcodeInfo *info = irOpcodeInfo(op);
-  if (info == nullptr) {
-    return false;
-  }
-  return target == IrValidationTarget::WasmBrowser ? info->wasmBrowser : info->wasm;
-}
-
-// The language feature that needs an opcode Wasm does not lower, for the message of the validation error; empty when the
-// opcode is not tied to one feature.
-const char *wasmOpcodeFeature(IrOpcode op) {
-  switch (op) {
-  case IrOpcode::LoadStringByte:
-  case IrOpcode::LoadStringByteDynamic:
-  case IrOpcode::LoadStringLength:
-    return "reading a byte or the length of a string";
-  case IrOpcode::CallHost:
-    return "a host function call";
-  case IrOpcode::TaskSpawn:
-  case IrOpcode::TaskWait:
-    return "tasks";
-  case IrOpcode::AtomicLoad:
-  case IrOpcode::AtomicStore:
-  case IrOpcode::AtomicAdd:
-  case IrOpcode::AtomicExchange:
-  case IrOpcode::AtomicCompareExchange:
-    return "atomic operations";
-  case IrOpcode::MutexLock:
-  case IrOpcode::MutexUnlock:
-    return "mutex locks";
-  case IrOpcode::ConditionWait:
-  case IrOpcode::ConditionNotify:
-    return "condition variables";
-  default:
-    break;
-  }
-  const IrOpcodeInfo *info = irOpcodeInfo(op);
-  if (info != nullptr && info->wasm && !info->wasmBrowser) {
-    return "console and file output and program arguments, which need `--wasm-profile wasi`";
-  }
-  return "";
-}
-
-// "unsupported opcode for wasm target: HeapAlloc (heap memory, needed by ...)".
-std::string wasmUnsupportedOpcodeMessage(IrOpcode op, IrValidationTarget target) {
-  std::string message = "unsupported opcode for " + std::string(wasmTargetName(target)) + " target";
-  const IrOpcodeInfo *info = irOpcodeInfo(op);
-  if (info != nullptr) {
-    message += std::string(": ") + info->name;
-    const std::string feature = wasmOpcodeFeature(op);
-    if (!feature.empty()) {
-      message += " (" + feature + ")";
-    }
-  }
-  return message;
-}
-
-// ": AtomicAdd (atomic operations)" after a refusal that names a group of opcodes; the feature is the one the Wasm
-// message gives, so only a Wasm target has it.
-// `hostName` is the host function a CallHost refusal calls; it follows the opcode name
-// ("CallHost of ps_os_random_bytes").
-std::string
-refusedOpcodeSuffix(IrOpcode op, IrValidationTarget target, const std::string &hostName = "") {
-  const IrOpcodeInfo *info = irOpcodeInfo(op);
-  if (info == nullptr) {
-    return "";
-  }
-  std::string suffix = std::string(": ") + info->name;
-  if (!hostName.empty()) {
-    suffix += " of " + hostName;
-  }
-  if (isWasmTarget(target)) {
-    const std::string feature = wasmOpcodeFeature(op);
-    if (!feature.empty()) {
-      suffix += " (" + feature + ")";
-    }
-  }
-  return suffix;
-}
-
-bool failFunction(size_t functionIndex,
-                  const std::string &functionName,
-                  const std::string &detail,
-                  std::string &error) {
-  std::ostringstream out;
-  out << "invalid IR function";
-  if (!functionName.empty()) {
-    out << " " << functionName;
-  } else {
-    out << " #" << functionIndex;
-  }
-  out << ": " << detail;
-  error = out.str();
-  return false;
-}
-
-bool failInstruction(size_t functionIndex,
-                     const std::string &functionName,
-                     size_t instructionIndex,
-                     const std::string &detail,
-                     std::string &error) {
-  std::ostringstream out;
-  out << "invalid IR instruction " << instructionIndex << " in ";
-  if (!functionName.empty()) {
-    out << functionName;
-  } else {
-    out << "function #" << functionIndex;
-  }
-  out << ": " << detail;
-  error = out.str();
-  return false;
-}
-
-bool validatePrintFlags(size_t functionIndex,
-                        const std::string &functionName,
-                        size_t instructionIndex,
-                        uint64_t imm,
-                        std::string &error) {
-  if ((imm & ~PrintFlagMask) != 0) {
-    return failInstruction(functionIndex, functionName, instructionIndex, "invalid print flags", error);
-  }
-  return true;
-}
-
-bool validateStringIndex(size_t functionIndex,
-                         const std::string &functionName,
-                         size_t instructionIndex,
-                         uint64_t stringIndex,
-                         size_t stringCount,
-                         IrValidationTarget target,
-                         std::string &error) {
-  if (stringIndex >= stringCount) {
-    return failInstruction(functionIndex, functionName, instructionIndex, "invalid string index", error);
-  }
-  if (target == IrValidationTarget::Native &&
-      stringIndex > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
-    return failInstruction(functionIndex, functionName, instructionIndex, "native string index exceeds 32-bit limit", error);
-  }
-  return true;
-}
 
 bool validateFunction(const IrModule &module,
                       size_t functionIndex,
@@ -280,330 +40,80 @@ bool validateFunction(const IrModule &module,
                       IrValidationTarget target,
                       std::string &error) {
   if (function.name.empty()) {
-    return failFunction(functionIndex, function.name, "empty function name", error);
+    return failTargetFunction(functionIndex, function.name, "empty function name", error);
   }
   if (function.instructions.empty()) {
-    return failFunction(functionIndex, function.name, "no instructions", error);
+    return failTargetFunction(functionIndex, function.name, "no instructions", error);
   }
-  if (function.metadata.schedulingScope != IrSchedulingScope::Default) {
-    return failFunction(functionIndex, function.name, "unsupported scheduling scope", error);
-  }
-  if ((function.metadata.instrumentationFlags & ~InstrumentationTailExecution) != 0u) {
-    return failFunction(functionIndex, function.name, "unsupported instrumentation flags", error);
-  }
-  if ((function.metadata.effectMask & ~KnownEffectMask) != 0u) {
-    return failFunction(functionIndex, function.name, "unsupported effect mask bits", error);
-  }
-  if ((function.metadata.capabilityMask & ~KnownEffectMask) != 0u) {
-    return failFunction(functionIndex, function.name, "unsupported capability mask bits", error);
-  }
-  if (isWasmTarget(target)) {
-    const uint64_t allowedMask =
-        target == IrValidationTarget::WasmBrowser ? KnownWasmBrowserEffectMask : KnownWasmWasiEffectMask;
-    if ((function.metadata.effectMask & ~allowedMask) != 0u) {
-      return failFunction(functionIndex,
-                          function.name,
-                          "unsupported effect mask bits for " + std::string(wasmTargetName(target)) + " target",
-                          error);
-    }
-    if ((function.metadata.capabilityMask & ~allowedMask) != 0u) {
-      return failFunction(functionIndex,
-                          function.name,
-                          "unsupported capability mask bits for " + std::string(wasmTargetName(target)) + " target",
-                          error);
-    }
-  }
-  if (isGlslTarget(target)) {
-    if ((function.metadata.effectMask & GlslRejectedEffectMask) != 0u) {
-      return failFunction(functionIndex, function.name, "unsupported effect mask bits for glsl target", error);
-    }
-    if ((function.metadata.capabilityMask & GlslRejectedEffectMask) != 0u) {
-      return failFunction(functionIndex, function.name, "unsupported capability mask bits for glsl target", error);
-    }
+  if (!validateTargetFunctionMetadata(
+          functionIndex, function.name, function.metadata, target, error)) {
+    return false;
   }
 
-  for (size_t instructionIndex = 0; instructionIndex < function.instructions.size(); ++instructionIndex) {
+  for (size_t instructionIndex = 0; instructionIndex < function.instructions.size();
+       ++instructionIndex) {
     const IrInstruction &inst = function.instructions[instructionIndex];
-    const uint8_t opcodeValue = static_cast<uint8_t>(inst.op);
-    if (opcodeValue < MinOpcode || opcodeValue > MaxOpcode) {
-      return failInstruction(functionIndex, function.name, instructionIndex, "unsupported opcode", error);
-    }
-    if (inst.isStringLiteral) {
-      if (inst.op != IrOpcode::PushI32 && inst.op != IrOpcode::PushI64) {
-        return failInstruction(functionIndex,
-                               function.name,
-                               instructionIndex,
-                               "string literal mark on a non-push",
-                               error);
-      }
-      if (inst.imm >= module.stringTable.size()) {
-        return failInstruction(
-            functionIndex, function.name, instructionIndex, "invalid string index", error);
-      }
-    }
-    if (inst.op == IrOpcode::Trap && target != IrValidationTarget::Vm &&
-        target != IrValidationTarget::Serialized && target != IrValidationTarget::OptCpp &&
-        target != IrValidationTarget::Cpp && target != IrValidationTarget::Native &&
-        !isWasmTarget(target)) {
-      return failInstruction(functionIndex,
-                             function.name,
-                             instructionIndex,
-                             "traps are only supported by the vm, native, C++ and wasm targets "
-                             "and serialized bytecode",
-                             error);
-    }
-    if ((inst.op == IrOpcode::FunctionAddress || inst.op == IrOpcode::CallIndirect ||
-         inst.op == IrOpcode::CallIndirectVoid) &&
-        !irTargetRunsIndirectCalls(target)) {
-      const IrOpcodeInfo *info = irOpcodeInfo(inst.op);
-      return failInstruction(
-          functionIndex,
-          function.name,
-          instructionIndex,
-          std::string("calls through function addresses are not supported by this target: ") +
-              (info != nullptr ? info->name : "FunctionAddress") +
-              " (the vm, arm64 native, Wasm, the C++ targets and serialized bytecode run them)",
-          error);
-    }
-    if ((inst.op == IrOpcode::TaskSpawn || inst.op == IrOpcode::TaskWait) &&
-        target != IrValidationTarget::Vm && target != IrValidationTarget::Serialized &&
-        target != IrValidationTarget::OptCpp &&
-        !(target == IrValidationTarget::Native && nativeEmitsByteMemory())) {
-      return failInstruction(
-          functionIndex,
-          function.name,
-          instructionIndex,
-          "task opcodes are only supported by the vm, optimized C++ and arm64 native targets "
-          "and serialized bytecode",
-          error);
-    }
-    if (const std::string problem = foreignOpcodeProblem(module, inst, target); !problem.empty()) {
-      return failInstruction(functionIndex, function.name, instructionIndex, problem, error);
-    }
-    if (inst.op == IrOpcode::CallHost) {
-      // The arm64 native backend answers the string heap functions itself and imports any other host function
-      // as a C function by name.
-      const bool nativeHost = target == IrValidationTarget::Native && nativeEmitsByteMemory();
-      const NativeTextHost nativeText = nativeHost && inst.imm < module.hostImports.size()
-                                            ? nativeTextHost(module.hostImports[static_cast<size_t>(inst.imm)].name)
-                                            : NativeTextHost::NotText;
-      const bool nativeFile =
-          nativeHost && inst.imm < module.hostImports.size() &&
-          nativeFileHost(module.hostImports[static_cast<size_t>(inst.imm)].name) !=
-              NativeFileHost::None;
-      if (nativeText == NativeTextHost::Unsupported && !nativeFile) {
-        return failInstruction(functionIndex,
-                               function.name,
-                               instructionIndex,
-                               "string heap function is not available on the native backend yet",
-                               error);
-      }
-      // A Wasm module answers the string heap functions itself (`__pstext_stat`, `__pstext_alloc`, `_try_alloc`, `_free`,
-      // `_capacity`, `_length`, `_usable`, `_set_limit`, `_arena_begin`, `_arena_end`, `_move`, `_fill`, `_compare` and
-      // `_find`, and on the WASI profile `_literal` and `_argument`); every other host function is refused.
-      const NativeTextHost wasmTextKind =
-          isWasmTarget(target) && inst.imm < module.hostImports.size()
-              ? nativeTextHost(module.hostImports[static_cast<size_t>(inst.imm)].name)
-              : NativeTextHost::NotText;
-      const bool wasmStat =
-          wasmTextKind == NativeTextHost::Stat || wasmTextKind == NativeTextHost::Alloc ||
-          wasmTextKind == NativeTextHost::TryAlloc || wasmTextKind == NativeTextHost::Free ||
-          wasmTextKind == NativeTextHost::Capacity || wasmTextKind == NativeTextHost::Length ||
-          wasmTextKind == NativeTextHost::Usable || wasmTextKind == NativeTextHost::SetLimit ||
-          wasmTextKind == NativeTextHost::ArenaBegin || wasmTextKind == NativeTextHost::ArenaEnd ||
-          wasmTextKind == NativeTextHost::Move || wasmTextKind == NativeTextHost::Fill ||
-          wasmTextKind == NativeTextHost::Compare || wasmTextKind == NativeTextHost::Find ||
-          (target == IrValidationTarget::Wasm &&
-           (wasmTextKind == NativeTextHost::Literal || wasmTextKind == NativeTextHost::Argument)) ||
-          (isWasmTarget(target) && inst.imm < module.hostImports.size() &&
-           floatTextHost(module.hostImports[static_cast<size_t>(inst.imm)].name) !=
-               FloatTextHost::None);
-      if (!nativeHost && !wasmStat && target != IrValidationTarget::Vm &&
-          target != IrValidationTarget::Serialized && target != IrValidationTarget::Cpp &&
-          target != IrValidationTarget::OptCpp) {
-        const bool wasmText =
-            isWasmTarget(target) && inst.imm < module.hostImports.size() &&
-            nativeTextHost(module.hostImports[static_cast<size_t>(inst.imm)].name) !=
-                NativeTextHost::NotText;
-        return failInstruction(
-            functionIndex,
-            function.name,
-            instructionIndex,
-            "host calls are only supported by the vm target, the C++ targets "
-            "and serialized bytecode" +
-                refusedOpcodeSuffix(inst.op,
-                                    target,
-                                    inst.imm < module.hostImports.size()
-                                        ? module.hostImports[static_cast<size_t>(inst.imm)].name
-                                        : std::string()) +
-                (wasmText ? "; this string heap function (hashing, whole-file reads "
-                            "and writes, directory "
-                            "listing) is not available on wasm: run the program on the vm, the "
-                            "native backend or "
-                            "`optexe`"
-                          : "") +
-                (wasmText && target == IrValidationTarget::WasmBrowser &&
-                         (wasmTextKind == NativeTextHost::Literal ||
-                          wasmTextKind == NativeTextHost::Argument)
-                     ? ": the browser profile has no data segments or `args_get`, so a literal "
-                       "(`__pstext_literal`) or an entry argument (`__pstext_argument`) needs the "
-                       "WASI profile"
-                     : ""),
-            error);
-      }
-      if (inst.imm >= module.hostImports.size()) {
-        return failInstruction(functionIndex, function.name, instructionIndex, "invalid host import index", error);
-      }
-      const IrHostImport &hostImport = module.hostImports[static_cast<size_t>(inst.imm)];
-      if (hostImport.parameters.size() > MaxCallParameterCount) {
-        return failInstruction(
-            functionIndex, function.name, instructionIndex, "host import parameter count exceeds supported limit", error);
-      }
-    }
-    if (target != IrValidationTarget::Any && target != IrValidationTarget::Vm &&
-        target != IrValidationTarget::Serialized && target != IrValidationTarget::OptCpp &&
-        target != IrValidationTarget::Cpp &&
-        !(target == IrValidationTarget::Native && nativeEmitsByteMemory()) &&
-        byteOpcodeRefusedFor(inst.op, target)) {
-      return failInstruction(functionIndex,
-                             function.name,
-                             instructionIndex,
-                             "u8 and byte memory opcodes are only supported by the vm, the C++ "
-                             "emitters and the arm64 native backend" +
-                                 refusedOpcodeSuffix(inst.op, target),
-                             error);
-    }
-    if (isWasmTarget(target) && inst.op != IrOpcode::CallHost &&
-        !isWasmOpcodeAllowedForTarget(inst.op, target)) {
-      return failInstruction(functionIndex,
-                             function.name,
-                             instructionIndex,
-                             wasmUnsupportedOpcodeMessage(inst.op, target),
-                             error);
-    }
-    if (isGlslTarget(target) && !isGlslOpcodeAllowed(inst.op)) {
-      return failInstruction(functionIndex, function.name, instructionIndex, "unsupported opcode for glsl target", error);
+    if (!validateTargetInstructionCommon(functionIndex,
+                                         function.name,
+                                         instructionIndex,
+                                         inst.op,
+                                         inst.imm,
+                                         inst.isStringLiteral,
+                                         module.stringTable.size(),
+                                         module.hostImports,
+                                         module.foreignImports,
+                                         target,
+                                         error)) {
+      return false;
     }
     switch (inst.op) {
-      case IrOpcode::PushI64: {
-        const int64_t value = static_cast<int64_t>(inst.imm);
-        if (target == IrValidationTarget::Glsl &&
-            (value < std::numeric_limits<int32_t>::min() || value > std::numeric_limits<int32_t>::max())) {
-          return failInstruction(functionIndex, function.name, instructionIndex, "glsl i64 literal out of i32 range", error);
-        }
-        break;
+    case IrOpcode::JumpIfZero:
+    case IrOpcode::Jump:
+      if (inst.imm > function.instructions.size()) {
+        return failTargetInstruction(
+            functionIndex, function.name, instructionIndex, "invalid jump target", error);
       }
-      case IrOpcode::JumpIfZero:
-      case IrOpcode::Jump:
-        if (inst.imm > function.instructions.size()) {
-          return failInstruction(functionIndex, function.name, instructionIndex, "invalid jump target", error);
-        }
-        break;
-      case IrOpcode::Call:
-      case IrOpcode::CallVoid:
-        if (inst.imm >= module.functions.size()) {
-          return failInstruction(functionIndex, function.name, instructionIndex, "invalid call target", error);
-        }
-        if (module.functions[static_cast<size_t>(inst.imm)].parameterCount > MaxCallParameterCount) {
-          return failInstruction(
-              functionIndex, function.name, instructionIndex, "call target parameter count exceeds supported limit", error);
-        }
-        break;
-      case IrOpcode::FunctionAddress:
-        if (inst.imm >= module.functions.size()) {
-          return failInstruction(
-              functionIndex, function.name, instructionIndex, "invalid function address target", error);
-        }
-        break;
-      case IrOpcode::CallIndirect:
-      case IrOpcode::CallIndirectVoid:
-        if (inst.imm > MaxCallParameterCount) {
-          return failInstruction(functionIndex,
-                                 function.name,
-                                 instructionIndex,
-                                 "indirect call parameter count exceeds supported limit",
-                                 error);
-        }
-        break;
-      case IrOpcode::AtomicLoad:
-      case IrOpcode::AtomicStore:
-      case IrOpcode::AtomicAdd:
-      case IrOpcode::AtomicExchange:
-      case IrOpcode::AtomicCompareExchange:
-        if (inst.imm != 32u && inst.imm != 64u) {
-          return failInstruction(functionIndex,
-                                 function.name,
-                                 instructionIndex,
-                                 "atomic width must be 32 or 64",
-                                 error);
-        }
-        break;
-      case IrOpcode::TaskSpawn:
-        if (inst.imm >= module.functions.size()) {
-          return failInstruction(
-              functionIndex, function.name, instructionIndex, "invalid task function", error);
-        }
-        if (module.functions[static_cast<size_t>(inst.imm)].parameterCount >
-            MaxCallParameterCount) {
-          return failInstruction(functionIndex,
-                                 function.name,
-                                 instructionIndex,
-                                 "task function parameter count exceeds supported limit",
-                                 error);
-        }
-        break;
-      case IrOpcode::LoadLocal:
-      case IrOpcode::StoreLocal:
-      case IrOpcode::AddressOfLocal:
-      case IrOpcode::AddressOfLocalBytes:
-      case IrOpcode::FileReadByte:
-        if (inst.imm > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
-          return failInstruction(functionIndex, function.name, instructionIndex, "local index exceeds 32-bit limit", error);
-        }
-        if (target == IrValidationTarget::Glsl && inst.imm > MaxGlslLocalIndex) {
-          return failInstruction(functionIndex, function.name, instructionIndex, "local index exceeds glsl local-slot limit", error);
-        }
-        break;
-      case IrOpcode::PrintI32:
-      case IrOpcode::PrintI64:
-      case IrOpcode::PrintU64:
-      case IrOpcode::PrintStringDynamic:
-      case IrOpcode::PrintArgv:
-      case IrOpcode::PrintArgvUnsafe:
-        if (!validatePrintFlags(functionIndex, function.name, instructionIndex, inst.imm, error)) {
-          return false;
-        }
-        break;
-      case IrOpcode::PrintString:
-        if (!validateStringIndex(functionIndex,
-                                 function.name,
-                                 instructionIndex,
-                                 decodePrintStringIndex(inst.imm),
-                                 module.stringTable.size(),
-                                 target,
-                                 error)) {
-          return false;
-        }
-        break;
-      case IrOpcode::FileOpenRead:
-      case IrOpcode::FileOpenWrite:
-      case IrOpcode::FileOpenAppend:
-      case IrOpcode::FileWriteString:
-      case IrOpcode::LoadStringByte:
-        if (!validateStringIndex(functionIndex,
-                                 function.name,
-                                 instructionIndex,
-                                 inst.imm,
-                                 module.stringTable.size(),
-                                 target,
-                                 error)) {
-          return false;
-        }
-        break;
-      case IrOpcode::LoadStringLength:
-        break;
-      default:
-        break;
+      break;
+    case IrOpcode::Call:
+    case IrOpcode::CallVoid:
+      if (inst.imm >= module.functions.size()) {
+        return failTargetInstruction(
+            functionIndex, function.name, instructionIndex, "invalid call target", error);
+      }
+      if (module.functions[static_cast<size_t>(inst.imm)].parameterCount >
+          TargetMaxCallParameterCount) {
+        return failTargetInstruction(functionIndex,
+                                     function.name,
+                                     instructionIndex,
+                                     "call target parameter count exceeds supported limit",
+                                     error);
+      }
+      break;
+    case IrOpcode::FunctionAddress:
+      if (inst.imm >= module.functions.size()) {
+        return failTargetInstruction(functionIndex,
+                                     function.name,
+                                     instructionIndex,
+                                     "invalid function address target",
+                                     error);
+      }
+      break;
+    case IrOpcode::TaskSpawn:
+      if (inst.imm >= module.functions.size()) {
+        return failTargetInstruction(
+            functionIndex, function.name, instructionIndex, "invalid task function", error);
+      }
+      if (module.functions[static_cast<size_t>(inst.imm)].parameterCount >
+          TargetMaxCallParameterCount) {
+        return failTargetInstruction(functionIndex,
+                                     function.name,
+                                     instructionIndex,
+                                     "task function parameter count exceeds supported limit",
+                                     error);
+      }
+      break;
+    default:
+      break;
     }
   }
   return true;
@@ -768,7 +278,8 @@ bool validateStackBalance(const IrModule &module,
   case IrCfgErrorKind::None:
     break;
   }
-  return failInstruction(functionIndex, function.name, cfgError.instructionIndex, message, error);
+  return failTargetInstruction(
+      functionIndex, function.name, cfgError.instructionIndex, message, error);
 }
 
 // A called function's frame is gone once it returns, so an address of it must not be its result: a struct result goes
@@ -813,7 +324,7 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
     return true;
   }
   if (frameSlots > MaxValidationLocalSlots) {
-    return failFunction(
+    return failTargetFunction(
         functionIndex, function.name, "local-slot analysis exceeds supported limit", error);
   }
   TrackedSlots slots;
@@ -840,7 +351,7 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
         continue;
       case IrOpcode::StoreLocal:
         if (!storeTrackedLocal(inst.imm, stack.back(), cfg.blocks.size(), slots, state.locals)) {
-          return failFunction(
+          return failTargetFunction(
               functionIndex, function.name, "local-slot analysis exceeds supported limit", error);
         }
         stack.pop_back();
@@ -860,11 +371,11 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
       case IrOpcode::ReturnI32:
       case IrOpcode::ReturnI64:
         if (stack.back()) {
-          return failInstruction(functionIndex,
-                                 function.name,
-                                 i,
-                                 "a called function returns an address of its own frame",
-                                 error);
+          return failTargetInstruction(functionIndex,
+                                       function.name,
+                                       i,
+                                       "a called function returns an address of its own frame",
+                                       error);
         }
         break;
       default:
@@ -929,7 +440,7 @@ bool validateTaskWaitOperands(const IrModule &module,
     return true; // validateStackBalance reports it
   }
   if (frameSlots > MaxValidationLocalSlots) {
-    return failFunction(
+    return failTargetFunction(
         functionIndex, function.name, "local-slot analysis exceeds supported limit", error);
   }
   TrackedSlots slots;
@@ -956,7 +467,7 @@ bool validateTaskWaitOperands(const IrModule &module,
         continue;
       case IrOpcode::StoreLocal:
         if (!storeTrackedLocal(inst.imm, stack.back(), cfg.blocks.size(), slots, state.locals)) {
-          return failFunction(
+          return failTargetFunction(
               functionIndex, function.name, "local-slot analysis exceeds supported limit", error);
         }
         stack.pop_back();
@@ -966,7 +477,7 @@ bool validateTaskWaitOperands(const IrModule &module,
         continue;
       case IrOpcode::TaskWait:
         if (!stack.back()) {
-          return failInstruction(
+          return failTargetInstruction(
               functionIndex, function.name, i, "task wait operand is not a task handle", error);
         }
         stack.back() = false;
@@ -1038,11 +549,11 @@ bool findGlslRecursionCycle(const IrModule &module, std::string &error) {
         const size_t callee = calleesOf[node][nextEdge];
         ++nextEdge;
         if (state[callee] == VisitState::OnStack) {
-          failFunction(node,
-                       module.functions[node].name,
-                       "glsl target does not support recursive function calls (calls " +
-                           module.functions[callee].name + ")",
-                       error);
+          failTargetFunction(node,
+                             module.functions[node].name,
+                             "glsl target does not support recursive function calls (calls " +
+                                 module.functions[callee].name + ")",
+                             error);
           return true;
         }
         if (state[callee] == VisitState::Unvisited) {
@@ -1110,15 +621,14 @@ bool validateIrModule(const IrModule &module,
       for (size_t instructionIndex = 0; instructionIndex < function.instructions.size();
            ++instructionIndex) {
         const IrOpcode conditionOp = function.instructions[instructionIndex].op;
-        // The WASI profile runs the lock and condition opcodes on one thread (docs/spec/vm-design.md, Mutexes).
-        if (isConditionOpcode(conditionOp) && target != IrValidationTarget::Wasm) {
-          return failInstruction(functionIndex,
-                                 function.name,
-                                 instructionIndex,
-                                 "channel operations are not supported by the " +
-                                     std::string(backendName) + " backend" +
-                                     refusedOpcodeSuffix(conditionOp, target),
-                                 error);
+        if (isConditionOpcode(conditionOp) && !validateTargetConcurrencyOpcode(functionIndex,
+                                                                               function.name,
+                                                                               instructionIndex,
+                                                                               conditionOp,
+                                                                               target,
+                                                                               backendName,
+                                                                               error)) {
+          return false;
         }
       }
     }
@@ -1127,16 +637,10 @@ bool validateIrModule(const IrModule &module,
       for (size_t instructionIndex = 0; instructionIndex < function.instructions.size();
            ++instructionIndex) {
         const IrOpcode op = function.instructions[instructionIndex].op;
-        // The WASI profile runs the atomic opcodes as plain memory operations (docs/spec/vm-design.md, Atomics).
-        if (target != IrValidationTarget::Wasm && (isAtomicOpcode(op) || isMutexOpcode(op))) {
-          return failInstruction(functionIndex,
-                                 function.name,
-                                 instructionIndex,
-                                 std::string(isMutexOpcode(op) ? "mutex" : "atomic") +
-                                     " operations are not supported by the " +
-                                     std::string(backendName) + " backend" +
-                                     refusedOpcodeSuffix(op, target),
-                                 error);
+        if ((isAtomicOpcode(op) || isMutexOpcode(op)) &&
+            !validateTargetConcurrencyOpcode(
+                functionIndex, function.name, instructionIndex, op, target, backendName, error)) {
+          return false;
         }
       }
     }

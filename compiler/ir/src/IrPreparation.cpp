@@ -11,8 +11,8 @@
 #include "primec/ir/IrValidation.h"
 #include "primec/ir/ssa/SsaFromPsir.h"
 #include "primec/ir/ssa/SsaInlineLink.h"
+#include "primec/ir/ssa/SsaTargetValidation.h"
 #include "primec/ir/ssa/SsaToPsir.h"
-#include "primec/ir/ssa/SsaVerifier.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -264,7 +264,7 @@ bool prepareIrModule(Program &program,
           diagnosticSink.setSummary(failure.message);
           return false;
         }
-        if (!verifySsaModule(preparedSsa, error)) {
+        if (!validateSsaModuleForTarget(preparedSsa, validationTarget, error)) {
           failure.stage = IrPreparationFailureStage::Validation;
           failure.message = std::move(error);
           diagnosticSink.setSummary(failure.message);
@@ -314,6 +314,13 @@ bool prepareIrModule(Program &program,
           diagnosticSink.setSummary(failure.message);
           return false;
         }
+        if (!report.selectedPasses.empty() &&
+            !validateSsaModuleForTarget(ssaModule, validationTarget, error)) {
+          failure.stage = IrPreparationFailureStage::Validation;
+          failure.message = std::move(error);
+          diagnosticSink.setSummary(failure.message);
+          return false;
+        }
         if (options.optimization.report) {
           if (!convertSsaToPsir(ssaModule, ir, error)) {
             failure.stage = IrPreparationFailureStage::Optimization;
@@ -323,12 +330,6 @@ bool prepareIrModule(Program &program,
           }
           report.instructionsBefore = psirBefore;
           report.instructionsAfter = countPsirInstructions(ir);
-          if (!report.selectedPasses.empty() && !validateIrModule(ir, validationTarget, error)) {
-            failure.stage = IrPreparationFailureStage::Validation;
-            failure.message = std::move(error);
-            diagnosticSink.setSummary(failure.message);
-            return false;
-          }
         }
         *ssa = std::move(ssaModule);
       }
@@ -358,8 +359,7 @@ bool prepareIrModule(Program &program,
       }
     }
   } else if (hasPreparedSsa) {
-    if (!convertSsaToPsir(preparedSsa, ir, error) ||
-        !validateIrModule(ir, validationTarget, error)) {
+    if (!convertSsaToPsir(preparedSsa, ir, error)) {
       failure.stage = IrPreparationFailureStage::Validation;
       failure.message = std::move(error);
       diagnosticSink.setSummary(failure.message);
