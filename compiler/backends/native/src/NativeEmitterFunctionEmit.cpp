@@ -1,4 +1,4 @@
-#include "NativeEmitterArm64Simd.h"
+#include "NativeEmitterArm64SimdTemplate.h"
 #include "NativeEmitterEmitInternal.h"
 #include "NativeEmitterForeignOps.h"
 #include "NativeEmitterFunctionQueries.h"
@@ -34,11 +34,10 @@ bool emitNativeFunctions(const IrModule &module,
                          std::vector<IrFunction> *opStreamsOut) {
   constexpr bool kIsArm64 = std::is_same_v<EmitterT, Arm64Emitter>;
   const bool moduleAllocatesHeap = allocatesHeap(module);
-  // x86_64 keeps argc/argv in r12/r13 for the whole program, but only functions
-  // whose layout asks for them read them; without any, the registers are free.
+  const bool moduleUsesSimdMem = kIsArm64 && arm64ModuleUsesSimdMemory(module);
   bool argRegsFree = true;
-  for (const NativeEmitterFunctionLayout &layout : layouts) {
-    if (layout.needsArgc || layout.needsArgv) {
+  for (const auto &l : layouts) {
+    if (l.needsArgc || l.needsArgv) {
       argRegsFree = false;
       break;
     }
@@ -153,27 +152,19 @@ bool emitNativeFunctions(const IrModule &module,
             : 0;
     uint64_t frameSize = alignTo(layout.frameSize + regAllocBytes, 16);
     if (isEntryFunction) {
-      constexpr uint64_t ValueStackBytes = 1024ull * 1024ull;
-      frameSize = alignTo(layout.localsSize + regAllocBytes + ValueStackBytes, 16);
+      frameSize = alignTo(layout.localsSize + regAllocBytes + (1024ull * 1024ull), 16);
     }
     functionOffsets[functionIndex] = emitter.currentWordIndex();
     if constexpr (kIsArm64) {
-      bool simdHandled = false;
-      if (!tryEmitArm64SimdFunction(emitter,
-                                    ssa,
-                                    functionIndex,
-                                    fn.instructions.size(),
-                                    isEntryFunction,
-                                    instOffsets[functionIndex],
-                                    simdHandled,
-                                    error)) {
+      bool done = false;
+      auto &offs = instOffsets[functionIndex];
+      if (!arm64SimdPrologue(
+              emitter, module, ssa, functionIndex, isEntryFunction, offs, done, error)) {
         return false;
       }
-      if (simdHandled) {
+      if (done) {
         continue;
       }
-      // Save caller's frame pointer (x27) into x21 before beginFunction overwrites it.
-      emitter.emitMovRegPublic(21, 27);
     }
     if (!emitter.beginFunction(frameSize, isEntryFunction, error)) {
       return false;
@@ -246,6 +237,15 @@ bool emitNativeFunctions(const IrModule &module,
     // calls it with the operands already on the memory operand stack.
     const auto emitTemplateInstruction = [&](size_t index) -> bool {
       const auto &inst = fn.instructions[index];
+      if constexpr (kIsArm64) {
+        bool simdHook = false;
+        if (!tryEmitArm64SimdTemplateHook(emitter, inst, moduleUsesSimdMem, simdHook, error)) {
+          return false;
+        }
+        if (simdHook) {
+          return true;
+        }
+      }
       if (irOpcodeCategory(inst.op) == IrOpCategory::IntBitwise) {
         emitter.emitBitwise(inst.op);
         return true;

@@ -1,6 +1,7 @@
 #include "NativeEmitterRegAllocSsa.h"
 
 #include "primec/ir/IrLocalEscape.h"
+#include "primec/ir/IrSimd.h"
 
 #include <algorithm>
 #include <map>
@@ -771,6 +772,12 @@ bool planNativeFunction(const IrModule &module,
                         IrFunction &opStream,
                         std::string &error,
                         const RegAllocFloatRegisters &floatRegisters) {
+  for (const IrInstruction &inst : module.functions[functionIndex].instructions) {
+    if (isSimdOpcode(inst.op)) {
+      error = "register allocator skips functions with 128-bit SIMD opcodes";
+      return false;
+    }
+  }
   const SsaFunction *function = ssa != nullptr && ssa->functions.size() == module.functions.size()
                                     ? &ssa->functions[functionIndex]
                                     : nullptr;

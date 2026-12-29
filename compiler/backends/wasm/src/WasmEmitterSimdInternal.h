@@ -12,8 +12,6 @@
 
 namespace primec::wasm_simd_detail {
 
-
-constexpr uint8_t WasmTypeV128 = 0x7b;
 constexpr uint8_t WasmOpSimdPrefix = 0xfd;
 constexpr uint8_t WasmOpUnreachable = 0x00;
 constexpr uint8_t WasmOpBlock = 0x02;

@@ -252,6 +252,12 @@ public:
   void emitPopRegPublic(uint8_t reg) {
     emitPopReg(reg);
   }
+  void setSimdWideSlots(bool enabled) {
+    simdWideSlots_ = enabled;
+  }
+  void emitHeapStateAddressPublic(uint8_t reg = 9) {
+    emitHeapStateAddress(reg);
+  }
   // Reads the buffer size directly, as a template might instead of currentWordIndex(): pins that
   // such a read also keeps a pending push in place.
   size_t codeWordCountPublic() const {
@@ -259,6 +265,14 @@ public:
   }
 
   void emitLoadLocal(uint32_t index) {
+    if (simdWideSlots_) {
+      flushValueStackCache();
+      emitMovImm64(1, localOffset(index));
+      emit(encodeAddReg(1, 27, 1));
+      emit(0x3DC00020u); // LDR q0, [x1]
+      emit(0x3C9F0F80u); // STR q0, [x28, #-16]!
+      return;
+    }
     emitLoadLocalToReg(0, index);
     emitPushReg(0);
   }
@@ -287,6 +301,14 @@ public:
   }
 
   void emitStoreLocal(uint32_t index) {
+    if (simdWideSlots_) {
+      flushValueStackCache();
+      emit(0x3CC10780u); // LDR q0, [x28], #16
+      emitMovImm64(1, localOffset(index));
+      emit(encodeAddReg(1, 27, 1));
+      emit(0x3D800020u); // STR q0, [x1]
+      return;
+    }
     emitPopReg(0);
     emitStoreLocalFromReg(index, 0);
   }
@@ -971,6 +993,7 @@ private:
   std::vector<std::string> callbackSignatures_;
   std::vector<std::pair<size_t, size_t>> callbackTableSites_;
   bool threaded_ = false;
+  bool simdWideSlots_ = false;
   bool sharedText_ = false;
   bool textStats_ = false;
   bool foreignRegions_ = false;

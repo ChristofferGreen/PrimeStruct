@@ -1,4 +1,5 @@
 #include "WasmEmitterSsaTypes.h"
+#include "WasmEmitterStructuredSimd.h"
 
 #include <algorithm>
 #include <queue>
@@ -431,6 +432,13 @@ private:
         result = WasmTypeI32;
         break;
       default: {
+        if (isWasmSimdOpcode(instruction.op)) {
+          std::vector<uint8_t> wanted;
+          if (!getStructuredSimdWantedTypes(instruction, wanted, result, error_)) {
+            return false;
+          }
+          break;
+        }
         std::vector<uint8_t> operands;
         if (!wasmOpSignature(instruction.op, operands, result)) {
           error_ = "wasm emitter type inference does not know an opcode in function: " + name_;
@@ -614,6 +622,13 @@ bool computeStructuredValueTypes(const SsaFunction &function,
             result = WasmTypeI32;
             break;
           default: {
+            if (isWasmSimdOpcode(instruction.op)) {
+              std::vector<uint8_t> wanted;
+              if (!getStructuredSimdWantedTypes(instruction, wanted, result, error)) {
+                return false;
+              }
+              break;
+            }
             std::vector<uint8_t> operands;
             if (!wasmOpSignature(instruction.op, operands, result)) {
               error = "wasm emitter unsupported opcode in function: " + functionName;

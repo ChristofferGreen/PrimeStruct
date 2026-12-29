@@ -1,5 +1,6 @@
 #include "NativeEmitterRegAlloc.h"
 
+#include "primec/ir/IrSimd.h"
 #include "primec/ir/IrVirtualRegisterLowering.h"
 
 #include <algorithm>
@@ -15,6 +16,12 @@ bool planNativeRegisterAllocation(const IrModule &module,
                                   const RegAllocFloatRegisters &floatRegisters) {
   out = {};
   error.clear();
+  for (const IrInstruction &inst : module.functions[functionIndex].instructions) {
+    if (isSimdOpcode(inst.op)) {
+      error = "register allocator skips functions with 128-bit SIMD opcodes";
+      return false;
+    }
+  }
   IrVirtualRegisterFunction registerForm;
   IrVirtualRegisterLoweringOptions options;
   options.promoteLocals = promoteLocals;

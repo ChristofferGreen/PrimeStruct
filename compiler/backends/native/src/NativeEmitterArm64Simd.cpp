@@ -1119,6 +1119,54 @@ bool emitArm64SimdFunction(Arm64Emitter &emitter,
 #endif
 }
 
+bool arm64SimdStandaloneSupports(const SsaFunction &fn) {
+  for (const SsaBlock &block : fn.blocks) {
+    for (const SsaInstruction &inst : block.instructions) {
+      if (inst.kind != SsaInstructionKind::Op) {
+        continue;
+      }
+      if (isSimdOpcode(inst.op)) {
+        continue;
+      }
+      switch (inst.op) {
+      case IrOpcode::PushI32:
+      case IrOpcode::PushI64:
+      case IrOpcode::PushF64:
+      case IrOpcode::PushF32:
+      case IrOpcode::SextI32:
+      case IrOpcode::ZextU8:
+      case IrOpcode::AddI32:
+      case IrOpcode::SubI32:
+      case IrOpcode::MulI32:
+      case IrOpcode::AddI64:
+      case IrOpcode::SubI64:
+      case IrOpcode::MulI64:
+      case IrOpcode::AndI32:
+      case IrOpcode::OrI32:
+      case IrOpcode::XorI32:
+      case IrOpcode::AndI64:
+      case IrOpcode::OrI64:
+      case IrOpcode::XorI64:
+      case IrOpcode::ShlI32:
+      case IrOpcode::ShrI32:
+      case IrOpcode::ShlI64:
+      case IrOpcode::ShrI64:
+      case IrOpcode::ShrU64:
+      case IrOpcode::HeapAllocBytes:
+      case IrOpcode::HeapFree:
+      case IrOpcode::Trap:
+      case IrOpcode::PrintI32:
+      case IrOpcode::PrintI64:
+      case IrOpcode::PrintU64:
+        break;
+      default:
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 bool tryEmitArm64SimdFunction(Arm64Emitter &emitter,
                               const SsaModule *ssa,
                               size_t functionIndex,
@@ -1129,7 +1177,8 @@ bool tryEmitArm64SimdFunction(Arm64Emitter &emitter,
                               std::string &error) {
   handled = false;
   if (ssa == nullptr || functionIndex >= ssa->functions.size() ||
-      !arm64FunctionUsesSimd(ssa->functions[functionIndex])) {
+      !arm64FunctionUsesSimd(ssa->functions[functionIndex]) ||
+      !arm64SimdStandaloneSupports(ssa->functions[functionIndex])) {
     return true;
   }
   handled = true;

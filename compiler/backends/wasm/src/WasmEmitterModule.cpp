@@ -6,6 +6,7 @@
 #include "WasmEmitterSimd.h"
 #include "WasmEmitterStructured.h"
 #include "WasmEmitterTextHeap.h"
+#include "primec/ir/IrSimd.h"
 
 #include <algorithm>
 #include <cctype>
@@ -183,7 +184,8 @@ bool WasmEmitter::emitModuleWith(const IrModule &input,
   // A fused multiply-add is a helper function after the IR functions.
   for (const IrFunction &function : module.functions) {
     for (const IrInstruction &inst : function.instructions) {
-      runtime.hasFma32 = runtime.hasFma32 || inst.op == IrOpcode::FmaF32;
+      runtime.hasFma32 =
+          runtime.hasFma32 || inst.op == IrOpcode::FmaF32 || inst.op == IrOpcode::SimdTernary;
       runtime.hasFma64 = runtime.hasFma64 || inst.op == IrOpcode::FmaF64;
       // Signed division always goes through a helper (`INT_MIN / -1` wraps); `DivU64` only has the zero check.
       runtime.hasDivisionHelper[0] = runtime.hasDivisionHelper[0] || inst.op == IrOpcode::DivI32;

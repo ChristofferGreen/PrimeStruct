@@ -4,6 +4,7 @@
 #include "WasmEmitterByteHeap.h"
 #include "WasmEmitterHeap.h"
 #include "WasmEmitterSsaTypes.h"
+#include "WasmEmitterStructuredSimd.h"
 
 #include <cstdint>
 #include <string>
@@ -331,6 +332,9 @@ bool getStructuredOpWantedTypes(const SsaInstruction &inst,
     wanted = {WasmTypeUnknown};
     return true;
   }
+  if (isWasmSimdOpcode(inst.op)) {
+    return getStructuredSimdWantedTypes(inst, wanted, result, error);
+  }
   switch (inst.op) {
   case IrOpcode::LoadLocal:
     if (inst.imm >= layout.localTypes.size()) {
@@ -451,6 +455,10 @@ bool emitStructuredInstructionOp(const SsaInstruction &inst,
                                  std::vector<uint8_t> &out,
                                  std::string &error) {
   releaseAllScratch();
+  if (isWasmSimdOpcode(inst.op)) {
+    return emitStructuredSimdOp(
+        inst, runtime, functionName, acquireScratch, resetPeephole, out, error);
+  }
   switch (inst.op) {
   case IrOpcode::LoadLocal:
     if (inst.imm >= layout.irLocalCount) {
@@ -731,6 +739,15 @@ bool isStructuredPureOp(IrOpcode op) {
   case IrOpcode::ConvertF64ToU64:
   case IrOpcode::ConvertF32ToF64:
   case IrOpcode::ConvertF64ToF32:
+  case IrOpcode::SimdSplat:
+  case IrOpcode::SimdExtractLane:
+  case IrOpcode::SimdReplaceLane:
+  case IrOpcode::SimdUnary:
+  case IrOpcode::SimdBinary:
+  case IrOpcode::SimdTernary:
+  case IrOpcode::SimdCmp:
+  case IrOpcode::SimdShuffle:
+  case IrOpcode::SimdSelect:
     return true;
   default:
     return false;

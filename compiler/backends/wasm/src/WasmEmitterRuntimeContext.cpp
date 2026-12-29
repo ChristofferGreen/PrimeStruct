@@ -1,4 +1,5 @@
 #include "WasmEmitterInternal.h"
+#include "primec/ir/IrSimd.h"
 
 #include <string_view>
 
@@ -140,7 +141,9 @@ bool buildWasiRuntimeContext(const IrModule &module,
           inst.op == IrOpcode::HeapRealloc || inst.op == IrOpcode::HeapAllocBytes) {
         runtime.hasHeap = true;
       }
-      if (inst.op == IrOpcode::HeapAllocBytes) {
+      if (inst.op == IrOpcode::HeapAllocBytes || inst.op == IrOpcode::SimdLoad ||
+          inst.op == IrOpcode::SimdStore) {
+        runtime.hasHeap = true;
         runtime.hasBytes = true;
       }
       runtime.hasSync = runtime.hasSync || inst.op == IrOpcode::MutexLock ||
@@ -167,6 +170,11 @@ bool buildWasiRuntimeContext(const IrModule &module,
     for (const IrInstruction &inst : function.instructions) {
       if (inst.op == IrOpcode::Trap) {
         runtime.hasTrap = true;
+      }
+      if (wasi && (inst.op == IrOpcode::SimdLoad || inst.op == IrOpcode::SimdStore)) {
+        runtime.hasMemoryFault = true;
+        runtime.hasTrap = true;
+        runtime.enabled = true;
       }
       if (wasi && inst.op == IrOpcode::CallHost && inst.imm < runtime.statHostImports.size() &&
           runtime.statHostImports[static_cast<size_t>(inst.imm)]) {

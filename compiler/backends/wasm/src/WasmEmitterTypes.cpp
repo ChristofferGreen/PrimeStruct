@@ -1,4 +1,5 @@
 #include "WasmEmitterInternal.h"
+#include "primec/ir/IrSimd.h"
 
 #include <string>
 #include <vector>
@@ -291,6 +292,9 @@ bool isWasmSupportedOpcode(IrOpcode op) {
   case IrOpcode::AddressOfLocal:
     return true;
   default: {
+    if (isSimdOpcode(op)) {
+      return true;
+    }
     OpSignature sig;
     return opSignature(op, sig);
   }
@@ -305,6 +309,9 @@ bool mergeWasmTypes(uint8_t current, uint8_t incoming, uint8_t &merged) {
   if (incoming == WasmTypeUnknown) {
     merged = current;
     return true;
+  }
+  if (current == WasmTypeV128 || incoming == WasmTypeV128) {
+    return false;
   }
   if (current == WasmTypeSlot || incoming == WasmTypeSlot) {
     // A raw slot takes any value (an integer is widened, a float is its bits).

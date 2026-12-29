@@ -63,6 +63,7 @@ inline constexpr uint8_t WasmTypeI32 = 0x7f;
 inline constexpr uint8_t WasmTypeI64 = 0x7e;
 inline constexpr uint8_t WasmTypeF32 = 0x7d;
 inline constexpr uint8_t WasmTypeF64 = 0x7c;
+inline constexpr uint8_t WasmTypeV128 = 0x7b;
 // A value whose type is not known yet (type inference, WasmEmitterTypes.cpp); never in the output.
 inline constexpr uint8_t WasmTypeUnknown = 0;
 // The 64 raw bits of an IR slot: what an indirect load yields and what a local of an unknown type holds. It is an `i64`

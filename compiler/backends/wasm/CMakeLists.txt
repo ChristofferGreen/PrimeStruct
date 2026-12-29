@@ -29,6 +29,7 @@ set(PRIMESTRUCT_WASM_SOURCES
   src/WasmEmitterStructured.cpp
   src/WasmEmitterStructuredBody.cpp
   src/WasmEmitterStructuredOps.cpp
+  src/WasmEmitterStructuredSimd.cpp
   src/WasmEmitterSsaTypes.cpp
   src/WasmEmitterRuntimeContext.cpp
   src/WasmEmitterSections.cpp
