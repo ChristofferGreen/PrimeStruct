@@ -114,6 +114,7 @@ add_executable(PrimeStruct_ir_optimizer_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_simd_intrinsics.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_simd_cli_parity.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_simd_vectorize.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_std_simd.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_optexe_tasks.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_wasm_heap.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_vm_fast_kernel.cpp

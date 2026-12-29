@@ -1,0 +1,194 @@
+import /std/simd/*
+namespace std {
+  namespace simd {
+    [public unsafe return<void> effects(none) summary("Store value into all four f32 lanes of an 8-byte aligned 16-byte buffer.")]
+    f32x4_buffer_splat([Pointer<u8>] dst, [f32] value) {
+      /std/intrinsics/simd/simd_buf_splat_store("f32x4", dst, value, 3i32)
+    }
+
+    [public unsafe return<f32> effects(none) summary("Extract lane (0..3) from an 8-byte aligned 16-byte f32x4 buffer.")]
+    f32x4_buffer_get([Pointer<u8>] src, [i32] lane) {
+      if(lane == 0i32) {
+        return(/std/intrinsics/simd/simd_buf_extract_f32x4(src, 0i32, 3i32))
+      }
+      if(lane == 1i32) {
+        return(/std/intrinsics/simd/simd_buf_extract_f32x4(src, 1i32, 3i32))
+      }
+      if(lane == 2i32) {
+        return(/std/intrinsics/simd/simd_buf_extract_f32x4(src, 2i32, 3i32))
+      }
+      return(/std/intrinsics/simd/simd_buf_extract_f32x4(src, 3i32, 3i32))
+    }
+
+    [public unsafe return<F32x4> effects(none) summary("Load an 8-byte aligned 16-byte f32x4 buffer into an F32x4 value.")]
+    f32x4_buffer_load([Pointer<u8>] src) {
+      return(F32x4{
+          /std/intrinsics/simd/simd_buf_extract_f32x4(src, 0i32, 3i32),
+          /std/intrinsics/simd/simd_buf_extract_f32x4(src, 1i32, 3i32),
+          /std/intrinsics/simd/simd_buf_extract_f32x4(src, 2i32, 3i32),
+          /std/intrinsics/simd/simd_buf_extract_f32x4(src, 3i32, 3i32)
+        })
+    }
+
+    [public unsafe return<void> effects(none) summary("Store an F32x4 value into an 8-byte aligned 16-byte buffer.")]
+    f32x4_buffer_store([Pointer<u8>] dst, [F32x4] value) {
+      /std/intrinsics/simd/simd_buf_splat_store("f32x4", dst, value.x, 3i32)
+      /std/intrinsics/simd/simd_buf_replace_lane("f32x4", dst, dst, 1i32, value.y, 3i32)
+      /std/intrinsics/simd/simd_buf_replace_lane("f32x4", dst, dst, 2i32, value.z, 3i32)
+      /std/intrinsics/simd/simd_buf_replace_lane("f32x4", dst, dst, 3i32, value.w, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Add two 8-byte aligned 16-byte f32x4 buffers into dst.")]
+    f32x4_buffer_add([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_binary("f32x4", "add", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Subtract two 8-byte aligned 16-byte f32x4 buffers into dst.")]
+    f32x4_buffer_sub([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_binary("f32x4", "sub", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Multiply two 8-byte aligned 16-byte f32x4 buffers into dst.")]
+    f32x4_buffer_mul([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_binary("f32x4", "mul", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Divide two 8-byte aligned 16-byte f32x4 buffers into dst.")]
+    f32x4_buffer_div([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_binary("f32x4", "div", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Compute lane-wise fused multiply-add a * b + c into dst.")]
+    f32x4_buffer_fma([Pointer<u8>] dst, [Pointer<u8>] a, [Pointer<u8>] b, [Pointer<u8>] c) {
+      /std/intrinsics/simd/simd_buf_ternary("f32x4", "fma", dst, a, b, c, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Compute lane-wise minimum of two 16-byte f32x4 buffers into dst.")]
+    f32x4_buffer_min([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_binary("f32x4", "min", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Compute lane-wise maximum of two 16-byte f32x4 buffers into dst.")]
+    f32x4_buffer_max([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_binary("f32x4", "max", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Compute lane-wise absolute value of a 16-byte f32x4 buffer into dst.")]
+    f32x4_buffer_abs([Pointer<u8>] dst, [Pointer<u8>] src) {
+      /std/intrinsics/simd/simd_buf_unary("f32x4", "abs", dst, src, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Compute lane-wise negation of a 16-byte f32x4 buffer into dst.")]
+    f32x4_buffer_neg([Pointer<u8>] dst, [Pointer<u8>] src) {
+      /std/intrinsics/simd/simd_buf_unary("f32x4", "neg", dst, src, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Compute lane-wise square root of a 16-byte f32x4 buffer into dst.")]
+    f32x4_buffer_sqrt([Pointer<u8>] dst, [Pointer<u8>] src) {
+      /std/intrinsics/simd/simd_buf_unary("f32x4", "sqrt", dst, src, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Compare lhs > rhs lane-wise into a 16-byte mask buffer.")]
+    f32x4_buffer_cmp_gt([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_cmp("f32x4", "gt", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Select lanes from a where mask bits are set, otherwise b, into dst.")]
+    f32x4_buffer_select([Pointer<u8>] dst, [Pointer<u8>] a, [Pointer<u8>] b, [Pointer<u8>] mask) {
+      /std/intrinsics/simd/simd_buf_select("f32x4", dst, a, b, mask, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Store value into all four i32 lanes of an 8-byte aligned 16-byte buffer.")]
+    i32x4_buffer_splat([Pointer<u8>] dst, [i32] value) {
+      /std/intrinsics/simd/simd_buf_splat_store("i32x4", dst, value, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Saturating add of two 8-byte aligned 16-byte i32x4 buffers into dst.")]
+    i32x4_buffer_sat_add([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_binary("i32x4", "sat_add", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Saturating subtract of two 8-byte aligned 16-byte i32x4 buffers into dst.")]
+    i32x4_buffer_sat_sub([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_binary("i32x4", "sat_sub", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Store value into all eight i16 lanes of an 8-byte aligned 16-byte buffer.")]
+    i16x8_buffer_splat([Pointer<u8>] dst, [i32] value) {
+      /std/intrinsics/simd/simd_buf_splat_store("i16x8", dst, value, 3i32)
+    }
+
+    [public unsafe return<i32> effects(none) summary("Extract lane (0..7) from an 8-byte aligned 16-byte i16x8 buffer.")]
+    i16x8_buffer_get([Pointer<u8>] src, [i32] lane) {
+      if(lane == 0i32) {
+        return(/std/intrinsics/simd/simd_buf_extract_i16x8(src, 0i32, 3i32))
+      }
+      if(lane == 1i32) {
+        return(/std/intrinsics/simd/simd_buf_extract_i16x8(src, 1i32, 3i32))
+      }
+      if(lane == 2i32) {
+        return(/std/intrinsics/simd/simd_buf_extract_i16x8(src, 2i32, 3i32))
+      }
+      if(lane == 3i32) {
+        return(/std/intrinsics/simd/simd_buf_extract_i16x8(src, 3i32, 3i32))
+      }
+      if(lane == 4i32) {
+        return(/std/intrinsics/simd/simd_buf_extract_i16x8(src, 4i32, 3i32))
+      }
+      if(lane == 5i32) {
+        return(/std/intrinsics/simd/simd_buf_extract_i16x8(src, 5i32, 3i32))
+      }
+      if(lane == 6i32) {
+        return(/std/intrinsics/simd/simd_buf_extract_i16x8(src, 6i32, 3i32))
+      }
+      return(/std/intrinsics/simd/simd_buf_extract_i16x8(src, 7i32, 3i32))
+    }
+
+    [public unsafe return<void> effects(none) summary("Saturating add of two 8-byte aligned 16-byte i16x8 buffers into dst.")]
+    i16x8_buffer_sat_add([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_binary("i16x8", "sat_add", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Saturating subtract of two 8-byte aligned 16-byte i16x8 buffers into dst.")]
+    i16x8_buffer_sat_sub([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_binary("i16x8", "sat_sub", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Store value into all sixteen u8 lanes of an 8-byte aligned 16-byte buffer.")]
+    u8x16_buffer_splat([Pointer<u8>] dst, [u8] value) {
+      /std/intrinsics/simd/simd_buf_splat_store("u8x16", dst, value, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Saturating add of two 8-byte aligned 16-byte u8x16 buffers into dst.")]
+    u8x16_buffer_sat_add([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_binary("u8x16", "sat_add", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Saturating subtract of two 8-byte aligned 16-byte u8x16 buffers into dst.")]
+    u8x16_buffer_sat_sub([Pointer<u8>] dst, [Pointer<u8>] lhs, [Pointer<u8>] rhs) {
+      /std/intrinsics/simd/simd_buf_binary("u8x16", "sat_sub", dst, lhs, rhs, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Blend two 16-byte u8x16 buffers using a bytewise mask buffer into dst.")]
+    u8x16_buffer_blend([Pointer<u8>] dst, [Pointer<u8>] a, [Pointer<u8>] b, [Pointer<u8>] mask) {
+      /std/intrinsics/simd/simd_buf_select("u8x16", dst, a, b, mask, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Broadcast byte 0 of src across all sixteen lanes of dst.")]
+    u8x16_buffer_broadcast_lane0([Pointer<u8>] dst, [Pointer<u8>] src) {
+      /std/intrinsics/simd/simd_buf_shuffle(dst, src, 0i32, 3i32)
+    }
+
+    [public unsafe return<void> effects(none) summary("Apply lane-wise gain and offset to blockCount contiguous 16-byte f32x4 audio blocks.")]
+    scale_audio_block_f32x4([Pointer<u8>] dst, [Pointer<u8>] src, [Pointer<u8>] gainVec, [Pointer<u8>] offsetVec, [i32] blockCount) {
+      [i32 mut] i{0i32}
+      while(i < blockCount) {
+        [i32] byteOffset{i * 16i32}
+        [Pointer<u8>] srcBlock{/std/intrinsics/memory/at_unsafe(src, byteOffset)}
+        [Pointer<u8>] dstBlock{/std/intrinsics/memory/at_unsafe(dst, byteOffset)}
+        /std/intrinsics/simd/simd_buf_ternary("f32x4", "fma", dstBlock, srcBlock, gainVec, offsetVec, 3i32)
+        i = i + 1i32
+      }
+    }
+  }
+}

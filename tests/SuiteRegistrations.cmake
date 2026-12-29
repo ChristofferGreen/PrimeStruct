@@ -788,6 +788,7 @@ set(PrimeStructIrOptimizerTestSuites
   primestruct.ir.simd_intrinsics
   primestruct.ir.simd_cli_parity
   primestruct.ir.simd_vectorize
+  primestruct.std.simd
   primestruct.ir.optexe_tasks
   primestruct.ir.wasm_heap
   primestruct.ir.vm_fast_kernel

@@ -1,0 +1,694 @@
+namespace std {
+  namespace simd {
+    [public struct summary("Four-lane single-precision floating-point SIMD vector.")]
+    F32x4() {
+      [public f32] x{0.0}
+      [public f32] y{0.0}
+      [public f32] z{0.0}
+      [public f32] w{0.0}
+    }
+
+    [public return<F32x4> effects(none) summary("Broadcast a scalar f32 into all four lanes of an F32x4.")]
+    f32x4_splat([f32] value) {
+      return(F32x4{value, value, value, value})
+    }
+
+    namespace F32x4 {
+      [public return<f32> effects(none) summary("Return the lane at index 0..3, or w for out-of-range indices.")]
+      get([F32x4] self, [i32] lane) {
+        if(lane == 0i32) {
+          return(self.x)
+        }
+        if(lane == 1i32) {
+          return(self.y)
+        }
+        if(lane == 2i32) {
+          return(self.z)
+        }
+        return(self.w)
+      }
+
+      [public return<F32x4> effects(none) summary("Return a copy with the specified lane (0..3) replaced by value.")]
+      set([F32x4] self, [i32] lane, [f32] value) {
+        if(lane == 0i32) {
+          return(F32x4{value, self.y, self.z, self.w})
+        }
+        if(lane == 1i32) {
+          return(F32x4{self.x, value, self.z, self.w})
+        }
+        if(lane == 2i32) {
+          return(F32x4{self.x, self.y, value, self.w})
+        }
+        if(lane == 3i32) {
+          return(F32x4{self.x, self.y, self.z, value})
+        }
+        return(self)
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise floating-point addition.")]
+      add([F32x4] self, [F32x4] other) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_binary_lane("add", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("add", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("add", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("add", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise floating-point subtraction.")]
+      sub([F32x4] self, [F32x4] other) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_binary_lane("sub", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("sub", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("sub", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("sub", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise floating-point multiplication.")]
+      mul([F32x4] self, [F32x4] other) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_binary_lane("mul", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("mul", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("mul", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("mul", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise floating-point division.")]
+      div([F32x4] self, [F32x4] other) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_binary_lane("div", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("div", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("div", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("div", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise fused multiply-add: self * other + addend.")]
+      fma([F32x4] self, [F32x4] other, [F32x4] addend) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_ternary_lane("fma", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, addend.x, addend.y, addend.z, addend.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_ternary_lane("fma", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, addend.x, addend.y, addend.z, addend.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_ternary_lane("fma", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, addend.x, addend.y, addend.z, addend.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_ternary_lane("fma", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, addend.x, addend.y, addend.z, addend.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise fused negative multiply-add: -(self * other) + addend.")]
+      fnma([F32x4] self, [F32x4] other, [F32x4] addend) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_ternary_lane("fnma", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, addend.x, addend.y, addend.z, addend.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_ternary_lane("fnma", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, addend.x, addend.y, addend.z, addend.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_ternary_lane("fnma", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, addend.x, addend.y, addend.z, addend.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_ternary_lane("fnma", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, addend.x, addend.y, addend.z, addend.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise minimum.")]
+      min([F32x4] self, [F32x4] other) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_binary_lane("min", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("min", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("min", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("min", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise maximum.")]
+      max([F32x4] self, [F32x4] other) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_binary_lane("max", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("max", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("max", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("max", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise negation.")]
+      neg([F32x4] self) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_unary_lane("neg", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("neg", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("neg", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("neg", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise absolute value.")]
+      abs([F32x4] self) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_unary_lane("abs", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("abs", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("abs", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("abs", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise square root.")]
+      sqrt([F32x4] self) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_unary_lane("sqrt", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("sqrt", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("sqrt", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("sqrt", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise floor.")]
+      floor([F32x4] self) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_unary_lane("floor", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("floor", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("floor", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("floor", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise ceiling.")]
+      ceil([F32x4] self) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_unary_lane("ceil", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("ceil", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("ceil", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("ceil", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise truncation toward zero.")]
+      trunc([F32x4] self) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_unary_lane("trunc", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("trunc", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("trunc", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("trunc", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise round to nearest even integer.")]
+      nearest([F32x4] self) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_unary_lane("nearest", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("nearest", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("nearest", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("nearest", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise bitwise NOT over raw f32 bit patterns.")]
+      bitNot([F32x4] self) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_unary_lane("not", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("not", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("not", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_unary_lane("not", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise bitwise AND over raw f32 bit patterns.")]
+      bitAnd([F32x4] self, [F32x4] other) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_binary_lane("and", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("and", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("and", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("and", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise bitwise OR over raw f32 bit patterns.")]
+      bitOr([F32x4] self, [F32x4] other) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_binary_lane("or", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("or", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("or", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("or", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise bitwise XOR over raw f32 bit patterns.")]
+      bitXor([F32x4] self, [F32x4] other) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_binary_lane("xor", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("xor", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("xor", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("xor", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<F32x4> effects(none) summary("Lane-wise bitwise AND-NOT over raw f32 bit patterns: self & ~other.")]
+      bitAndNot([F32x4] self, [F32x4] other) {
+        return(F32x4{
+            /std/intrinsics/simd/simd_f32x4_binary_lane("andnot", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("andnot", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("andnot", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_f32x4_binary_lane("andnot", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<f32> effects(none) summary("Return the four-lane dot product of self and other.")]
+      dot([F32x4] self, [F32x4] other) {
+        return(/std/intrinsics/simd/simd_f32x4_dot(self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w))
+      }
+    }
+
+    [public struct summary("Four-lane 32-bit signed integer SIMD vector.")]
+    I32x4() {
+      [public i32] x{0i32}
+      [public i32] y{0i32}
+      [public i32] z{0i32}
+      [public i32] w{0i32}
+    }
+
+    [public return<I32x4> effects(none) summary("Broadcast a scalar i32 into all four lanes of an I32x4.")]
+    i32x4_splat([i32] value) {
+      return(I32x4{value, value, value, value})
+    }
+
+    namespace I32x4 {
+      [public return<i32> effects(none) summary("Return the lane at index 0..3, or w for out-of-range indices.")]
+      get([I32x4] self, [i32] lane) {
+        if(lane == 0i32) {
+          return(self.x)
+        }
+        if(lane == 1i32) {
+          return(self.y)
+        }
+        if(lane == 2i32) {
+          return(self.z)
+        }
+        return(self.w)
+      }
+
+      [public return<I32x4> effects(none) summary("Return a copy with the specified lane (0..3) replaced by value.")]
+      set([I32x4] self, [i32] lane, [i32] value) {
+        if(lane == 0i32) {
+          return(I32x4{value, self.y, self.z, self.w})
+        }
+        if(lane == 1i32) {
+          return(I32x4{self.x, value, self.z, self.w})
+        }
+        if(lane == 2i32) {
+          return(I32x4{self.x, self.y, value, self.w})
+        }
+        if(lane == 3i32) {
+          return(I32x4{self.x, self.y, self.z, value})
+        }
+        return(self)
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise wrapping integer addition.")]
+      add([I32x4] self, [I32x4] other) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("add", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("add", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("add", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("add", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise wrapping integer subtraction.")]
+      sub([I32x4] self, [I32x4] other) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("sub", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("sub", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("sub", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("sub", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise wrapping integer multiplication.")]
+      mul([I32x4] self, [I32x4] other) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("mul", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("mul", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("mul", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("mul", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise signed minimum.")]
+      min([I32x4] self, [I32x4] other) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("min", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("min", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("min", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("min", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise signed maximum.")]
+      max([I32x4] self, [I32x4] other) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("max", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("max", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("max", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("max", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise saturating signed 32-bit addition.")]
+      satAdd([I32x4] self, [I32x4] other) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("sat_add", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("sat_add", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("sat_add", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("sat_add", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise saturating signed 32-bit subtraction.")]
+      satSub([I32x4] self, [I32x4] other) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("sat_sub", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("sat_sub", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("sat_sub", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("sat_sub", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise wrapping integer negation.")]
+      neg([I32x4] self) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_unary_lane("neg", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("neg", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("neg", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("neg", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise absolute value.")]
+      abs([I32x4] self) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_unary_lane("abs", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("abs", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("abs", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("abs", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise saturating negation.")]
+      satNeg([I32x4] self) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_unary_lane("sat_neg", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("sat_neg", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("sat_neg", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("sat_neg", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise saturating absolute value.")]
+      satAbs([I32x4] self) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_unary_lane("sat_abs", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("sat_abs", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("sat_abs", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("sat_abs", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise bitwise NOT.")]
+      bitNot([I32x4] self) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_unary_lane("not", self.x, self.y, self.z, self.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("not", self.x, self.y, self.z, self.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("not", self.x, self.y, self.z, self.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_unary_lane("not", self.x, self.y, self.z, self.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise bitwise AND.")]
+      bitAnd([I32x4] self, [I32x4] other) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("and", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("and", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("and", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("and", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise bitwise OR.")]
+      bitOr([I32x4] self, [I32x4] other) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("or", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("or", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("or", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("or", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise bitwise XOR.")]
+      bitXor([I32x4] self, [I32x4] other) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("xor", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("xor", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("xor", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("xor", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise bitwise AND-NOT: self & ~other.")]
+      bitAndNot([I32x4] self, [I32x4] other) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("andnot", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("andnot", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("andnot", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("andnot", self.x, self.y, self.z, self.w, other.x, other.y, other.z, other.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise logical left shift by shift lanes.")]
+      shl([I32x4] self, [I32x4] shift) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("shl", self.x, self.y, self.z, self.w, shift.x, shift.y, shift.z, shift.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("shl", self.x, self.y, self.z, self.w, shift.x, shift.y, shift.z, shift.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("shl", self.x, self.y, self.z, self.w, shift.x, shift.y, shift.z, shift.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("shl", self.x, self.y, self.z, self.w, shift.x, shift.y, shift.z, shift.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise arithmetic right shift by shift lanes.")]
+      shrS([I32x4] self, [I32x4] shift) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("shr_s", self.x, self.y, self.z, self.w, shift.x, shift.y, shift.z, shift.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("shr_s", self.x, self.y, self.z, self.w, shift.x, shift.y, shift.z, shift.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("shr_s", self.x, self.y, self.z, self.w, shift.x, shift.y, shift.z, shift.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("shr_s", self.x, self.y, self.z, self.w, shift.x, shift.y, shift.z, shift.w, 3i32)
+          })
+      }
+
+      [public return<I32x4> effects(none) summary("Lane-wise logical right shift by shift lanes.")]
+      shrU([I32x4] self, [I32x4] shift) {
+        return(I32x4{
+            /std/intrinsics/simd/simd_i32x4_binary_lane("shr_u", self.x, self.y, self.z, self.w, shift.x, shift.y, shift.z, shift.w, 0i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("shr_u", self.x, self.y, self.z, self.w, shift.x, shift.y, shift.z, shift.w, 1i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("shr_u", self.x, self.y, self.z, self.w, shift.x, shift.y, shift.z, shift.w, 2i32),
+            /std/intrinsics/simd/simd_i32x4_binary_lane("shr_u", self.x, self.y, self.z, self.w, shift.x, shift.y, shift.z, shift.w, 3i32)
+          })
+      }
+    }
+
+    [public struct summary("Eight-lane 16-bit signed integer SIMD vector stored in widened i32 lanes.")]
+    I16x8() {
+      [public i32] l0{0i32}
+      [public i32] l1{0i32}
+      [public i32] l2{0i32}
+      [public i32] l3{0i32}
+      [public i32] l4{0i32}
+      [public i32] l5{0i32}
+      [public i32] l6{0i32}
+      [public i32] l7{0i32}
+    }
+
+    [public return<I16x8> effects(none) summary("Broadcast a scalar i32 value into all eight lanes of an I16x8.")]
+    i16x8_splat([i32] value) {
+      return(I16x8{value, value, value, value, value, value, value, value})
+    }
+
+    namespace I16x8 {
+      [public return<i32> effects(none) summary("Return the lane at index 0..7, or l7 for out-of-range indices.")]
+      get([I16x8] self, [i32] lane) {
+        if(lane == 0i32) {
+          return(self.l0)
+        }
+        if(lane == 1i32) {
+          return(self.l1)
+        }
+        if(lane == 2i32) {
+          return(self.l2)
+        }
+        if(lane == 3i32) {
+          return(self.l3)
+        }
+        if(lane == 4i32) {
+          return(self.l4)
+        }
+        if(lane == 5i32) {
+          return(self.l5)
+        }
+        if(lane == 6i32) {
+          return(self.l6)
+        }
+        return(self.l7)
+      }
+
+      [public return<I16x8> effects(none) summary("Return a copy with the specified lane (0..7) replaced by value.")]
+      set([I16x8] self, [i32] lane, [i32] value) {
+        if(lane == 0i32) {
+          return(I16x8{value, self.l1, self.l2, self.l3, self.l4, self.l5, self.l6, self.l7})
+        }
+        if(lane == 1i32) {
+          return(I16x8{self.l0, value, self.l2, self.l3, self.l4, self.l5, self.l6, self.l7})
+        }
+        if(lane == 2i32) {
+          return(I16x8{self.l0, self.l1, value, self.l3, self.l4, self.l5, self.l6, self.l7})
+        }
+        if(lane == 3i32) {
+          return(I16x8{self.l0, self.l1, self.l2, value, self.l4, self.l5, self.l6, self.l7})
+        }
+        if(lane == 4i32) {
+          return(I16x8{self.l0, self.l1, self.l2, self.l3, value, self.l5, self.l6, self.l7})
+        }
+        if(lane == 5i32) {
+          return(I16x8{self.l0, self.l1, self.l2, self.l3, self.l4, value, self.l6, self.l7})
+        }
+        if(lane == 6i32) {
+          return(I16x8{self.l0, self.l1, self.l2, self.l3, self.l4, self.l5, value, self.l7})
+        }
+        if(lane == 7i32) {
+          return(I16x8{self.l0, self.l1, self.l2, self.l3, self.l4, self.l5, self.l6, value})
+        }
+        return(self)
+      }
+    }
+
+    [public struct summary("Sixteen-lane 8-bit unsigned integer SIMD vector.")]
+    U8x16() {
+      [public u8] l0{0u8}
+      [public u8] l1{0u8}
+      [public u8] l2{0u8}
+      [public u8] l3{0u8}
+      [public u8] l4{0u8}
+      [public u8] l5{0u8}
+      [public u8] l6{0u8}
+      [public u8] l7{0u8}
+      [public u8] l8{0u8}
+      [public u8] l9{0u8}
+      [public u8] l10{0u8}
+      [public u8] l11{0u8}
+      [public u8] l12{0u8}
+      [public u8] l13{0u8}
+      [public u8] l14{0u8}
+      [public u8] l15{0u8}
+    }
+
+    [public return<U8x16> effects(none) summary("Broadcast a scalar u8 value into all sixteen lanes of a U8x16.")]
+    u8x16_splat([u8] value) {
+      return(U8x16{value, value, value, value, value, value, value, value, value, value, value, value, value, value, value, value})
+    }
+
+    namespace U8x16 {
+      [public return<u8> effects(none) summary("Return the lane at index 0..15, or l15 for out-of-range indices.")]
+      get([U8x16] self, [i32] lane) {
+        if(lane == 0i32) {
+          return(self.l0)
+        }
+        if(lane == 1i32) {
+          return(self.l1)
+        }
+        if(lane == 2i32) {
+          return(self.l2)
+        }
+        if(lane == 3i32) {
+          return(self.l3)
+        }
+        if(lane == 4i32) {
+          return(self.l4)
+        }
+        if(lane == 5i32) {
+          return(self.l5)
+        }
+        if(lane == 6i32) {
+          return(self.l6)
+        }
+        if(lane == 7i32) {
+          return(self.l7)
+        }
+        if(lane == 8i32) {
+          return(self.l8)
+        }
+        if(lane == 9i32) {
+          return(self.l9)
+        }
+        if(lane == 10i32) {
+          return(self.l10)
+        }
+        if(lane == 11i32) {
+          return(self.l11)
+        }
+        if(lane == 12i32) {
+          return(self.l12)
+        }
+        if(lane == 13i32) {
+          return(self.l13)
+        }
+        if(lane == 14i32) {
+          return(self.l14)
+        }
+        return(self.l15)
+      }
+
+      [public return<U8x16> effects(none) summary("Return a copy with the specified lane (0..15) replaced by value.")]
+      set([U8x16] self, [i32] lane, [u8] value) {
+        if(lane == 0i32) {
+          return(U8x16{value, self.l1, self.l2, self.l3, self.l4, self.l5, self.l6, self.l7, self.l8, self.l9, self.l10, self.l11, self.l12, self.l13, self.l14, self.l15})
+        }
+        if(lane == 1i32) {
+          return(U8x16{self.l0, value, self.l2, self.l3, self.l4, self.l5, self.l6, self.l7, self.l8, self.l9, self.l10, self.l11, self.l12, self.l13, self.l14, self.l15})
+        }
+        if(lane == 2i32) {
+          return(U8x16{self.l0, self.l1, value, self.l3, self.l4, self.l5, self.l6, self.l7, self.l8, self.l9, self.l10, self.l11, self.l12, self.l13, self.l14, self.l15})
+        }
+        if(lane == 3i32) {
+          return(U8x16{self.l0, self.l1, self.l2, value, self.l4, self.l5, self.l6, self.l7, self.l8, self.l9, self.l10, self.l11, self.l12, self.l13, self.l14, self.l15})
+        }
+        if(lane == 4i32) {
+          return(U8x16{self.l0, self.l1, self.l2, self.l3, value, self.l5, self.l6, self.l7, self.l8, self.l9, self.l10, self.l11, self.l12, self.l13, self.l14, self.l15})
+        }
+        if(lane == 5i32) {
+          return(U8x16{self.l0, self.l1, self.l2, self.l3, self.l4, value, self.l6, self.l7, self.l8, self.l9, self.l10, self.l11, self.l12, self.l13, self.l14, self.l15})
+        }
+        if(lane == 6i32) {
+          return(U8x16{self.l0, self.l1, self.l2, self.l3, self.l4, self.l5, value, self.l7, self.l8, self.l9, self.l10, self.l11, self.l12, self.l13, self.l14, self.l15})
+        }
+        if(lane == 7i32) {
+          return(U8x16{self.l0, self.l1, self.l2, self.l3, self.l4, self.l5, self.l6, value, self.l8, self.l9, self.l10, self.l11, self.l12, self.l13, self.l14, self.l15})
+        }
+        if(lane == 8i32) {
+          return(U8x16{self.l0, self.l1, self.l2, self.l3, self.l4, self.l5, self.l6, self.l7, value, self.l9, self.l10, self.l11, self.l12, self.l13, self.l14, self.l15})
+        }
+        if(lane == 9i32) {
+          return(U8x16{self.l0, self.l1, self.l2, self.l3, self.l4, self.l5, self.l6, self.l7, self.l8, value, self.l10, self.l11, self.l12, self.l13, self.l14, self.l15})
+        }
+        if(lane == 10i32) {
+          return(U8x16{self.l0, self.l1, self.l2, self.l3, self.l4, self.l5, self.l6, self.l7, self.l8, self.l9, value, self.l11, self.l12, self.l13, self.l14, self.l15})
+        }
+        if(lane == 11i32) {
+          return(U8x16{self.l0, self.l1, self.l2, self.l3, self.l4, self.l5, self.l6, self.l7, self.l8, self.l9, self.l10, value, self.l12, self.l13, self.l14, self.l15})
+        }
+        if(lane == 12i32) {
+          return(U8x16{self.l0, self.l1, self.l2, self.l3, self.l4, self.l5, self.l6, self.l7, self.l8, self.l9, self.l10, self.l11, value, self.l13, self.l14, self.l15})
+        }
+        if(lane == 13i32) {
+          return(U8x16{self.l0, self.l1, self.l2, self.l3, self.l4, self.l5, self.l6, self.l7, self.l8, self.l9, self.l10, self.l11, self.l12, value, self.l14, self.l15})
+        }
+        if(lane == 14i32) {
+          return(U8x16{self.l0, self.l1, self.l2, self.l3, self.l4, self.l5, self.l6, self.l7, self.l8, self.l9, self.l10, self.l11, self.l12, self.l13, value, self.l15})
+        }
+        if(lane == 15i32) {
+          return(U8x16{self.l0, self.l1, self.l2, self.l3, self.l4, self.l5, self.l6, self.l7, self.l8, self.l9, self.l10, self.l11, self.l12, self.l13, self.l14, value})
+        }
+        return(self)
+      }
+    }
+  }
+}
