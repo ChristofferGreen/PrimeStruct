@@ -160,7 +160,12 @@ of sync with them.
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | deferred | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | blocked | gemini-audit |
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | blocked | ssa-lowerer |
-| TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | ready | ssa-lowerer |
+| TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
+| TODO-8087 | Stop eager per-pass PSIR writeback in `IrPreparation` / `IrSsaSession` when `ssa != nullptr` | ready | ssa-lowerer |
+| TODO-8088 | Port `removeLibraryEntryStub`, `expandIndirectCalls`, and `applyEntryResultExitCode*` to `SsaModule` | ready | ssa-lowerer |
+| TODO-8089 | Port `--inline-ir-calls` and `linkIrModule` to `SsaModule` | deferred | ssa-lowerer |
+| TODO-8090 | Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder` | deferred | ssa-lowerer |
+| TODO-8091 | Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule` | deferred | ssa-lowerer |
 | TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | blocked | ssa-loop-mem2reg |
 | TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering | deferred | simd-ir |
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
@@ -171,7 +176,11 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
+- TODO-8088 (ssa-lowerer): Port `removeLibraryEntryStub`, `expandIndirectCalls`, and `applyEntryResultExitCode*` to `SsaModule`
+
 ### Immediate Next 10
+
+1. TODO-8088
 
 
 ### Priority Lanes
@@ -779,10 +788,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: direct `SsaModule` lowering from HIR in `compiler/ir/lowerer/` only.
   - notes: split 2026-12-23 (see `todo_log.md`) into TODO-8030 (Phase 1: pre-built `SsaModule` optimizer entry, remove `IrOptimizer.cpp:220` `buildIrCfg`), TODO-8031 (Phase 2: label/block emitter seam in `IrLowerer`), TODO-8032 (Phase 3: typed signatures/local types from `HirModule`), and TODO-8033 (Phase 4: `SsaBuilder`-backed emitter and pipeline cutover). Finishes when TODO-8030..TODO-8033 do.
 
-- [~] TODO-8033: Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa`
+- [ ] TODO-8033: Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa`
   - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
+  - status: blocked
+  - blocked_on: TODO-8087, TODO-8088, TODO-8089, TODO-8090, TODO-8091
   - created_at: 2026-12-23
   - phase: Direct SSA lowering — Phase 4 (split from TODO-8024)
   - parallel_track: ssa-lowerer
@@ -795,7 +804,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-8053: Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64)
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-8033
+  - blocked_on: TODO-8087
   - created_at: 2026-12-23
   - phase: Direct SSA backends (2026-12-23)
   - parallel_track: ssa-loop-mem2reg
@@ -860,3 +869,62 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
+
+- [~] TODO-8087: Stop eager per-pass PSIR writeback in `IrPreparation` / `IrSsaSession` when `ssa != nullptr`
+  - owner: ai
+  - status: ready
+  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
+  - created_at: 2026-12-29
+  - phase: Direct SSA lowering — Phase 4A (split from TODO-8033)
+  - parallel_track: ssa-lowerer
+  - scope: When `IrPreparation` receives `ssa != nullptr` (and caller/cache/dump does not need eager PSIR), convert `ir -> SsaModule` once after `validateIrModule`, call `optimizeSsaModule(*ssa, ...)` directly without per-pass `convertSsaFunctionToPsir` writeback or post-opt `validateIrModule` round-trips, and convert `ssa -> IrModule` lazily only when PSIR is actually consumed.
+  - acceptance:
+    - `IrPreparation` / `IrSsaSession` runs `optimizeSsaModule(*ssa, ...)` with zero per-pass PSIR writebacks when `ssa != nullptr`
+    - `ir_ssa`, `ir_ssa_corpus`, `optimizer` suites, `backend_ir`, and 7/7 benchmark `-O0`/`-O2` VM + Wasm parity pass
+    - format, source-size, and include-layer checks pass
+  - stop_rule: `IrPreparation`, `IrOptimizer`/`IrSsaSession`, callers needing lazy PSIR, and tests only.
+
+- [ ] TODO-8088: Port `removeLibraryEntryStub`, `expandIndirectCalls`, and `applyEntryResultExitCode*` to `SsaModule`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-29
+  - phase: Direct SSA lowering — Phase 4B (split from TODO-8033)
+  - parallel_track: ssa-lowerer
+  - scope: Port the three small post-lowering transforms (`removeLibraryEntryStub`, `expandIndirectCalls`, `applyEntryResultExitCode*`) onto `SsaModule` with `verifySsaModule` unit coverage.
+  - acceptance:
+    - `SsaModule` versions of all three transforms exist, preserve behavior, and pass `verifySsaModule`
+    - unit tests cover each transform on `SsaModule`
+  - stop_rule: the three post-lowering transforms on `SsaModule` and unit tests only.
+
+- [ ] TODO-8089: Port `--inline-ir-calls` and `linkIrModule` to `SsaModule`
+  - owner: ai
+  - status: deferred
+  - created_at: 2026-12-29
+  - phase: Direct SSA lowering — Phase 4C (split from TODO-8033)
+  - parallel_track: ssa-lowerer
+  - scope: Route `--inline-ir-calls` through existing `runInlineSsaModule` and port `IrLinker` (`linkIrModule`, 555 lines) to `SsaModule`, including deciding the archive format boundary (PSIR vs SSA).
+  - acceptance:
+    - `--inline-ir-calls` and library linking operate directly on `SsaModule` and pass `verifySsaModule`
+  - stop_rule: inline/link transforms and tests only.
+
+- [ ] TODO-8090: Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder`
+  - owner: ai
+  - status: deferred
+  - created_at: 2026-12-29
+  - phase: Direct SSA lowering — Phase 4D (split from TODO-8033)
+  - parallel_track: ssa-lowerer
+  - scope: Route the remaining 1,832 raw `function.instructions` / `instructions.push_back` sites across `compiler/ir/lowerer/` through `IrLowererFunctionEmitter` (or a block/stack-lowering adapter), then back it with `SsaBuilder` so lowering emits `SsaModule` directly.
+  - acceptance:
+    - lowered `SsaModule` passes `verifySsaModule` across corpus and benchmarks with full backend parity
+  - stop_rule: `compiler/ir/lowerer/` emitter migration and tests only.
+
+- [ ] TODO-8091: Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule`
+  - owner: ai
+  - status: deferred
+  - created_at: 2026-12-29
+  - phase: Direct SSA lowering — Phase 4E (split from TODO-8033)
+  - parallel_track: ssa-lowerer
+  - scope: Move target-specific validation checks from `IrValidation.cpp` (1,197 lines) onto `SsaModule` / `verifySsaModule` so `validateIrModule` is only needed for legacy PSIR inputs/outputs.
+  - acceptance:
+    - target-specific validation passes on `SsaModule` directly with parity to `validateIrModule`
+  - stop_rule: `SsaModule` target validation and tests only.
