@@ -167,6 +167,7 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
+| TODO-8086 | Use per-slot SSA escape info in `VmFastKernelFromSsa` to close hot-loop gap | ready | ssa-vm-direct |
 
 ### Ready Now
 
@@ -877,3 +878,16 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
+
+- [~] TODO-8086: Use per-slot SSA escape info in `VmFastKernelFromSsa` to close hot-loop gap
+  - owner: ai
+  - status: ready
+  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
+  - created_at: 2026-12-29
+  - parallel_track: ssa-vm-direct
+  - scope: Promote `ssaLocalEscape` into `primec_ir_core_lib` (`compiler/ir/include/primec/ir/ssa/SsaLocalEscape.h` + `compiler/ir/src/ssa/SsaLocalEscape.cpp`, forwarding from `SsaLocals.h`) and replace the conservative function-wide `hasAddressOfLocal` bailout in `runtime/vm/src/VmFastKernelFromSsa.cpp` with per-slot `escape.isPinned(slot)` so unescaped locals remain coalesced across `StoreIndirect`/`Call` in hot loops.
+  - acceptance:
+    - `check_include_layers.py`, `check_source_file_sizes.py`, and `check_format.py` pass
+    - `vm_fast_kernel`, `ir_ssa`, `vm_byte_tests`, `program_matrix`, and `vm.debug.session` pass
+    - 100% parity across `ssa`/`psir`/`step` on all 7 `benchmarks/*.prime` with median-of-3 timings reported
+  - stop_rule: `ssaLocalEscape` promotion, `VmFastKernelFromSsa` per-slot escape, and verification tests only.
