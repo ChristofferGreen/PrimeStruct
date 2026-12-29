@@ -161,7 +161,8 @@ of sync with them.
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | blocked | gemini-audit |
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
-| TODO-8090 | Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder` | ready | ssa-lowerer |
+| TODO-8103 | Replace 223 `std::vector<IrInstruction> &` lowerer parameters with a persistent `IrLowererFunctionEmitter &` per function | deferred | ssa-lowerer |
+| TODO-8104 | Back persistent `IrLowererFunctionEmitter` with a stateful stack-to-SSA `SsaBuilder` adapter | blocked | ssa-lowerer |
 
 ### Ready Now
 
@@ -178,7 +179,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): claimed TODO-8090; blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): deferred TODO-8103; blocked TODO-8104 (after TODO-8103) -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
@@ -780,7 +781,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-8033: Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-8090
+  - blocked_on: TODO-8103, TODO-8104
   - created_at: 2026-12-23
   - phase: Direct SSA lowering — Phase 4 (split from TODO-8024)
   - parallel_track: ssa-lowerer
@@ -790,14 +791,26 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
 
-- [~] TODO-8090: Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder`
+- [ ] TODO-8103: Replace 223 `std::vector<IrInstruction> &` lowerer parameters with a persistent `IrLowererFunctionEmitter &` per function
   - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
+  - status: deferred
   - created_at: 2026-12-29
-  - phase: Direct SSA lowering — Phase 4D (split from TODO-8033)
+  - phase: Direct SSA lowering — Phase 4D-2 (split from TODO-8090)
   - parallel_track: ssa-lowerer
-  - scope: Route the remaining 1,832 raw `function.instructions` / `instructions.push_back` sites across `compiler/ir/lowerer/` through `IrLowererFunctionEmitter` (or a block/stack-lowering adapter), then back it with `SsaBuilder` so lowering emits `SsaModule` directly.
+  - scope: Replace the 223 `std::vector<IrInstruction> &instructions` declarations/parameters across `compiler/ir/lowerer/` with a persistent per-function `IrLowererFunctionEmitter &`, eliminating the 1,734 ephemeral wrapper constructor calls so the emitter can hold per-function block/stack/value state.
+  - acceptance:
+    - lowered IR stays byte-identical across all 7 benchmarks and `backend_ir *lowerer*` stays green
+    - ephemeral `IrLowererFunctionEmitter(instructions)` construction is removed from helper call sites
+  - stop_rule: persistent `IrLowererFunctionEmitter &` threading and tests only.
+
+- [ ] TODO-8104: Back persistent `IrLowererFunctionEmitter` with a stateful stack-to-SSA `SsaBuilder` adapter
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-8103
+  - created_at: 2026-12-29
+  - phase: Direct SSA lowering — Phase 4D-3 (split from TODO-8090)
+  - parallel_track: ssa-lowerer
+  - scope: Add a stateful stack-to-SSA adapter inside the persistent `IrLowererFunctionEmitter` backed by `SsaBuilder` (handling jump placeholders, terminators, implicit operand-stack values, and `SsaType` tracking) so lowering emits `SsaModule` directly without `PSIR -> buildIrCfg -> SsaFromPsir`.
   - acceptance:
     - lowered `SsaModule` passes `verifySsaModule` across corpus and benchmarks with full backend parity
-  - stop_rule: `compiler/ir/lowerer/` emitter migration and tests only.
+  - stop_rule: `SsaBuilder`-backed `IrLowererFunctionEmitter` and tests only.
