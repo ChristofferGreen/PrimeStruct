@@ -164,27 +164,23 @@ of sync with them.
 | TODO-8089 | Port `--inline-ir-calls` and `linkIrModule` to `SsaModule` | ready | ssa-lowerer |
 | TODO-8090 | Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder` | deferred | ssa-lowerer |
 | TODO-8091 | Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule` | ready | ssa-lowerer |
-| TODO-8100 | Document portable 128-bit SIMD IR opcodes, intrinsics, and `std/simd` in spec and contributor guides | ready | simd-docs |
 
 ### Ready Now
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
-- TODO-8089 (ssa-lowerer): Port `--inline-ir-calls` and `linkIrModule` to `SsaModule`
 - TODO-8091 (ssa-lowerer): Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule`
 
 ### Immediate Next 10
 
-1. TODO-8089
-2. TODO-8091
+1. TODO-8091
 
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8089, TODO-8091; deferred TODO-8090; blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861
-- Portable 128-bit SIMD follow-ups (simd-*): claimed TODO-8100
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): claimed TODO-8089; ready TODO-8091; deferred TODO-8090; blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
@@ -796,22 +792,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
 
-- [~] TODO-8100: Document portable 128-bit SIMD IR opcodes, intrinsics, and `std/simd` in spec and contributor guides
+- [~] TODO-8089: Port `--inline-ir-calls` and `linkIrModule` to `SsaModule`
   - owner: ai
   - status: ready
   - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-29
-  - phase: Portable 128-bit SIMD follow-ups
-  - parallel_track: simd-docs
-  - scope: Add `stdlib/std/simd/*` to style-aligned stdlib lists in `docs/guides/CodeExamples.md` and `AGENTS.md`, document IR schema v49 128-bit SIMD opcodes/semantics/`simd-vectorize` in `docs/spec/vm-design.md`, and document `/std/intrinsics/simd/*` and `std/simd` (`simd.prime`, `dsp.prime`) with a verified runnable example in `docs/spec/stdlib-reference.md`.
-  - acceptance:
-    - runnable example compiles and executes with `./build-release/primec`
-    - `python3 scripts/checks/check_spec_docs.py` and `check_repo_hygiene.py` pass
-  - stop_rule: documentation and runnable-example verification only.
-
-- [ ] TODO-8089: Port `--inline-ir-calls` and `linkIrModule` to `SsaModule`
-  - owner: ai
-  - status: ready
   - created_at: 2026-12-29
   - phase: Direct SSA lowering — Phase 4C (split from TODO-8033)
   - parallel_track: ssa-lowerer
