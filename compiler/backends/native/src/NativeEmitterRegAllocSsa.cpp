@@ -59,6 +59,7 @@ public:
 
   bool build(const std::vector<uint8_t> &pool,
              const RegAllocFloatRegisters &floatRegisters,
+             const RegAllocSimdRegisters &simdRegisters,
              std::string &error);
 
 private:
@@ -693,6 +694,7 @@ bool SsaRegisterForm::splitCrossBlockValues(std::string &error) {
 
 bool SsaRegisterForm::build(const std::vector<uint8_t> &pool,
                             const RegAllocFloatRegisters &floatRegisters,
+                            const RegAllocSimdRegisters &simdRegisters,
                             std::string &error) {
   if (function_.isImport || function_.blocks.empty()) {
     error = "the function has no body";
@@ -735,7 +737,7 @@ bool SsaRegisterForm::build(const std::vector<uint8_t> &pool,
 
   folded_.valueCount = folded_.canonical.size();
   folded_.plan = std::move(out_.plan);
-  allocateRegisters(out_.opStream, folded_, pool, floatRegisters);
+  allocateRegisters(out_.opStream, folded_, pool, floatRegisters, simdRegisters);
   out_.plan = std::move(folded_.plan);
   for (uint32_t &value : out_.valueOf) {
     if (value != SsaNoValue) {
@@ -752,11 +754,12 @@ bool planNativeRegisterAllocationFromSsa(const SsaFunction &function,
                                          RegAllocSsaPlan &out,
                                          std::string &error,
                                          bool promoteLocals,
-                                         const RegAllocFloatRegisters &floatRegisters) {
+                                         const RegAllocFloatRegisters &floatRegisters,
+                                         const RegAllocSimdRegisters &simdRegisters) {
   out = {};
   error.clear();
   SsaRegisterForm form(function, promoteLocals, out);
-  if (!form.build(pool, floatRegisters, error)) {
+  if (!form.build(pool, floatRegisters, simdRegisters, error)) {
     error = "register allocation of " + function.name + ": " + error;
     out = {};
     return false;
@@ -771,11 +774,14 @@ bool planNativeFunction(const IrModule &module,
                         RegAllocFunctionPlan &plan,
                         IrFunction &opStream,
                         std::string &error,
-                        const RegAllocFloatRegisters &floatRegisters) {
-  for (const IrInstruction &inst : module.functions[functionIndex].instructions) {
-    if (isSimdOpcode(inst.op)) {
-      error = "register allocator skips functions with 128-bit SIMD opcodes";
-      return false;
+                        const RegAllocFloatRegisters &floatRegisters,
+                        const RegAllocSimdRegisters &simdRegisters) {
+  if (simdRegisters.pool.empty()) {
+    for (const IrInstruction &inst : module.functions[functionIndex].instructions) {
+      if (isSimdOpcode(inst.op)) {
+        error = "register allocator skips functions with 128-bit SIMD opcodes";
+        return false;
+      }
     }
   }
   const SsaFunction *function = ssa != nullptr && ssa->functions.size() == module.functions.size()
@@ -784,10 +790,11 @@ bool planNativeFunction(const IrModule &module,
   if (function == nullptr || function->isImport || function->blocks.empty() ||
       function->parameterTypes.size() != module.functions[functionIndex].parameterCount) {
     return planNativeRegisterAllocation(
-        module, functionIndex, pool, plan, error, true, floatRegisters);
+        module, functionIndex, pool, plan, error, true, floatRegisters, simdRegisters);
   }
   RegAllocSsaPlan planned;
-  if (!planNativeRegisterAllocationFromSsa(*function, pool, planned, error, true, floatRegisters)) {
+  if (!planNativeRegisterAllocationFromSsa(
+          *function, pool, planned, error, true, floatRegisters, simdRegisters)) {
     return false;
   }
   plan = std::move(planned.plan);

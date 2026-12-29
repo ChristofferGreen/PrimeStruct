@@ -26,21 +26,9 @@ bool arm64ModuleUsesSimdMemory(const IrModule &module) {
 
 namespace {
 
-// Offset of `RtState::reserved` in the writable data segment (zero-initialized, unused by PrimeRt.c).
-// Holds a pointer to the lazily-allocated SIMD byte-allocation bounds table (64 KiB payload):
-//   slot 0 (offset  0): u64 high-water entry count, u64 reserved (0)
-//   slots 1..4 (offsets 16..79): 4-slot MRU cache of (u64 base, u64 requestedSize) pairs
-//   slots 5..4095 (offsets 80..65535): main table of (u64 base, u64 requestedSize) pairs
-constexpr uint32_t SimdAllocTableStateOffset = PRT_STATE_BYTES + 32;
-constexpr uint64_t SimdAllocTableSlots = 4096;
-constexpr uint64_t SimdAllocTableSlotBytes = 16;
-constexpr uint64_t SimdAllocTableMruSlots = 4;
-constexpr uint64_t SimdAllocTableMruOffset = SimdAllocTableSlotBytes;
-constexpr uint64_t SimdAllocTableFirstEntrySlot = 1 + SimdAllocTableMruSlots;
-constexpr uint64_t SimdAllocTableEntriesOffset =
-    SimdAllocTableFirstEntrySlot * SimdAllocTableSlotBytes;
-constexpr uint64_t SimdAllocTableMaxEntries = SimdAllocTableSlots - SimdAllocTableFirstEntrySlot;
-
+// Verify shared SimdAllocTable layout constants from NativeEmitterArm64SimdTemplate.h.
+static_assert(SimdAllocTableStateOffset == PRT_STATE_BYTES + 32,
+              "SimdAllocTableStateOffset must match PRT_STATE_BYTES + 32");
 static_assert(SimdAllocTableStateOffset < 4096, "offset fits in LDR/STR unsigned imm12");
 static_assert(SimdAllocTableSlots * SimdAllocTableSlotBytes == 65536,
               "SIMD bounds table payload is exactly 64 KiB");

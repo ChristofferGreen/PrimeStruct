@@ -14,8 +14,17 @@ inline const RegAllocFloatRegisters Arm64RegAllocFloatRegisters = {
     {8,  9,  10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
      23, 24, 25, 26, 27, 28, 29, 30, 31, 2,  3,  4,  5,  6,  7},
     true};
-// regAllocRegistersLiveAcross and the save slots number float register dN as 32 + N.
+// regAllocRegistersLiveAcross and the save slots number float register dN as 32 + N, and
+// 128-bit SIMD register vN/qN as 64 + N.
 inline constexpr uint8_t Arm64RegAllocFloatBase = 32;
+inline constexpr uint8_t Arm64RegAllocVecBase = 64;
+
+// 128-bit SIMD vector registers (v0..v5 are reserved as scratch for NEON reg-mode ops).
+// v16..v31 are placed before v8..v15 so scalar floats keep first claim on the 64-bit
+// callee-saved d8..d15 registers. Full 128-bit q registers are ALL caller-saved on AAPCS64.
+inline const RegAllocSimdRegisters Arm64RegAllocSimdRegisters = {
+    {16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+     29, 30, 31, 6,  7,  8,  9,  10, 11, 12, 13, 14, 15}};
 
 // The imm8 of `fmov dN, #imm` (or `fmov sN, #imm` with `isDouble` false) that builds `bits`, or
 // -1 when no imm8 does (VFPExpandImm).

@@ -26,12 +26,14 @@ namespace primec::native_emitter {
 // instead (x86_64: xmm2-xmm15; arm64: d8-d15, d16-d31, d2-d7).
 
 enum class RegAllocLocationKind : uint8_t {
-  None, // never read (a compare fused into its branch)
-  Imm,  // a constant, used as an immediate
-  Reg,  // a machine register
-  Slot, // a spill slot
-  Xmm,  // a float register (x86_64 xmm, arm64 v/d), holding the value's bit pattern in its
-        // low 64 bits
+  None,    // never read (a compare fused into its branch)
+  Imm,     // a constant, used as an immediate
+  Reg,     // a machine register
+  Slot,    // a spill slot
+  Xmm,     // a float register (x86_64 xmm, arm64 v/d), holding the value's bit pattern in its
+           // low 64 bits
+  Vec,     // a 128-bit SIMD register (arm64 v/q), holding all 128 bits
+  VecSlot, // a 16-byte aligned spill slot holding a 128-bit SIMD value
 };
 
 struct RegAllocLocation {
@@ -97,6 +99,14 @@ struct RegAllocFloatRegisters {
   // A float comparison whose only reader is the JumpIfZero after it is fused into the branch.
   bool fuseCompares = false;
 };
+// The 128-bit SIMD vector registers of a target: classes touched by SIMD opcodes are coloured
+// from `pool` (none when it is empty), in its order. Vector registers share physical numbering
+// with `RegAllocFloatRegisters` so a scalar float value and a 128-bit vector never collide.
+struct RegAllocSimdRegisters {
+  std::vector<uint8_t> pool;
+};
+inline const RegAllocSimdRegisters NoRegAllocSimdRegisters = {{}};
+
 // xmm0 and xmm1 are the float scratch registers of the x86_64 inline code and templates.
 inline const RegAllocFloatRegisters X64RegAllocFloatRegisters = {
     {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, false};
@@ -132,7 +142,8 @@ struct RegAllocFolded {
 void allocateRegisters(const IrFunction &opStream,
                        RegAllocFolded &folded,
                        const std::vector<uint8_t> &pool,
-                       const RegAllocFloatRegisters &floatRegisters);
+                       const RegAllocFloatRegisters &floatRegisters,
+                       const RegAllocSimdRegisters &simdRegisters = NoRegAllocSimdRegisters);
 
 // Plans `functionIndex` of `module` over the registers in `pool`. Returns false (with a reason in
 // `error`) when the function's register form cannot be built, in which case the caller emits the
@@ -145,7 +156,8 @@ bool planNativeRegisterAllocation(
     RegAllocFunctionPlan &out,
     std::string &error,
     bool promoteLocals = true,
-    const RegAllocFloatRegisters &floatRegisters = X64RegAllocFloatRegisters);
+    const RegAllocFloatRegisters &floatRegisters = X64RegAllocFloatRegisters,
+    const RegAllocSimdRegisters &simdRegisters = NoRegAllocSimdRegisters);
 
 // Which functions take their first arguments in registers (x86_64: rax, rcx and rdx; arm64: x0-x7; the others still on
 // the operand stack): the register-allocated ones but the entry, when every caller is register-allocated too (the
@@ -157,10 +169,12 @@ std::vector<bool> planRegisterArguments(const IrModule &module,
 
 // The machine registers holding a value that must survive instruction `index` of block
 // `blockIndex` (live before and after it, and not written by it): general registers by number,
-// float registers as `floatBase` + their number (x86_64: 16, arm64: 32).
+// float registers as `floatBase` + their number (x86_64: 16, arm64: 32), and 128-bit SIMD
+// registers as `vecBase` + their number (arm64: 64).
 std::vector<uint8_t> regAllocRegistersLiveAcross(const RegAllocFunctionPlan &plan,
                                                  size_t blockIndex,
                                                  size_t index,
-                                                 uint8_t floatBase = 16);
+                                                 uint8_t floatBase = 16,
+                                                 uint8_t vecBase = 64);
 
 } // namespace primec::native_emitter

@@ -13,13 +13,16 @@ bool planNativeRegisterAllocation(const IrModule &module,
                                   RegAllocFunctionPlan &out,
                                   std::string &error,
                                   bool promoteLocals,
-                                  const RegAllocFloatRegisters &floatRegisters) {
+                                  const RegAllocFloatRegisters &floatRegisters,
+                                  const RegAllocSimdRegisters &simdRegisters) {
   out = {};
   error.clear();
-  for (const IrInstruction &inst : module.functions[functionIndex].instructions) {
-    if (isSimdOpcode(inst.op)) {
-      error = "register allocator skips functions with 128-bit SIMD opcodes";
-      return false;
+  if (simdRegisters.pool.empty()) {
+    for (const IrInstruction &inst : module.functions[functionIndex].instructions) {
+      if (isSimdOpcode(inst.op)) {
+        error = "register allocator skips functions with 128-bit SIMD opcodes";
+        return false;
+      }
     }
   }
   IrVirtualRegisterFunction registerForm;
@@ -125,7 +128,7 @@ bool planNativeRegisterAllocation(const IrModule &module,
     }
   }
 
-  allocateRegisters(module.functions[functionIndex], folded, pool, floatRegisters);
+  allocateRegisters(module.functions[functionIndex], folded, pool, floatRegisters, simdRegisters);
   out = std::move(folded.plan);
   return true;
 }
@@ -133,7 +136,8 @@ bool planNativeRegisterAllocation(const IrModule &module,
 std::vector<uint8_t> regAllocRegistersLiveAcross(const RegAllocFunctionPlan &plan,
                                                  size_t blockIndex,
                                                  size_t index,
-                                                 uint8_t floatBase) {
+                                                 uint8_t floatBase,
+                                                 uint8_t vecBase) {
   std::vector<uint8_t> registers;
   const uint32_t use = regAllocUsePosition(index);
   const uint32_t def = regAllocDefPosition(index);
@@ -144,6 +148,8 @@ std::vector<uint8_t> regAllocRegistersLiveAcross(const RegAllocFunctionPlan &pla
         registers.push_back(location.reg);
       } else if (location.kind == RegAllocLocationKind::Xmm) {
         registers.push_back(static_cast<uint8_t>(floatBase + location.reg));
+      } else if (location.kind == RegAllocLocationKind::Vec) {
+        registers.push_back(static_cast<uint8_t>(vecBase + location.reg));
       }
     }
   }

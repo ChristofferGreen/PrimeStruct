@@ -74,12 +74,14 @@ bool isFloatOperation(IrOpcode op) {
   }
 }
 
-// Records whether `op` reads and writes its values as floats (in xmm registers) or as integers
-// (in general registers). Templates, calls, returns and frame accesses take either.
+// Records whether `op` reads and writes its values as floats (in xmm registers), 128-bit SIMD
+// vectors (in v/q registers), or integers (in general registers). Templates, calls, returns and
+// frame accesses take any class.
 void markRegisterClassAccess(IrOpcode op,
                              const RegAllocInstruction &instruction,
                              std::vector<bool> &floatAccess,
-                             std::vector<bool> &integerAccess) {
+                             std::vector<bool> &integerAccess,
+                             std::vector<bool> &vecAccess) {
   const auto mark = [](const std::vector<uint32_t> &values, std::vector<bool> &access) {
     for (const uint32_t value : values) {
       access[value] = true;
@@ -91,6 +93,44 @@ void markRegisterClassAccess(IrOpcode op,
     return;
   }
   switch (op) {
+  case IrOpcode::SimdSplat:
+    // uses[0] is a scalar lane value (i32, i16, u8, or f32); defs[0] is the 128-bit vector.
+    mark(instruction.defs, vecAccess);
+    return;
+  case IrOpcode::SimdExtractLane:
+    // uses[0] is the 128-bit vector; defs[0] is a scalar lane value.
+    mark(instruction.uses, vecAccess);
+    return;
+  case IrOpcode::SimdReplaceLane:
+    // uses[0] is the 128-bit vector, uses[1] is the scalar lane value; defs[0] is the 128-bit vector.
+    if (!instruction.uses.empty()) {
+      vecAccess[instruction.uses[0]] = true;
+    }
+    mark(instruction.defs, vecAccess);
+    return;
+  case IrOpcode::SimdLoad:
+    // uses[0] is the byte pointer; defs[0] is the 128-bit vector.
+    mark(instruction.uses, integerAccess);
+    mark(instruction.defs, vecAccess);
+    return;
+  case IrOpcode::SimdStore:
+    // uses[0] is the byte pointer, uses[1] is the 128-bit vector.
+    if (instruction.uses.size() >= 1) {
+      integerAccess[instruction.uses[0]] = true;
+    }
+    if (instruction.uses.size() >= 2) {
+      vecAccess[instruction.uses[1]] = true;
+    }
+    return;
+  case IrOpcode::SimdUnary:
+  case IrOpcode::SimdBinary:
+  case IrOpcode::SimdTernary:
+  case IrOpcode::SimdCmp:
+  case IrOpcode::SimdShuffle:
+  case IrOpcode::SimdSelect:
+    mark(instruction.uses, vecAccess);
+    mark(instruction.defs, vecAccess);
+    return;
   case IrOpcode::CmpEqF32:
   case IrOpcode::CmpNeF32:
   case IrOpcode::CmpLtF32:
@@ -145,7 +185,8 @@ void markRegisterClassAccess(IrOpcode op,
 void allocateRegisters(const IrFunction &opStream,
                        RegAllocFolded &folded,
                        const std::vector<uint8_t> &pool,
-                       const RegAllocFloatRegisters &floatRegisters) {
+                       const RegAllocFloatRegisters &floatRegisters,
+                       const RegAllocSimdRegisters &simdRegisters) {
   RegAllocFunctionPlan &out = folded.plan;
   const size_t valueCount = folded.valueCount;
   const std::vector<uint32_t> &canonical = folded.canonical;
@@ -266,15 +307,20 @@ void allocateRegisters(const IrFunction &opStream,
   // Two-address preferences: the result of `a OP b` (and of Neg/SextI32) is best computed in a's
   // register when a dies there.
   std::vector<std::vector<uint32_t>> preferred(valueCount);
-  // Which values float operations and inline integer operations touch: a class that only float
-  // operations touch lives in xmm registers.
+  // Which values float, integer, and 128-bit SIMD operations touch: a class touched by any SIMD
+  // operation lives in v/q registers (or VecSlot); a class only float operations touch lives in
+  // xmm/d registers.
   std::vector<bool> floatAccess(valueCount, false);
   std::vector<bool> integerAccess(valueCount, false);
+  std::vector<bool> vecAccess(valueCount, false);
   for (const RegAllocBlock &block : out.blocks) {
     for (const RegAllocInstruction &instruction : block.instructions) {
       if (!instruction.folded) {
-        markRegisterClassAccess(
-            opStream.instructions[instruction.irIndex].op, instruction, floatAccess, integerAccess);
+        markRegisterClassAccess(opStream.instructions[instruction.irIndex].op,
+                                instruction,
+                                floatAccess,
+                                integerAccess,
+                                vecAccess);
       }
       const double executions = static_cast<double>(frequency[instruction.irIndex]);
       for (const uint32_t use : instruction.uses) {
@@ -465,73 +511,82 @@ void allocateRegisters(const IrFunction &opStream,
   });
   std::vector<RegAllocLocation> home(valueCount);
   uint32_t slotCount = 0;
-  // Registers as bits: general register r (x86_64 or arm64 numbering, below 32) is bit r, xmm
-  // register x is bit 32 + x.
-  const auto registerBit = [](const RegAllocLocation &where) -> int {
-    if (where.kind == RegAllocLocationKind::Reg) {
-      return where.reg;
-    }
-    if (where.kind == RegAllocLocationKind::Xmm) {
-      return 32 + where.reg;
-    }
-    return -1;
-  };
-  const auto registersAround = [&](uint32_t value, uint32_t root) {
-    uint64_t used = 0;
-    for (const uint32_t other : neighbours[value]) {
-      const int bit = registerBit(home[other]);
-      if (find(other) != root && bit >= 0) {
-        used |= uint64_t{1} << bit;
-      }
-    }
-    return used;
-  };
-  const auto preferredRegister = [&](uint32_t value, uint64_t used, RegAllocLocationKind kind) {
+  // Two separate bitmasks: `usedGpr` tracks general registers (bits 0..31), `usedFp` tracks float
+  // and 128-bit SIMD registers (bits 0..31) so scalar `dN` and vector `vN` never collide.
+  const auto registersAround =
+      [&](uint32_t value, uint32_t root, uint64_t &usedGpr, uint64_t &usedFp) {
+        for (const uint32_t other : neighbours[value]) {
+          if (find(other) == root) {
+            continue;
+          }
+          const RegAllocLocation &where = home[other];
+          if (where.kind == RegAllocLocationKind::Reg) {
+            usedGpr |= uint64_t{1} << where.reg;
+          } else if (where.kind == RegAllocLocationKind::Xmm ||
+                     where.kind == RegAllocLocationKind::Vec) {
+            usedFp |= uint64_t{1} << where.reg;
+          }
+        }
+      };
+  const auto preferredRegister =
+      [&](uint32_t value, uint64_t usedGpr, uint64_t usedFp, RegAllocLocationKind kind) -> int {
+    const uint64_t used = kind == RegAllocLocationKind::Reg ? usedGpr : usedFp;
     for (const uint32_t partner : preferred[value]) {
-      const int bit = registerBit(home[partner]);
-      if (home[partner].kind == kind && (used & (uint64_t{1} << bit)) == 0) {
+      if (home[partner].kind == kind && (used & (uint64_t{1} << home[partner].reg)) == 0) {
         return static_cast<int>(home[partner].reg);
       }
     }
     return -1;
   };
-  const auto firstFree = [&](uint64_t used, RegAllocLocationKind kind) -> int {
+  const auto firstFree = [&](uint64_t usedGpr, uint64_t usedFp, RegAllocLocationKind kind) -> int {
+    if (kind == RegAllocLocationKind::Vec) {
+      for (const uint8_t reg : simdRegisters.pool) {
+        if ((usedFp & (uint64_t{1} << reg)) == 0) {
+          return reg;
+        }
+      }
+      return -1;
+    }
     if (kind == RegAllocLocationKind::Xmm) {
       for (const uint8_t reg : floatRegisters.pool) {
-        if ((used & (uint64_t{1} << (32 + reg))) == 0) {
+        if ((usedFp & (uint64_t{1} << reg)) == 0) {
           return reg;
         }
       }
       return -1;
     }
     for (const uint8_t reg : pool) {
-      if ((used & (uint64_t{1} << reg)) == 0) {
+      if ((usedGpr & (uint64_t{1} << reg)) == 0) {
         return reg;
       }
     }
     return -1;
   };
   for (const uint32_t root : classes) {
-    uint64_t used = 0;
+    uint64_t usedGpr = 0;
+    uint64_t usedFp = 0;
     bool floats = false;
     bool integers = false;
+    bool vectors = false;
     for (const uint32_t member : members[root]) {
-      used |= registersAround(member, root);
+      registersAround(member, root, usedGpr, usedFp);
       floats = floats || floatAccess[member];
       integers = integers || integerAccess[member];
+      vectors = vectors || vecAccess[member];
     }
-    const RegAllocLocationKind kind = !floatRegisters.pool.empty() && floats && !integers
-                                          ? RegAllocLocationKind::Xmm
-                                          : RegAllocLocationKind::Reg;
+    const RegAllocLocationKind kind =
+        (!simdRegisters.pool.empty() && vectors)                ? RegAllocLocationKind::Vec
+        : (!floatRegisters.pool.empty() && floats && !integers) ? RegAllocLocationKind::Xmm
+                                                                : RegAllocLocationKind::Reg;
     int chosen = -1;
     for (const uint32_t member : members[root]) {
-      chosen = preferredRegister(member, used, kind);
+      chosen = preferredRegister(member, usedGpr, usedFp, kind);
       if (chosen >= 0) {
         break;
       }
     }
     if (chosen < 0) {
-      chosen = firstFree(used, kind);
+      chosen = firstFree(usedGpr, usedFp, kind);
     }
     if (chosen >= 0) {
       for (const uint32_t member : members[root]) {
@@ -545,7 +600,8 @@ void allocateRegisters(const IrFunction &opStream,
     std::vector<bool> usedSlots(slotCount, false);
     for (const uint32_t member : members[root]) {
       for (const uint32_t neighbour : neighbours[member]) {
-        if (find(neighbour) != root && home[neighbour].kind == RegAllocLocationKind::Slot) {
+        if (find(neighbour) != root && (home[neighbour].kind == RegAllocLocationKind::Slot ||
+                                        home[neighbour].kind == RegAllocLocationKind::VecSlot)) {
           usedSlots[home[neighbour].slot] = true;
         }
       }
@@ -557,8 +613,11 @@ void allocateRegisters(const IrFunction &opStream,
     if (slot == slotCount) {
       ++slotCount;
     }
+    const RegAllocLocationKind spillKind = kind == RegAllocLocationKind::Vec
+                                               ? RegAllocLocationKind::VecSlot
+                                               : RegAllocLocationKind::Slot;
     for (const uint32_t member : members[root]) {
-      home[member] = {RegAllocLocationKind::Slot, 0, slot, 0};
+      home[member] = {spillKind, 0, slot, 0};
     }
   }
   for (const uint32_t value : homed) {

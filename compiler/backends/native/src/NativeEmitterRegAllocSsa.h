@@ -58,7 +58,8 @@ bool planNativeRegisterAllocationFromSsa(
     RegAllocSsaPlan &out,
     std::string &error,
     bool promoteLocals = true,
-    const RegAllocFloatRegisters &floatRegisters = X64RegAllocFloatRegisters);
+    const RegAllocFloatRegisters &floatRegisters = X64RegAllocFloatRegisters,
+    const RegAllocSimdRegisters &simdRegisters = NoRegAllocSimdRegisters);
 
 // Plans function `functionIndex` of `module` for arm64: from the SSA function of the same index when `ssa` has one that
 // matches, and from the PSIR of the module otherwise. `opStream` is then the flat view the plan's entries name
@@ -70,6 +71,7 @@ bool planNativeFunction(const IrModule &module,
                         RegAllocFunctionPlan &plan,
                         IrFunction &opStream,
                         std::string &error,
-                        const RegAllocFloatRegisters &floatRegisters);
+                        const RegAllocFloatRegisters &floatRegisters,
+                        const RegAllocSimdRegisters &simdRegisters = NoRegAllocSimdRegisters);
 
 } // namespace primec::native_emitter

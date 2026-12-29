@@ -122,14 +122,18 @@ bool emitNativeFunctions(const IrModule &module,
       }
     }
     const uint32_t spillBaseLocal = static_cast<uint32_t>(layout.localCount + layout.scratchSlots);
-    // arm64 numbers its float registers 32-63 there (regAllocRegistersLiveAcross), so a function
-    // with float registers has 64 save slots.
+    // arm64 numbers its float registers 32-63 and 128-bit SIMD registers 64-95 there
+    // (regAllocRegistersLiveAcross), so a function with float/SIMD registers extends its save area.
     uint64_t saveSlots = 32;
     if constexpr (kIsArm64) {
       for (const RegAllocLocation &where : regAllocPlan.locations) {
+        if (where.kind == RegAllocLocationKind::Vec ||
+            where.kind == RegAllocLocationKind::VecSlot) {
+          saveSlots = 96;
+          break;
+        }
         if (where.kind == RegAllocLocationKind::Xmm) {
           saveSlots = 64;
-          break;
         }
       }
     }
@@ -143,14 +147,19 @@ bool emitNativeFunctions(const IrModule &module,
     }
     functionOffsets[functionIndex] = emitter.currentWordIndex();
     if constexpr (kIsArm64) {
-      bool done = false;
-      auto &offs = instOffsets[functionIndex];
-      if (!arm64SimdPrologue(
-              emitter, module, ssa, functionIndex, isEntryFunction, offs, done, error)) {
-        return false;
-      }
-      if (done) {
-        continue;
+      if (useRegisterAllocation && moduleUsesSimdMem) {
+        emitter.setSimdWideSlots(false);
+        emitter.emitMovRegPublic(21, 27);
+      } else {
+        bool done = false;
+        auto &offs = instOffsets[functionIndex];
+        if (!arm64SimdPrologue(
+                emitter, module, ssa, functionIndex, isEntryFunction, offs, done, error)) {
+          return false;
+        }
+        if (done) {
+          continue;
+        }
       }
     }
     if (!emitter.beginFunction(frameSize, isEntryFunction, error)) {

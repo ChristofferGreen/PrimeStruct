@@ -16,6 +16,8 @@
 #include "NativeRuntimeBlobData.h"
 #include "runtime/PrimeRtLayout.h"
 #include "NativeEmitterRegAlloc.h"
+#include "NativeEmitterArm64SimdReg.h"
+#include "primec/ir/IrSimd.h"
 
 #if defined(__APPLE__)
 #include <signal.h>

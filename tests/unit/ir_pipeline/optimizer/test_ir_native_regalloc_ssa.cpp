@@ -42,6 +42,9 @@ std::string homeKind(const RegAllocLocation &location) {
     return "home";
   case RegAllocLocationKind::Xmm:
     return "xmm";
+  case RegAllocLocationKind::Vec:
+  case RegAllocLocationKind::VecSlot:
+    return "vec";
   }
   return "?";
 }

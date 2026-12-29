@@ -45,6 +45,9 @@ inline constexpr size_t Arm64RegAllocArgumentRegisters = 8;
 // Whether a template (or the C function or heap routine it calls) may change `reg` (numbered as
 // regAllocRegistersLiveAcross numbers them: float register dN as 32 + N).
 inline bool arm64TemplateClobbers(uint8_t reg) {
+  if (reg >= Arm64RegAllocVecBase) {
+    return true; // Full 128-bit q registers are ALL caller-saved on AAPCS64.
+  }
   if (reg >= Arm64RegAllocFloatBase) {
     const uint8_t floatReg = static_cast<uint8_t>(reg - Arm64RegAllocFloatBase);
     return floatReg < 8 || floatReg >= 16;
@@ -126,14 +129,20 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
   };
   // Saves and restores a register numbered as regAllocRegistersLiveAcross numbers them.
   const auto saveRegister = [&](uint8_t reg) {
-    if (reg >= Arm64RegAllocFloatBase) {
+    if (reg >= Arm64RegAllocVecBase) {
+      emitArm64VecFrameStore(
+          *this, static_cast<uint8_t>(reg - Arm64RegAllocVecBase), saveBaseLocal + reg);
+    } else if (reg >= Arm64RegAllocFloatBase) {
       floatStore(static_cast<uint8_t>(reg - Arm64RegAllocFloatBase), saveBaseLocal + reg);
     } else {
       frameStore(reg, saveBaseLocal + reg);
     }
   };
   const auto restoreRegister = [&](uint8_t reg) {
-    if (reg >= Arm64RegAllocFloatBase) {
+    if (reg >= Arm64RegAllocVecBase) {
+      emitArm64VecFrameLoad(
+          *this, static_cast<uint8_t>(reg - Arm64RegAllocVecBase), saveBaseLocal + reg);
+    } else if (reg >= Arm64RegAllocFloatBase) {
       floatLoad(static_cast<uint8_t>(reg - Arm64RegAllocFloatBase), saveBaseLocal + reg);
     } else {
       frameLoad(reg, saveBaseLocal + reg);
@@ -180,6 +189,8 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
     case RegAllocLocationKind::Xmm:
       emit(encodeFmovXD(scratch, where.reg));
       return scratch;
+    case RegAllocLocationKind::Vec:
+    case RegAllocLocationKind::VecSlot:
     case RegAllocLocationKind::None:
       break;
     }
@@ -213,6 +224,8 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
     case RegAllocLocationKind::Imm:
       floatConstant(scratch, where.imm);
       return scratch;
+    case RegAllocLocationKind::Vec:
+    case RegAllocLocationKind::VecSlot:
     case RegAllocLocationKind::None:
       break;
     }
@@ -249,15 +262,35 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
     if (a.kind != b.kind) {
       return false;
     }
-    if (a.kind == RegAllocLocationKind::Reg || a.kind == RegAllocLocationKind::Xmm) {
+    if (a.kind == RegAllocLocationKind::Reg || a.kind == RegAllocLocationKind::Xmm ||
+        a.kind == RegAllocLocationKind::Vec) {
       return a.reg == b.reg;
     }
-    if (a.kind == RegAllocLocationKind::Slot) {
+    if (a.kind == RegAllocLocationKind::Slot || a.kind == RegAllocLocationKind::VecSlot) {
       return a.slot == b.slot;
     }
     return false;
   };
   const auto emitCopy = [&](const RegAllocLocation &source, const RegAllocLocation &destination) {
+    if (destination.kind == RegAllocLocationKind::Vec) {
+      if (source.kind == RegAllocLocationKind::Vec) {
+        emitArm64VecCopy(*this, destination.reg, source.reg);
+      } else if (source.kind == RegAllocLocationKind::VecSlot ||
+                 source.kind == RegAllocLocationKind::Slot) {
+        emitArm64VecFrameLoad(*this, destination.reg, spillBaseLocal + source.slot);
+      }
+      return;
+    }
+    if (destination.kind == RegAllocLocationKind::VecSlot) {
+      if (source.kind == RegAllocLocationKind::Vec) {
+        emitArm64VecFrameStore(*this, source.reg, spillBaseLocal + destination.slot);
+      } else if (source.kind == RegAllocLocationKind::VecSlot ||
+                 source.kind == RegAllocLocationKind::Slot) {
+        emitArm64VecFrameLoad(*this, 0, spillBaseLocal + source.slot);
+        emitArm64VecFrameStore(*this, 0, spillBaseLocal + destination.slot);
+      }
+      return;
+    }
     if (destination.kind == RegAllocLocationKind::Xmm) {
       if (source.kind == RegAllocLocationKind::Xmm) {
         fmovFloat(destination.reg, source.reg);
@@ -331,8 +364,14 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
       // `park` and let its readers take it from there.
       const RegAllocLocation parked = moves.front().destination;
       RegAllocLocation parking;
-      parking.kind = RegAllocLocationKind::Reg;
-      parking.reg = park;
+      if (parked.kind == RegAllocLocationKind::Vec ||
+          parked.kind == RegAllocLocationKind::VecSlot) {
+        parking.kind = RegAllocLocationKind::Vec;
+        parking.reg = 0; // v0 scratch
+      } else {
+        parking.kind = RegAllocLocationKind::Reg;
+        parking.reg = park;
+      }
       emitCopy(parked, parking);
       for (PendingMove &move : moves) {
         if (sameLocation(move.source, parked)) {
@@ -347,7 +386,9 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
       const RegAllocLocation &destination = location(move.destination);
       if (destination.kind != RegAllocLocationKind::Reg &&
           destination.kind != RegAllocLocationKind::Slot &&
-          destination.kind != RegAllocLocationKind::Xmm) {
+          destination.kind != RegAllocLocationKind::Xmm &&
+          destination.kind != RegAllocLocationKind::Vec &&
+          destination.kind != RegAllocLocationKind::VecSlot) {
         continue;
       }
       const RegAllocLocation &source = location(move.source);
@@ -460,7 +501,9 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
         const RegAllocLocation &destination = location(move.destination);
         if ((destination.kind == RegAllocLocationKind::Reg ||
              destination.kind == RegAllocLocationKind::Slot ||
-             destination.kind == RegAllocLocationKind::Xmm) &&
+             destination.kind == RegAllocLocationKind::Xmm ||
+             destination.kind == RegAllocLocationKind::Vec ||
+             destination.kind == RegAllocLocationKind::VecSlot) &&
             !sameLocation(location(move.source), destination)) {
           fixup.trampoline = trampolines.size();
           trampolines.push_back(
@@ -517,8 +560,11 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
                                 const auto &body) -> bool {
     std::vector<uint8_t> saved;
     if (saveLive) {
-      for (const uint8_t reg : regAllocRegistersLiveAcross(
-               plan, blockIndex, instruction.irIndex, Arm64RegAllocFloatBase)) {
+      for (const uint8_t reg : regAllocRegistersLiveAcross(plan,
+                                                           blockIndex,
+                                                           instruction.irIndex,
+                                                           Arm64RegAllocFloatBase,
+                                                           Arm64RegAllocVecBase)) {
         if (arm64TemplateClobbers(reg)) {
           saved.push_back(reg);
         }
@@ -863,6 +909,15 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
       case IrOpcode::LoadLocal: {
         // A local some memory access can reach stays in its frame slot.
         const uint32_t d = instruction.defs[0];
+        if (location(d).kind == RegAllocLocationKind::Vec) {
+          emitArm64VecFrameLoad(*this, location(d).reg, static_cast<uint32_t>(ir.imm));
+          break;
+        }
+        if (location(d).kind == RegAllocLocationKind::VecSlot) {
+          emitArm64VecFrameLoad(*this, 0, static_cast<uint32_t>(ir.imm));
+          emitArm64VecFrameStore(*this, 0, spillBaseLocal + location(d).slot);
+          break;
+        }
         if (location(d).kind == RegAllocLocationKind::Xmm) {
           floatLoad(location(d).reg, static_cast<uint32_t>(ir.imm));
           break;
@@ -874,6 +929,15 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
       }
       case IrOpcode::StoreLocal: {
         const RegAllocLocation &value = location(instruction.uses[0]);
+        if (value.kind == RegAllocLocationKind::Vec) {
+          emitArm64VecFrameStore(*this, value.reg, static_cast<uint32_t>(ir.imm));
+          break;
+        }
+        if (value.kind == RegAllocLocationKind::VecSlot) {
+          emitArm64VecFrameLoad(*this, 0, spillBaseLocal + value.slot);
+          emitArm64VecFrameStore(*this, 0, static_cast<uint32_t>(ir.imm));
+          break;
+        }
         if (value.kind == RegAllocLocationKind::Xmm) {
           floatStore(value.reg, static_cast<uint32_t>(ir.imm));
           break;
@@ -968,7 +1032,7 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
         // x0-x25 and every d register but d8-d15, and an allocated callee those too. Arguments past the register ones go on the value stack first (through x0),
         // then the first eight move into x0-x7 as parallel copies (x16 breaks cycles).
         const std::vector<uint8_t> saved = regAllocRegistersLiveAcross(
-            plan, blockIndex, instruction.irIndex, Arm64RegAllocFloatBase);
+            plan, blockIndex, instruction.irIndex, Arm64RegAllocFloatBase, Arm64RegAllocVecBase);
         for (const uint8_t reg : saved) {
           saveRegister(reg);
         }
@@ -1024,6 +1088,13 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
         emitReturnSequence();
         break;
       default:
+        if (isSimdOpcode(ir.op)) {
+          if (!emitArm64SimdRegOp(*this, ir, instruction, plan, spillBaseLocal, error)) {
+            valueStackCacheEnabled_ = savedCache;
+            return false;
+          }
+          break;
+        }
         // Template: operands onto the value stack, results back off it, and every
         // template-clobbered register that must survive the template saved around it.
         if (!onValueStack(blockIndex, instruction, true, [&] {

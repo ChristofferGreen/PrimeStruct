@@ -39,7 +39,8 @@ void planArm64RegisterAllocation(const IrModule &module,
                            regAllocPlans[functionIndex],
                            opStreams[functionIndex],
                            planError,
-                           Arm64RegAllocFloatRegisters);
+                           Arm64RegAllocFloatRegisters,
+                           Arm64RegAllocSimdRegisters);
     if (instrumentation != nullptr) {
       auto &fi = instrumentation->perFunction[functionIndex];
       fi.registerAllocated = registerAllocated[functionIndex];

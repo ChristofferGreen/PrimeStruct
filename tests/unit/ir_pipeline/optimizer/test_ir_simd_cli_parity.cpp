@@ -453,3 +453,111 @@ main() {
 )";
   checkFaultParity(compileAndRunAllFour("fault_realloc_shrink", shrinkFaultSource));
 }
+
+TEST_CASE("cli parity regalloc simd loop with live scalars and multiple temporaries") {
+  const std::string source = R"(
+[return<int> unsafe effects(heap_alloc, io_out)]
+main() {
+  [i32] blocks{16i32}
+  [i32] bytes{blocks * 16i32}
+  [Pointer<u8>] src{/std/intrinsics/memory/alloc<u8>(bytes)}
+  [Pointer<u8>] dst{/std/intrinsics/memory/alloc<u8>(bytes)}
+  [Pointer<u8>] gain{/std/intrinsics/memory/alloc<u8>(16i32)}
+  [Pointer<u8>] offset{/std/intrinsics/memory/alloc<u8>(16i32)}
+  simd_buf_splat_store("f32x4", gain, 2.5f32, 3i32)
+  simd_buf_splat_store("f32x4", offset, 1.25f32, 3i32)
+
+  [i32 mut] i{0i32}
+  while(less_than(i, blocks)) {
+    [Pointer<u8>] p{/std/intrinsics/memory/at_unsafe(src, multiply(i, 16i32))}
+    simd_buf_splat_store("f32x4", p, 2.0f32, 3i32)
+    assign(i, plus(i, 1i32))
+  }
+
+  [i32 mut] rep{0i32}
+  [i32 mut] acc{0i32}
+  while(less_than(rep, 4i32)) {
+    [i32 mut] j{0i32}
+    while(less_than(j, blocks)) {
+      [i32] byteOff{multiply(j, 16i32)}
+      [Pointer<u8>] srcBlock{/std/intrinsics/memory/at_unsafe(src, byteOff)}
+      [Pointer<u8>] dstBlock{/std/intrinsics/memory/at_unsafe(dst, byteOff)}
+      simd_buf_ternary("f32x4", "fma", dstBlock, srcBlock, gain, offset, 3i32)
+      assign(j, plus(j, 1i32))
+    }
+    [f32] sample{simd_buf_extract_f32x4(dst, 0i32, 3i32)}
+    assign(acc, plus(acc, convert<i32>(sample)))
+    assign(rep, plus(rep, 1i32))
+  }
+
+  /std/intrinsics/memory/free(src)
+  /std/intrinsics/memory/free(dst)
+  /std/intrinsics/memory/free(gain)
+  /std/intrinsics/memory/free(offset)
+  print_line(acc)
+  return(acc)
+}
+)";
+  // Each rep computes 2.0 * 2.5 + 1.25 = 6.25 -> convert<i32> = 6; 4 reps = 24.
+  const auto runs = compileAndRunAllFour("regalloc_simd_loop", source);
+  checkExactParity(runs, 24, "24\n");
+
+  // Confirm ARM64 native emits this function through SSA register allocation (no template fallback).
+  const auto primec = findPrimec();
+  const auto srcPath = scratch("regalloc_simd_loop.prime");
+  const auto natPath = scratch("regalloc_simd_loop_optrep.native");
+  const auto report = runProcess(
+      "regalloc_simd_loop_optrep",
+      {primec.string(), "--emit=native", "--opt-report", srcPath.string(), "-o", natPath.string()});
+  CHECK(report.exitCode == 0);
+  const std::string combined = report.out + report.err;
+  CHECK(combined.find("register_allocated=1") != std::string::npos);
+}
+
+TEST_CASE("cli parity live simd values survive function call clobbers") {
+  const std::string source = R"(
+[return<i32> unsafe effects(heap_alloc)]
+clobber_neon([Pointer<u8>] scratchBuf, [i32] seed) {
+  [i32 mut] k{0i32}
+  while(less_than(k, 4i32)) {
+    simd_buf_splat_store("i32x4", scratchBuf, plus(seed, k), 3i32)
+    simd_buf_unary("i32x4", "neg", scratchBuf, scratchBuf, 3i32)
+    assign(k, plus(k, 1i32))
+  }
+  return(simd_buf_extract_i32x4(scratchBuf, 3i32, 3i32))
+}
+
+[return<int> unsafe effects(heap_alloc, io_out)]
+main() {
+  [Pointer<u8>] a{/std/intrinsics/memory/alloc<u8>(16i32)}
+  [Pointer<u8>] b{/std/intrinsics/memory/alloc<u8>(16i32)}
+  [Pointer<u8>] c{/std/intrinsics/memory/alloc<u8>(16i32)}
+  [Pointer<u8>] tmp{/std/intrinsics/memory/alloc<u8>(16i32)}
+
+  simd_buf_splat_store("i32x4", a, 10i32, 3i32)
+  simd_buf_replace_lane("i32x4", a, a, 2i32, 20i32, 3i32)
+  simd_buf_replace_lane("i32x4", a, a, 3i32, 30i32, 3i32)
+  simd_buf_splat_store("i32x4", b, 3i32, 3i32)
+
+  // Keep `a` and `b` live across a call that performs SIMD writes into `tmp`.
+  [i32] clob{clobber_neon(tmp, 100i32)}
+  simd_buf_binary("i32x4", "add", c, a, b, 3i32)
+  // Upper lanes (2, 3) verify full 128-bit q-register preservation, not just low 64 bits.
+  [i32] v0{simd_buf_extract_i32x4(c, 0i32, 3i32)}
+  [i32] v2{simd_buf_extract_i32x4(c, 2i32, 3i32)}
+  [i32] v3{simd_buf_extract_i32x4(c, 3i32, 3i32)}
+
+  /std/intrinsics/memory/free(a)
+  /std/intrinsics/memory/free(b)
+  /std/intrinsics/memory/free(c)
+  /std/intrinsics/memory/free(tmp)
+
+  // v0=13, v2=23, v3=33, clob=-103 -> 13 + 23 + 33 + 103 = 172 (avoid negative exit code)
+  [i32] total{plus(plus(v0, v2), minus(v3, clob))}
+  print_line(total)
+  return(minus(total, multiply(divide(total, 100i32), 100i32)))
+}
+)";
+  const auto runs = compileAndRunAllFour("live_simd_across_call", source);
+  checkExactParity(runs, 72, "172\n");
+}
