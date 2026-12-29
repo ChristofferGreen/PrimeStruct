@@ -374,8 +374,12 @@ void Planner::assignSlots() {
     for (const SsaValueId operand : ssaPlannedTerminatorOperands(block.terminator, empty_)) {
       lastUse[operand] = static_cast<uint32_t>(block.instructions.size() + 1);
     }
-    if (empty_) {
+    if (empty_ || (block.terminator.kind == SsaTerminatorKind::CondBr &&
+                   !ssaSharesEdgeArguments(block.terminator))) {
       for (const SsaBranchTarget *edge : {&block.terminator.onTrue, &block.terminator.onFalse}) {
+        if (edge->block == SsaNoBlock) {
+          continue;
+        }
         for (const SsaValueId argument : edge->args) {
           lastUse[argument] = static_cast<uint32_t>(block.instructions.size() + 1);
         }

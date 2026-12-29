@@ -893,18 +893,9 @@ TEST_CASE("direct SsaModule fast kernel matches SsaToPsir fast and step kernels"
     fn.blocks[2].terminator.value = pRes;
 
     ssa.functions.push_back(std::move(fn));
-    // Use emptyStackBetweenBlocks=true for the reference roundtrip because default
-    // SsaToPsir stack-slot pooling reuses live block-param slots before the backedge
-    // arguments are pushed (producing 11 instead of 55 for this hand-built fib loop).
     primec::IrModule psir;
-    psir.entryIndex = 0;
-    primec::IrFunction psirFn;
-    primec::SsaToPsirOptions opts;
-    opts.emptyStackBetweenBlocks = true;
     std::string error;
-    REQUIRE_MESSAGE(
-        primec::convertSsaFunctionToPsir(ssa.functions[0], psirFn, error, opts, nullptr), error);
-    psir.functions.push_back(std::move(psirFn));
+    REQUIRE_MESSAGE(primec::convertSsaToPsir(ssa, psir, error), error);
 
     const BothKernels ref = runBoth(psir);
     const Outcome direct = runSsaDirect(ssa, psir);
@@ -912,6 +903,19 @@ TEST_CASE("direct SsaModule fast kernel matches SsaToPsir fast and step kernels"
     CHECK(direct.result == 55);
     CHECK(direct == ref.fast);
     CHECK(direct == ref.step);
+
+    primec::IrModule psirEmpty;
+    psirEmpty.entryIndex = 0;
+    primec::IrFunction psirEmptyFn;
+    primec::SsaToPsirOptions opts;
+    opts.emptyStackBetweenBlocks = true;
+    REQUIRE_MESSAGE(
+        primec::convertSsaFunctionToPsir(ssa.functions[0], psirEmptyFn, error, opts, nullptr),
+        error);
+    psirEmpty.functions.push_back(std::move(psirEmptyFn));
+    const BothKernels refEmpty = runBoth(psirEmpty);
+    CHECK(refEmpty.fast == direct);
+    CHECK(refEmpty.step == direct);
   }
 
   SUBCASE("explicit 2-cycle parallel edge copy (a, b) -> (b, a)") {

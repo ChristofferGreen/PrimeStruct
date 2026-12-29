@@ -3,6 +3,7 @@
 #include "primec/ir/ssa/SsaPrinter.h"
 #include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/ir/ssa/SsaVerifier.h"
+#include "primec/runtime/Vm.h"
 
 #include "third_party/doctest.h"
 
@@ -813,5 +814,157 @@ TEST_CASE("SsaToPsir coalesces unmodified local aliases and compacts dead slots"
     const auto [any, slot] = maxLocal(out);
     REQUIRE(any);
     CHECK(slot == 7);
+  }
+
+  SUBCASE("backedge edge arguments keep live block-param slots and handle 2/3-cycles") {
+    const auto runPsir = [](const primec::SsaFunction &fn) {
+      primec::SsaModule ssa;
+      ssa.entryIndex = 0;
+      ssa.functions.push_back(fn);
+      IrModule psir;
+      std::string error;
+      REQUIRE_MESSAGE(primec::convertSsaToPsir(ssa, psir, error), error);
+      primec::Vm vm;
+      uint64_t result = 0;
+      REQUIRE_MESSAGE(vm.execute(psir, result, error), error);
+      return result;
+    };
+
+    // fib(10) = 55: backedge passes (pB, sum, nextI) while exit passes pA.
+    {
+      primec::SsaFunction fn;
+      fn.name = "/main";
+      fn.returnType = primec::SsaType::I32;
+      fn.blocks.resize(3);
+      const primec::SsaValueId c0 = fn.addValue(primec::SsaType::I32, false, 0, 0);
+      const primec::SsaValueId c1 = fn.addValue(primec::SsaType::I32, false, 0, 1);
+      const primec::SsaValueId c0b = fn.addValue(primec::SsaType::I32, false, 0, 2);
+      fn.blocks[0].instructions = {
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 0, 0, false, {}, c0},
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 1, 0, false, {}, c1},
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 0, 0, false, {}, c0b},
+      };
+      fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::Br;
+      fn.blocks[0].terminator.onTrue = {1, {c0, c1, c0b}};
+
+      const primec::SsaValueId pA = fn.addValue(primec::SsaType::I32, true, 1, 0);
+      const primec::SsaValueId pB = fn.addValue(primec::SsaType::I32, true, 1, 1);
+      const primec::SsaValueId pI = fn.addValue(primec::SsaType::I32, true, 1, 2);
+      fn.blocks[1].params = {pA, pB, pI};
+      const primec::SsaValueId ten = fn.addValue(primec::SsaType::I32, false, 1, 0);
+      const primec::SsaValueId one = fn.addValue(primec::SsaType::I32, false, 1, 1);
+      const primec::SsaValueId sum = fn.addValue(primec::SsaType::I32, false, 1, 2);
+      const primec::SsaValueId nextI = fn.addValue(primec::SsaType::I32, false, 1, 3);
+      const primec::SsaValueId cond = fn.addValue(primec::SsaType::Bool, false, 1, 4);
+      fn.blocks[1].instructions = {
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 10, 0, false, {}, ten},
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 1, 0, false, {}, one},
+          {primec::SsaInstructionKind::Op, IrOpcode::AddI32, 0, 0, false, {pA, pB}, sum},
+          {primec::SsaInstructionKind::Op, IrOpcode::AddI32, 0, 0, false, {pI, one}, nextI},
+          {primec::SsaInstructionKind::Op, IrOpcode::CmpLtI32, 0, 0, false, {pI, ten}, cond},
+      };
+      fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::CondBr;
+      fn.blocks[1].terminator.value = cond;
+      fn.blocks[1].terminator.onTrue = {1, {pB, sum, nextI}};
+      fn.blocks[1].terminator.onFalse = {2, {pA}};
+
+      const primec::SsaValueId pRes = fn.addValue(primec::SsaType::I32, true, 2, 0);
+      fn.blocks[2].params = {pRes};
+      fn.blocks[2].terminator.kind = primec::SsaTerminatorKind::Ret;
+      fn.blocks[2].terminator.value = pRes;
+
+      CHECK(runPsir(fn) == 55);
+    }
+
+    // 2-cycle (a, b) -> (b, a) starting from (3, 7) for 3 steps yields a = 7.
+    {
+      primec::SsaFunction fn;
+      fn.name = "/main";
+      fn.returnType = primec::SsaType::I32;
+      fn.blocks.resize(3);
+      const primec::SsaValueId a0 = fn.addValue(primec::SsaType::I32, false, 0, 0);
+      const primec::SsaValueId b0 = fn.addValue(primec::SsaType::I32, false, 0, 1);
+      const primec::SsaValueId n0 = fn.addValue(primec::SsaType::I32, false, 0, 2);
+      fn.blocks[0].instructions = {
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 3, 0, false, {}, a0},
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 7, 0, false, {}, b0},
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 3, 0, false, {}, n0},
+      };
+      fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::Br;
+      fn.blocks[0].terminator.onTrue = {1, {a0, b0, n0}};
+
+      const primec::SsaValueId pA = fn.addValue(primec::SsaType::I32, true, 1, 0);
+      const primec::SsaValueId pB = fn.addValue(primec::SsaType::I32, true, 1, 1);
+      const primec::SsaValueId pN = fn.addValue(primec::SsaType::I32, true, 1, 2);
+      fn.blocks[1].params = {pA, pB, pN};
+      const primec::SsaValueId one = fn.addValue(primec::SsaType::I32, false, 1, 0);
+      const primec::SsaValueId nextN = fn.addValue(primec::SsaType::I32, false, 1, 1);
+      const primec::SsaValueId zero = fn.addValue(primec::SsaType::I32, false, 1, 2);
+      const primec::SsaValueId cond = fn.addValue(primec::SsaType::Bool, false, 1, 3);
+      fn.blocks[1].instructions = {
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 1, 0, false, {}, one},
+          {primec::SsaInstructionKind::Op, IrOpcode::SubI32, 0, 0, false, {pN, one}, nextN},
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 0, 0, false, {}, zero},
+          {primec::SsaInstructionKind::Op, IrOpcode::CmpGtI32, 0, 0, false, {pN, zero}, cond},
+      };
+      fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::CondBr;
+      fn.blocks[1].terminator.value = cond;
+      fn.blocks[1].terminator.onTrue = {1, {pB, pA, nextN}};
+      fn.blocks[1].terminator.onFalse = {2, {pA}};
+
+      const primec::SsaValueId pRes = fn.addValue(primec::SsaType::I32, true, 2, 0);
+      fn.blocks[2].params = {pRes};
+      fn.blocks[2].terminator.kind = primec::SsaTerminatorKind::Ret;
+      fn.blocks[2].terminator.value = pRes;
+
+      CHECK(runPsir(fn) == 7);
+    }
+
+    // 3-cycle (a, b, c) -> (b, c, a) starting from (1, 2, 4) for 2 steps yields a = 4.
+    {
+      primec::SsaFunction fn;
+      fn.name = "/main";
+      fn.returnType = primec::SsaType::I32;
+      fn.blocks.resize(3);
+      const primec::SsaValueId a0 = fn.addValue(primec::SsaType::I32, false, 0, 0);
+      const primec::SsaValueId b0 = fn.addValue(primec::SsaType::I32, false, 0, 1);
+      const primec::SsaValueId c0 = fn.addValue(primec::SsaType::I32, false, 0, 2);
+      const primec::SsaValueId n0 = fn.addValue(primec::SsaType::I32, false, 0, 3);
+      fn.blocks[0].instructions = {
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 1, 0, false, {}, a0},
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 2, 0, false, {}, b0},
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 4, 0, false, {}, c0},
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 2, 0, false, {}, n0},
+      };
+      fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::Br;
+      fn.blocks[0].terminator.onTrue = {1, {a0, b0, c0, n0}};
+
+      const primec::SsaValueId pA = fn.addValue(primec::SsaType::I32, true, 1, 0);
+      const primec::SsaValueId pB = fn.addValue(primec::SsaType::I32, true, 1, 1);
+      const primec::SsaValueId pC = fn.addValue(primec::SsaType::I32, true, 1, 2);
+      const primec::SsaValueId pN = fn.addValue(primec::SsaType::I32, true, 1, 3);
+      fn.blocks[1].params = {pA, pB, pC, pN};
+      const primec::SsaValueId one = fn.addValue(primec::SsaType::I32, false, 1, 0);
+      const primec::SsaValueId nextN = fn.addValue(primec::SsaType::I32, false, 1, 1);
+      const primec::SsaValueId zero = fn.addValue(primec::SsaType::I32, false, 1, 2);
+      const primec::SsaValueId cond = fn.addValue(primec::SsaType::Bool, false, 1, 3);
+      fn.blocks[1].instructions = {
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 1, 0, false, {}, one},
+          {primec::SsaInstructionKind::Op, IrOpcode::SubI32, 0, 0, false, {pN, one}, nextN},
+          {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 0, 0, false, {}, zero},
+          {primec::SsaInstructionKind::Op, IrOpcode::CmpGtI32, 0, 0, false, {pN, zero}, cond},
+      };
+      fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::CondBr;
+      fn.blocks[1].terminator.value = cond;
+      fn.blocks[1].terminator.onTrue = {1, {pB, pC, pA, nextN}};
+      fn.blocks[1].terminator.onFalse = {2, {pA}};
+
+      const primec::SsaValueId pRes = fn.addValue(primec::SsaType::I32, true, 2, 0);
+      fn.blocks[2].params = {pRes};
+      fn.blocks[2].terminator.kind = primec::SsaTerminatorKind::Ret;
+      fn.blocks[2].terminator.value = pRes;
+
+      CHECK(runPsir(fn) == 4);
+    }
   }
 }

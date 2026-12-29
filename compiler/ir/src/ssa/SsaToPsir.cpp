@@ -563,8 +563,12 @@ void FunctionWriter::coalesceLocalAliases() {
     for (const SsaValueId operand : ssaPlannedTerminatorOperands(block.terminator, empty_)) {
       noteUse(operand, blockId, TerminatorStep);
     }
-    if (empty_) {
+    if (empty_ || (block.terminator.kind == SsaTerminatorKind::CondBr &&
+                   !ssaSharesEdgeArguments(block.terminator))) {
       for (const SsaBranchTarget *edge : {&block.terminator.onTrue, &block.terminator.onFalse}) {
+        if (edge->block == SsaNoBlock) {
+          continue;
+        }
         for (const SsaValueId arg : edge->args) {
           noteUse(arg, blockId, TerminatorStep);
         }
