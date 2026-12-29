@@ -1,0 +1,477 @@
+// Native 3D Viewport, Pass, Mesh, Texture, and Canvas placement over ps_gfx_metal / ps_gfx_headless
+// (runtime/gfx/include/primec/gfx/NativeGfx.h).
+
+import /std/collections/*
+import /std/ffi/*
+import /std/gfx/*
+import /std/text/*
+import /std/ui/canvas/*
+
+namespace std {
+namespace gfx {
+
+[public enum]
+PixelFormat {
+  bgra8
+  rgba8
+}
+
+[public enum]
+SampleCount {
+  msaa1
+  msaa4
+}
+
+[public enum]
+BlendMode {
+  opaque
+  alpha
+}
+
+[public enum]
+PrimitiveKind {
+  triangles
+  lines
+  points
+}
+
+[public enum]
+ShadingPreset {
+  wireframe
+  shaded
+  textured
+  debug
+}
+
+[public return<i32> effects(none)]
+sample_count_value([SampleCount] samples) {
+  if(samples == SampleCount.msaa4) {
+    return(4i32)
+  }
+  return(1i32)
+}
+
+[public return<i32> effects(none)]
+blend_mode_value([BlendMode] mode) {
+  if(mode == BlendMode.alpha) {
+    return(1i32)
+  }
+  return(0i32)
+}
+
+[public return<i32> effects(none)]
+shading_preset_value([ShadingPreset] preset) {
+  if(preset == ShadingPreset.wireframe) {
+    return(0i32)
+  }
+  if(preset == ShadingPreset.textured) {
+    return(2i32)
+  }
+  if(preset == ShadingPreset.debug) {
+    return(3i32)
+  }
+  return(1i32)
+}
+
+[public struct layout(c)]
+MeshVertex() {
+  [public f32] px{0.0f32}
+  [public f32] py{0.0f32}
+  [public f32] pz{0.0f32}
+  [public f32] nx{0.0f32}
+  [public f32] ny{1.0f32}
+  [public f32] nz{0.0f32}
+  [public f32] u{0.0f32}
+  [public f32] v{0.0f32}
+  [public f32] r{1.0f32}
+  [public f32] g{1.0f32}
+  [public f32] b{1.0f32}
+  [public f32] a{1.0f32}
+}
+
+[public struct layout(c)]
+LineSegment() {
+  [public f32] ax{0.0f32}
+  [public f32] ay{0.0f32}
+  [public f32] az{0.0f32}
+  [public f32] bx{0.0f32}
+  [public f32] by{0.0f32}
+  [public f32] bz{0.0f32}
+  [public f32] r{1.0f32}
+  [public f32] g{1.0f32}
+  [public f32] b{1.0f32}
+  [public f32] a{1.0f32}
+  [public f32] width{1.0f32}
+}
+
+[public struct layout(c)]
+PointSprite() {
+  [public f32] px{0.0f32}
+  [public f32] py{0.0f32}
+  [public f32] pz{0.0f32}
+  [public f32] r{1.0f32}
+  [public f32] g{1.0f32}
+  [public f32] b{1.0f32}
+  [public f32] a{1.0f32}
+  [public f32] size{4.0f32}
+}
+
+[public struct layout(c)]
+ViewportCamera() {
+  [public f32] vp00{1.0f32}
+  [public f32] vp01{0.0f32}
+  [public f32] vp02{0.0f32}
+  [public f32] vp03{0.0f32}
+  [public f32] vp10{0.0f32}
+  [public f32] vp11{1.0f32}
+  [public f32] vp12{0.0f32}
+  [public f32] vp13{0.0f32}
+  [public f32] vp20{0.0f32}
+  [public f32] vp21{0.0f32}
+  [public f32] vp22{1.0f32}
+  [public f32] vp23{0.0f32}
+  [public f32] vp30{0.0f32}
+  [public f32] vp31{0.0f32}
+  [public f32] vp32{0.0f32}
+  [public f32] vp33{1.0f32}
+  [public f32] v00{1.0f32}
+  [public f32] v01{0.0f32}
+  [public f32] v02{0.0f32}
+  [public f32] v03{0.0f32}
+  [public f32] v10{0.0f32}
+  [public f32] v11{1.0f32}
+  [public f32] v12{0.0f32}
+  [public f32] v13{0.0f32}
+  [public f32] v20{0.0f32}
+  [public f32] v21{0.0f32}
+  [public f32] v22{1.0f32}
+  [public f32] v23{0.0f32}
+  [public f32] v30{0.0f32}
+  [public f32] v31{0.0f32}
+  [public f32] v32{0.0f32}
+  [public f32] v33{1.0f32}
+  [public f32] eyeX{0.0f32}
+  [public f32] eyeY{0.0f32}
+  [public f32] eyeZ{4.0f32}
+  [public f32] ortho{0.0f32}
+  [public f32] lightDirX{0.45f32}
+  [public f32] lightDirY{0.78f32}
+  [public f32] lightDirZ{0.42f32}
+  [public f32] gridPlane{0.0f32}
+}
+
+[public struct layout(c)]
+TransformMat4() {
+  [public f32] m00{1.0f32}
+  [public f32] m01{0.0f32}
+  [public f32] m02{0.0f32}
+  [public f32] m03{0.0f32}
+  [public f32] m10{0.0f32}
+  [public f32] m11{1.0f32}
+  [public f32] m12{0.0f32}
+  [public f32] m13{0.0f32}
+  [public f32] m20{0.0f32}
+  [public f32] m21{0.0f32}
+  [public f32] m22{1.0f32}
+  [public f32] m23{0.0f32}
+  [public f32] m30{0.0f32}
+  [public f32] m31{0.0f32}
+  [public f32] m32{0.0f32}
+  [public f32] m33{1.0f32}
+}
+
+[public return<TransformMat4> effects(none)]
+transform_mat4_identity() {
+  return(TransformMat4{
+      [m00] 1.0f32, [m01] 0.0f32, [m02] 0.0f32, [m03] 0.0f32,
+      [m10] 0.0f32, [m11] 1.0f32, [m12] 0.0f32, [m13] 0.0f32,
+      [m20] 0.0f32, [m21] 0.0f32, [m22] 1.0f32, [m23] 0.0f32,
+      [m30] 0.0f32, [m31] 0.0f32, [m32] 0.0f32, [m33] 1.0f32})
+}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_viewport_create") return<i32>]
+raw_viewport_create([u64] windowHandle, [i32] initWidth, [i32] initHeight) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_viewport_destroy") return<void>]
+raw_viewport_destroy([i32] vp) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_viewport_place_on_canvas") return<void>]
+raw_viewport_place_on_canvas([i32] vp, [u64] canvasHandle, [f32] x, [f32] y, [f32] width, [f32] height) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_viewport_set_clear_color") return<void>]
+raw_viewport_set_clear_color([i32] vp, [f32] r, [f32] g, [f32] b, [f32] a) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_viewport_set_grid") return<void>]
+raw_viewport_set_grid([i32] vp, [bool] enabled, [i32] plane, [f32] halfExtent, [f32] spacing) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_mesh_create") return<i32>]
+raw_mesh_create([i32] vp) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_mesh_destroy") return<void>]
+raw_mesh_destroy([i32] meshToken) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_mesh_clear") return<void>]
+raw_mesh_clear([i32] meshToken) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_mesh_set_triangles") return<void>]
+raw_mesh_set_triangles([i32] meshToken, [c_ptr_len] bytes) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_mesh_set_lines") return<void>]
+raw_mesh_set_lines([i32] meshToken, [c_ptr_len] bytes) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_mesh_set_points") return<void>]
+raw_mesh_set_points([i32] meshToken, [c_ptr_len] bytes) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_texture_from_rgba8") return<i32>]
+raw_texture_from_rgba8([i32] vp, [i32] width, [i32] height, [c_ptr_len] bytes) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_texture_from_file") return<i32>]
+raw_texture_from_file([i32] vp, [c_str] path) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_texture_destroy") return<void>]
+raw_texture_destroy([i32] texToken) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_pipeline_builtin") return<i32>]
+raw_pipeline_builtin([i32] vp, [i32] preset, [i32] sampleCount, [bool] depthTest, [bool] depthWrite, [i32] blendMode) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_viewport_begin_frame") return<void>]
+raw_viewport_begin_frame([i32] vp, [ViewportCamera] camera) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_viewport_begin_pass") return<i32>]
+raw_viewport_begin_pass([i32] vp, [bool] clearColor, [bool] clearDepth, [i32] sampleCount) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_pass_set_pipeline") return<void>]
+raw_pass_set_pipeline([i32] passToken, [i32] pipelineToken) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_pass_set_texture") return<void>]
+raw_pass_set_texture([i32] passToken, [i32] slot, [i32] texToken) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_pass_draw_mesh") return<void>]
+raw_pass_draw_mesh([i32] passToken, [i32] meshToken, [TransformMat4] model) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_pass_end") return<void>]
+raw_pass_end([i32] passToken) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_viewport_end_frame") return<void>]
+raw_viewport_end_frame([i32] vp) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_viewport_presented_frames") return<u32>]
+raw_viewport_presented_frames([i32] vp) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_viewport_nonzero_pixels") return<u32>]
+raw_viewport_nonzero_pixels([i32] vp) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_viewport_read_pixel") return<u32>]
+raw_viewport_read_pixel([i32] vp, [i32] x, [i32] y) {}
+
+[public struct]
+Texture() {
+  [public i32] token{0i32}
+  [public i32] width{0i32}
+  [public i32] height{0i32}
+
+  [public return<bool> effects(none)]
+  isValid() {
+    return(this.token > 0i32)
+  }
+
+  [public unsafe return<void> effects(ffi)]
+  destroy() {
+    if(this.token > 0i32) {
+      raw_texture_destroy(this.token)
+    }
+    return()
+  }
+}
+
+[public struct]
+Pass() {
+  [public i32] token{0i32}
+
+  [public unsafe return<void> effects(ffi)]
+  setPipeline([Pipeline] pipeline) {
+    raw_pass_set_pipeline(this.token, pipeline.token)
+    return()
+  }
+
+  [public unsafe return<void> effects(ffi)]
+  setTexture([i32] slot, [Texture] texture) {
+    raw_pass_set_texture(this.token, slot, texture.token)
+    return()
+  }
+
+  [public unsafe return<void> effects(ffi)]
+  draw([Mesh] mesh) {
+    raw_pass_draw_mesh(this.token, mesh.token, transform_mat4_identity())
+    return()
+  }
+
+  [public unsafe return<void> effects(ffi)]
+  drawTransformed([Mesh] mesh, [TransformMat4] model) {
+    raw_pass_draw_mesh(this.token, mesh.token, model)
+    return()
+  }
+
+  [public unsafe return<void> effects(ffi)]
+  end() {
+    if(this.token > 0i32) {
+      raw_pass_end(this.token)
+    }
+    return()
+  }
+}
+
+[public struct]
+Viewport() {
+  [public i32] token{0i32}
+
+  [public static unsafe return<Viewport> effects(ffi)]
+  create([u64] window, [i32] width, [i32] height) {
+    return(Viewport{[token] raw_viewport_create(window, width, height)})
+  }
+
+  [public return<bool> effects(none)]
+  isValid() {
+    return(this.token > 0i32)
+  }
+
+  [public unsafe return<void> effects(ffi)]
+  destroy() {
+    if(this.token > 0i32) {
+      raw_viewport_destroy(this.token)
+    }
+    return()
+  }
+
+  [public unsafe return<void> effects(ffi)]
+  placeOn([u64] canvasHandle, [f64] x, [f64] y, [f64] width, [f64] height) {
+    raw_viewport_place_on_canvas(
+        this.token,
+        canvasHandle,
+        convert<f32>(x),
+        convert<f32>(y),
+        convert<f32>(width),
+        convert<f32>(height))
+    return()
+  }
+
+  [public unsafe return<void> effects(ffi)]
+  setClearColor([f32] r, [f32] g, [f32] b, [f32] a) {
+    raw_viewport_set_clear_color(this.token, r, g, b, a)
+    return()
+  }
+
+  [public unsafe return<void> effects(ffi)]
+  setGrid([bool] enabled, [i32] plane, [f32] halfExtent, [f32] spacing) {
+    raw_viewport_set_grid(this.token, enabled, plane, halfExtent, spacing)
+    return()
+  }
+
+  [public unsafe return<Mesh> effects(ffi)]
+  createMesh() {
+    return(Mesh{[token] raw_mesh_create(this.token), [vertexCount] 0i32, [indexCount] 0i32})
+  }
+
+  [public unsafe return<Texture> effects(ffi)]
+  textureFromRgba8([ReadSlice<u8>] pixels, [i32] width, [i32] height) {
+    return(Texture{
+        [token] raw_texture_from_rgba8(this.token, width, height, cPtrLen(pixels)),
+        [width] width,
+        [height] height})
+  }
+
+  [public unsafe return<Texture> effects(ffi)]
+  textureFromFile([String] path) {
+    return(Texture{[token] raw_texture_from_file(this.token, cStr(path.view())), [width] 0i32, [height] 0i32})
+  }
+
+  [public unsafe return<Pipeline> effects(ffi)]
+  createBuiltinPipeline([ShadingPreset] preset, [SampleCount] samples, [bool] depthTest, [BlendMode] blend) {
+    return(Pipeline{
+        [token] raw_pipeline_builtin(
+            this.token,
+            shading_preset_value(preset),
+            sample_count_value(samples),
+            depthTest,
+            depthTest,
+            blend_mode_value(blend))})
+  }
+
+  [public unsafe return<void> effects(ffi)]
+  beginFrame([ViewportCamera] camera) {
+    raw_viewport_begin_frame(this.token, camera)
+    return()
+  }
+
+  [public unsafe return<Pass> effects(ffi)]
+  beginPass([SampleCount] samples) {
+    return(Pass{[token] raw_viewport_begin_pass(this.token, true, true, sample_count_value(samples))})
+  }
+
+  [public unsafe return<Pass> effects(ffi)]
+  beginOverlayPass([SampleCount] samples) {
+    return(Pass{[token] raw_viewport_begin_pass(this.token, false, true, sample_count_value(samples))})
+  }
+
+  [public unsafe return<void> effects(ffi)]
+  endFrame() {
+    raw_viewport_end_frame(this.token)
+    return()
+  }
+
+  [public unsafe return<u32> effects(ffi)]
+  presentedFrames() {
+    return(raw_viewport_presented_frames(this.token))
+  }
+
+  [public unsafe return<u32> effects(ffi)]
+  nonzeroPixels() {
+    return(raw_viewport_nonzero_pixels(this.token))
+  }
+
+  [public unsafe return<u32> effects(ffi)]
+  readPixel([i32] x, [i32] y) {
+    return(raw_viewport_read_pixel(this.token, x, y))
+  }
+}
+
+[public unsafe return<void> effects(ffi)]
+/std/gfx/Mesh/clear([Mesh] self) {
+  raw_mesh_clear(self.token)
+  return()
+}
+
+[public unsafe return<void> effects(ffi)]
+/std/gfx/Mesh/destroy([Mesh] self) {
+  if(self.token > 0i32) {
+    raw_mesh_destroy(self.token)
+  }
+  return()
+}
+
+[public unsafe return<void> effects(ffi)]
+/std/gfx/Mesh/setTriangles([Mesh] self, [ReadSlice<MeshVertex>] verts) {
+  raw_mesh_set_triangles(self.token, sliceBytes(verts))
+  return()
+}
+
+[public unsafe return<void> effects(ffi)]
+/std/gfx/Mesh/setLines([Mesh] self, [ReadSlice<LineSegment>] segs) {
+  raw_mesh_set_lines(self.token, sliceBytes(segs))
+  return()
+}
+
+[public unsafe return<void> effects(ffi)]
+/std/gfx/Mesh/setPoints([Mesh] self, [ReadSlice<PointSprite>] pts) {
+  raw_mesh_set_points(self.token, sliceBytes(pts))
+  return()
+}
+
+[public return<void> effects(ffi)]
+/std/ui/canvas/Canvas/placeViewport([Canvas] self, [Viewport] viewport, [f64] x, [f64] y, [f64] width, [f64] height) {
+  viewport.placeOn(self.handle, x, y, width, height)
+  return()
+}
+
+}
+}

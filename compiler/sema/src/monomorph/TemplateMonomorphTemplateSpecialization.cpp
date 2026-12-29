@@ -208,8 +208,25 @@ bool isStructTemplateArg(const std::string &arg, const Context &ctx) {
   if (check(arg)) {
     return true;
   }
-  if (!arg.empty() && arg.front() != '/' && check("/" + arg)) {
-    return true;
+  if (!arg.empty() && arg.front() != '/') {
+    if (check("/" + arg)) {
+      return true;
+    }
+    if (const auto aliasIt = ctx.importAliases.find(arg);
+        aliasIt != ctx.importAliases.end() && check(aliasIt->second)) {
+      return true;
+    }
+    std::string prefix = ctx.currentDefinitionPath;
+    while (true) {
+      const size_t slash = prefix.rfind('/');
+      if (slash == std::string::npos || slash == 0) {
+        break;
+      }
+      prefix.resize(slash);
+      if (check(prefix + "/" + arg)) {
+        return true;
+      }
+    }
   }
   return false;
 }

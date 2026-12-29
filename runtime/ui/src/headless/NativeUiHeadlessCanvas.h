@@ -50,9 +50,19 @@ struct PlacedControl {
   double height = 0;
 };
 
+// An RGBA underlay (ps_ui_canvas_draw_rgba) embedded in SVG snapshots as a PNG data URI.
+struct CanvasRgbaOverlay {
+  double x = 0;
+  double y = 0;
+  double width = 0;
+  double height = 0;
+  std::string dataUri;
+};
+
 struct Canvas {
   uint64_t window = 0;
   std::vector<PlacedControl> placed; // in the order they were first placed
+  std::vector<CanvasRgbaOverlay> overlays;
   bool underTitlebar = false;
   double width = 0; // in points
   double height = 0;

@@ -37,6 +37,28 @@ double ps_ui_event_scroll_y(void) {
   return usable() && s.current.kind == PS_UI_EVENT_SCROLL ? s.current.scrollY : 0;
 }
 
+bool ps_ui_canvas_draw_rgba(uint64_t canvas,
+                            double x,
+                            double y,
+                            double width,
+                            double height,
+                            int32_t pixelWidth,
+                            int32_t pixelHeight,
+                            const uint8_t *rgbaBytes,
+                            uint32_t byteCount) {
+  requireOwnerThread("ps_ui_canvas_draw_rgba");
+  (void)canvas;
+  (void)x;
+  (void)y;
+  (void)width;
+  (void)height;
+  (void)pixelWidth;
+  (void)pixelHeight;
+  (void)rgbaBytes;
+  (void)byteCount;
+  return false;
+}
+
 bool ps_ui_window_set_content_size(uint64_t window, int32_t width, int32_t height) {
   requireOwnerThread("ps_ui_window_set_content_size");
   NSWindow *w = usable() ? liveWindow(window) : nil;

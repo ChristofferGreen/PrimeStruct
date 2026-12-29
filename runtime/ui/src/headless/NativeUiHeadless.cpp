@@ -373,6 +373,11 @@ uint64_t ps_ui_window_content(uint64_t window) {
   return loggedHandle("ps_ui_window_content(" + std::to_string(window) + ")", w != nullptr ? w->state.content : 0);
 }
 
+void *ps_ui_window_native_content_view(uint64_t window) {
+  (void)window;
+  return nullptr;
+}
+
 int32_t ps_ui_window_count(void) {
   int32_t count = 0;
   if (usable()) {

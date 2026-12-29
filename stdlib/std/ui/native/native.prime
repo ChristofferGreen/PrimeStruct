@@ -39,16 +39,16 @@ App() {
     return(ps_ui_timer_set(0i32, 0i32))
   }
 
-  [public return<Window> effects(none)]
+  [public return</std/ui/native/Window> effects(none)]
   window([string] title, [i32] width, [i32] height) {
-    [Window] created{[handle] ps_ui_window_create(title, width, height)}
+    [/std/ui/native/Window] created{[handle] ps_ui_window_create(title, width, height)}
     return(created)
   }
 
   // The window the user is working in (the selected tab); handle 0 when none is open.
-  [public return<Window> effects(none)]
+  [public return</std/ui/native/Window> effects(none)]
   activeWindow() {
-    [Window] active{[handle] ps_ui_active_window()}
+    [/std/ui/native/Window] active{[handle] ps_ui_active_window()}
     return(active)
   }
 
@@ -58,9 +58,9 @@ App() {
   }
 
   // The index-th open window in creation order.
-  [public return<Window> effects(none)]
+  [public return</std/ui/native/Window> effects(none)]
   windowAt([i32] index) {
-    [Window] found{[handle] ps_ui_window_at(index)}
+    [/std/ui/native/Window] found{[handle] ps_ui_window_at(index)}
     return(found)
   }
 

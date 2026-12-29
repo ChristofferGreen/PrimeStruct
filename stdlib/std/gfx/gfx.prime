@@ -65,7 +65,7 @@ namespace std {
     }
 
     [public return<Result<Swapchain, GfxError>> on_error<GfxError, ignoreGfxError> effects(none)]
-    create_swapchain([Window] window,
+    create_swapchain([/std/gfx/Window] window,
                      [ColorFormat] color_format,
                      [DepthFormat] depth_format,
                      [PresentMode] present_mode) {
@@ -220,14 +220,14 @@ namespace std {
 
   [struct]
   SubstrateDeviceConfig() {
-    [Window] window{[token] 0i32, [width] 0i32, [height] 0i32}
+    [/std/gfx/Window] window{[token] 0i32, [width] 0i32, [height] 0i32}
     [i32] deviceToken{0i32}
     [i32] queueToken{0i32}
   }
 
   [struct]
   SubstrateSwapchainConfig() {
-    [Window] window{[token] 0i32, [width] 0i32, [height] 0i32}
+    [/std/gfx/Window] window{[token] 0i32, [width] 0i32, [height] 0i32}
     [Device] device{[token] 0i32}
     [i32] swapchainToken{0i32}
     [ColorFormat] colorFormat{[value] 0i32}
@@ -507,16 +507,16 @@ namespace std {
     return()
   }
 
-  [public return<Result<Window, GfxError>> on_error<GfxError, ignoreGfxError> effects(none)]
+  [public return<Result</std/gfx/Window, GfxError>> on_error<GfxError, ignoreGfxError> effects(none)]
   windowCreate([string] title, [i32] width, [i32] height) {
     [SubstrateWindowConfig] config{[hostToken] 1i32, [width] width, [height] height}
     [i32] windowToken{GraphicsSubstrate.createWindow(config)?}
-    return(Result.ok(Window{[token] windowToken, [width] width, [height] height}))
+    return(Result.ok(/std/gfx/Window{[token] windowToken, [width] width, [height] height}))
   }
 
   [public return<Result<Device, GfxError>> on_error<GfxError, ignoreGfxError> effects(none)]
   deviceCreate() {
-    [Window] window{[token] 1i32, [width] 1i32, [height] 1i32}
+    [/std/gfx/Window] window{[token] 1i32, [width] 1i32, [height] 1i32}
     [SubstrateDeviceConfig] config{[window] window, [deviceToken] 2i32, [queueToken] 3i32}
     [i32] deviceToken{GraphicsSubstrate.createDevice(config)?}
     [i32] queueToken{GraphicsSubstrate.createQueue(config)?}

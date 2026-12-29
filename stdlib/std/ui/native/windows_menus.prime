@@ -69,9 +69,9 @@ Window() {
     return(ps_ui_window_tab_count(this.handle))
   }
 
-  [public return<Window> effects(none)]
+  [public return</std/ui/native/Window> effects(none)]
   tabAt([i32] index) {
-    [Window] found{[handle] ps_ui_window_tab_at(this.handle, index)}
+    [/std/ui/native/Window] found{[handle] ps_ui_window_tab_at(this.handle, index)}
     return(found)
   }
 

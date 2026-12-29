@@ -196,6 +196,13 @@ std::string svgOf(const Canvas &canvas) {
   std::string body;
   int32_t ids = 0;
   int32_t depth = 0;
+  for (const CanvasRgbaOverlay &overlay : canvas.overlays) {
+    if (!overlay.dataUri.empty() && overlay.width > 0 && overlay.height > 0) {
+      body += "<image href=\"" + overlay.dataUri + "\" x=\"" + number(overlay.x) + "\" y=\"" +
+              number(overlay.y) + "\" width=\"" + number(overlay.width) + "\" height=\"" +
+              number(overlay.height) + "\" preserveAspectRatio=\"none\"/>\n";
+    }
+  }
   for (const CanvasCommand &c : canvas.shown) {
     const double *v = c.v;
     switch (c.kind) {

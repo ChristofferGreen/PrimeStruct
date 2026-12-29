@@ -200,6 +200,22 @@ double ps_ui_canvas_scale(uint64_t canvas);
  * bad canvas or control, or a control that a form, a stack, a window or another canvas holds. */
 bool ps_ui_canvas_place(
     uint64_t canvas, uint64_t widget, double x, double y, double width, double height);
+/* Returns the platform native content view for `window` (NSView* on AppKit via
+ * __bridge void*), or nullptr on headless / invalid handle. Zero Metal dependency. */
+void *ps_ui_window_native_content_view(uint64_t window);
+/* Draws an RGBA8 pixel buffer (pixelWidth x pixelHeight, tightly packed row-major)
+ * as a canvas underlay at (x, y, width, height) in canvas units. On headless, encodes
+ * a stored-DEFLATE PNG data URI in memory for SVG snapshots (zero temp files). On
+ * AppKit, returns false because a CAMetalLayer underlay renders underneath the canvas. */
+bool ps_ui_canvas_draw_rgba(uint64_t canvas,
+                            double x,
+                            double y,
+                            double width,
+                            double height,
+                            int32_t pixelWidth,
+                            int32_t pixelHeight,
+                            const uint8_t *rgbaBytes,
+                            uint32_t byteCount);
 /* Makes a text field plain: no bezel, background or focus ring, its text `size` points high in `color` (0xRRGGBBAA)
  * and its placeholder in the same colour, fainter. For a field on a canvas (ps_ui_canvas_place) whose program draws
  * the field's frame itself; such a field reports its focus with PS_UI_EVENT_TEXT_FIELD_FOCUS. False for a handle that

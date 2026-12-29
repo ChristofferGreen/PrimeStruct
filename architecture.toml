@@ -63,6 +63,9 @@ depends = [
 [components."runtime/ui"]
 depends = ["compiler/support", "runtime/embed"]
 
+[components."runtime/gfx"]
+depends = ["compiler/support", "runtime/embed", "runtime/ui"]
+
 [components."compiler/bin"]
 depends = [
   "compiler/support", "compiler/syntax", "compiler/sema", "compiler/ir", "runtime/vm", "compiler/backends/native",

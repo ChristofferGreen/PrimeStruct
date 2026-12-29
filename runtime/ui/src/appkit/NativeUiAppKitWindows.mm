@@ -512,6 +512,12 @@ uint64_t ps_ui_window_content(uint64_t window) {
   return it != s.windowContent.end() ? it->second : 0;
 }
 
+void *ps_ui_window_native_content_view(uint64_t window) {
+  requireOwnerThread("ps_ui_window_native_content_view");
+  NSWindow *w = usable() ? liveWindow(window) : nil;
+  return w != nil ? (__bridge void *)w.contentView : nullptr;
+}
+
 int32_t ps_ui_window_count(void) {
   requireOwnerThread("ps_ui_window_count");
   return usable() ? static_cast<int32_t>(state().windows.size()) : 0;

@@ -1,0 +1,144 @@
+import /std/collections/*
+import /std/gfx/viewport/*
+import /std/ui/canvas/*
+import /std/ui/native/*
+
+[effects(heap_alloc, io_out, ffi) return<i32>]
+main() {
+  if(!ps_ui_init("ViewportSmoke"utf8)) {
+    return(1i32)
+  }
+  [u64] win{ps_ui_window_create("ViewportSmoke"utf8, 160i32, 120i32)}
+  if(win == 0u64) {
+    return(2i32)
+  }
+  [Canvas] canvas{canvas_in(win, false)}
+  [Viewport] vp{Viewport.create(win, 160i32, 120i32)}
+  if(!vp.isValid()) {
+    return(3i32)
+  }
+
+  canvas.placeViewport(vp, 0.0, 0.0, 160.0, 120.0)
+  vp.setClearColor(0.1f32, 0.12f32, 0.15f32, 1.0f32)
+  vp.setGrid(false, 0i32, 4.0f32, 1.0f32)
+
+  // Upload a 2x2 RGBA8 texture via zero-copy ReadSlice<u8>.
+  [vector<u8> mut] texPixels{vector<u8>()}
+  // White, warm tint, cool tint, white
+  texPixels.push(255u8)
+  texPixels.push(255u8)
+  texPixels.push(255u8)
+  texPixels.push(255u8)
+  texPixels.push(255u8)
+  texPixels.push(180u8)
+  texPixels.push(120u8)
+  texPixels.push(255u8)
+  texPixels.push(120u8)
+  texPixels.push(180u8)
+  texPixels.push(255u8)
+  texPixels.push(255u8)
+  texPixels.push(255u8)
+  texPixels.push(255u8)
+  texPixels.push(255u8)
+  texPixels.push(255u8)
+  [Texture] tex{vp.textureFromRgba8(texPixels.slice(), 2i32, 2i32)}
+  if(!tex.isValid()) {
+    return(4i32)
+  }
+
+  // Upload triangle, line, and point sprite slices via layout(c) sliceBytes.
+  [vector<MeshVertex> mut] verts{vector<MeshVertex>()}
+  verts.push(MeshVertex{
+      [px] -0.6f32, [py] -0.6f32, [pz] 0.5f32,
+      [nx] 0.0f32, [ny] 0.0f32, [nz] 1.0f32,
+      [u] 0.0f32, [v] 0.0f32,
+      [r] 0.9f32, [g] 0.3f32, [b] 0.2f32, [a] 1.0f32})
+  verts.push(MeshVertex{
+      [px] 0.6f32, [py] -0.6f32, [pz] 0.5f32,
+      [nx] 0.0f32, [ny] 0.0f32, [nz] 1.0f32,
+      [u] 1.0f32, [v] 0.0f32,
+      [r] 0.9f32, [g] 0.3f32, [b] 0.2f32, [a] 1.0f32})
+  verts.push(MeshVertex{
+      [px] 0.0f32, [py] 0.6f32, [pz] 0.5f32,
+      [nx] 0.0f32, [ny] 0.0f32, [nz] 1.0f32,
+      [u] 0.5f32, [v] 1.0f32,
+      [r] 0.9f32, [g] 0.3f32, [b] 0.2f32, [a] 1.0f32})
+
+  [vector<LineSegment> mut] lines{vector<LineSegment>()}
+  lines.push(LineSegment{
+      [ax] -0.8f32, [ay] 0.0f32, [az] 0.5f32,
+      [bx] 0.8f32, [by] 0.0f32, [bz] 0.5f32,
+      [r] 0.1f32, [g] 0.95f32, [b] 0.2f32, [a] 1.0f32,
+      [width] 3.0f32})
+
+  [vector<PointSprite> mut] pts{vector<PointSprite>()}
+  pts.push(PointSprite{
+      [px] 0.0f32, [py] 0.0f32, [pz] 0.5f32,
+      [r] 1.0f32, [g] 1.0f32, [b] 0.1f32, [a] 1.0f32,
+      [size] 8.0f32})
+
+  [Mesh] mesh{vp.createMesh()}
+  mesh.setTriangles(verts.slice())
+
+  [Mesh] gizmo{vp.createMesh()}
+  gizmo.setLines(lines.slice())
+  gizmo.setPoints(pts.slice())
+
+  [Pipeline] shaded{vp.createBuiltinPipeline(ShadingPreset.shaded, SampleCount.msaa4, true, BlendMode.opaque)}
+  [Pipeline] overlay{vp.createBuiltinPipeline(ShadingPreset.debug, SampleCount.msaa4, true, BlendMode.alpha)}
+
+  [ViewportCamera] cam{
+      [vp00] 1.0f32, [vp01] 0.0f32, [vp02] 0.0f32, [vp03] 0.0f32,
+      [vp10] 0.0f32, [vp11] 1.0f32, [vp12] 0.0f32, [vp13] 0.0f32,
+      [vp20] 0.0f32, [vp21] 0.0f32, [vp22] 1.0f32, [vp23] 0.0f32,
+      [vp30] 0.0f32, [vp31] 0.0f32, [vp32] 0.0f32, [vp33] 1.0f32,
+      [v00] 1.0f32, [v01] 0.0f32, [v02] 0.0f32, [v03] 0.0f32,
+      [v10] 0.0f32, [v11] 1.0f32, [v12] 0.0f32, [v13] 0.0f32,
+      [v20] 0.0f32, [v21] 0.0f32, [v22] 1.0f32, [v23] 0.0f32,
+      [v30] 0.0f32, [v31] 0.0f32, [v32] 0.0f32, [v33] 1.0f32,
+      [eyeX] 0.0f32, [eyeY] 0.0f32, [eyeZ] 3.0f32,
+      [ortho] 0.0f32,
+      [lightDirX] 0.3f32, [lightDirY] 0.5f32, [lightDirZ] 0.8f32,
+      [gridPlane] 0.0f32}
+
+  canvas.begin()
+  canvas.end()
+
+  vp.beginFrame(cam)
+  [Pass] mainPass{vp.beginPass(SampleCount.msaa4)}
+  mainPass.setPipeline(shaded)
+  mainPass.setTexture(0i32, tex)
+  mainPass.draw(mesh)
+  mainPass.end()
+
+  [Pass] overlayPass{vp.beginOverlayPass(SampleCount.msaa4)}
+  overlayPass.setPipeline(overlay)
+  overlayPass.draw(gizmo)
+  overlayPass.end()
+  vp.endFrame()
+
+  // Trigger a headless SVG snapshot via PS_UI_CANVAS_SCRIPT="snap:viewport;quit".
+  wait_ui_event()
+
+  [u32] frames{vp.presentedFrames()}
+  [u32] nonzero{vp.nonzeroPixels()}
+  [u32] center{vp.readPixel(80i32, 60i32)}
+  [u32] bg{vp.readPixel(2i32, 2i32)}
+
+  gizmo.destroy()
+  mesh.destroy()
+  tex.destroy()
+  vp.destroy()
+  ps_ui_quit()
+
+  if(frames != 1u32) {
+    return(10i32)
+  }
+  if(nonzero == 0u32) {
+    return(11i32)
+  }
+  if(center == bg) {
+    return(12i32)
+  }
+  return(0i32)
+}

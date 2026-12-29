@@ -15,6 +15,123 @@ using namespace primec::ui::headless::detail;
 
 namespace fs = std::filesystem;
 
+namespace {
+
+uint32_t crc32Update(uint32_t crc, const uint8_t *data, size_t len) {
+  for (size_t i = 0; i < len; ++i) {
+    crc ^= data[i];
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = (crc & 1u) != 0 ? ((crc >> 1) ^ 0xedb88320u) : (crc >> 1);
+    }
+  }
+  return crc;
+}
+
+void pushBE32(std::vector<uint8_t> &out, uint32_t v) {
+  out.push_back(static_cast<uint8_t>((v >> 24) & 0xffu));
+  out.push_back(static_cast<uint8_t>((v >> 16) & 0xffu));
+  out.push_back(static_cast<uint8_t>((v >> 8) & 0xffu));
+  out.push_back(static_cast<uint8_t>(v & 0xffu));
+}
+
+void pushPngChunk(std::vector<uint8_t> &out, const char tag[4], const uint8_t *data, size_t len) {
+  pushBE32(out, static_cast<uint32_t>(len));
+  const size_t crcStart = out.size();
+  out.insert(out.end(), tag, tag + 4);
+  if (len > 0 && data != nullptr) {
+    out.insert(out.end(), data, data + len);
+  }
+  const uint32_t crc = ~crc32Update(0xffffffffu, out.data() + crcStart, out.size() - crcStart);
+  pushBE32(out, crc);
+}
+
+std::string encodeBase64(const std::vector<uint8_t> &bytes) {
+  static const char *const Alphabet =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  std::string out;
+  out.reserve(((bytes.size() + 2) / 3) * 4);
+  size_t i = 0;
+  for (; i + 2 < bytes.size(); i += 3) {
+    const uint32_t n = (static_cast<uint32_t>(bytes[i]) << 16) |
+                       (static_cast<uint32_t>(bytes[i + 1]) << 8) |
+                       static_cast<uint32_t>(bytes[i + 2]);
+    out += Alphabet[(n >> 18) & 63];
+    out += Alphabet[(n >> 12) & 63];
+    out += Alphabet[(n >> 6) & 63];
+    out += Alphabet[n & 63];
+  }
+  if (i < bytes.size()) {
+    uint32_t n = static_cast<uint32_t>(bytes[i]) << 16;
+    if (i + 1 < bytes.size()) {
+      n |= static_cast<uint32_t>(bytes[i + 1]) << 8;
+    }
+    out += Alphabet[(n >> 18) & 63];
+    out += Alphabet[(n >> 12) & 63];
+    out += i + 1 < bytes.size() ? Alphabet[(n >> 6) & 63] : '=';
+    out += '=';
+  }
+  return out;
+}
+
+std::string encodeRgbaPngDataUri(int32_t w, int32_t h, const uint8_t *rgba) {
+  const size_t rowBytes = static_cast<size_t>(w) * 4u;
+  const size_t rawSize = static_cast<size_t>(h) * (1u + rowBytes);
+  std::vector<uint8_t> raw(rawSize);
+  for (int32_t y = 0; y < h; ++y) {
+    const size_t dst = static_cast<size_t>(y) * (1u + rowBytes);
+    raw[dst] = 0; // filter: None
+    std::copy_n(rgba + static_cast<size_t>(y) * rowBytes, rowBytes, raw.data() + dst + 1);
+  }
+  // Stored-DEFLATE zlib stream (no external zlib dependency).
+  std::vector<uint8_t> zlib;
+  zlib.reserve(raw.size() + (raw.size() / 65535 + 1) * 5 + 6);
+  zlib.push_back(0x78);
+  zlib.push_back(0x01);
+  uint32_t s1 = 1;
+  uint32_t s2 = 0;
+  size_t offset = 0;
+  while (offset < raw.size() || raw.empty()) {
+    const size_t chunk = std::min<size_t>(65535, raw.size() - offset);
+    const bool finalBlock = (offset + chunk) >= raw.size();
+    zlib.push_back(finalBlock ? 0x01 : 0x00);
+    zlib.push_back(static_cast<uint8_t>(chunk & 0xffu));
+    zlib.push_back(static_cast<uint8_t>((chunk >> 8) & 0xffu));
+    const uint16_t nlen = static_cast<uint16_t>(~static_cast<uint16_t>(chunk));
+    zlib.push_back(static_cast<uint8_t>(nlen & 0xffu));
+    zlib.push_back(static_cast<uint8_t>((nlen >> 8) & 0xffu));
+    if (chunk > 0) {
+      zlib.insert(zlib.end(), raw.data() + offset, raw.data() + offset + chunk);
+      for (size_t k = 0; k < chunk; ++k) {
+        s1 = (s1 + raw[offset + k]) % 65521u;
+        s2 = (s2 + s1) % 65521u;
+      }
+    }
+    offset += chunk;
+    if (finalBlock) {
+      break;
+    }
+  }
+  pushBE32(zlib, (s2 << 16) | s1);
+
+  std::vector<uint8_t> png;
+  static const uint8_t kSig[8] = {137, 80, 78, 71, 13, 10, 26, 10};
+  png.insert(png.end(), kSig, kSig + 8);
+  std::vector<uint8_t> ihdr;
+  pushBE32(ihdr, static_cast<uint32_t>(w));
+  pushBE32(ihdr, static_cast<uint32_t>(h));
+  ihdr.push_back(8);
+  ihdr.push_back(6);
+  ihdr.push_back(0);
+  ihdr.push_back(0);
+  ihdr.push_back(0);
+  pushPngChunk(png, "IHDR", ihdr.data(), ihdr.size());
+  pushPngChunk(png, "IDAT", zlib.data(), zlib.size());
+  pushPngChunk(png, "IEND", nullptr, 0);
+  return "data:image/png;base64," + encodeBase64(png);
+}
+
+} // namespace
+
 extern "C" {
 
 bool ps_ui_text_field_set_plain(uint64_t field, double size, uint64_t color) {
@@ -56,6 +173,42 @@ bool ps_ui_http_set_timeout(double seconds) {
     world().httpTimeout = seconds;
   }
   return loggedFlag("ps_ui_http_set_timeout(" + number(seconds) + ")", ok);
+}
+
+bool ps_ui_canvas_draw_rgba(uint64_t canvas,
+                            double x,
+                            double y,
+                            double width,
+                            double height,
+                            int32_t pixelWidth,
+                            int32_t pixelHeight,
+                            const uint8_t *rgbaBytes,
+                            uint32_t byteCount) {
+  if (!usable() || pixelWidth <= 0 || pixelHeight <= 0 || rgbaBytes == nullptr || !(width > 0) ||
+      !(height > 0)) {
+    return false;
+  }
+  const uint64_t expected =
+      static_cast<uint64_t>(pixelWidth) * static_cast<uint64_t>(pixelHeight) * 4u;
+  if (byteCount < expected) {
+    return false;
+  }
+  auto it = world().canvases.find(canvas);
+  if (it == world().canvases.end()) {
+    return false;
+  }
+  CanvasRgbaOverlay overlay{
+      x, y, width, height, encodeRgbaPngDataUri(pixelWidth, pixelHeight, rgbaBytes)};
+  auto existing = std::find_if(
+      it->second.overlays.begin(), it->second.overlays.end(), [&](const CanvasRgbaOverlay &o) {
+        return o.x == x && o.y == y && o.width == width && o.height == height;
+      });
+  if (existing != it->second.overlays.end()) {
+    *existing = std::move(overlay);
+  } else {
+    it->second.overlays.push_back(std::move(overlay));
+  }
+  return true;
 }
 
 double ps_ui_event_scroll_x(void) {
