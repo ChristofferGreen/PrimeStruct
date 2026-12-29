@@ -9,6 +9,9 @@
 #include <atomic>
 #include <thread>
 #include <vector>
+#if defined(__APPLE__)
+#include <pthread.h>
+#endif
 
 namespace primec {
 namespace {
@@ -138,6 +141,32 @@ IrSsaSession::Outcome IrSsaSession::runOnActiveSsa(IrModule *module,
           runOne(pos);
         }
       };
+#if defined(__APPLE__)
+      // macOS secondary pthreads default to a 512 KB stack; match the main thread's 8 MB stack so
+      // deep dominator-tree passes (CVP, GVN) never SIGBUS on large functions.
+      constexpr size_t WorkerStackBytes = 8u * 1024u * 1024u;
+      pthread_attr_t attr;
+      pthread_attr_init(&attr);
+      pthread_attr_setstacksize(&attr, WorkerStackBytes);
+      using WorkerFn = decltype(worker);
+      auto trampoline = [](void *arg) -> void * {
+        (*static_cast<WorkerFn *>(arg))();
+        return nullptr;
+      };
+      std::vector<pthread_t> threads;
+      threads.reserve(spawnedCount);
+      for (size_t i = 0; i < spawnedCount; ++i) {
+        pthread_t tid{};
+        if (pthread_create(&tid, &attr, trampoline, &worker) == 0) {
+          threads.push_back(tid);
+        }
+      }
+      pthread_attr_destroy(&attr);
+      worker();
+      for (pthread_t tid : threads) {
+        pthread_join(tid, nullptr);
+      }
+#else
       std::vector<std::thread> threads;
       threads.reserve(spawnedCount);
       for (size_t i = 0; i < spawnedCount; ++i) {
@@ -147,6 +176,7 @@ IrSsaSession::Outcome IrSsaSession::runOnActiveSsa(IrModule *module,
       for (std::thread &thread : threads) {
         thread.join();
       }
+#endif
     } else {
       for (size_t pos = 0; pos < eligible.size(); ++pos) {
         runOne(pos);
