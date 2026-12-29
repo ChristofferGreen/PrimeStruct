@@ -917,9 +917,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - unit test covers `--prove-strict` rejection of `bounded(N)`
   - stop_rule: `--prove-strict` `bounded(N)` handling and test only.
 
-- [ ] TODO-8084: Fix `SsaToPsir` live block-param slot reuse on backedges when `emptyStackBetweenBlocks=false`
+- [~] TODO-8084: Fix `SsaToPsir` live block-param slot reuse on backedges when `emptyStackBetweenBlocks=false`
   - owner: ai
   - status: deferred
+  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
   - created_at: 2026-12-28
   - phase: Direct SSA VM lowering follow-up (found by TODO-8052)
   - parallel_track: ssa-to-psir
