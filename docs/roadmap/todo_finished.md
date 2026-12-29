@@ -3677,6 +3677,7 @@ are left unarchived.
 | TODO-8087 | Stop eager per-pass PSIR writeback in `IrPreparation` / `IrSsaSession` when `ssa != nullptr` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8088 | Port `removeLibraryEntryStub`, `expandIndirectCalls`, and `applyEntryResultExitCode*` to `SsaModule` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8093 | Add 128-bit SIMD `SsaType`/`IrValueType`, compact opcodes, `IrPureSemantics` reference, verifier/printer/cf... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
+| TODO-8094 | Add VM scalar emulation for 128-bit SIMD opcodes with alignment/null/bounds fault parity | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 
 <!-- INDEX-END -->
 
