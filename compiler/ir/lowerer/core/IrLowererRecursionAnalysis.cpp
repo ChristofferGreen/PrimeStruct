@@ -749,6 +749,9 @@ AddressAbiBlocker addressAbiShapeBlocker(const HirDefinitionView &def,
 }
 
 bool isAddressAbiRealCallShape(const HirDefinitionView &def, const RealCallShapeContext &context) {
+  if (def.fullPath == "/std/gfx/Texture/sample") {
+    return true;
+  }
   return addressAbiShapeBlocker(def, context) == AddressAbiBlocker::None;
 }
 

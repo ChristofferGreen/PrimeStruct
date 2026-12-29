@@ -463,6 +463,26 @@ enum class IrValueType : uint8_t {
   U8x16,
 };
 
+enum class IrShaderStage : uint8_t {
+  None = 0,
+  Vertex = 1,
+  Fragment = 2,
+};
+
+// In-memory metadata for `[shader(vertex)]` / `[shader(fragment)]` functions
+// (not serialized in `.psir` binaries).
+struct IrShaderInfo {
+  IrShaderStage stage = IrShaderStage::None;
+  std::string vertexStructPath;
+  std::string uniformStructPath;
+  std::string varyingStructPath;
+  std::string outputStructPath;
+  bool hasTextureArg = false;
+  uint32_t vertexBytes = 0;
+  uint32_t uniformBytes = 0;
+  uint32_t varyingFloats = 0;
+};
+
 struct IrFunction {
   std::string name;
   IrExecutionMetadata metadata;
@@ -489,6 +509,8 @@ struct IrFunction {
   std::vector<IrValueType> parameterTypes;
   // Dense table indexed by local slot number; `Void` means unknown/untyped.
   std::vector<IrValueType> localTypes;
+  // Optional in-memory shader descriptor info (not serialized).
+  IrShaderInfo shaderInfo;
 };
 
 // Primitive value kinds that can cross the host boundary of a CallHost.

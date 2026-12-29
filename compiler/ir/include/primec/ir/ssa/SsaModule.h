@@ -134,6 +134,8 @@ struct SsaFunction {
   // True when the PSIR the function came from had unreachable instructions that were not converted, so the block
   // order no longer shows what followed what in the source layout.
   bool droppedUnreachableCode = false;
+  // Optional in-memory shader descriptor info copied from IrFunction.
+  IrShaderInfo shaderInfo;
 
   // Appends a value of `type` defined as parameter `index` of `block` or as the result of instruction `index`, and
   // returns its id.

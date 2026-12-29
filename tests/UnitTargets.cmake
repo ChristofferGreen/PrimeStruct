@@ -770,6 +770,7 @@ add_executable(PrimeStruct_semantics_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_trait_wrapper_helpers.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_effect_checker.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_c_struct_layout.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_shaders.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_borrow_checker.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_name_resolver.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_type_checker.cpp

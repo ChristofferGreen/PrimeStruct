@@ -51,7 +51,7 @@ bool prepareRealCall(const InlineCallContext &context, std::optional<uint64_t> &
   if (setupStage.realCallAllowStructs && realCallReservationIndex.count(callee.fullPath) == 0 &&
       HirDefinitionPtr(callee) != setupStage.entryDef &&
       (lifecycleReentry || !ir_lowerer::isTinyInlineLeaf(callee) || isImportedDefinition(callee) ||
-       isIndirectCallDefinition(callee)) &&
+       isIndirectCallDefinition(callee) || callee.fullPath == "/std/gfx/Texture/sample") &&
       ir_lowerer::isRealCallShapeEligible(
           callee, ir_lowerer::callSiteRealCallContext(setupStage, callee, lifecycleHelper))) {
     // The first call of a definition with a real-call shape reserves it; its body is lowered once, after the entry.

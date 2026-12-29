@@ -9,6 +9,7 @@
 #include "IrToOptCppFieldCopies.h"
 #include "IrToOptCppNames.h"
 #include "IrToOptCppRuntime.h"
+#include "IrToOptCppShaders.h"
 #include "IrToOptCppSimd.h"
 #include "IrToOptCppSsaFunction.h"
 #include "primec/runtime/VmHeapArenas.h"
@@ -223,6 +224,7 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
   }
   emitIndirectCallRuntime(source, module);
   optcpp::emitCallbackRuntime(source, module);
+  optcpp::emitShaderRuntimePreamble(source, module);
   // The address of local `index` of this frame (its first local follows the caller's last).
   source << "#define PS_L(index) ((psBase + UINT64_C(index)) * PsSlotBytes)\n\n";
   std::unordered_map<uint32_t, const IrInstructionSourceMapEntry *> sourceMap;
@@ -235,6 +237,9 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
   const auto *sourceMapPtr = sourceMap.empty() ? nullptr : &sourceMap;
   bool definedFieldCopies = false;
   for (size_t i = 0; i < module.functions.size(); ++i) {
+    if (optcpp::tryEmitShaderTextureSampleOverride(source, module, i)) {
+      continue;
+    }
     std::ostringstream functionText;
     optcpp::SsaFunctionEmitter emitter(module, i, usesTasks, functionText, sourceMapPtr);
     if (!emitter.emit(error)) {
@@ -248,6 +253,9 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
       definedFieldCopies = true;
     }
     source << compacted;
+  }
+  if (!optcpp::emitShaderDescriptors(source, module, error)) {
+    return false;
   }
   source << "} // namespace\n\n";
   source << "int main(int argc, char **argv) {\n";

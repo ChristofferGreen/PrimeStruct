@@ -8,6 +8,7 @@
 #include "primec/ir/IrOperandTable.h"
 #include "primec/semantics/FunctionAddressDefinitions.h"
 #include "primec/semantics/ImportedDefinitions.h"
+#include "primec/semantics/ShaderDefinitions.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "flow/IrLowererFlowHelpers.h"
@@ -203,6 +204,119 @@ void finalizeTypedFunctionMetadata(IrFunction &function,
   function.hasTypedSignature = true;
 }
 
+std::string
+resolveShaderStructPath(const std::string &typeName,
+                        const std::string &namespacePrefix,
+                        const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
+  if (typeName.empty()) {
+    return {};
+  }
+  if (typeName.front() == '/') {
+    return defMap.count(typeName) > 0 ? typeName : std::string{};
+  }
+  std::string prefix = namespacePrefix;
+  while (true) {
+    const std::string candidate = prefix.empty() ? ("/" + typeName) : (prefix + "/" + typeName);
+    if (defMap.count(candidate) > 0) {
+      return candidate;
+    }
+    if (prefix.empty()) {
+      break;
+    }
+    const std::size_t slash = prefix.find_last_of('/');
+    prefix = (slash == std::string::npos || slash == 0) ? std::string{} : prefix.substr(0, slash);
+  }
+  const std::string stdGfxCandidate = "/std/gfx/" + typeName;
+  if (defMap.count(stdGfxCandidate) > 0) {
+    return stdGfxCandidate;
+  }
+  return {};
+}
+
+uint32_t countFlatScalarStructFields(const HirDefinitionPtr defPtr) {
+  if (!defPtr) {
+    return 0;
+  }
+  uint32_t count = 0;
+  for (const auto &stmt : defPtr->statements) {
+    if (!stmt.isBinding) {
+      continue;
+    }
+    bool isInstance = true;
+    for (const auto &t : stmt.transforms()) {
+      if (t.name == "static" || t.name == "ctor_only") {
+        isInstance = false;
+        break;
+      }
+    }
+    if (isInstance) {
+      ++count;
+    }
+  }
+  return count;
+}
+
+std::string paramTypeNameOf(const HirExprView &param) {
+  for (const auto &t : param.transforms()) {
+    if (!t.name.empty() && t.name != "public" && t.name != "private" && t.name != "mut" &&
+        t.name != "copy" && t.name != "align" && t.name != "packed") {
+      return t.name;
+    }
+  }
+  return {};
+}
+
+void populateShaderInfo(const HirDefinitionView &def,
+                        const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                        IrShaderInfo &out) {
+  ShaderStageKind stage = ShaderStageKind::None;
+  for (const auto &t : def.transforms) {
+    if (t.name == "shader" && t.arguments.size() == 1) {
+      if (t.arguments.front() == "vertex") {
+        stage = ShaderStageKind::Vertex;
+      } else if (t.arguments.front() == "fragment") {
+        stage = ShaderStageKind::Fragment;
+      }
+      break;
+    }
+  }
+  if (stage == ShaderStageKind::None) {
+    return;
+  }
+  out.stage = stage == ShaderStageKind::Vertex ? IrShaderStage::Vertex : IrShaderStage::Fragment;
+  std::string retTypeName;
+  for (const auto &t : def.transforms) {
+    if (t.name == "return" && t.templateArgs.size() == 1) {
+      retTypeName = t.templateArgs.front();
+      break;
+    }
+  }
+  const std::string retPath = resolveShaderStructPath(retTypeName, def.namespacePrefix, defMap);
+  auto lookupDef = [&](const std::string &path) -> HirDefinitionPtr {
+    auto it = defMap.find(path);
+    return it != defMap.end() ? it->second : HirDefinitionPtr{};
+  };
+  if (stage == ShaderStageKind::Vertex && def.parameters.size() >= 2) {
+    out.vertexStructPath = resolveShaderStructPath(
+        paramTypeNameOf(HirExprView(def.parameters[0])), def.namespacePrefix, defMap);
+    out.uniformStructPath = resolveShaderStructPath(
+        paramTypeNameOf(HirExprView(def.parameters[1])), def.namespacePrefix, defMap);
+    out.varyingStructPath = retPath;
+    out.vertexBytes = countFlatScalarStructFields(lookupDef(out.vertexStructPath)) * 4u;
+    out.uniformBytes = countFlatScalarStructFields(lookupDef(out.uniformStructPath)) * 4u;
+    out.varyingFloats = countFlatScalarStructFields(lookupDef(out.varyingStructPath));
+  } else if (stage == ShaderStageKind::Fragment && def.parameters.size() >= 2) {
+    out.varyingStructPath = resolveShaderStructPath(
+        paramTypeNameOf(HirExprView(def.parameters[0])), def.namespacePrefix, defMap);
+    out.uniformStructPath = resolveShaderStructPath(
+        paramTypeNameOf(HirExprView(def.parameters[1])), def.namespacePrefix, defMap);
+    out.outputStructPath = retPath;
+    out.hasTextureArg = def.parameters.size() == 3;
+    out.uniformBytes = countFlatScalarStructFields(lookupDef(out.uniformStructPath)) * 4u;
+    out.varyingFloats = countFlatScalarStructFields(lookupDef(out.varyingStructPath));
+  }
+}
+
 } // namespace
 
 bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
@@ -223,16 +337,19 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
       !input.appendInstructionSourceRange || !input.pushFileScope ||
       !input.emitCurrentFileScopeCleanup || !input.popFileScope || !input.resolveExprPath ||
       !input.resolveMethodCallDefinition || !input.resolveDefinitionCall || !input.getReturnInfo ||
-      !input.emitInlineDefinitionCall || !input.isTailCallCandidate ||
-      !input.isStructDefinition || !input.isArrayCountCall || !input.isStringCountCall ||
-      !input.isVectorCapacityCall || !input.buildDefinitionCallContext ||
-      !input.resetDefinitionLoweringState) {
+      !input.emitInlineDefinitionCall || !input.isTailCallCandidate || !input.isStructDefinition ||
+      !input.isArrayCountCall || !input.isStringCountCall || !input.isVectorCapacityCall ||
+      !input.buildDefinitionCallContext || !input.resetDefinitionLoweringState) {
     errorOut = "native backend missing statements-calls stage dependency";
     return false;
   }
 
   const std::vector<CallableBodyToLower> bodiesToLower = {
-      {input.entryDef, input.returnsVoid, input.entryHasResultInfo, input.entryResultInfo, input.function},
+      {input.entryDef,
+       input.returnsVoid,
+       input.entryHasResultInfo,
+       input.entryResultInfo,
+       input.function},
   };
 
   for (const CallableBodyToLower &body : bodiesToLower) {
@@ -299,11 +416,13 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
   // the base index new functions get appended at.
   if (input.realCallEligibleOrder != nullptr && !input.realCallEligibleOrder->empty()) {
     if (input.realCallReservationIndex == nullptr) {
-      errorOut = "native backend missing statements-calls stage dependency: realCallReservationIndex";
+      errorOut =
+          "native backend missing statements-calls stage dependency: realCallReservationIndex";
       return false;
     }
     if (input.entryReturnsVoidStorage == nullptr) {
-      errorOut = "native backend missing statements-calls stage dependency: entryReturnsVoidStorage";
+      errorOut =
+          "native backend missing statements-calls stage dependency: entryReturnsVoidStorage";
       return false;
     }
     const uint64_t baseFunctionIndex = static_cast<uint64_t>(input.outModule->functions.size());
@@ -317,15 +436,20 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
     struct EntryReturnsVoidRestoreGuard {
       bool *storage;
       bool savedValue;
-      ~EntryReturnsVoidRestoreGuard() { *storage = savedValue; }
+      ~EntryReturnsVoidRestoreGuard() {
+        *storage = savedValue;
+      }
     } entryReturnsVoidRestoreGuard{input.entryReturnsVoidStorage, *input.entryReturnsVoidStorage};
     if (input.realCallStructReturnStorage == nullptr) {
-      errorOut = "native backend missing statements-calls stage dependency: realCallStructReturnStorage";
+      errorOut =
+          "native backend missing statements-calls stage dependency: realCallStructReturnStorage";
       return false;
     }
     struct StructReturnFlagResetGuard {
       int32_t *storage;
-      ~StructReturnFlagResetGuard() { *storage = -1; }
+      ~StructReturnFlagResetGuard() {
+        *storage = -1;
+      }
     } structReturnFlagResetGuard{input.realCallStructReturnStorage};
 
     // A runtime error in a called function ends the program, not just the function (targets that run `Trap`).
@@ -400,8 +524,8 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
           errorOut = "missing semantic-product callable summary: " + def.fullPath;
           return false;
         }
-        const auto activeEffects =
-            resolveActiveEffects(def.transforms, false, *input.defaultEffects, *input.entryDefaultEffects);
+        const auto activeEffects = resolveActiveEffects(
+            def.transforms, false, *input.defaultEffects, *input.entryDefaultEffects);
         if (!resolveEffectMask(def.transforms,
                                false,
                                *input.defaultEffects,
@@ -410,14 +534,18 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
                                errorOut)) {
           return false;
         }
-        if (!resolveCapabilityMask(
-                def.transforms, activeEffects, def.fullPath, input.function->metadata.capabilityMask, errorOut)) {
+        if (!resolveCapabilityMask(def.transforms,
+                                   activeEffects,
+                                   def.fullPath,
+                                   input.function->metadata.capabilityMask,
+                                   errorOut)) {
           return false;
         }
       }
       input.function->metadata.schedulingScope = IrSchedulingScope::Default;
       input.function->metadata.instrumentationFlags =
-          hasTailExecutionCandidate(def.statements, returnInfo.returnsVoid, input.isTailCallCandidate)
+          hasTailExecutionCandidate(
+              def.statements, returnInfo.returnsVoid, input.isTailCallCandidate)
               ? InstrumentationTailExecution
               : 0;
 
@@ -427,9 +555,11 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
         // the value the inlined call binds. A `mut` scalar or struct parameter is the address of the caller's place,
         // as in an inlined call.
         HirBuiltExpr contextCall;
-        if (!input.buildDefinitionCallContext(def, *input.nextLocal, *input.locals, contextCall, errorOut)) {
+        if (!input.buildDefinitionCallContext(
+                def, *input.nextLocal, *input.locals, contextCall, errorOut)) {
           if (errorOut.empty()) {
-            errorOut = "internal error: could not bind the parameters of real-call target " + def.fullPath;
+            errorOut =
+                "internal error: could not bind the parameters of real-call target " + def.fullPath;
           }
           return false;
         }
@@ -711,7 +841,9 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
       }
       if (!bodyEmitted) {
         if (errorOut.empty()) {
-          errorOut = "lower statements entry execution failed without diagnostic for real-call target " + path;
+          errorOut =
+              "lower statements entry execution failed without diagnostic for real-call target " +
+              path;
         }
         return false;
       }
@@ -741,6 +873,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
       }
 
       finalizeTypedFunctionMetadata(*input.function, *input.locals, loweredParameterTypes);
+      populateShaderInfo(def, *input.defMap, input.function->shaderInfo);
       input.outModule->functions.push_back(std::move(*input.function));
     }
 
@@ -757,11 +890,13 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
           // the callee's own are one fewer.
           if ((inst.op == IrOpcode::Call || inst.op == IrOpcode::CallVoid) &&
               reservationIndex < input.realCallEligibleOrder->size()) {
-            const auto protoIt = input.defMap->find((*input.realCallEligibleOrder)[reservationIndex]);
+            const auto protoIt =
+                input.defMap->find((*input.realCallEligibleOrder)[reservationIndex]);
             if (protoIt != input.defMap->end() && protoIt->second != nullptr &&
                 isIndirectCallDefinition(*protoIt->second)) {
               const uint32_t parameterCount = input.outModule->functions[inst.imm].parameterCount;
-              inst.op = inst.op == IrOpcode::Call ? IrOpcode::CallIndirect : IrOpcode::CallIndirectVoid;
+              inst.op =
+                  inst.op == IrOpcode::Call ? IrOpcode::CallIndirect : IrOpcode::CallIndirectVoid;
               inst.imm = parameterCount > 0 ? parameterCount - 1 : 0;
             }
           }
@@ -792,8 +927,8 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
       const size_t caller = pending.back();
       pending.pop_back();
       for (const IrInstruction &inst : functions[caller].instructions) {
-        if (irOperandClass(inst.op) == IrOperandClass::Function &&
-            inst.imm < functions.size() && !reached[static_cast<size_t>(inst.imm)]) {
+        if (irOperandClass(inst.op) == IrOperandClass::Function && inst.imm < functions.size() &&
+            !reached[static_cast<size_t>(inst.imm)]) {
           reached[static_cast<size_t>(inst.imm)] = true;
           pending.push_back(static_cast<size_t>(inst.imm));
         }

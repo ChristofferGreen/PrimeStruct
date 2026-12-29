@@ -1,6 +1,7 @@
 #include "IrToOptCppSsaFunction.h"
 
 #include "IrToOptCppNames.h"
+#include "IrToOptCppShaders.h"
 #include "IrToOptCppPureExpressions.h"
 #include "IrToOptCppSimd.h"
 #include "primec/ir/IrOpcodeTable.h"
@@ -192,6 +193,16 @@ bool SsaFunctionEmitter::emitExpression(const SsaInstruction &instruction,
     if (instruction.imm >= module_.functions.size()) {
       error = "optexe found an invalid function address in " + function_.name;
       return false;
+    }
+    if (module_.functions[static_cast<size_t>(instruction.imm)].shaderInfo.stage !=
+        IrShaderStage::None) {
+      defineExpression(instruction.result,
+                       "static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&" +
+                           shaderDescriptorSymbol(static_cast<size_t>(instruction.imm)) + "))",
+                       false,
+                       false,
+                       {});
+      return true;
     }
     // The address of function imm is imm + 1, so that 0 names no function.
     defineLiteral(instruction.result, instruction.imm + 1);

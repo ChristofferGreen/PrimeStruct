@@ -4,7 +4,8 @@ find_package(ZLIB)
 
 add_library(primec_gfx_headless_lib STATIC
   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeGfxHeadless.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeGfxHeadlessPng.cpp)
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeGfxHeadlessPng.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeGfxHeadlessShader.cpp)
 target_include_directories(primec_gfx_headless_lib PUBLIC ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
 target_link_libraries(primec_gfx_headless_lib PUBLIC primec_ui_headless_lib)
 if(ZLIB_FOUND)
@@ -15,7 +16,8 @@ primestructEnableWarnings(primec_gfx_headless_lib)
 
 if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   add_library(primec_gfx_metal_lib STATIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/metal/NativeGfxMetal.mm)
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/metal/NativeGfxMetal.mm
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/metal/NativeGfxMetalShaders.mm)
   set_target_properties(primec_gfx_metal_lib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
   target_compile_options(primec_gfx_metal_lib PRIVATE -fobjc-arc)
   target_include_directories(primec_gfx_metal_lib PUBLIC ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})

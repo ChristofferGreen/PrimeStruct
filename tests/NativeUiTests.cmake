@@ -463,6 +463,18 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   set_tests_properties(PrimeStruct_gfx_viewport_metal
                        PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
                        ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_gfx_metal_probe/unused.png")
+  add_test(
+    NAME PrimeStruct_gfx_viewport_shader_metal
+    COMMAND ${CMAKE_COMMAND}
+            -DPRIMEC=$<TARGET_FILE:primec>
+            -DBACKEND=metal
+            -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -DBUILD_DIR=${CMAKE_BINARY_DIR}
+            -DWORK_DIR=${CMAKE_BINARY_DIR}/gfx_viewport_shader_metal
+            -P ${CMAKE_SOURCE_DIR}/cmake/GfxViewportShaderTest.cmake
+  )
+  set_tests_properties(PrimeStruct_gfx_viewport_shader_metal
+                       PROPERTIES TIMEOUT 180 RESOURCE_LOCK native_ui_appkit)
   # The preview's scroll modes (independent, linear, by block, with the cursor): scroll a view, move the
   # cursor, type, and assert where both views end up (docs/guides/PreviewScrollTests.md). One entry per mode.
   foreach(scrollMode independent linear blocks_follow blocks_ends cursor_moves cursor_edits memory)
@@ -553,4 +565,17 @@ add_test(
           -P ${CMAKE_SOURCE_DIR}/cmake/GfxViewportHeadlessTest.cmake
 )
 set_tests_properties(PrimeStruct_gfx_viewport_headless PROPERTIES TIMEOUT 180)
+
+# Headless /std/gfx custom [shader(vertex)] / [shader(fragment)] + Texture.sample end-to-end optexe test.
+add_test(
+  NAME PrimeStruct_gfx_viewport_shader_headless
+  COMMAND ${CMAKE_COMMAND}
+          -DPRIMEC=$<TARGET_FILE:primec>
+          -DBACKEND=headless
+          -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -DBUILD_DIR=${CMAKE_BINARY_DIR}
+          -DWORK_DIR=${CMAKE_BINARY_DIR}/gfx_viewport_shader_headless
+          -P ${CMAKE_SOURCE_DIR}/cmake/GfxViewportShaderTest.cmake
+)
+set_tests_properties(PrimeStruct_gfx_viewport_shader_headless PROPERTIES TIMEOUT 180)
 

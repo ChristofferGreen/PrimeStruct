@@ -5,7 +5,9 @@
 #include "pipeline/SemanticsWorkerSymbolMerge.h"
 #include "definitions/SemanticsExternDeclarations.h"
 #include "definitions/SemanticsFunctionAddressDeclarations.h"
+#include "definitions/SemanticsShaderDefinitions.h"
 #include "primec/semantics/FunctionAddressDefinitions.h"
+#include "primec/semantics/ShaderDefinitions.h"
 #include "primec/semantics/HostDefinitions.h"
 #include "primec/semantics/ImportedDefinitions.h"
 #include "primec/semantics/SemanticsDefinitionPartitioner.h"
@@ -369,6 +371,14 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
           });
       return problem.empty() ||
              failPassesDefinitionsDiagnostic(nullptr, problem + ": " + def.fullPath);
+    }
+    if (hasShaderTransform(def)) {
+      const CStructLookup structLookup = programCStructLookup(state_.program.definitions);
+      const std::string problem =
+          shaderDeclarationProblem(def, defParams, structLookup, state_.entryPath);
+      if (!problem.empty()) {
+        return failPassesDefinitionsDiagnostic(nullptr, problem + ": " + def.fullPath);
+      }
     }
     if (state_.structNames.count(def.fullPath) == 0) {
       std::vector<const Definition *> localGeneratedStructs;

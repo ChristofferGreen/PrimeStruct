@@ -73,6 +73,41 @@ shading_preset_value([ShadingPreset] preset) {
   return(1i32)
 }
 
+[public return<i32> effects(none)]
+primitive_kind_value([PrimitiveKind] kind) {
+  if(kind == PrimitiveKind.lines) {
+    return(1i32)
+  }
+  if(kind == PrimitiveKind.points) {
+    return(2i32)
+  }
+  return(0i32)
+}
+
+[public struct layout(c)]
+Uv() {
+  [public f32] u{0.0f32}
+  [public f32] v{0.0f32}
+}
+
+[public struct layout(c)]
+FragmentColor() {
+  [public f32] r{0.0f32}
+  [public f32] g{0.0f32}
+  [public f32] b{0.0f32}
+  [public f32] a{1.0f32}
+}
+
+[public struct]
+VertexShader() {
+  [public u64] handle{0u64}
+}
+
+[public struct]
+FragmentShader() {
+  [public u64] handle{0u64}
+}
+
 [public struct layout(c)]
 MeshVertex() {
   [public f32] px{0.0f32}
@@ -216,6 +251,9 @@ raw_mesh_clear([i32] meshToken) {}
 [extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_mesh_set_triangles") return<void>]
 raw_mesh_set_triangles([i32] meshToken, [c_ptr_len] bytes) {}
 
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_mesh_set_vertices") return<void>]
+raw_mesh_set_vertices([i32] meshToken, [c_ptr_len] bytes, [i32] vertexStride) {}
+
 [extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_mesh_set_lines") return<void>]
 raw_mesh_set_lines([i32] meshToken, [c_ptr_len] bytes) {}
 
@@ -234,6 +272,9 @@ raw_texture_destroy([i32] texToken) {}
 [extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_pipeline_builtin") return<i32>]
 raw_pipeline_builtin([i32] vp, [i32] preset, [i32] sampleCount, [bool] depthTest, [bool] depthWrite, [i32] blendMode) {}
 
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_pipeline_create") return<i32>]
+raw_pipeline_create([i32] vp, [u64] vertexShader, [u64] fragmentShader, [i32] primitiveKind, [i32] sampleCount, [bool] depthTest, [bool] depthWrite, [i32] blendMode) {}
+
 [extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_viewport_begin_frame") return<void>]
 raw_viewport_begin_frame([i32] vp, [ViewportCamera] camera) {}
 
@@ -245,6 +286,12 @@ raw_pass_set_pipeline([i32] passToken, [i32] pipelineToken) {}
 
 [extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_pass_set_texture") return<void>]
 raw_pass_set_texture([i32] passToken, [i32] slot, [i32] texToken) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_pass_set_uniforms") return<void>]
+raw_pass_set_uniforms([i32] passToken, [c_ptr_len] bytes) {}
+
+[extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_pass_set_uniforms_addr") return<void>]
+raw_pass_set_uniforms_addr([i32] passToken, [u64] bytesAddr, [u64] byteLen) {}
 
 [extern(abi="c", header="primec/gfx/NativeGfx.h", symbol="ps_gfx_pass_draw_mesh") return<void>]
 raw_pass_draw_mesh([i32] passToken, [i32] meshToken, [TransformMat4] model) {}
@@ -273,6 +320,16 @@ Texture() {
   [public return<bool> effects(none)]
   isValid() {
     return(this.token > 0i32)
+  }
+
+  [public return<FragmentColor> effects(none)]
+  sample([Uv] uv) {
+    return(FragmentColor{[r] 1.0f32, [g] 1.0f32, [b] 1.0f32, [a] 1.0f32})
+  }
+
+  [public return<FragmentColor> effects(none)]
+  sampleUv([f32] u, [f32] v) {
+    return(this.sample(Uv{[u] u, [v] v}))
   }
 
   [public unsafe return<void> effects(ffi)]
@@ -397,6 +454,20 @@ Viewport() {
             blend_mode_value(blend))})
   }
 
+  [public unsafe return<Pipeline> effects(ffi)]
+  createPipeline([VertexShader] vertex, [FragmentShader] fragment, [PrimitiveKind] primitive, [SampleCount] samples, [bool] depthTest, [BlendMode] blend) {
+    return(Pipeline{
+        [token] raw_pipeline_create(
+            this.token,
+            vertex.handle,
+            fragment.handle,
+            primitive_kind_value(primitive),
+            sample_count_value(samples),
+            depthTest,
+            depthTest,
+            blend_mode_value(blend))})
+  }
+
   [public unsafe return<void> effects(ffi)]
   beginFrame([ViewportCamera] camera) {
     raw_viewport_begin_frame(this.token, camera)
@@ -452,6 +523,21 @@ Viewport() {
 [public unsafe return<void> effects(ffi)]
 /std/gfx/Mesh/setTriangles([Mesh] self, [ReadSlice<MeshVertex>] verts) {
   raw_mesh_set_triangles(self.token, sliceBytes(verts))
+  return()
+}
+
+[public unsafe return<void> effects(ffi)]
+/std/gfx/Mesh/setVertices<V>([Mesh] self, [ReadSlice<V>] verts) {
+  raw_mesh_set_vertices(self.token, sliceBytes<V>(verts), /std/intrinsics/memory/size_of<V>())
+  return()
+}
+
+[public unsafe return<void> effects(ffi)]
+/std/gfx/Pass/setUniforms<U>([Pass] self, [U] uniforms) {
+  raw_pass_set_uniforms_addr(
+      self.token,
+      rawFrom<U>(location(uniforms)).address,
+      convert<u64>(/std/intrinsics/memory/size_of<U>()))
   return()
 }
 

@@ -81,6 +81,7 @@ PhaseStatus rewriteNameAndTransforms(ExprRewriteContext &rc) {
     const TextViewConversion textViews;
     const CStringConversion cStrings;
     const CFunctionConversion cFunctions;
+    const ShaderConversion shaders;
     const OwnedTextConversion ownedTexts;
     const IntegerLiteralConversion integerLiterals;
     const FloatLiteralConversion floatLiterals;
@@ -91,6 +92,7 @@ PhaseStatus rewriteNameAndTransforms(ExprRewriteContext &rc) {
                                    &textViews,
                                    &cStrings,
                                    &cFunctions,
+                                   &shaders,
                                    &ownedTexts,
                                    &integerLiterals,
                                    &floatLiterals},

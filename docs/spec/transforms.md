@@ -643,5 +643,19 @@ or a semicolon if you intended to index.
 - **Range `for`:** `for([T] item : items) { ... }` is surface syntax for an index loop; `:` appears only there. The
   semantic pass `range-for-loops` rewrites it before the transform pass, so `shared_scope` and every later pass see
   the index loop (docs/spec/host-and-core-library.md, Range `for`).
+- **`shader(vertex)` / `shader(fragment)`:** Marks a pure (`effects(none)` / `[pure]`), non-generic, non-entry
+  function as a vertex or fragment shader for `/std/gfx/viewport` `Pipeline`:
+  - `[shader(vertex)]` takes `([VertexStruct] v, [UniformStruct] u)` (both flat `[struct layout(c)]` with 32-bit
+    scalar fields) and returns a flat `[struct layout(c)]` varying struct of at least 4 `f32` fields (first 4 are
+    clip-space `(x, y, z, w)`).
+  - `[shader(fragment)]` takes `([VaryingStruct] frag, [UniformStruct] u)` or
+    `([VaryingStruct] frag, [UniformStruct] u, [Texture] tex)` and returns a flat `[struct layout(c)]` struct of 4
+    `f32` fields (`/std/gfx/FragmentColor`).
+  - Passing a shader function name where `VertexShader` or `FragmentShader` is expected (such as
+    `Viewport.createPipeline(...)`) lowers to a `PsGfxShaderDesc` descriptor containing both a C-ABI CPU callable
+    (executed by `primec_gfx_headless_lib`) and self-contained Metal Shading Language source (compiled and cached
+    by `primec_gfx_metal_lib`). `Texture.sample(uv)` returns white `(1, 1, 1, 1)` on pure VM execution, samples
+    the pass-bound texture via the active sampler callback on CPU headless, and lowers to
+    `texture2d<float>.sample(sampler, float2(u, v))` on Metal.
 The lists above reflect the built-in transforms recognized by the compiler today; future additions will extend them
 here.

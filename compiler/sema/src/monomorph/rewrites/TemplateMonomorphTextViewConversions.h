@@ -68,4 +68,18 @@ public:
                std::string &error) const override;
 };
 
+// A named `[shader(vertex)]` or `[shader(fragment)]` function passed where `VertexShader` or
+// `FragmentShader` of `/std/gfx` is expected converts to a synthesized `[function_address]` lookup
+// wrapped in `VertexShader{[handle] ...}` / `FragmentShader{[handle] ...}`.
+class ShaderConversion final : public ExpectedTypeConversion {
+public:
+  bool enabled(const Context &ctx) const override;
+  bool mayBeTarget(const std::string &typeName) const override;
+  bool mayConvert(const Expr &arg, const ExpectedTypeScope &scope) const override;
+  bool convert(Expr &arg,
+               const std::vector<const ExpectedType *> &expected,
+               const ExpectedTypeScope &scope,
+               std::string &error) const override;
+};
+
 } // namespace primec

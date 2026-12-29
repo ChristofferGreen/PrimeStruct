@@ -1,0 +1,159 @@
+import /std/collections/*
+import /std/gfx/viewport/*
+import /std/ui/canvas/*
+import /std/ui/native/*
+
+[struct layout(c)]
+ShaderVertex() {
+  [f32] px{0.0f32}
+  [f32] py{0.0f32}
+  [f32] pz{0.0f32}
+  [f32] u{0.0f32}
+  [f32] v{0.0f32}
+}
+
+[struct layout(c)]
+ShaderUniforms() {
+  [f32] tintR{1.0f32}
+  [f32] tintG{1.0f32}
+  [f32] tintB{1.0f32}
+  [f32] scale{1.0f32}
+}
+
+[struct layout(c)]
+ShaderVarying() {
+  [f32] cx{0.0f32}
+  [f32] cy{0.0f32}
+  [f32] cz{0.0f32}
+  [f32] cw{1.0f32}
+  [f32] u{0.0f32}
+  [f32] v{0.0f32}
+}
+
+[return<f32> effects(none)]
+scale_coord([f32] p, [f32] s) {
+  return(p * s)
+}
+
+[shader(vertex) return<ShaderVarying> effects(none)]
+demo_vert([ShaderVertex] vert, [ShaderUniforms] uni) {
+  return(ShaderVarying{
+      [cx] scale_coord(vert.px, uni.scale),
+      [cy] scale_coord(vert.py, uni.scale),
+      [cz] vert.pz,
+      [cw] 1.0f32,
+      [u] vert.u,
+      [v] vert.v})
+}
+
+[shader(fragment) return<FragmentColor> effects(none)]
+demo_frag([ShaderVarying] frag, [ShaderUniforms] uni, [Texture] tex) {
+  [FragmentColor] c{tex.sample(Uv{[u] frag.u, [v] frag.v})}
+  return(FragmentColor{
+      [r] c.r * uni.tintR,
+      [g] c.g * uni.tintG,
+      [b] c.b * uni.tintB,
+      [a] 1.0f32})
+}
+
+[effects(heap_alloc, io_out, ffi) return<i32>]
+main() {
+  if(!ps_ui_init("ShaderSmoke"utf8)) {
+    return(1i32)
+  }
+  [u64] win{ps_ui_window_create("ShaderSmoke"utf8, 160i32, 120i32)}
+  if(win == 0u64) {
+    return(2i32)
+  }
+  [Canvas] canvas{canvas_in(win, false)}
+  [Viewport] vp{Viewport.create(win, 160i32, 120i32)}
+  if(!vp.isValid()) {
+    return(3i32)
+  }
+  canvas.placeViewport(vp, 0.0, 0.0, 160.0, 120.0)
+  vp.setClearColor(0.05f32, 0.05f32, 0.1f32, 1.0f32)
+  vp.setGrid(false, 0i32, 4.0f32, 1.0f32)
+
+  // 2x2 RGBA texture: top-left red, top-right green, bottom-left blue, bottom-right yellow
+  [vector<u8> mut] pixels{vector<u8>()}
+  pixels.push(255u8)
+  pixels.push(0u8)
+  pixels.push(0u8)
+  pixels.push(255u8)
+  pixels.push(0u8)
+  pixels.push(255u8)
+  pixels.push(0u8)
+  pixels.push(255u8)
+  pixels.push(0u8)
+  pixels.push(0u8)
+  pixels.push(255u8)
+  pixels.push(255u8)
+  pixels.push(255u8)
+  pixels.push(255u8)
+  pixels.push(0u8)
+  pixels.push(255u8)
+  [Texture] tex{vp.textureFromRgba8(pixels.slice(), 2i32, 2i32)}
+  if(!tex.isValid()) {
+    return(4i32)
+  }
+
+  [vector<ShaderVertex> mut] verts{vector<ShaderVertex>()}
+  verts.push(ShaderVertex{[px] -0.8f32, [py] -0.8f32, [pz] 0.5f32, [u] 0.0f32, [v] 1.0f32})
+  verts.push(ShaderVertex{[px] 0.8f32, [py] -0.8f32, [pz] 0.5f32, [u] 1.0f32, [v] 1.0f32})
+  verts.push(ShaderVertex{[px] 0.8f32, [py] 0.8f32, [pz] 0.5f32, [u] 1.0f32, [v] 0.0f32})
+  verts.push(ShaderVertex{[px] -0.8f32, [py] -0.8f32, [pz] 0.5f32, [u] 0.0f32, [v] 1.0f32})
+  verts.push(ShaderVertex{[px] 0.8f32, [py] 0.8f32, [pz] 0.5f32, [u] 1.0f32, [v] 0.0f32})
+  verts.push(ShaderVertex{[px] -0.8f32, [py] 0.8f32, [pz] 0.5f32, [u] 0.0f32, [v] 0.0f32})
+  [Mesh] mesh{vp.createMesh()}
+  mesh.setVertices<ShaderVertex>(verts.slice())
+
+  [Pipeline] pipe{vp.createPipeline(
+      demo_vert, demo_frag, PrimitiveKind.triangles, SampleCount.msaa1, true, BlendMode.opaque)}
+  if(pipe.token <= 0i32) {
+    return(5i32)
+  }
+
+  [ShaderUniforms] uni{ShaderUniforms{[tintR] 1.0f32, [tintG] 1.0f32, [tintB] 1.0f32, [scale] 1.0f32}}
+  vp.beginFrame(ViewportCamera{})
+  [Pass] pass{vp.beginPass(SampleCount.msaa1)}
+  pass.setPipeline(pipe)
+  pass.setTexture(0i32, tex)
+  pass.setUniforms<ShaderUniforms>(uni)
+  pass.draw(mesh)
+  pass.end()
+  vp.endFrame()
+
+  if(vp.presentedFrames() < 1u32) {
+    return(6i32)
+  }
+  if(vp.nonzeroPixels() == 0u32) {
+    return(7i32)
+  }
+
+  // Probe top-left and top-right quadrants (handling both 1x headless and 2x Retina Metal drawables).
+  [u32 mut] tl{vp.readPixel(40i32, 30i32)}
+  [u32 mut] tr{vp.readPixel(120i32, 30i32)}
+  if(vp.readPixel(260i32, 190i32) != 0u32) {
+    assign(tl, vp.readPixel(60i32, 50i32))
+    assign(tr, vp.readPixel(260i32, 50i32))
+  }
+  // Top-left must be red-dominant (R > G and R > B).
+  [u32] tlR{tl / 16777216u32}
+  [u32] tlG{(tl / 65536u32) - ((tl / 65536u32) / 256u32) * 256u32}
+  [u32] tlB{(tl / 256u32) - ((tl / 256u32) / 256u32) * 256u32}
+  if(tlR <= tlG || tlR <= tlB) {
+    return(8i32)
+  }
+  // Top-right must be green-dominant (G > R and G > B).
+  [u32] trR{tr / 16777216u32}
+  [u32] trG{(tr / 65536u32) - ((tr / 65536u32) / 256u32) * 256u32}
+  [u32] trB{(tr / 256u32) - ((tr / 256u32) / 256u32) * 256u32}
+  if(trG <= trR || trG <= trB) {
+    return(9i32)
+  }
+
+  mesh.destroy()
+  tex.destroy()
+  vp.destroy()
+  return(0i32)
+}

@@ -80,6 +80,9 @@ bool isCalleeEligibleShape(const SsaFunction &callee,
   if (callee.isImport || callee.blocks.empty()) {
     return false;
   }
+  if (callee.name == "/std/gfx/Texture/sample") {
+    return false;
+  }
   if (entryIndex >= 0 && calleeIndex == static_cast<size_t>(entryIndex)) {
     return false;
   }

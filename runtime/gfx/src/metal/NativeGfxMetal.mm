@@ -1,5 +1,7 @@
 #include "primec/gfx/NativeGfx.h"
 
+#include "NativeGfxMetalBuiltinSource.h"
+#include "NativeGfxMetalShaders.h"
 #include "primec/ui/NativeUi.h"
 
 #import <AppKit/AppKit.h>
@@ -33,181 +35,7 @@
 
 namespace {
 
-const char *kMetalShaderSource = R"MSL(
-#include <metal_stdlib>
-using namespace metal;
-
-struct RowMat4 {
-  float4 r0;
-  float4 r1;
-  float4 r2;
-  float4 r3;
-};
-
-static inline float4 mulRM(RowMat4 m, float4 v) {
-  return float4(dot(m.r0, v), dot(m.r1, v), dot(m.r2, v), dot(m.r3, v));
-}
-
-static inline float3 mulRM3(RowMat4 m, float3 v) {
-  return float3(dot(m.r0.xyz, v), dot(m.r1.xyz, v), dot(m.r2.xyz, v));
-}
-
-struct FrameUniforms {
-  RowMat4 viewProj;
-  RowMat4 model;
-  float4 eyePos;
-  float4 lightDir;
-  float4 viewport;
-  float4 flags;
-};
-
-struct TriVertexIn {
-  float px, py, pz;
-  float nx, ny, nz;
-  float u, v;
-  float r, g, b, a;
-};
-
-struct TriVarying {
-  float4 pos [[position]];
-  float3 worldPos;
-  float3 worldNormal;
-  float2 uv;
-  float4 color;
-};
-
-struct LineSegIn {
-  float ax, ay, az;
-  float bx, by, bz;
-  float r, g, b, a;
-  float width;
-};
-
-struct PointIn {
-  float px, py, pz;
-  float r, g, b, a;
-  float size;
-};
-
-struct ColorVarying {
-  float4 pos [[position]];
-  float4 color;
-};
-
-vertex TriVarying tri_vert(uint vid [[vertex_id]],
-                           const device TriVertexIn *verts [[buffer(0)]],
-                           constant FrameUniforms &u [[buffer(1)]]) {
-  TriVertexIn v = verts[vid];
-  float4 world = mulRM(u.model, float4(v.px, v.py, v.pz, 1.0));
-  float3 n = float3(v.nx, v.ny, v.nz);
-  float3 c0 = float3(u.model.r0.x, u.model.r1.x, u.model.r2.x);
-  float3 c1 = float3(u.model.r0.y, u.model.r1.y, u.model.r2.y);
-  float3 c2 = float3(u.model.r0.z, u.model.r1.z, u.model.r2.z);
-  float3 cross12 = cross(c1, c2);
-  float det = dot(c0, cross12);
-  float3 wn;
-  if (fabs(det) > 1e-8) {
-    float invDet = 1.0 / det;
-    wn = (cross12 * n.x + cross(c2, c0) * n.y + cross(c0, c1) * n.z) * invDet;
-  } else {
-    wn = mulRM3(u.model, n);
-  }
-  float nlen = length(wn);
-  wn = nlen > 1e-6 ? (wn / nlen) : float3(0.0, 1.0, 0.0);
-
-  TriVarying out;
-  out.pos = mulRM(u.viewProj, world);
-  out.worldPos = world.xyz;
-  out.worldNormal = wn;
-  out.uv = float2(v.u, v.v);
-  out.color = float4(v.r, v.g, v.b, v.a);
-  return out;
-}
-
-fragment float4 tri_frag(TriVarying in [[stage_in]],
-                         constant FrameUniforms &u [[buffer(1)]],
-                         texture2d<float> tex [[texture(0)]],
-                         sampler samp [[sampler(0)]]) {
-  float3 N = normalize(in.worldNormal);
-  float3 L = u.lightDir.xyz;
-  L = length(L) > 1e-6 ? normalize(L) : normalize(float3(0.45, 0.78, 0.42));
-  float3 V = u.eyePos.xyz - in.worldPos;
-  V = length(V) > 1e-6 ? normalize(V) : float3(0.0, 0.0, 1.0);
-  bool isBack = dot(N, V) < 0.0;
-  if (isBack) N = -N;
-
-  float3 H = normalize(L + V);
-  float ndotl = max(dot(N, L), 0.0);
-  float spec = pow(max(dot(N, H), 0.0), 32.0) * 0.22;
-  float hemi = 0.5 + 0.5 * N.y;
-  float3 ambient = mix(float3(0.18, 0.20, 0.24), float3(0.36, 0.39, 0.44), hemi);
-  float3 diffuse = float3(0.76, 0.78, 0.80) * ndotl;
-
-  float4 base = in.color;
-  if (u.flags.x > 0.5) {
-    float4 t = tex.sample(samp, in.uv);
-    base = float4(base.rgb * t.rgb, base.a * t.a);
-  }
-  float3 lit = base.rgb * (ambient + diffuse) + float3(spec);
-  if (isBack) lit *= float3(0.88, 0.84, 0.92);
-  return float4(clamp(lit, 0.0, 1.0), base.a * u.flags.y);
-}
-
-static constant float2 kLineCorners[6] = {
-  float2(0.0, -1.0), float2(1.0, -1.0), float2(0.0, 1.0),
-  float2(0.0,  1.0), float2(1.0, -1.0), float2(1.0, 1.0)
-};
-
-static constant float2 kPointCorners[6] = {
-  float2(-1.0, -1.0), float2( 1.0, -1.0), float2(-1.0,  1.0),
-  float2(-1.0,  1.0), float2( 1.0, -1.0), float2( 1.0,  1.0)
-};
-
-vertex ColorVarying line_vert(uint vid [[vertex_id]],
-                              uint iid [[instance_id]],
-                              const device LineSegIn *segs [[buffer(0)]],
-                              constant FrameUniforms &u [[buffer(1)]]) {
-  LineSegIn s = segs[iid];
-  float4 ca = mulRM(u.viewProj, mulRM(u.model, float4(s.ax, s.ay, s.az, 1.0)));
-  float4 cb = mulRM(u.viewProj, mulRM(u.model, float4(s.bx, s.by, s.bz, 1.0)));
-  ColorVarying out;
-  out.color = float4(s.r, s.g, s.b, s.a);
-  const float wMin = 1e-4;
-  if (ca.w < wMin && cb.w < wMin) { out.pos = float4(2.0, 2.0, 2.0, 1.0); return out; }
-  if (ca.w < wMin) ca = mix(ca, cb, (wMin - ca.w) / (cb.w - ca.w));
-  else if (cb.w < wMin) cb = mix(cb, ca, (wMin - cb.w) / (ca.w - cb.w));
-  float2 vpSize = max(u.viewport.xy, float2(1.0));
-  float2 dir = (cb.xy / cb.w - ca.xy / ca.w) * 0.5 * vpSize;
-  float len = length(dir);
-  float2 perp = len > 1e-4 ? float2(-dir.y, dir.x) / len : float2(0.0, 1.0);
-  float2 offsetNdc = (perp * max(0.75, s.width * 0.5 * u.viewport.z)) / (0.5 * vpSize);
-  float2 c = kLineCorners[vid];
-  float4 clip = mix(ca, cb, c.x);
-  clip.xy += offsetNdc * c.y * clip.w;
-  out.pos = clip;
-  return out;
-}
-
-vertex ColorVarying point_vert(uint vid [[vertex_id]],
-                               uint iid [[instance_id]],
-                               const device PointIn *pts [[buffer(0)]],
-                               constant FrameUniforms &u [[buffer(1)]]) {
-  PointIn p = pts[iid];
-  float4 clip = mulRM(u.viewProj, mulRM(u.model, float4(p.px, p.py, p.pz, 1.0)));
-  ColorVarying out;
-  out.color = float4(p.r, p.g, p.b, p.a);
-  if (clip.w < 1e-4) { out.pos = float4(2.0, 2.0, 2.0, 1.0); return out; }
-  float2 vpSize = max(u.viewport.xy, float2(1.0));
-  float2 halfNdc = float2(max(1.0, p.size * 0.5 * u.viewport.z)) / (0.5 * vpSize);
-  clip.xy += kPointCorners[vid] * halfNdc * clip.w;
-  out.pos = clip;
-  return out;
-}
-
-fragment float4 color_frag(ColorVarying in [[stage_in]]) {
-  return in.color;
-}
-)MSL";
+const char *const kMetalShaderSource = primec::gfx::metal::kBuiltinMetalShaderSource;
 
 struct RowMat4 {
   float r0[4], r1[4], r2[4], r3[4];
@@ -224,10 +52,22 @@ struct FrameUniforms {
 
 RowMat4 toRowMat4(const PsGfxMat4 &m) {
   RowMat4 r{};
-  r.r0[0] = m.m00; r.r0[1] = m.m01; r.r0[2] = m.m02; r.r0[3] = m.m03;
-  r.r1[0] = m.m10; r.r1[1] = m.m11; r.r1[2] = m.m12; r.r1[3] = m.m13;
-  r.r2[0] = m.m20; r.r2[1] = m.m21; r.r2[2] = m.m22; r.r2[3] = m.m23;
-  r.r3[0] = m.m30; r.r3[1] = m.m31; r.r3[2] = m.m32; r.r3[3] = m.m33;
+  r.r0[0] = m.m00;
+  r.r0[1] = m.m01;
+  r.r0[2] = m.m02;
+  r.r0[3] = m.m03;
+  r.r1[0] = m.m10;
+  r.r1[1] = m.m11;
+  r.r1[2] = m.m12;
+  r.r1[3] = m.m13;
+  r.r2[0] = m.m20;
+  r.r2[1] = m.m21;
+  r.r2[2] = m.m22;
+  r.r2[3] = m.m23;
+  r.r3[0] = m.m30;
+  r.r3[1] = m.m31;
+  r.r3[2] = m.m32;
+  r.r3[3] = m.m33;
   return r;
 }
 
@@ -242,19 +82,34 @@ RowMat4 identityRowMat4() {
 
 RowMat4 cameraViewProj(const PsGfxCamera &c) {
   RowMat4 r{};
-  r.r0[0] = c.vp00; r.r0[1] = c.vp01; r.r0[2] = c.vp02; r.r0[3] = c.vp03;
-  r.r1[0] = c.vp10; r.r1[1] = c.vp11; r.r1[2] = c.vp12; r.r1[3] = c.vp13;
-  r.r2[0] = c.vp20; r.r2[1] = c.vp21; r.r2[2] = c.vp22; r.r2[3] = c.vp23;
-  r.r3[0] = c.vp30; r.r3[1] = c.vp31; r.r3[2] = c.vp32; r.r3[3] = c.vp33;
+  r.r0[0] = c.vp00;
+  r.r0[1] = c.vp01;
+  r.r0[2] = c.vp02;
+  r.r0[3] = c.vp03;
+  r.r1[0] = c.vp10;
+  r.r1[1] = c.vp11;
+  r.r1[2] = c.vp12;
+  r.r1[3] = c.vp13;
+  r.r2[0] = c.vp20;
+  r.r2[1] = c.vp21;
+  r.r2[2] = c.vp22;
+  r.r2[3] = c.vp23;
+  r.r3[0] = c.vp30;
+  r.r3[1] = c.vp31;
+  r.r3[2] = c.vp32;
+  r.r3[3] = c.vp33;
   return r;
 }
 
 struct GpuMesh {
   int32_t vp = 0;
   std::vector<PsGfxMeshVertex> tris;
+  std::vector<uint8_t> customVerts;
+  size_t customStride = 0;
   std::vector<PsGfxLineSegment> lines;
   std::vector<PsGfxPointSprite> points;
   id<MTLBuffer> triBuf = nil;
+  id<MTLBuffer> customBuf = nil;
   id<MTLBuffer> lineBuf = nil;
   id<MTLBuffer> pointBuf = nil;
 };
@@ -275,6 +130,7 @@ struct GpuPipeline {
   id<MTLRenderPipelineState> lineState = nil;
   id<MTLRenderPipelineState> pointState = nil;
   id<MTLDepthStencilState> depthState = nil;
+  primec::gfx::metal::CustomMetalPipeline custom;
 };
 
 struct MacVp {
@@ -318,6 +174,7 @@ struct GpuPass {
   int32_t vp = 0;
   int32_t activePipeline = 0;
   int32_t boundTex[8] = {};
+  std::vector<uint8_t> uniforms;
   id<MTLRenderCommandEncoder> encoder = nil;
   NSUInteger sampleCount = 1;
 };
@@ -413,13 +270,17 @@ bool ensureDeviceResources(MacVp *vp) {
   sd.tAddressMode = MTLSamplerAddressModeRepeat;
   vp->sampler = [vp->device newSamplerStateWithDescriptor:sd];
 
-  MTLTextureDescriptor *wt = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
-                                                                                width:1
-                                                                               height:1
-                                                                            mipmapped:NO];
+  MTLTextureDescriptor *wt =
+      [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                         width:1
+                                                        height:1
+                                                     mipmapped:NO];
   vp->whiteTex = [vp->device newTextureWithDescriptor:wt];
   const uint8_t white[4] = {255, 255, 255, 255};
-  [vp->whiteTex replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:white bytesPerRow:4];
+  [vp->whiteTex replaceRegion:MTLRegionMake2D(0, 0, 1, 1)
+                  mipmapLevel:0
+                    withBytes:white
+                  bytesPerRow:4];
   return true;
 }
 
@@ -433,10 +294,11 @@ void ensureRenderTargets(MacVp *vp, uint32_t w, uint32_t h, NSUInteger samples) 
   vp->depthTex = nil;
   vp->msaaColorTex = nil;
 
-  MTLTextureDescriptor *dd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatDepth32Float
-                                                                                width:w
-                                                                               height:h
-                                                                            mipmapped:NO];
+  MTLTextureDescriptor *dd =
+      [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatDepth32Float
+                                                         width:w
+                                                        height:h
+                                                     mipmapped:NO];
   dd.usage = MTLTextureUsageRenderTarget;
   dd.storageMode = MTLStorageModePrivate;
   if (samples > 1) {
@@ -446,10 +308,11 @@ void ensureRenderTargets(MacVp *vp, uint32_t w, uint32_t h, NSUInteger samples) 
   vp->depthTex = [vp->device newTextureWithDescriptor:dd];
 
   if (samples > 1) {
-    MTLTextureDescriptor *cd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                                                  width:w
-                                                                                 height:h
-                                                                              mipmapped:NO];
+    MTLTextureDescriptor *cd =
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                           width:w
+                                                          height:h
+                                                       mipmapped:NO];
     cd.textureType = MTLTextureType2DMultisample;
     cd.usage = MTLTextureUsageRenderTarget;
     cd.storageMode = MTLStorageModePrivate;
@@ -510,7 +373,8 @@ bool attachToWindowIfNeeded(MacVp *vp) {
   }
 
   PSGfxMetalView *mv = [[PSGfxMetalView alloc]
-      initWithFrame:NSMakeRect(0, 0, std::max(1.0f, vp->rect.width), std::max(1.0f, vp->rect.height))];
+      initWithFrame:NSMakeRect(
+                        0, 0, std::max(1.0f, vp->rect.width), std::max(1.0f, vp->rect.height))];
   mv.layer = layer;
   mv.wantsLayer = YES;
   mv.metalLayer = layer;
@@ -526,11 +390,8 @@ bool attachToWindowIfNeeded(MacVp *vp) {
   return true;
 }
 
-id<MTLRenderPipelineState> buildPipelineState(MacVp *vp,
-                                              NSString *vertName,
-                                              NSString *fragName,
-                                              NSUInteger samples,
-                                              int32_t blendMode) {
+id<MTLRenderPipelineState> buildPipelineState(
+    MacVp *vp, NSString *vertName, NSString *fragName, NSUInteger samples, int32_t blendMode) {
   MTLRenderPipelineDescriptor *desc = [[MTLRenderPipelineDescriptor alloc] init];
   desc.vertexFunction = [vp->shaderLib newFunctionWithName:vertName];
   desc.fragmentFunction = [vp->shaderLib newFunctionWithName:fragName];
@@ -547,14 +408,16 @@ id<MTLRenderPipelineState> buildPipelineState(MacVp *vp,
   desc.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
   desc.rasterSampleCount = samples;
   NSError *err = nil;
-  id<MTLRenderPipelineState> pso = [vp->device newRenderPipelineStateWithDescriptor:desc error:&err];
+  id<MTLRenderPipelineState> pso = [vp->device newRenderPipelineStateWithDescriptor:desc
+                                                                              error:&err];
   if (pso == nil) {
     NSLog(@"[PrimeStruct gfx] Pipeline (%@, %@) failed: %@", vertName, fragName, err);
   }
   return pso;
 }
 
-FrameUniforms makeFrameUniforms(const MacVp *vp, const RowMat4 &model, bool useTex, float debugAlpha) {
+FrameUniforms
+makeFrameUniforms(const MacVp *vp, const RowMat4 &model, bool useTex, float debugAlpha) {
   FrameUniforms u{};
   u.viewProj = cameraViewProj(vp->activeCam);
   u.model = model;
@@ -578,7 +441,9 @@ FrameUniforms makeFrameUniforms(const MacVp *vp, const RowMat4 &model, bool useT
   return u;
 }
 
-void drawGridLines(MacVp *vp, id<MTLRenderCommandEncoder> enc, id<MTLRenderPipelineState> lineState,
+void drawGridLines(MacVp *vp,
+                   id<MTLRenderCommandEncoder> enc,
+                   id<MTLRenderPipelineState> lineState,
                    id<MTLDepthStencilState> depthState) {
   if (!vp->gridEnabled || vp->gridSpacing <= 1e-4f || vp->gridExtent <= 0.0f || lineState == nil) {
     return;
@@ -587,9 +452,19 @@ void drawGridLines(MacVp *vp, id<MTLRenderCommandEncoder> enc, id<MTLRenderPipel
   const int steps = static_cast<int>(std::floor(vp->gridExtent / vp->gridSpacing));
   const float ext = static_cast<float>(steps) * vp->gridSpacing;
   auto pt = [&](float a, float b, float &x, float &y, float &z) {
-    if (vp->gridPlane == 1) { x = a; y = b; z = 0.0f; }
-    else if (vp->gridPlane == 2) { x = 0.0f; y = a; z = b; }
-    else { x = a; y = 0.0f; z = b; }
+    if (vp->gridPlane == 1) {
+      x = a;
+      y = b;
+      z = 0.0f;
+    } else if (vp->gridPlane == 2) {
+      x = 0.0f;
+      y = a;
+      z = b;
+    } else {
+      x = a;
+      y = 0.0f;
+      z = b;
+    }
   };
   for (int i = -steps; i <= steps; ++i) {
     const float p = static_cast<float>(i) * vp->gridSpacing;
@@ -599,12 +474,28 @@ void drawGridLines(MacVp *vp, id<MTLRenderCommandEncoder> enc, id<MTLRenderPipel
     pt(-ext, p, s2.ax, s2.ay, s2.az);
     pt(ext, p, s2.bx, s2.by, s2.bz);
     if (i == 0) {
-      s1.r = 0.55f; s1.g = 0.28f; s1.b = 0.28f; s1.a = 0.9f; s1.width = 1.5f;
-      s2.r = 0.28f; s2.g = 0.42f; s2.b = 0.62f; s2.a = 0.9f; s2.width = 1.5f;
+      s1.r = 0.55f;
+      s1.g = 0.28f;
+      s1.b = 0.28f;
+      s1.a = 0.9f;
+      s1.width = 1.5f;
+      s2.r = 0.28f;
+      s2.g = 0.42f;
+      s2.b = 0.62f;
+      s2.a = 0.9f;
+      s2.width = 1.5f;
     } else if (i % 4 == 0) {
-      s1.r = s2.r = 0.30f; s1.g = s2.g = 0.33f; s1.b = s2.b = 0.38f; s1.a = s2.a = 0.75f; s1.width = 1.0f;
+      s1.r = s2.r = 0.30f;
+      s1.g = s2.g = 0.33f;
+      s1.b = s2.b = 0.38f;
+      s1.a = s2.a = 0.75f;
+      s1.width = 1.0f;
     } else {
-      s1.r = s2.r = 0.22f; s1.g = s2.g = 0.24f; s1.b = s2.b = 0.28f; s1.a = s2.a = 0.55f; s1.width = 0.75f;
+      s1.r = s2.r = 0.22f;
+      s1.g = s2.g = 0.24f;
+      s1.b = s2.b = 0.28f;
+      s1.a = s2.a = 0.55f;
+      s1.width = 0.75f;
     }
     segs.push_back(s1);
     segs.push_back(s2);
@@ -619,7 +510,10 @@ void drawGridLines(MacVp *vp, id<MTLRenderCommandEncoder> enc, id<MTLRenderPipel
   }
   [enc setVertexBytes:segs.data() length:segs.size() * sizeof(PsGfxLineSegment) atIndex:0];
   [enc setVertexBytes:&u length:sizeof(FrameUniforms) atIndex:1];
-  [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6 instanceCount:segs.size()];
+  [enc drawPrimitives:MTLPrimitiveTypeTriangle
+          vertexStart:0
+          vertexCount:6
+        instanceCount:segs.size()];
 }
 
 NSUInteger clampSampleCount(const MacVp *vp, int32_t requested) {
@@ -729,9 +623,12 @@ void ps_gfx_mesh_clear(int32_t meshToken) {
   auto it = state().meshes.find(meshToken);
   if (it != state().meshes.end()) {
     it->second.tris.clear();
+    it->second.customVerts.clear();
+    it->second.customStride = 0;
     it->second.lines.clear();
     it->second.points.clear();
     it->second.triBuf = nil;
+    it->second.customBuf = nil;
     it->second.lineBuf = nil;
     it->second.pointBuf = nil;
   }
@@ -746,10 +643,39 @@ void ps_gfx_mesh_set_triangles(int32_t meshToken, const void *bytes, size_t byte
   const size_t count = (bytes != nullptr) ? (byteLen / sizeof(PsGfxMeshVertex)) : 0u;
   it->second.tris.resize(count);
   it->second.triBuf = nil;
+  it->second.customVerts.clear();
+  it->second.customStride = 0;
+  it->second.customBuf = nil;
   if (count > 0 && m != nullptr && m->device != nil) {
     const size_t total = count * sizeof(PsGfxMeshVertex);
     std::memcpy(it->second.tris.data(), bytes, total);
-    it->second.triBuf = [m->device newBufferWithBytes:bytes length:total options:MTLResourceStorageModeShared];
+    it->second.triBuf = [m->device newBufferWithBytes:bytes
+                                               length:total
+                                              options:MTLResourceStorageModeShared];
+  }
+}
+
+void ps_gfx_mesh_set_vertices(int32_t meshToken,
+                              const void *bytes,
+                              size_t byteLen,
+                              int32_t vertexStride) {
+  auto it = state().meshes.find(meshToken);
+  if (it == state().meshes.end() || vertexStride <= 0) {
+    return;
+  }
+  MacVp *m = getVp(it->second.vp);
+  it->second.customStride = static_cast<size_t>(vertexStride);
+  it->second.customBuf = nil;
+  if (bytes == nullptr || byteLen == 0) {
+    it->second.customVerts.clear();
+    return;
+  }
+  const auto *src = static_cast<const uint8_t *>(bytes);
+  it->second.customVerts.assign(src, src + byteLen);
+  if (m != nullptr && m->device != nil) {
+    it->second.customBuf = [m->device newBufferWithBytes:bytes
+                                                  length:byteLen
+                                                 options:MTLResourceStorageModeShared];
   }
 }
 
@@ -765,7 +691,9 @@ void ps_gfx_mesh_set_lines(int32_t meshToken, const void *bytes, size_t byteLen)
   if (count > 0 && m != nullptr && m->device != nil) {
     const size_t total = count * sizeof(PsGfxLineSegment);
     std::memcpy(it->second.lines.data(), bytes, total);
-    it->second.lineBuf = [m->device newBufferWithBytes:bytes length:total options:MTLResourceStorageModeShared];
+    it->second.lineBuf = [m->device newBufferWithBytes:bytes
+                                                length:total
+                                               options:MTLResourceStorageModeShared];
   }
 }
 
@@ -781,7 +709,9 @@ void ps_gfx_mesh_set_points(int32_t meshToken, const void *bytes, size_t byteLen
   if (count > 0 && m != nullptr && m->device != nil) {
     const size_t total = count * sizeof(PsGfxPointSprite);
     std::memcpy(it->second.points.data(), bytes, total);
-    it->second.pointBuf = [m->device newBufferWithBytes:bytes length:total options:MTLResourceStorageModeShared];
+    it->second.pointBuf = [m->device newBufferWithBytes:bytes
+                                                 length:total
+                                                options:MTLResourceStorageModeShared];
   }
 }
 
@@ -795,16 +725,17 @@ int32_t ps_gfx_texture_from_rgba8(
   if (byteLen < expected) {
     return 0;
   }
-  MTLTextureDescriptor *desc = [MTLTextureDescriptor
-      texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
-                                   width:static_cast<NSUInteger>(width)
-                                  height:static_cast<NSUInteger>(height)
-                               mipmapped:NO];
+  MTLTextureDescriptor *desc =
+      [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                         width:static_cast<NSUInteger>(width)
+                                                        height:static_cast<NSUInteger>(height)
+                                                     mipmapped:NO];
   id<MTLTexture> tex = [m->device newTextureWithDescriptor:desc];
   if (tex == nil) {
     return 0;
   }
-  [tex replaceRegion:MTLRegionMake2D(0, 0, static_cast<NSUInteger>(width), static_cast<NSUInteger>(height))
+  [tex replaceRegion:MTLRegionMake2D(
+                         0, 0, static_cast<NSUInteger>(width), static_cast<NSUInteger>(height))
          mipmapLevel:0
            withBytes:bytes
          bytesPerRow:static_cast<NSUInteger>(width) * 4u];
@@ -836,8 +767,12 @@ int32_t ps_gfx_texture_from_file(int32_t vp, const char *path) {
   }
   std::vector<uint8_t> rgba(static_cast<size_t>(w) * static_cast<size_t>(h) * 4u, 0);
   CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
-  CGContextRef ctx = CGBitmapContextCreate(rgba.data(), static_cast<size_t>(w), static_cast<size_t>(h),
-                                           8, static_cast<size_t>(w) * 4u, cs,
+  CGContextRef ctx = CGBitmapContextCreate(rgba.data(),
+                                           static_cast<size_t>(w),
+                                           static_cast<size_t>(h),
+                                           8,
+                                           static_cast<size_t>(w) * 4u,
+                                           cs,
                                            static_cast<uint32_t>(kCGImageAlphaPremultipliedLast) |
                                                static_cast<uint32_t>(kCGBitmapByteOrder32Big));
   CGColorSpaceRelease(cs);
@@ -853,8 +788,12 @@ void ps_gfx_texture_destroy(int32_t texToken) {
   state().textures.erase(texToken);
 }
 
-int32_t ps_gfx_pipeline_builtin(
-    int32_t vp, int32_t preset, int32_t sampleCount, bool depthTest, bool depthWrite, int32_t blendMode) {
+int32_t ps_gfx_pipeline_builtin(int32_t vp,
+                                int32_t preset,
+                                int32_t sampleCount,
+                                bool depthTest,
+                                bool depthWrite,
+                                int32_t blendMode) {
   MacVp *m = getVp(vp);
   if (m == nullptr || !ensureDeviceResources(m)) {
     return 0;
@@ -875,6 +814,41 @@ int32_t ps_gfx_pipeline_builtin(
   dsd.depthWriteEnabled = depthWrite ? YES : NO;
   pipe.depthState = [m->device newDepthStencilStateWithDescriptor:dsd];
 
+  const int32_t token = state().nextPipeline++;
+  state().pipelines[token] = std::move(pipe);
+  return token;
+}
+
+int32_t ps_gfx_pipeline_create(int32_t vp,
+                               uint64_t vertexShaderDesc,
+                               uint64_t fragmentShaderDesc,
+                               int32_t primitiveKind,
+                               int32_t sampleCount,
+                               bool depthTest,
+                               bool depthWrite,
+                               int32_t blendMode) {
+  MacVp *m = getVp(vp);
+  if (m == nullptr || !ensureDeviceResources(m) || vertexShaderDesc == 0 ||
+      fragmentShaderDesc == 0) {
+    return 0;
+  }
+  const auto *vert =
+      reinterpret_cast<const PsGfxShaderDesc *>(static_cast<uintptr_t>(vertexShaderDesc));
+  const auto *frag =
+      reinterpret_cast<const PsGfxShaderDesc *>(static_cast<uintptr_t>(fragmentShaderDesc));
+  const NSUInteger samples = clampSampleCount(m, sampleCount);
+  primec::gfx::metal::CustomMetalPipeline custom = primec::gfx::metal::compileCustomMetalPipeline(
+      m->device, vert, frag, primitiveKind, samples, depthTest, depthWrite, blendMode);
+  if (!custom.valid) {
+    return 0;
+  }
+  GpuPipeline pipe;
+  pipe.vp = vp;
+  pipe.sampleCount = samples;
+  pipe.depthTest = depthTest;
+  pipe.depthWrite = depthWrite;
+  pipe.blendMode = blendMode;
+  pipe.custom = std::move(custom);
   const int32_t token = state().nextPipeline++;
   state().pipelines[token] = std::move(pipe);
   return token;
@@ -904,8 +878,8 @@ void ps_gfx_viewport_begin_frame(int32_t vp, PsGfxCamera camera) {
   m->inFrame = true;
 }
 
-int32_t ps_gfx_viewport_begin_pass(
-    int32_t vp, bool clearColor, bool clearDepth, int32_t sampleCount) {
+int32_t
+ps_gfx_viewport_begin_pass(int32_t vp, bool clearColor, bool clearDepth, int32_t sampleCount) {
   MacVp *m = getVp(vp);
   if (m == nullptr || !m->inFrame || m->activeCmdBuf == nil || m->activeDrawable == nil) {
     return 0;
@@ -925,7 +899,8 @@ int32_t ps_gfx_viewport_begin_pass(
     rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
   }
   rpd.colorAttachments[0].loadAction = clearColor ? MTLLoadActionClear : MTLLoadActionLoad;
-  rpd.colorAttachments[0].clearColor = MTLClearColorMake(m->clearR, m->clearG, m->clearB, m->clearA);
+  rpd.colorAttachments[0].clearColor =
+      MTLClearColorMake(m->clearR, m->clearG, m->clearB, m->clearA);
 
   rpd.depthAttachment.texture = m->depthTex;
   rpd.depthAttachment.loadAction = clearDepth ? MTLLoadActionClear : MTLLoadActionLoad;
@@ -937,7 +912,8 @@ int32_t ps_gfx_viewport_begin_pass(
     return 0;
   }
   if (clearColor && !m->gridDrawnThisFrame && m->gridEnabled) {
-    id<MTLRenderPipelineState> gLine = buildPipelineState(m, @"line_vert", @"color_frag", samples, PS_GFX_BLEND_ALPHA);
+    id<MTLRenderPipelineState> gLine =
+        buildPipelineState(m, @"line_vert", @"color_frag", samples, PS_GFX_BLEND_ALPHA);
     MTLDepthStencilDescriptor *dsd = [[MTLDepthStencilDescriptor alloc] init];
     dsd.depthCompareFunction = MTLCompareFunctionLessEqual;
     dsd.depthWriteEnabled = YES;
@@ -968,6 +944,24 @@ void ps_gfx_pass_set_texture(int32_t passToken, int32_t slot, int32_t texToken) 
   }
 }
 
+void ps_gfx_pass_set_uniforms(int32_t passToken, const void *bytes, size_t byteLen) {
+  auto it = state().passes.find(passToken);
+  if (it == state().passes.end()) {
+    return;
+  }
+  if (bytes == nullptr || byteLen == 0) {
+    it->second.uniforms.clear();
+    return;
+  }
+  const auto *src = static_cast<const uint8_t *>(bytes);
+  it->second.uniforms.assign(src, src + byteLen);
+}
+
+void ps_gfx_pass_set_uniforms_addr(int32_t passToken, uint64_t bytesAddr, size_t byteLen) {
+  ps_gfx_pass_set_uniforms(
+      passToken, reinterpret_cast<const void *>(static_cast<uintptr_t>(bytesAddr)), byteLen);
+}
+
 void ps_gfx_pass_draw_mesh(int32_t passToken, int32_t meshToken, PsGfxMat4 model) {
   auto &st = state();
   auto psit = st.passes.find(passToken);
@@ -983,6 +977,48 @@ void ps_gfx_pass_draw_mesh(int32_t passToken, int32_t meshToken, PsGfxMat4 model
   const GpuPipeline &pipe = pit->second;
   const GpuMesh &mesh = mit->second;
   id<MTLRenderCommandEncoder> enc = psit->second.encoder;
+  if (pipe.custom.valid) {
+    id<MTLBuffer> vbuf = mesh.customBuf != nil ? mesh.customBuf : mesh.triBuf;
+    const size_t byteLen = mesh.customBuf != nil ? mesh.customVerts.size()
+                                                 : (mesh.tris.size() * sizeof(PsGfxMeshVertex));
+    const size_t stride = pipe.custom.vertexBytes;
+    const size_t vertCount = stride > 0 ? (byteLen / stride) : 0u;
+    if (vbuf == nil || vertCount == 0 || pipe.custom.state == nil) {
+      return;
+    }
+    const size_t uLen = std::max<size_t>(pipe.custom.uniformBytes, psit->second.uniforms.size());
+    std::vector<uint8_t> uBuf(std::max<size_t>(uLen, 16u), 0);
+    if (!psit->second.uniforms.empty()) {
+      std::copy_n(psit->second.uniforms.data(),
+                  std::min(uBuf.size(), psit->second.uniforms.size()),
+                  uBuf.begin());
+    }
+    id<MTLTexture> tex = m->whiteTex;
+    if (psit->second.boundTex[0] != 0) {
+      auto tit = st.textures.find(psit->second.boundTex[0]);
+      if (tit != st.textures.end() && tit->second.tex != nil) {
+        tex = tit->second.tex;
+      }
+    }
+    [enc setRenderPipelineState:pipe.custom.state];
+    if (pipe.custom.depthState != nil) {
+      [enc setDepthStencilState:pipe.custom.depthState];
+    }
+    [enc setCullMode:MTLCullModeNone];
+    [enc setVertexBuffer:vbuf offset:0 atIndex:0];
+    [enc setVertexBytes:uBuf.data() length:uBuf.size() atIndex:1];
+    [enc setFragmentBytes:uBuf.data() length:uBuf.size() atIndex:1];
+    [enc setFragmentTexture:tex atIndex:0];
+    [enc setFragmentSamplerState:m->sampler atIndex:0];
+    MTLPrimitiveType prim = MTLPrimitiveTypeTriangle;
+    if (pipe.custom.primitiveKind == PS_GFX_PRIMITIVE_LINES) {
+      prim = MTLPrimitiveTypeLine;
+    } else if (pipe.custom.primitiveKind == PS_GFX_PRIMITIVE_POINTS) {
+      prim = MTLPrimitiveTypePoint;
+    }
+    [enc drawPrimitives:prim vertexStart:0 vertexCount:vertCount];
+    return;
+  }
   if (pipe.depthState != nil) {
     [enc setDepthStencilState:pipe.depthState];
   }
@@ -1005,7 +1041,10 @@ void ps_gfx_pass_draw_mesh(int32_t passToken, int32_t meshToken, PsGfxMat4 model
       [enc setRenderPipelineState:pipe.lineState];
       [enc setVertexBytes:edges.data() length:edges.size() * sizeof(PsGfxLineSegment) atIndex:0];
       [enc setVertexBytes:&u length:sizeof(FrameUniforms) atIndex:1];
-      [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6 instanceCount:edges.size()];
+      [enc drawPrimitives:MTLPrimitiveTypeTriangle
+              vertexStart:0
+              vertexCount:6
+            instanceCount:edges.size()];
     }
   } else if (mesh.triBuf != nil && !mesh.tris.empty() && pipe.triState != nil) {
     id<MTLTexture> tex = m->whiteTex;
@@ -1028,14 +1067,20 @@ void ps_gfx_pass_draw_mesh(int32_t passToken, int32_t meshToken, PsGfxMat4 model
     [enc setRenderPipelineState:pipe.lineState];
     [enc setVertexBuffer:mesh.lineBuf offset:0 atIndex:0];
     [enc setVertexBytes:&u length:sizeof(FrameUniforms) atIndex:1];
-    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6 instanceCount:mesh.lines.size()];
+    [enc drawPrimitives:MTLPrimitiveTypeTriangle
+            vertexStart:0
+            vertexCount:6
+          instanceCount:mesh.lines.size()];
   }
 
   if (mesh.pointBuf != nil && !mesh.points.empty() && pipe.pointState != nil) {
     [enc setRenderPipelineState:pipe.pointState];
     [enc setVertexBuffer:mesh.pointBuf offset:0 atIndex:0];
     [enc setVertexBytes:&u length:sizeof(FrameUniforms) atIndex:1];
-    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6 instanceCount:mesh.points.size()];
+    [enc drawPrimitives:MTLPrimitiveTypeTriangle
+            vertexStart:0
+            vertexCount:6
+          instanceCount:mesh.points.size()];
   }
 }
 
@@ -1082,7 +1127,10 @@ uint32_t ps_gfx_viewport_nonzero_pixels(int32_t vp) {
     return 0u;
   }
   std::vector<uint8_t> buf(w * h * 4u, 0);
-  [m->lastDrawableTex getBytes:buf.data() bytesPerRow:w * 4u fromRegion:MTLRegionMake2D(0, 0, w, h) mipmapLevel:0];
+  [m->lastDrawableTex getBytes:buf.data()
+                   bytesPerRow:w * 4u
+                    fromRegion:MTLRegionMake2D(0, 0, w, h)
+                   mipmapLevel:0];
   const int cr = static_cast<int>(std::lround(std::clamp(m->clearR, 0.0f, 1.0f) * 255.0f));
   const int cg = static_cast<int>(std::lround(std::clamp(m->clearG, 0.0f, 1.0f) * 255.0f));
   const int cb = static_cast<int>(std::lround(std::clamp(m->clearB, 0.0f, 1.0f) * 255.0f));
@@ -1108,14 +1156,13 @@ uint32_t ps_gfx_viewport_read_pixel(int32_t vp, int32_t x, int32_t y) {
     return 0u;
   }
   uint8_t bgra[4] = {0, 0, 0, 0};
-  [m->lastDrawableTex getBytes:bgra
-                   bytesPerRow:4
-                    fromRegion:MTLRegionMake2D(static_cast<NSUInteger>(x), static_cast<NSUInteger>(y), 1, 1)
-                   mipmapLevel:0];
-  return (static_cast<uint32_t>(bgra[2]) << 24) |
-         (static_cast<uint32_t>(bgra[1]) << 16) |
-         (static_cast<uint32_t>(bgra[0]) << 8) |
-         static_cast<uint32_t>(bgra[3]);
+  [m->lastDrawableTex
+         getBytes:bgra
+      bytesPerRow:4
+       fromRegion:MTLRegionMake2D(static_cast<NSUInteger>(x), static_cast<NSUInteger>(y), 1, 1)
+      mipmapLevel:0];
+  return (static_cast<uint32_t>(bgra[2]) << 24) | (static_cast<uint32_t>(bgra[1]) << 16) |
+         (static_cast<uint32_t>(bgra[0]) << 8) | static_cast<uint32_t>(bgra[3]);
 }
 
 } // extern "C"

@@ -1,6 +1,7 @@
 #include "primec/gfx/NativeGfx.h"
 
 #include "NativeGfxHeadlessPng.h"
+#include "NativeGfxHeadlessShader.h"
 #include "primec/ui/NativeUi.h"
 
 #include <algorithm>
@@ -23,6 +24,8 @@ struct Vec3 {
 struct CpuMesh {
   int32_t vp = 0;
   std::vector<PsGfxMeshVertex> tris;
+  std::vector<uint8_t> customVerts;
+  size_t customStride = 0;
   std::vector<PsGfxLineSegment> lines;
   std::vector<PsGfxPointSprite> points;
 };
@@ -41,12 +44,17 @@ struct CpuPipeline {
   bool depthTest = true;
   bool depthWrite = true;
   int32_t blendMode = PS_GFX_BLEND_ALPHA;
+  bool isCustom = false;
+  int32_t primitiveKind = PS_GFX_PRIMITIVE_TRIANGLES;
+  const PsGfxShaderDesc *vertDesc = nullptr;
+  const PsGfxShaderDesc *fragDesc = nullptr;
 };
 
 struct CpuPass {
   int32_t vp = 0;
   int32_t activePipeline = 0;
   int32_t boundTex[8] = {};
+  std::vector<uint8_t> uniforms;
   bool active = false;
 };
 
@@ -63,18 +71,15 @@ inline Vec3 mulMatNormal(const float m[16], Vec3 n) {
   const Vec3 c0{m[0], m[4], m[8]};
   const Vec3 c1{m[1], m[5], m[9]};
   const Vec3 c2{m[2], m[6], m[10]};
-  const Vec3 cross12{c1.y * c2.z - c1.z * c2.y,
-                     c1.z * c2.x - c1.x * c2.z,
-                     c1.x * c2.y - c1.y * c2.x};
+  const Vec3 cross12{
+      c1.y * c2.z - c1.z * c2.y, c1.z * c2.x - c1.x * c2.z, c1.x * c2.y - c1.y * c2.x};
   const float det = c0.x * cross12.x + c0.y * cross12.y + c0.z * cross12.z;
   if (std::fabs(det) > 1e-8f) {
     const float inv = 1.0f / det;
-    const Vec3 cross20{c2.y * c0.z - c2.z * c0.y,
-                       c2.z * c0.x - c2.x * c0.z,
-                       c2.x * c0.y - c2.y * c0.x};
-    const Vec3 cross01{c0.y * c1.z - c0.z * c1.y,
-                       c0.z * c1.x - c0.x * c1.z,
-                       c0.x * c1.y - c0.y * c1.x};
+    const Vec3 cross20{
+        c2.y * c0.z - c2.z * c0.y, c2.z * c0.x - c2.x * c0.z, c2.x * c0.y - c2.y * c0.x};
+    const Vec3 cross01{
+        c0.y * c1.z - c0.z * c1.y, c0.z * c1.x - c0.x * c1.z, c0.x * c1.y - c0.y * c1.x};
     return {(cross12.x * n.x + cross20.x * n.y + cross01.x * n.z) * inv,
             (cross12.y * n.x + cross20.y * n.y + cross01.y * n.z) * inv,
             (cross12.z * n.x + cross20.z * n.y + cross01.z * n.z) * inv};
@@ -105,17 +110,41 @@ inline uint8_t toU8(float c) {
 }
 
 inline void mat4ToArray(const PsGfxMat4 &m, float out[16]) {
-  out[0] = m.m00; out[1] = m.m01; out[2] = m.m02; out[3] = m.m03;
-  out[4] = m.m10; out[5] = m.m11; out[6] = m.m12; out[7] = m.m13;
-  out[8] = m.m20; out[9] = m.m21; out[10] = m.m22; out[11] = m.m23;
-  out[12] = m.m30; out[13] = m.m31; out[14] = m.m32; out[15] = m.m33;
+  out[0] = m.m00;
+  out[1] = m.m01;
+  out[2] = m.m02;
+  out[3] = m.m03;
+  out[4] = m.m10;
+  out[5] = m.m11;
+  out[6] = m.m12;
+  out[7] = m.m13;
+  out[8] = m.m20;
+  out[9] = m.m21;
+  out[10] = m.m22;
+  out[11] = m.m23;
+  out[12] = m.m30;
+  out[13] = m.m31;
+  out[14] = m.m32;
+  out[15] = m.m33;
 }
 
 inline void camVPToArray(const PsGfxCamera &c, float out[16]) {
-  out[0] = c.vp00; out[1] = c.vp01; out[2] = c.vp02; out[3] = c.vp03;
-  out[4] = c.vp10; out[5] = c.vp11; out[6] = c.vp12; out[7] = c.vp13;
-  out[8] = c.vp20; out[9] = c.vp21; out[10] = c.vp22; out[11] = c.vp23;
-  out[12] = c.vp30; out[13] = c.vp31; out[14] = c.vp32; out[15] = c.vp33;
+  out[0] = c.vp00;
+  out[1] = c.vp01;
+  out[2] = c.vp02;
+  out[3] = c.vp03;
+  out[4] = c.vp10;
+  out[5] = c.vp11;
+  out[6] = c.vp12;
+  out[7] = c.vp13;
+  out[8] = c.vp20;
+  out[9] = c.vp21;
+  out[10] = c.vp22;
+  out[11] = c.vp23;
+  out[12] = c.vp30;
+  out[13] = c.vp31;
+  out[14] = c.vp32;
+  out[15] = c.vp33;
 }
 
 struct HeadlessVp {
@@ -232,12 +261,16 @@ struct HeadlessVp {
     }
     if (ca.w < wMin) {
       const float t = (wMin - ca.w) / (cb.w - ca.w);
-      ca = {ca.x + (cb.x - ca.x) * t, ca.y + (cb.y - ca.y) * t,
-            ca.z + (cb.z - ca.z) * t, ca.w + (cb.w - ca.w) * t};
+      ca = {ca.x + (cb.x - ca.x) * t,
+            ca.y + (cb.y - ca.y) * t,
+            ca.z + (cb.z - ca.z) * t,
+            ca.w + (cb.w - ca.w) * t};
     } else if (cb.w < wMin) {
       const float t = (wMin - cb.w) / (ca.w - cb.w);
-      cb = {cb.x + (ca.x - cb.x) * t, cb.y + (ca.y - cb.y) * t,
-            cb.z + (ca.z - cb.z) * t, cb.w + (ca.w - cb.w) * t};
+      cb = {cb.x + (ca.x - cb.x) * t,
+            cb.y + (ca.y - cb.y) * t,
+            cb.z + (ca.z - cb.z) * t,
+            cb.w + (ca.w - cb.w) * t};
     }
     const float invWa = 1.0f / ca.w;
     const float invWb = 1.0f / cb.w;
@@ -249,10 +282,14 @@ struct HeadlessVp {
     const float bz = cb.z * invWb;
 
     const float radius = std::max(0.5f, lineWidth * 0.5f);
-    const int32_t minX = std::max(0, static_cast<int32_t>(std::floor(std::min(ax, bx) - radius - 1.0f)));
-    const int32_t maxX = std::min(width - 1, static_cast<int32_t>(std::ceil(std::max(ax, bx) + radius + 1.0f)));
-    const int32_t minY = std::max(0, static_cast<int32_t>(std::floor(std::min(ay, by) - radius - 1.0f)));
-    const int32_t maxY = std::min(height - 1, static_cast<int32_t>(std::ceil(std::max(ay, by) + radius + 1.0f)));
+    const int32_t minX =
+        std::max(0, static_cast<int32_t>(std::floor(std::min(ax, bx) - radius - 1.0f)));
+    const int32_t maxX =
+        std::min(width - 1, static_cast<int32_t>(std::ceil(std::max(ax, bx) + radius + 1.0f)));
+    const int32_t minY =
+        std::max(0, static_cast<int32_t>(std::floor(std::min(ay, by) - radius - 1.0f)));
+    const int32_t maxY =
+        std::min(height - 1, static_cast<int32_t>(std::ceil(std::max(ay, by) + radius + 1.0f)));
     const float dx = bx - ax;
     const float dy = by - ay;
     const float lenSq = dx * dx + dy * dy;
@@ -261,7 +298,8 @@ struct HeadlessVp {
       const float py = static_cast<float>(y) + 0.5f;
       for (int32_t x = minX; x <= maxX; ++x) {
         const float px = static_cast<float>(x) + 0.5f;
-        const float t = lenSq > 1e-6f ? clampf(((px - ax) * dx + (py - ay) * dy) / lenSq, 0.0f, 1.0f) : 0.0f;
+        const float t =
+            lenSq > 1e-6f ? clampf(((px - ax) * dx + (py - ay) * dy) / lenSq, 0.0f, 1.0f) : 0.0f;
         const float ddx = px - (ax + t * dx);
         const float ddy = py - (ay + t * dy);
         if (ddx * ddx + ddy * ddy <= rSq) {
@@ -339,9 +377,11 @@ struct HeadlessVp {
     const Vec3 eye = {activeCam.eyeX, activeCam.eyeY, activeCam.eyeZ};
 
     const int32_t minX = std::max(0, static_cast<int32_t>(std::floor(std::min({x0, x1, x2}))));
-    const int32_t maxX = std::min(width - 1, static_cast<int32_t>(std::ceil(std::max({x0, x1, x2}))));
+    const int32_t maxX =
+        std::min(width - 1, static_cast<int32_t>(std::ceil(std::max({x0, x1, x2}))));
     const int32_t minY = std::max(0, static_cast<int32_t>(std::floor(std::min({y0, y1, y2}))));
-    const int32_t maxY = std::min(height - 1, static_cast<int32_t>(std::ceil(std::max({y0, y1, y2}))));
+    const int32_t maxY =
+        std::min(height - 1, static_cast<int32_t>(std::ceil(std::max({y0, y1, y2}))));
 
     for (int32_t y = minY; y <= maxY; ++y) {
       const float py = static_cast<float>(y) + 0.5f;
@@ -357,7 +397,8 @@ struct HeadlessVp {
         if (z < 0.0f || z > 1.0f) {
           continue;
         }
-        const size_t idx = static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x);
+        const size_t idx =
+            static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x);
         if (depthTest && z > depth[idx]) {
           continue;
         }
@@ -401,7 +442,9 @@ struct HeadlessVp {
           tv -= std::floor(tv);
           const int32_t tx = std::clamp(static_cast<int32_t>(tu * tex->width), 0, tex->width - 1);
           const int32_t ty = std::clamp(static_cast<int32_t>(tv * tex->height), 0, tex->height - 1);
-          const size_t tp = (static_cast<size_t>(ty) * static_cast<size_t>(tex->width) + static_cast<size_t>(tx)) * 4u;
+          const size_t tp = (static_cast<size_t>(ty) * static_cast<size_t>(tex->width) +
+                             static_cast<size_t>(tx)) *
+                            4u;
           br *= tex->rgba[tp + 0] / 255.0f;
           bg *= tex->rgba[tp + 1] / 255.0f;
           bb *= tex->rgba[tp + 2] / 255.0f;
@@ -415,8 +458,16 @@ struct HeadlessVp {
           lg *= 0.84f;
           lb *= 0.92f;
         }
-        blendPixel(x, y, z, clampf(lr, 0.0f, 1.0f), clampf(lg, 0.0f, 1.0f),
-                   clampf(lb, 0.0f, 1.0f), ba * debugAlpha, depthTest, depthWrite, blendMode);
+        blendPixel(x,
+                   y,
+                   z,
+                   clampf(lr, 0.0f, 1.0f),
+                   clampf(lg, 0.0f, 1.0f),
+                   clampf(lb, 0.0f, 1.0f),
+                   ba * debugAlpha,
+                   depthTest,
+                   depthWrite,
+                   blendMode);
       }
     }
   }
@@ -429,21 +480,83 @@ struct HeadlessVp {
     const float ext = static_cast<float>(steps) * gridSpacing;
     static const float kId[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
     auto pt = [&](float a, float b) -> Vec3 {
-      if (gridPlane == 1) return {a, b, 0.0f};
-      if (gridPlane == 2) return {0.0f, a, b};
+      if (gridPlane == 1)
+        return {a, b, 0.0f};
+      if (gridPlane == 2)
+        return {0.0f, a, b};
       return {a, 0.0f, b};
     };
     for (int i = -steps; i <= steps; ++i) {
       const float p = static_cast<float>(i) * gridSpacing;
       if (i == 0) {
-        drawLineWorld(pt(p, -ext), pt(p, ext), kId, 0.55f, 0.28f, 0.28f, 0.9f, 1.5f, true, true, PS_GFX_BLEND_ALPHA);
-        drawLineWorld(pt(-ext, p), pt(ext, p), kId, 0.28f, 0.42f, 0.62f, 0.9f, 1.5f, true, true, PS_GFX_BLEND_ALPHA);
+        drawLineWorld(pt(p, -ext),
+                      pt(p, ext),
+                      kId,
+                      0.55f,
+                      0.28f,
+                      0.28f,
+                      0.9f,
+                      1.5f,
+                      true,
+                      true,
+                      PS_GFX_BLEND_ALPHA);
+        drawLineWorld(pt(-ext, p),
+                      pt(ext, p),
+                      kId,
+                      0.28f,
+                      0.42f,
+                      0.62f,
+                      0.9f,
+                      1.5f,
+                      true,
+                      true,
+                      PS_GFX_BLEND_ALPHA);
       } else if (i % 4 == 0) {
-        drawLineWorld(pt(p, -ext), pt(p, ext), kId, 0.30f, 0.33f, 0.38f, 0.75f, 1.0f, true, true, PS_GFX_BLEND_ALPHA);
-        drawLineWorld(pt(-ext, p), pt(ext, p), kId, 0.30f, 0.33f, 0.38f, 0.75f, 1.0f, true, true, PS_GFX_BLEND_ALPHA);
+        drawLineWorld(pt(p, -ext),
+                      pt(p, ext),
+                      kId,
+                      0.30f,
+                      0.33f,
+                      0.38f,
+                      0.75f,
+                      1.0f,
+                      true,
+                      true,
+                      PS_GFX_BLEND_ALPHA);
+        drawLineWorld(pt(-ext, p),
+                      pt(ext, p),
+                      kId,
+                      0.30f,
+                      0.33f,
+                      0.38f,
+                      0.75f,
+                      1.0f,
+                      true,
+                      true,
+                      PS_GFX_BLEND_ALPHA);
       } else {
-        drawLineWorld(pt(p, -ext), pt(p, ext), kId, 0.22f, 0.24f, 0.28f, 0.55f, 0.75f, true, true, PS_GFX_BLEND_ALPHA);
-        drawLineWorld(pt(-ext, p), pt(ext, p), kId, 0.22f, 0.24f, 0.28f, 0.55f, 0.75f, true, true, PS_GFX_BLEND_ALPHA);
+        drawLineWorld(pt(p, -ext),
+                      pt(p, ext),
+                      kId,
+                      0.22f,
+                      0.24f,
+                      0.28f,
+                      0.55f,
+                      0.75f,
+                      true,
+                      true,
+                      PS_GFX_BLEND_ALPHA);
+        drawLineWorld(pt(-ext, p),
+                      pt(ext, p),
+                      kId,
+                      0.22f,
+                      0.24f,
+                      0.28f,
+                      0.55f,
+                      0.75f,
+                      true,
+                      true,
+                      PS_GFX_BLEND_ALPHA);
       }
     }
   }
@@ -564,6 +677,8 @@ void ps_gfx_mesh_clear(int32_t meshToken) {
   auto it = state().meshes.find(meshToken);
   if (it != state().meshes.end()) {
     it->second.tris.clear();
+    it->second.customVerts.clear();
+    it->second.customStride = 0;
     it->second.lines.clear();
     it->second.points.clear();
   }
@@ -576,9 +691,28 @@ void ps_gfx_mesh_set_triangles(int32_t meshToken, const void *bytes, size_t byte
   }
   const size_t count = (bytes != nullptr) ? (byteLen / sizeof(PsGfxMeshVertex)) : 0u;
   it->second.tris.resize(count);
+  it->second.customVerts.clear();
+  it->second.customStride = 0;
   if (count > 0) {
     std::memcpy(it->second.tris.data(), bytes, count * sizeof(PsGfxMeshVertex));
   }
+}
+
+void ps_gfx_mesh_set_vertices(int32_t meshToken,
+                              const void *bytes,
+                              size_t byteLen,
+                              int32_t vertexStride) {
+  auto it = state().meshes.find(meshToken);
+  if (it == state().meshes.end() || vertexStride <= 0) {
+    return;
+  }
+  it->second.customStride = static_cast<size_t>(vertexStride);
+  if (bytes == nullptr || byteLen == 0) {
+    it->second.customVerts.clear();
+    return;
+  }
+  const auto *src = static_cast<const uint8_t *>(bytes);
+  it->second.customVerts.assign(src, src + byteLen);
 }
 
 void ps_gfx_mesh_set_lines(int32_t meshToken, const void *bytes, size_t byteLen) {
@@ -642,13 +776,52 @@ void ps_gfx_texture_destroy(int32_t texToken) {
   state().textures.erase(texToken);
 }
 
-int32_t ps_gfx_pipeline_builtin(
-    int32_t vp, int32_t preset, int32_t sampleCount, bool depthTest, bool depthWrite, int32_t blendMode) {
+int32_t ps_gfx_pipeline_builtin(int32_t vp,
+                                int32_t preset,
+                                int32_t sampleCount,
+                                bool depthTest,
+                                bool depthWrite,
+                                int32_t blendMode) {
   if (getVp(vp) == nullptr) {
     return 0;
   }
   const int32_t token = state().nextPipeline++;
   state().pipelines[token] = CpuPipeline{vp, preset, sampleCount, depthTest, depthWrite, blendMode};
+  return token;
+}
+
+int32_t ps_gfx_pipeline_create(int32_t vp,
+                               uint64_t vertexShaderDesc,
+                               uint64_t fragmentShaderDesc,
+                               int32_t primitiveKind,
+                               int32_t sampleCount,
+                               bool depthTest,
+                               bool depthWrite,
+                               int32_t blendMode) {
+  if (getVp(vp) == nullptr || vertexShaderDesc == 0 || fragmentShaderDesc == 0) {
+    return 0;
+  }
+  const auto *vert =
+      reinterpret_cast<const PsGfxShaderDesc *>(static_cast<uintptr_t>(vertexShaderDesc));
+  const auto *frag =
+      reinterpret_cast<const PsGfxShaderDesc *>(static_cast<uintptr_t>(fragmentShaderDesc));
+  if (vert->stage != PS_GFX_SHADER_VERTEX || frag->stage != PS_GFX_SHADER_FRAGMENT ||
+      vert->varyingFloats < 4 || vert->varyingFloats != frag->varyingFloats ||
+      vert->cpuVertex == nullptr || frag->cpuFragment == nullptr) {
+    return 0;
+  }
+  const int32_t token = state().nextPipeline++;
+  CpuPipeline pipe;
+  pipe.vp = vp;
+  pipe.sampleCount = sampleCount;
+  pipe.depthTest = depthTest;
+  pipe.depthWrite = depthWrite;
+  pipe.blendMode = blendMode;
+  pipe.isCustom = true;
+  pipe.primitiveKind = primitiveKind;
+  pipe.vertDesc = vert;
+  pipe.fragDesc = frag;
+  state().pipelines[token] = pipe;
   return token;
 }
 
@@ -663,8 +836,8 @@ void ps_gfx_viewport_begin_frame(int32_t vp, PsGfxCamera camera) {
   h->ensureBuffers();
 }
 
-int32_t ps_gfx_viewport_begin_pass(
-    int32_t vp, bool clearColor, bool clearDepth, int32_t /*sampleCount*/) {
+int32_t
+ps_gfx_viewport_begin_pass(int32_t vp, bool clearColor, bool clearDepth, int32_t /*sampleCount*/) {
   HeadlessVp *h = getVp(vp);
   if (h == nullptr) {
     return 0;
@@ -701,6 +874,24 @@ void ps_gfx_pass_set_texture(int32_t passToken, int32_t slot, int32_t texToken) 
   }
 }
 
+void ps_gfx_pass_set_uniforms(int32_t passToken, const void *bytes, size_t byteLen) {
+  auto it = state().passes.find(passToken);
+  if (it == state().passes.end() || !it->second.active) {
+    return;
+  }
+  if (bytes == nullptr || byteLen == 0) {
+    it->second.uniforms.clear();
+    return;
+  }
+  const auto *src = static_cast<const uint8_t *>(bytes);
+  it->second.uniforms.assign(src, src + byteLen);
+}
+
+void ps_gfx_pass_set_uniforms_addr(int32_t passToken, uint64_t bytesAddr, size_t byteLen) {
+  ps_gfx_pass_set_uniforms(
+      passToken, reinterpret_cast<const void *>(static_cast<uintptr_t>(bytesAddr)), byteLen);
+}
+
 void ps_gfx_pass_draw_mesh(int32_t passToken, int32_t meshToken, PsGfxMat4 model) {
   auto &st = state();
   auto psit = st.passes.find(passToken);
@@ -716,6 +907,48 @@ void ps_gfx_pass_draw_mesh(int32_t passToken, int32_t meshToken, PsGfxMat4 model
   auto pit = st.pipelines.find(psit->second.activePipeline);
   if (pit != st.pipelines.end()) {
     pipe = pit->second;
+  }
+  if (pipe.isCustom) {
+    const CpuMesh &m = mit->second;
+    primec::gfx::headless::CustomDrawTarget target;
+    target.width = h->width;
+    target.height = h->height;
+    target.color = h->color.data();
+    target.depth = h->depth.data();
+    target.depthTest = pipe.depthTest;
+    target.depthWrite = pipe.depthWrite;
+    target.blendMode = pipe.blendMode;
+    target.primitiveKind = pipe.primitiveKind;
+    target.boundTex0 = psit->second.boundTex[0];
+    target.vertDesc = pipe.vertDesc;
+    target.fragDesc = pipe.fragDesc;
+    if (!m.customVerts.empty() && m.customStride > 0) {
+      target.vertexBytes = m.customVerts.data();
+      target.vertexByteLen = m.customVerts.size();
+      target.vertexStride = m.customStride;
+    } else if (!m.tris.empty()) {
+      target.vertexBytes = reinterpret_cast<const uint8_t *>(m.tris.data());
+      target.vertexByteLen = m.tris.size() * sizeof(PsGfxMeshVertex);
+      target.vertexStride = sizeof(PsGfxMeshVertex);
+    }
+    target.uniformBytes = psit->second.uniforms.empty() ? nullptr : psit->second.uniforms.data();
+    target.uniformByteLen = psit->second.uniforms.size();
+    target.lookupCtx = &st;
+    target.lookupTex = [](const void *rawCtx,
+                          int32_t texToken,
+                          primec::gfx::headless::CustomTextureView &out) -> bool {
+      const auto *s = static_cast<const HeadlessGfxState *>(rawCtx);
+      auto tit = s->textures.find(texToken);
+      if (tit == s->textures.end() || tit->second.rgba.empty()) {
+        return false;
+      }
+      out.width = tit->second.width;
+      out.height = tit->second.height;
+      out.rgba = tit->second.rgba.data();
+      return true;
+    };
+    primec::gfx::headless::drawCustomShaderMesh(target);
+    return;
   }
   const CpuTexture *tex = nullptr;
   if (pipe.preset == PS_GFX_PRESET_TEXTURED && psit->second.boundTex[0] != 0) {
@@ -733,23 +966,66 @@ void ps_gfx_pass_draw_mesh(int32_t passToken, int32_t meshToken, PsGfxMat4 model
       const auto &a = m.tris[i];
       const auto &b = m.tris[i + 1];
       const auto &c = m.tris[i + 2];
-      h->drawLineWorld({a.px, a.py, a.pz}, {b.px, b.py, b.pz}, modelArr,
-                       a.r, a.g, a.b, a.a, 1.0f, pipe.depthTest, pipe.depthWrite, pipe.blendMode);
-      h->drawLineWorld({b.px, b.py, b.pz}, {c.px, c.py, c.pz}, modelArr,
-                       b.r, b.g, b.b, b.a, 1.0f, pipe.depthTest, pipe.depthWrite, pipe.blendMode);
-      h->drawLineWorld({c.px, c.py, c.pz}, {a.px, a.py, a.pz}, modelArr,
-                       c.r, c.g, c.b, c.a, 1.0f, pipe.depthTest, pipe.depthWrite, pipe.blendMode);
+      h->drawLineWorld({a.px, a.py, a.pz},
+                       {b.px, b.py, b.pz},
+                       modelArr,
+                       a.r,
+                       a.g,
+                       a.b,
+                       a.a,
+                       1.0f,
+                       pipe.depthTest,
+                       pipe.depthWrite,
+                       pipe.blendMode);
+      h->drawLineWorld({b.px, b.py, b.pz},
+                       {c.px, c.py, c.pz},
+                       modelArr,
+                       b.r,
+                       b.g,
+                       b.b,
+                       b.a,
+                       1.0f,
+                       pipe.depthTest,
+                       pipe.depthWrite,
+                       pipe.blendMode);
+      h->drawLineWorld({c.px, c.py, c.pz},
+                       {a.px, a.py, a.pz},
+                       modelArr,
+                       c.r,
+                       c.g,
+                       c.b,
+                       c.a,
+                       1.0f,
+                       pipe.depthTest,
+                       pipe.depthWrite,
+                       pipe.blendMode);
     }
   } else {
     const float debugAlpha = (pipe.preset == PS_GFX_PRESET_DEBUG) ? 0.55f : 1.0f;
     for (size_t i = 0; i + 2 < m.tris.size(); i += 3) {
-      h->drawTriangle(m.tris[i], m.tris[i + 1], m.tris[i + 2], modelArr,
-                      tex, debugAlpha, pipe.depthTest, pipe.depthWrite, pipe.blendMode);
+      h->drawTriangle(m.tris[i],
+                      m.tris[i + 1],
+                      m.tris[i + 2],
+                      modelArr,
+                      tex,
+                      debugAlpha,
+                      pipe.depthTest,
+                      pipe.depthWrite,
+                      pipe.blendMode);
     }
   }
   for (const auto &seg : m.lines) {
-    h->drawLineWorld({seg.ax, seg.ay, seg.az}, {seg.bx, seg.by, seg.bz}, modelArr,
-                     seg.r, seg.g, seg.b, seg.a, seg.width, pipe.depthTest, pipe.depthWrite, pipe.blendMode);
+    h->drawLineWorld({seg.ax, seg.ay, seg.az},
+                     {seg.bx, seg.by, seg.bz},
+                     modelArr,
+                     seg.r,
+                     seg.g,
+                     seg.b,
+                     seg.a,
+                     seg.width,
+                     pipe.depthTest,
+                     pipe.depthWrite,
+                     pipe.blendMode);
   }
   for (const auto &pt : m.points) {
     h->drawPointWorld(pt, modelArr, pipe.depthTest, pipe.depthWrite, pipe.blendMode);
@@ -809,11 +1085,11 @@ uint32_t ps_gfx_viewport_read_pixel(int32_t vp, int32_t x, int32_t y) {
   if (h == nullptr || x < 0 || y < 0 || x >= h->width || y >= h->height) {
     return 0u;
   }
-  const size_t p = (static_cast<size_t>(y) * static_cast<size_t>(h->width) + static_cast<size_t>(x)) * 4u;
+  const size_t p =
+      (static_cast<size_t>(y) * static_cast<size_t>(h->width) + static_cast<size_t>(x)) * 4u;
   return (static_cast<uint32_t>(h->color[p + 0]) << 24) |
          (static_cast<uint32_t>(h->color[p + 1]) << 16) |
-         (static_cast<uint32_t>(h->color[p + 2]) << 8) |
-         static_cast<uint32_t>(h->color[p + 3]);
+         (static_cast<uint32_t>(h->color[p + 2]) << 8) | static_cast<uint32_t>(h->color[p + 3]);
 }
 
 } // extern "C"

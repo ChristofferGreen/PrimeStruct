@@ -4,8 +4,10 @@
 #include "monomorph/TemplateMonomorphFallbackTypeInference.h"
 #include "monomorph/TemplateMonomorphImplicitTemplateInference.h"
 
+#include "primec/semantics/ShaderDefinitions.h"
 #include "primec/support/StdlibModuleDemand.h"
 
+#include <cctype>
 #include <optional>
 #include <string>
 #include <utility>
@@ -418,6 +420,163 @@ bool CFunctionConversion::convert(Expr &arg,
   construct.mutableTemplateArgs() = expected.front()->type.templateArgs;
   construct.mutableArgs().push_back(std::move(arg));
   construct.mutableArgNames().push_back(std::string("address"));
+  arg = std::move(construct);
+  return true;
+}
+
+namespace {
+
+bool isShaderHandleTypeName(const std::string &typeName, ShaderStageKind &stageOut) {
+  const std::string normalized = baseTypeName(typeName);
+  const std::string leaf = expectedTypePathLeaf(normalized);
+  if (leaf == "VertexShader" &&
+      (normalized == "VertexShader" || normalized == "/std/gfx/VertexShader")) {
+    stageOut = ShaderStageKind::Vertex;
+    return true;
+  }
+  if (leaf == "FragmentShader" &&
+      (normalized == "FragmentShader" || normalized == "/std/gfx/FragmentShader")) {
+    stageOut = ShaderStageKind::Fragment;
+    return true;
+  }
+  return false;
+}
+
+std::string resolveShaderCandidatePath(const Expr &arg, const ExpectedTypeScope &scope) {
+  const std::string &name = arg.name();
+  if (name.empty()) {
+    return {};
+  }
+  if (name.front() == '/') {
+    return scope.ctx.sourceDefs.count(name) > 0 ? name : std::string{};
+  }
+  std::string prefix = scope.namespacePrefix;
+  while (true) {
+    const std::string candidate = prefix.empty() ? ("/" + name) : (prefix + "/" + name);
+    if (scope.ctx.sourceDefs.count(candidate) > 0) {
+      return candidate;
+    }
+    if (prefix.empty()) {
+      break;
+    }
+    const std::size_t slash = prefix.find_last_of('/');
+    prefix = (slash == std::string::npos || slash == 0) ? std::string{} : prefix.substr(0, slash);
+  }
+  auto aliasIt = scope.ctx.importAliases.find(name);
+  if (aliasIt != scope.ctx.importAliases.end() && scope.ctx.sourceDefs.count(aliasIt->second) > 0) {
+    return aliasIt->second;
+  }
+  return {};
+}
+
+std::string sanitizeShaderGetterSuffix(const std::string &path) {
+  std::string out;
+  out.reserve(path.size());
+  for (char ch : path) {
+    if (std::isalnum(static_cast<unsigned char>(ch)) != 0 || ch == '_') {
+      out.push_back(ch);
+    } else {
+      out.push_back('_');
+    }
+  }
+  return out;
+}
+
+} // namespace
+
+bool ShaderConversion::enabled(const Context &ctx) const {
+  return ctx.sourceDefs.count("/std/gfx/VertexShader") > 0 ||
+         ctx.sourceDefs.count("/std/gfx/FragmentShader") > 0;
+}
+
+bool ShaderConversion::mayBeTarget(const std::string &typeName) const {
+  ShaderStageKind stage = ShaderStageKind::None;
+  return isShaderHandleTypeName(typeName, stage);
+}
+
+bool ShaderConversion::mayConvert(const Expr &arg, const ExpectedTypeScope &) const {
+  return !arg.isSpread && !arg.isBinding;
+}
+
+bool ShaderConversion::convert(Expr &arg,
+                               const std::vector<const ExpectedType *> &expected,
+                               const ExpectedTypeScope &scope,
+                               std::string &error) const {
+  ShaderStageKind wantStage = ShaderStageKind::None;
+  if (expected.size() != 1 || expected.front() == nullptr || !mayConvert(arg, scope) ||
+      !isShaderHandleTypeName(expected.front()->type.name, wantStage)) {
+    return true;
+  }
+  if (arg.isLambda) {
+    error = "a shader argument cannot be a lambda: pass a named [shader(vertex)] or "
+            "[shader(fragment)] function";
+    return false;
+  }
+  if (arg.kind() != Expr::Kind::Name) {
+    return true;
+  }
+  if (nameBinding(arg, scope) != nullptr) {
+    return true;
+  }
+  const std::string targetPath = resolveShaderCandidatePath(arg, scope);
+  if (targetPath.empty()) {
+    return true;
+  }
+  const Definition &targetDef = scope.ctx.sourceDefs.at(targetPath);
+  const ShaderStageKind actualStage = shaderStageKind(targetDef);
+  const std::string expectedLabel =
+      wantStage == ShaderStageKind::Vertex ? "[shader(vertex)]" : "[shader(fragment)]";
+  if (actualStage != wantStage) {
+    error = "shader argument '" + targetPath + "' must be marked " + expectedLabel;
+    return false;
+  }
+  const std::string getterName = "__ps_shader_addr_" + sanitizeShaderGetterSuffix(targetPath);
+  const std::string getterPath = "/" + getterName;
+  if (scope.ctx.outputPaths.count(getterPath) == 0) {
+    Definition getter;
+    getter.name = getterName;
+    getter.fullPath = getterPath;
+    getter.namespacePrefix = "";
+    getter.sourceLine = arg.sourceLine;
+    getter.sourceColumn = arg.sourceColumn;
+
+    Transform addr;
+    addr.name = "function_address";
+    addr.arguments.push_back("\"" + targetPath + "\"utf8");
+    getter.transforms.push_back(std::move(addr));
+
+    Transform ret;
+    ret.name = "return";
+    ret.templateArgs.push_back("u64");
+    getter.transforms.push_back(std::move(ret));
+
+    Transform eff;
+    eff.name = "effects";
+    getter.transforms.push_back(std::move(eff));
+
+    scope.ctx.outputPaths.insert(getterPath);
+    scope.ctx.sourceDefs.emplace(getterPath, getter);
+    scope.ctx.sourceDefsFamilyPathIndexValid = false;
+    scope.ctx.outputDefs.push_back(std::move(getter));
+  }
+
+  Expr addrCall;
+  addrCall.setKind(Expr::Kind::Call);
+  addrCall.setName(getterPath);
+  addrCall.setNamespacePrefix("");
+  addrCall.sourceLine = arg.sourceLine;
+  addrCall.sourceColumn = arg.sourceColumn;
+
+  Expr construct;
+  construct.setKind(Expr::Kind::Call);
+  construct.isBraceConstructor = true;
+  construct.setName(wantStage == ShaderStageKind::Vertex ? "/std/gfx/VertexShader"
+                                                         : "/std/gfx/FragmentShader");
+  construct.setNamespacePrefix("");
+  construct.sourceLine = arg.sourceLine;
+  construct.sourceColumn = arg.sourceColumn;
+  construct.mutableArgs().push_back(std::move(addrCall));
+  construct.mutableArgNames().push_back(std::string("handle"));
   arg = std::move(construct);
   return true;
 }
