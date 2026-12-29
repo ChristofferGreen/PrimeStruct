@@ -167,7 +167,6 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8079 | Handle Z3 `push canceled` under tiny `--prove-rlimit` as `solver_timeout` instead of exit 2 | deferred | verify-smt |
 | TODO-8080 | Decide `binary_search.prime` `decreases` under default `--prove-rlimit` on Z3 5.3.3 | deferred | verify-smt |
 | TODO-8081 | Reject `bounded(N)` under `--prove-strict` even on functions without loops | deferred | verify-smt |
 
@@ -880,19 +879,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8079: Handle Z3 `push canceled` under tiny `--prove-rlimit` as `solver_timeout` instead of exit 2
-  - owner: ai
-  - status: deferred
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-28
-  - phase: Formal Verification — Phase 3 follow-up (found by TODO-8009)
-  - parallel_track: verify-smt
-  - scope: On Z3 5.3.3, `primec --prove --prove-rlimit 1 tests/fixtures/prove/binary_search.prime` fails with exit 2 (`z3 rejected the script of /binary_search: (error "line 11 column 7: push canceled")`) instead of classifying the obligation as `unknown`/`solver_timeout` (whereas `--prove-rlimit 10000` classifies cleanly as `solver_timeout` with `reason: "canceled"`). Recognize Z3's `push canceled` error as budget exhaustion/`unknown` in `ProveSolver.cpp`.
-  - acceptance:
-    - `primec --prove --emit-diagnostics --prove-rlimit 1 tests/fixtures/prove/binary_search.prime` emits `solver_timeout` (not exit 2 script rejection)
-    - unit test in `prove_solver` covers the `push canceled` response form
-  - stop_rule: `ProveSolver.cpp` cancellation handling and test only.
 
 - [ ] TODO-8080: Decide `binary_search.prime` `decreases` under default `--prove-rlimit` on Z3 5.3.3
   - owner: ai
