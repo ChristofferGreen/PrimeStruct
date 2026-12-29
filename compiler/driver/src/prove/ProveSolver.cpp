@@ -97,6 +97,37 @@ public:
 };
 #endif
 
+bool isCanceledSolverError(const std::string &line) {
+  if (line.rfind("(error", 0) != 0) {
+    return false;
+  }
+  // Z3 reports resource-limit exhaustion during incremental commands (e.g. `(push 1)`) as an `(error "... canceled")`
+  // line rather than returning `unknown`.
+  for (const char *suffix : {"push canceled\")",
+                             "assert canceled\")",
+                             "check-sat canceled\")",
+                             "pop canceled\")",
+                             ": canceled\")"}) {
+    const std::string needle(suffix);
+    if (line.size() >= needle.size() &&
+        line.compare(line.size() - needle.size(), needle.size(), needle) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool isStackCanceledSolverError(const std::string &line) {
+  for (const char *suffix : {"push canceled\")", "pop canceled\")"}) {
+    const std::string needle(suffix);
+    if (line.size() >= needle.size() &&
+        line.compare(line.size() - needle.size(), needle.size(), needle) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 } // namespace
 
 std::optional<SolverInfo> findSolver(const std::string &requested,
@@ -237,12 +268,24 @@ std::vector<std::string> parseSolverAnswers(const std::string &output, std::stri
   std::vector<std::string> answers;
   std::stringstream lines(output);
   std::string line;
+  bool nextAnswerUnknown = false;
+  bool stackCanceled = false;
   while (std::getline(lines, line)) {
     while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) {
       line.pop_back();
     }
     if (line == "sat" || line == "unsat" || line == "unknown") {
-      answers.push_back(line);
+      if (stackCanceled || nextAnswerUnknown) {
+        answers.push_back("unknown");
+        nextAnswerUnknown = false;
+      } else {
+        answers.push_back(line);
+      }
+    } else if (isCanceledSolverError(line)) {
+      nextAnswerUnknown = true;
+      if (isStackCanceledSolverError(line)) {
+        stackCanceled = true;
+      }
     } else if (!line.empty() && problem.empty() &&
                (line.rfind("(error", 0) == 0 || line == "unsupported")) {
       problem = line;

@@ -137,6 +137,27 @@ TEST_CASE("the solver finds no vacuity in the fixtures") {
 }
 
 TEST_CASE("the solver's models are replayed and classified under --emit-diagnostics") {
+  // Exercise Z3's `push canceled` response form without requiring a live solver, and verify genuine SMT errors still
+  // fail with exit 2.
+  const RunResult fakePushCanceled =
+      runCommand("PROVE_FAKE_ANSWER=push-canceled PROVE_FAKE_REASON=canceled ./primec --prove "
+                 "--prove-no-cache "
+                 "--emit-diagnostics " +
+                 fakeSolverFlags() + " '" + fixture("index_of_max.prime") + "'");
+  CHECK(fakePushCanceled.exitCode == 1);
+  CHECK_FALSE(has(fakePushCanceled.err, "rejected the script"));
+  CHECK(
+      has(fakePushCanceled.out, "15 obligations: 0 proved, 0 failed, 15 unknown, 0 unsupported\n"));
+  CHECK(has(fakePushCanceled.err, "\"class\":\"solver_timeout\""));
+  CHECK(has(fakePushCanceled.err, "\"reason\":\"canceled\""));
+
+  const RunResult fakeSyntaxError =
+      runCommand("PROVE_FAKE_ANSWER=syntax-error ./primec --prove --prove-no-cache " +
+                 fakeSolverFlags() + " '" + fixture("index_of_max.prime") + "'");
+  CHECK(fakeSyntaxError.exitCode == 2);
+  CHECK(has(fakeSyntaxError.err, "rejected the script"));
+  CHECK(has(fakeSyntaxError.err, "unexpected token"));
+
   REQUIRE_SOLVER_OR_SKIP();
   // TODO-7726: the models of a real z3 or cvc5 (the parser was written against the documented forms, never run on one).
   const RunResult midpoint = prove("midpoint_i8.prime", "--emit-diagnostics");
@@ -153,9 +174,14 @@ TEST_CASE("the solver's models are replayed and classified under --emit-diagnost
   CHECK(has(callee.err, "\"class\":\"callee_contract_insufficient\""));
   CHECK(has(callee.err, "\"callee\":\"/clamp_positive\""));
   // A small budget makes the quantified obligations of binary_search `unknown`.
-  // z3 5.3.3 cancels inside `(push 1)` for tiny budgets (e.g. rlimit 1), so use 100 to stop inside `(check-sat)`.
   const RunResult timeout = prove("binary_search.prime", "--emit-diagnostics --prove-rlimit 100");
   CHECK(has(timeout.err, "\"class\":\"solver_timeout\""));
+  // z3 5.3.3 cancels inside `(push 1)` for tiny budgets (e.g. rlimit 1); treat that as `unknown` / `solver_timeout`.
+  const RunResult tinyBudget = prove("binary_search.prime", "--emit-diagnostics --prove-rlimit 1");
+  CHECK(tinyBudget.exitCode == 1);
+  CHECK_FALSE(has(tinyBudget.err, "rejected the script"));
+  CHECK(has(tinyBudget.err, "\"class\":\"solver_timeout\""));
+  CHECK(has(tinyBudget.err, "\"reason\":\"canceled\""));
 }
 
 TEST_CASE("parallel --prove-jobs 4 matches --prove-jobs 1 with real solver and populates cache") {

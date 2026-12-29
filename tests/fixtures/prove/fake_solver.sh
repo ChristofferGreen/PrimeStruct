@@ -2,7 +2,8 @@
 # A stand-in for an SMT solver, for the tests of `primec --prove` that run on a machine without one: it reads the script
 # on standard input and answers each (check-sat). It is no solver; it answers from the script's markers:
 #   - a check of an obligation answers `unsat`; PROVE_FAKE_ANSWER=sat|unknown makes the first one that answer;
-#     PROVE_FAKE_ANSWER=silent prints nothing.
+#     PROVE_FAKE_ANSWER=silent prints nothing; PROVE_FAKE_ANSWER=push-canceled prints Z3's `push canceled` error before
+#     an `unsat` line; PROVE_FAKE_ANSWER=syntax-error prints a genuine SMT error line before `unsat`.
 #   - a vacuity check (`; obligation N (vacuity-...)`) asks for satisfiability: it answers `sat`, except `unsat` when
 #     the query is trivially false (`(assert false)`, `(assert (not true))`, or a name defined as one of those), which
 #     is what an `ensure(true)` produces. It cannot decide a contradiction such as `require(x > 0, x < 0)` (a real solver
@@ -56,6 +57,16 @@ awk -v first="$answer" -v vac="${PROVE_FAKE_VACUITY:-}" -v sats="${PROVE_FAKE_SA
     next
   }
   /^\(check-sat\)/ {
+    if (first == "push-canceled") {
+      print "(error \"line 11 column 7: push canceled\")"
+      print "unsat"
+      next
+    }
+    if (first == "syntax-error") {
+      print "(error \"line 3 column 12: unexpected token\")"
+      print "unsat"
+      next
+    }
     if (current in satSet) { print "sat" }
     else if (current in unknownSet) { print "unknown" }
     else if (vacuity) {
