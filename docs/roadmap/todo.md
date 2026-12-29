@@ -174,14 +174,12 @@ of sync with them.
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
 - TODO-8092 (ssa-phi-coalesce): Add interference-checked phi-web coalescing for `SsaToPsir` and `WasmEmitterStructured` without `SSA -> PSIR -> SSA` round-tripping
-- TODO-8056 (simd-stdlib): Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels
 - TODO-8057 (simd-autovec): Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes
 
 ### Immediate Next 10
 
 1. TODO-8092
-2. TODO-8056
-3. TODO-8057
+2. TODO-8057
 
 
 ### Priority Lanes
@@ -190,7 +188,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
-- Portable 128-bit SIMD (simd-*): ready TODO-8056, TODO-8057
+- Portable 128-bit SIMD (simd-*): claimed TODO-8056; ready TODO-8057
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
 - Editor and UI: ready on macOS window TODO-6256, TODO-8001, TODO-7581; deferred TODO-5533 (Windows and Linux UI backends)
@@ -816,9 +814,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - Wasm `-O2` benchmark sum does not regress (especially `json_parse.prime`)
   - stop_rule: loop-carried `mem2reg`, phi/edge-copy tuning, and `if-convert` compatibility only.
 
-- [ ] TODO-8056: Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels
+- [~] TODO-8056: Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels
   - owner: ai
   - status: ready
+  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
   - created_at: 2026-12-23
   - phase: Portable 128-bit SIMD — Phase 3 (2026-12-23)
   - parallel_track: simd-stdlib
