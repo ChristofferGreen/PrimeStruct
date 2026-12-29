@@ -139,7 +139,7 @@ bool getBuiltinMemoryName(const Expr &expr, std::string &out) {
     return false;
   }
   return out == "alloc" || out == "free" || out == "realloc" || out == "at" || out == "at_unsafe" ||
-         out == "reinterpret";
+         out == "reinterpret" || out == "size_of";
 }
 
 bool getBuiltinPointerName(const Expr &expr, std::string &out) {

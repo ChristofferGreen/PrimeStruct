@@ -384,6 +384,12 @@ namespace std {
     return(readSliceMake<T>(vectorElementsFrom<T>(values, 0), values.field_count()))
   }
 
+  [public unsafe return<Slice<T, Write>> effects(none)]
+  vectorViewMut<T>([Vector<T> mut] values) {
+    vectorCheckShape<T>(values)
+    return(writeSliceMake<T>(vectorElementsFrom<T>(values, 0), values.field_count()))
+  }
+
   [public unsafe return<Slice<T, Read>> effects(none)]
   vectorSlice<T>([Vector<T>] values, [i32] start, [i32] end) {
     vectorCheckShape<T>(values)
@@ -470,6 +476,11 @@ namespace std {
 [public return<Slice<T, Read>> effects(none)]
 /std/collections/vector/view<T>([/std/collections/vector/Vector<T>] values) {
   return(/std/collections/vector/vectorView<T>(values))
+}
+
+[public return<Slice<T, Write>> effects(none)]
+/std/collections/vector/viewMut<T>([/std/collections/vector/Vector<T> mut] values) {
+  return(/std/collections/vector/vectorViewMut<T>(values))
 }
 
 [public return<Slice<T, Read>> effects(none)]

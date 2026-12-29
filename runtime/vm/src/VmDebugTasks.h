@@ -74,6 +74,18 @@ public:
                      std::string &error) override {
     return vm_detail::storeHeapByte(address, slotBytes(), locals, heap_, value, error);
   }
+  bool loadWidthMemory(IrForeignValueKind kind,
+                       uint64_t address,
+                       uint64_t &value,
+                       std::string &error) override {
+    return vm_detail::loadWidthMemory(kind, address, heap_, value, error);
+  }
+  bool storeWidthMemory(IrForeignValueKind kind,
+                        uint64_t address,
+                        uint64_t value,
+                        std::string &error) override {
+    return vm_detail::storeWidthMemory(kind, address, heap_, value, error);
+  }
   bool loadHeapSimd128(uint64_t address,
                        std::vector<uint64_t> &locals,
                        uint8_t alignExp,

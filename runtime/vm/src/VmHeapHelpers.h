@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "primec/ir/IrSimd.h"
+#include "primec/runtime/VmExecutionKernel.h"
 #include "primec/runtime/VmHeapCore.h"
 
 namespace primec::vm_detail {
@@ -61,5 +62,61 @@ bool storeHeapSimd128(uint64_t address,
                       uint8_t alignExp,
                       Simd128 value,
                       std::string &error);
+
+// LoadWidth / StoreWidth supporting both VM tagged byte-region addresses (HeapAllocBytes) and
+// raw machine addresses (AddressOfLocalBytes / foreign pointers).
+bool loadWidthMemory(IrForeignValueKind kind,
+                     uint64_t address,
+                     VmHeapCore &heap,
+                     uint64_t &value,
+                     std::string &error);
+bool storeWidthMemory(IrForeignValueKind kind,
+                      uint64_t address,
+                      VmHeapCore &heap,
+                      uint64_t value,
+                      std::string &error);
+
+inline bool dispatchFastWidthOpcode(IrOpcode op,
+                                    uint64_t imm,
+                                    VmKernelHost &host,
+                                    std::vector<uint64_t> &scratch,
+                                    std::string &error) {
+  const IrForeignValueKind kind = static_cast<IrForeignValueKind>(imm);
+  if (op == IrOpcode::LoadWidth) {
+    if (scratch.empty()) {
+      error = "IR stack underflow on load width";
+      return false;
+    }
+    uint64_t loaded = 0;
+    if (!host.loadWidthMemory(kind, scratch.back(), loaded, error)) {
+      return false;
+    }
+    scratch.back() = loaded;
+    return true;
+  }
+  if (scratch.size() < 2) {
+    error = "IR stack underflow on store width";
+    return false;
+  }
+  const uint64_t value = scratch.back();
+  scratch.pop_back();
+  if (!host.storeWidthMemory(kind, scratch.back(), value, error)) {
+    return false;
+  }
+  scratch.back() = value;
+  return true;
+}
+
+inline bool dispatchFastHostOrWidthOpcode(IrOpcode op,
+                                          const IrModule &module,
+                                          const IrInstruction &source,
+                                          VmKernelHost &host,
+                                          std::vector<uint64_t> &scratch,
+                                          std::string &error) {
+  if (op == IrOpcode::CallHost) {
+    return host.handleHostCall(module, source, scratch, error);
+  }
+  return dispatchFastWidthOpcode(op, source.imm, host, scratch, error);
+}
 
 } // namespace primec::vm_detail

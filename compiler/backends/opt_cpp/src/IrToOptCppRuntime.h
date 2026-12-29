@@ -337,6 +337,17 @@ inline uint64_t ps_store_u8(Rt &rt, uint64_t *frame, uint64_t base, size_t frame
   ps_byte_fault(rt, address, true);
 }
 
+inline void *ps_width_ptr(Rt &rt, uint64_t address, size_t bytes, bool write) {
+  if (!VmHeapCore::isByteAddress(address)) {
+    return reinterpret_cast<void *>(static_cast<uintptr_t>(address));
+  }
+  uint8_t *span = rt.heap.byteSpan(address, bytes, write);
+  if (span == nullptr) {
+    ps_byte_fault(rt, address, write);
+  }
+  return span;
+}
+
 // ---- text across the host boundary ----------------------------------------
 
 // A Text argument of a host call: the NUL-terminated bytes of a String's data block (0 is empty text) or

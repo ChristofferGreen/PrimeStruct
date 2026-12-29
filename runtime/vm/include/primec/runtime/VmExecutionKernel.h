@@ -103,6 +103,24 @@ public:
     error = "byte memory is not supported by this VM host";
     return false;
   }
+  // Width-sized C-layout memory access (LoadWidth, StoreWidth) supporting both VM tagged byte
+  // regions and raw machine addresses.
+  virtual bool
+  loadWidthMemory(IrForeignValueKind kind, uint64_t address, uint64_t &value, std::string &error) {
+    (void)kind;
+    (void)address;
+    (void)value;
+    error = "width memory access is not supported by this VM host";
+    return false;
+  }
+  virtual bool
+  storeWidthMemory(IrForeignValueKind kind, uint64_t address, uint64_t value, std::string &error) {
+    (void)kind;
+    (void)address;
+    (void)value;
+    error = "width memory access is not supported by this VM host";
+    return false;
+  }
   // 128-bit SIMD memory access (SimdLoad, SimdStore). Hosts with a byte heap override these to
   // validate null, alignment, and bounds via checkSimdMemoryAccess and transfer 16 little-endian bytes.
   virtual bool loadHeapSimd128(uint64_t address,

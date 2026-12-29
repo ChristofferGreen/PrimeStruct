@@ -10,9 +10,9 @@ std::string widthLoadExpression(IrForeignValueKind kind, const std::string &addr
   const IrForeignValueKind memory =
       kind == IrForeignValueKind::Pointer ? IrForeignValueKind::U64 : kind;
   const std::string type = foreignCType(memory);
-  return "[&]() { " + type +
-         " psv; std::memcpy(&psv, reinterpret_cast<const void *>(static_cast<uintptr_t>(" +
-         address + ")), sizeof psv); return " + foreignResultExpression(memory, "psv") + "; }()";
+  return "[&]() { " + type + " psv; std::memcpy(&psv, ps_width_ptr(rt, " + address +
+         ", sizeof psv, false), sizeof psv); return " + foreignResultExpression(memory, "psv") +
+         "; }()";
 }
 
 // The statement that writes the slot `value` cut to the width of `kind` at the machine address expression `address`.
@@ -22,8 +22,7 @@ widthStoreStatement(IrForeignValueKind kind, const std::string &address, const s
       kind == IrForeignValueKind::Pointer ? IrForeignValueKind::U64 : kind;
   const std::string type = foreignCType(memory);
   return "{ " + type + " psv = " + foreignArgumentExpression(memory, "(" + value + ")") +
-         "; std::memcpy(reinterpret_cast<void *>(static_cast<uintptr_t>(" + address +
-         ")), &psv, sizeof psv); }";
+         "; std::memcpy(ps_width_ptr(rt, " + address + ", sizeof psv, true), &psv, sizeof psv); }";
 }
 
 bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,

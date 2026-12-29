@@ -1,5 +1,6 @@
 #include "VmFastKernel.h"
 #include "VmFastKernelProgram.h"
+#include "VmHeapHelpers.h"
 #include "VmFastKernelSimd.h"
 
 #include "primec/ir/IrCfg.h"
@@ -1118,8 +1119,9 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
         if (ok) {
           std::copy(frameLocalsCopy.begin(), frameLocalsCopy.end(), locals);
         }
-      } else if (op == IrOpcode::CallHost) {
-        ok = host.handleHostCall(module, *inst.source, scratch, error);
+      } else if (op == IrOpcode::CallHost || op == IrOpcode::LoadWidth ||
+                 op == IrOpcode::StoreWidth) {
+        ok = dispatchFastHostOrWidthOpcode(op, module, *inst.source, host, scratch, error);
       } else {
         error = "unknown IR opcode";
       }

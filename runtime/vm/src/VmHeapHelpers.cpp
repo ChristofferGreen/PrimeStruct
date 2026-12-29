@@ -1,4 +1,5 @@
 #include "VmHeapHelpers.h"
+#include "VmForeignMemory.h"
 
 namespace primec::vm_detail {
 
@@ -196,6 +197,52 @@ bool storeHeapSimd128(uint64_t address,
     span[i] = static_cast<uint8_t>((value.lo >> (i * 8)) & 0xFFu);
     span[i + 8] = static_cast<uint8_t>((value.hi >> (i * 8)) & 0xFFu);
   }
+  return true;
+}
+
+bool loadWidthMemory(IrForeignValueKind kind,
+                     uint64_t address,
+                     VmHeapCore &heap,
+                     uint64_t &value,
+                     std::string &error) {
+  if (!VmHeapCore::isByteAddress(address)) {
+    value = loadForeignMemory(kind, address);
+    return true;
+  }
+  const size_t bytes = foreignMemoryBytes(kind);
+  uint8_t *span = heap.byteSpan(address, bytes);
+  if (span == nullptr) {
+    if (VmHeapCore::isForeignAddress(address)) {
+      error = heap.foreignFault(address, bytes, false);
+    } else {
+      error = "invalid byte address in IR: " + std::to_string(address);
+    }
+    return false;
+  }
+  value = loadForeignMemory(kind, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(span)));
+  return true;
+}
+
+bool storeWidthMemory(IrForeignValueKind kind,
+                      uint64_t address,
+                      VmHeapCore &heap,
+                      uint64_t value,
+                      std::string &error) {
+  if (!VmHeapCore::isByteAddress(address)) {
+    storeForeignMemory(kind, address, value);
+    return true;
+  }
+  const size_t bytes = foreignMemoryBytes(kind);
+  uint8_t *span = heap.byteSpan(address, bytes);
+  if (span == nullptr) {
+    if (VmHeapCore::isForeignAddress(address)) {
+      error = heap.foreignFault(address, bytes, true);
+    } else {
+      error = "invalid byte address in IR: " + std::to_string(address);
+    }
+    return false;
+  }
+  storeForeignMemory(kind, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(span)), value);
   return true;
 }
 

@@ -228,6 +228,19 @@ std::string TypeCheckerInference::inferStructReturnPointerTargetTypeText(
     return resolveBindingTargetTypeText(pointerExpr.args().front());
   }
 
+  std::string memoryBuiltin;
+  if (getBuiltinMemoryName(pointerExpr, memoryBuiltin)) {
+    if ((memoryBuiltin == "at_unsafe" && pointerExpr.args().size() == 2) ||
+        (memoryBuiltin == "at" && pointerExpr.args().size() == 3) ||
+        (memoryBuiltin == "realloc" && pointerExpr.args().size() == 2)) {
+      return inferStructReturnPointerTargetTypeText(pointerExpr.args().front(), params, locals);
+    }
+    if ((memoryBuiltin == "alloc" || memoryBuiltin == "reinterpret") &&
+        pointerExpr.templateArgs().size() == 1 && pointerExpr.args().size() == 1) {
+      return pointerExpr.templateArgs().front();
+    }
+  }
+
   auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(pointerExpr));
   if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return {};

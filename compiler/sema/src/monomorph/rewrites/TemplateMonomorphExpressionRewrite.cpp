@@ -381,9 +381,11 @@ bool rewriteVectorViewMethod(Expr &expr,
     return false;
   }
   const bool viewForm = expr.name() == "view" && expr.args().size() == 1;
+  const bool fullSliceForm =
+      (expr.name() == "slice" || expr.name() == "sliceMut") && expr.args().size() == 1;
   const bool sliceForm =
       (expr.name() == "slice" || expr.name() == "sliceMut") && expr.args().size() == 3;
-  if (!viewForm && !sliceForm) {
+  if (!viewForm && !fullSliceForm && !sliceForm) {
     return false;
   }
   const Expr &receiver = expr.args().front();
@@ -421,9 +423,11 @@ bool rewriteVectorViewMethod(Expr &expr,
       if (expr.sourceName().empty()) {
         expr.setSourceName(expr.name());
       }
-      const std::string helper = expr.name() == "view"
-                                     ? "arrayView"
-                                     : (expr.name() == "slice" ? "arraySlice" : "arraySliceMut");
+      const std::string helper =
+          (expr.name() == "view" || (fullSliceForm && expr.name() == "slice"))
+              ? "arrayView"
+              : (fullSliceForm ? "arrayViewMut"
+                               : (expr.name() == "slice" ? "arraySlice" : "arraySliceMut"));
       expr.setName(std::string(collection_helpers::kCanonicalSlicePrefix) + helper);
       expr.isMethodCall = false;
       expr.mutableTemplateArgs().push_back(arrayElement);
@@ -446,7 +450,9 @@ bool rewriteVectorViewMethod(Expr &expr,
   if (expr.sourceName().empty()) {
     expr.setSourceName(expr.name());
   }
-  expr.setName(std::string(collection_helpers::kCanonicalVectorPrefix) + expr.name());
+  const std::string targetName =
+      fullSliceForm ? (expr.name() == "slice" ? "view" : "viewMut") : expr.name();
+  expr.setName(std::string(collection_helpers::kCanonicalVectorPrefix) + targetName);
   expr.isMethodCall = false;
   expr.mutableTemplateArgs().push_back(receiverInfo.typeTemplateArg);
   return true;

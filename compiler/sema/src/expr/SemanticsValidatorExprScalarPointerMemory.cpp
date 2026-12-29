@@ -346,6 +346,18 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
     if (hasNamedArguments(expr.argNames())) {
       return failScalarPointerMemoryBuiltin(builtinName + " does not accept named arguments");
     }
+    if (builtinName == "size_of") {
+      if (expr.templateArgs().size() != 1) {
+        return failScalarPointerMemoryBuiltin("size_of requires exactly one template argument");
+      }
+      if (!expr.args().empty()) {
+        return failScalarPointerMemoryBuiltin("size_of does not take value arguments");
+      }
+      if (!validateMemoryTargetType(expr.templateArgs().front())) {
+        return false;
+      }
+      return true;
+    }
     if (builtinName == "alloc") {
       if (expr.templateArgs().size() != 1) {
         return failScalarPointerMemoryBuiltin("alloc requires exactly one template argument");

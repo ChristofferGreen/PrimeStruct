@@ -115,6 +115,9 @@ ReturnKind TypeCheckerInference::inferScalarBuiltinReturnKind(
     if (builtinName == "free") {
       return ReturnKind::Void;
     }
+    if (builtinName == "size_of") {
+      return ReturnKind::Int;
+    }
     return ReturnKind::Unknown;
   }
 

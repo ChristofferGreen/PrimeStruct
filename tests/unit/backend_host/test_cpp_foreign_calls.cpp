@@ -149,8 +149,7 @@ TEST_CASE(
     const std::string source = scratch("c_layout_flat_optcpp.cpp");
     const CompileResult compiled = compile("optcpp", fixture("c_layout_flat.prime"), source, flag);
     REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
-    CHECK(readFile(source).find("reinterpret_cast<const void *>(static_cast<uintptr_t>(") !=
-          std::string::npos);
+    CHECK(readFile(source).find("ps_width_ptr(rt, ") != std::string::npos);
   }
 }
 

@@ -119,6 +119,27 @@ struct PerBodyLoweringResetState {
   }
 };
 
+bool exprUsesCLayoutBytes(const ir_lowerer::HirExprView &expr) {
+  if (expr.kind() == ir_lowerer::HirExprKind::Call) {
+    const std::string_view name = expr.name();
+    if (name == "size_of" || name == "/std/intrinsics/memory/size_of" || name == "sliceBytes" ||
+        name == "/std/ffi/sliceBytes") {
+      return true;
+    }
+  }
+  for (const auto &arg : expr.args()) {
+    if (exprUsesCLayoutBytes(arg)) {
+      return true;
+    }
+  }
+  for (const auto &body : expr.bodyArguments()) {
+    if (exprUsesCLayoutBytes(body)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 } // namespace
 
 bool IrLowerer::lower(const HirModule &hirModule,
@@ -175,7 +196,8 @@ bool IrLowerer::lower(const HirModule &hirModule,
   }
   // `layout(c)` structs are C bytes on the optimized C++ emitters and on arm64 native; every other target keeps slots.
   // The VM runs C memory opcodes too (calls into C go through its foreign bridge), so a program that declares C functions
-  // keeps its `layout(c)` structs as C bytes there as well; one that does not keeps slots, as every VM program did.
+  // or queries C-layout byte sizes (`size_of` / `sliceBytes`) keeps its `layout(c)` structs as C bytes there as well;
+  // one that does not keeps slots, as every VM program did.
   bool declaresForeignFunctions = false;
   if (validationTarget == IrValidationTarget::Vm) {
     for (const ir_lowerer::HirDefinitionView definition : programView.definitions) {
@@ -183,6 +205,23 @@ bool IrLowerer::lower(const HirModule &hirModule,
           externMetadata(definition).symbol.rfind("__ps_", 0) != 0) {
         declaresForeignFunctions = true;
         break;
+      }
+      const std::string_view defPath = definition.fullPath;
+      if (defPath.find("/sliceBytes") != std::string_view::npos &&
+          defPath.find("__t") != std::string_view::npos) {
+        declaresForeignFunctions = true;
+        break;
+      }
+      if (defPath.rfind("/std/ffi/", 0) != 0) {
+        for (const auto &stmt : definition.statements) {
+          if (exprUsesCLayoutBytes(stmt)) {
+            declaresForeignFunctions = true;
+            break;
+          }
+        }
+        if (declaresForeignFunctions) {
+          break;
+        }
       }
     }
   }

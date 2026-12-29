@@ -421,7 +421,10 @@ struct Checker {
         }
       }
     }
-    static constexpr std::array<std::string_view, 15> Makers = {"view",
+    static constexpr std::array<std::string_view, 18> Makers = {"view",
+                                                                "viewMut",
+                                                                "arrayView",
+                                                                "arrayViewMut",
                                                                 "slice",
                                                                 "sliceMut",
                                                                 "readOnly",

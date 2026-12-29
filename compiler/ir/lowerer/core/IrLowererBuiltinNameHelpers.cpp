@@ -320,8 +320,9 @@ bool getBuiltinMemoryName(const HirExprView &expr, std::string &out) {
   if (normalized.find('/') != std::string::npos) {
     return false;
   }
-  if (normalized == "alloc" || normalized == "free" || normalized == "realloc" || normalized == "at" ||
-      normalized == "at_unsafe" || normalized == "reinterpret") {
+  if (normalized == "alloc" || normalized == "free" || normalized == "realloc" ||
+      normalized == "at" || normalized == "at_unsafe" || normalized == "reinterpret" ||
+      normalized == "size_of") {
     out = normalized;
     return true;
   }

@@ -272,6 +272,16 @@ cPtrLenMut([WriteSlice<u8>] bytes) {
   return(CPtrLen{[address] convert<u64>(bytes.dataUnsafe()), [count] convert<u64>(bytes.count())})
 }
 
+// Reinterprets a contiguous slice of `u8` or a flat `[struct layout(c)]` struct as raw bytes with zero copy.
+[public unsafe_api return<ReadSlice<u8>> effects(none) summary("Borrow a contiguous C-layout or u8 slice as raw bytes with zero copy.")]
+sliceBytes<T>([ReadSlice<T>] items) {
+  [i32] stride{/std/intrinsics/memory/size_of<T>()}
+  [Pointer<T>] ptr{items.dataUnsafe()}
+  return(readSliceMake<u8>(
+      /std/intrinsics/memory/reinterpret<u8>(ptr),
+      items.count() * stride))
+}
+
 [public struct]
 CLenPtr() {
   [u64] address{0}

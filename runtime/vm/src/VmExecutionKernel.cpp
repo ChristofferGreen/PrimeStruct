@@ -242,7 +242,53 @@ template <bool TrackEvents>
       return VmKernelStepOutcome::Fault;
     }
     const uint64_t address = stack.back();
-    stack.back() = loadForeignMemory(static_cast<IrForeignValueKind>(inst.imm), address);
+    uint64_t loaded = 0;
+    if (!host.loadWidthMemory(static_cast<IrForeignValueKind>(inst.imm), address, loaded, error)) {
+      return VmKernelStepOutcome::Fault;
+    }
+    stack.back() = loaded;
+    ip += 1;
+    return VmKernelStepOutcome::Continue;
+  }
+  case IrOpcode::CmpNeI64: {
+    if (stack.size() < 2) {
+      error = "IR stack underflow on compare";
+      return VmKernelStepOutcome::Fault;
+    }
+    const uint64_t rhs = stack.back();
+    stack.pop_back();
+    stack.back() = (stack.back() != rhs) ? 1u : 0u;
+    ip += 1;
+    return VmKernelStepOutcome::Continue;
+  }
+  case IrOpcode::CmpLtU64: {
+    if (stack.size() < 2) {
+      error = "IR stack underflow on compare";
+      return VmKernelStepOutcome::Fault;
+    }
+    const uint64_t rhs = stack.back();
+    stack.pop_back();
+    stack.back() = (stack.back() < rhs) ? 1u : 0u;
+    ip += 1;
+    return VmKernelStepOutcome::Continue;
+  }
+  case IrOpcode::CmpGeU64: {
+    if (stack.size() < 2) {
+      error = "IR stack underflow on compare";
+      return VmKernelStepOutcome::Fault;
+    }
+    const uint64_t rhs = stack.back();
+    stack.pop_back();
+    stack.back() = (stack.back() >= rhs) ? 1u : 0u;
+    ip += 1;
+    return VmKernelStepOutcome::Continue;
+  }
+  case IrOpcode::SextI32: {
+    if (stack.empty()) {
+      error = "IR stack underflow on sext";
+      return VmKernelStepOutcome::Fault;
+    }
+    stack.back() = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(stack.back())));
     ip += 1;
     return VmKernelStepOutcome::Continue;
   }
@@ -253,7 +299,10 @@ template <bool TrackEvents>
     }
     const uint64_t value = stack.back();
     stack.pop_back();
-    storeForeignMemory(static_cast<IrForeignValueKind>(inst.imm), stack.back(), value);
+    if (!host.storeWidthMemory(
+            static_cast<IrForeignValueKind>(inst.imm), stack.back(), value, error)) {
+      return VmKernelStepOutcome::Fault;
+    }
     stack.back() = value;
     ip += 1;
     return VmKernelStepOutcome::Continue;
@@ -649,6 +698,10 @@ template <bool TrackEvents>
       }
       ip += 1;
       return VmKernelStepOutcome::Continue;
+    }
+    if (inst.op == IrOpcode::Trap) {
+      error = "trap";
+      return VmKernelStepOutcome::Fault;
     }
     error = "unknown IR opcode";
     return VmKernelStepOutcome::Fault;

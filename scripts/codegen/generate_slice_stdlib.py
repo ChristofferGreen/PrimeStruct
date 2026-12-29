@@ -500,6 +500,11 @@ ARRAY_VIEWS = '''
     return(readSliceMake<T>(location(at_unsafe(values, 0i32)), count(values)))
   }
 
+  [public unsafe return<WriteSlice<T>> effects(none)]
+  arrayViewMut<T>([Reference<array<T>> mut] values) {
+    return(writeSliceMake<T>(location(at_unsafe(values, 0i32)), count(values)))
+  }
+
   [public unsafe return<ReadSlice<T>> effects(none)]
   arraySlice<T>([Reference<array<T>>] values, [i32] start, [i32] end) {
     [ReadSlice<T>] whole{arrayView<T>(values)}

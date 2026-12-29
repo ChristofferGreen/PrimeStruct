@@ -178,6 +178,42 @@ bool isUnderNestedTemplateRoot(const std::string &basePath,
   return false;
 }
 
+bool isSliceTemplateBasePath(std::string_view basePath) {
+  const std::string_view prefix = collection_helpers::kCanonicalSlicePrefix;
+  if (!basePath.starts_with(prefix)) {
+    return false;
+  }
+  const std::string_view leaf = basePath.substr(prefix.size());
+  return leaf == "ReadSlice" || leaf == "WriteSlice";
+}
+
+bool isSliceComparableOnlyMethod(std::string_view basePath, std::string_view defPath) {
+  if (!isSliceTemplateBasePath(basePath)) {
+    return false;
+  }
+  if (defPath.size() <= basePath.size() + 1 || defPath[basePath.size()] != '/') {
+    return false;
+  }
+  const std::string_view leaf = defPath.substr(basePath.size() + 1);
+  return leaf == "find" || leaf == "rfind" || leaf == "contains" || leaf == "occurrences" ||
+         leaf == "equals" || leaf == "compare" || leaf == "startsWith" || leaf == "endsWith" ||
+         leaf == "findSlice" || leaf == "splitCount" || leaf == "splitPart" || leaf == "sort";
+}
+
+bool isStructTemplateArg(const std::string &arg, const Context &ctx) {
+  const auto check = [&](const std::string &path) {
+    const auto it = ctx.sourceDefs.find(path);
+    return it != ctx.sourceDefs.end() && isStructDefinition(it->second);
+  };
+  if (check(arg)) {
+    return true;
+  }
+  if (!arg.empty() && arg.front() != '/' && check("/" + arg)) {
+    return true;
+  }
+  return false;
+}
+
 bool specializeTemplateDefinitionFamily(const std::string &basePath,
                                         const TemplateArgumentBinding &templateBinding,
                                         const std::string &specializedBasePath,
@@ -188,6 +224,15 @@ bool specializeTemplateDefinitionFamily(const std::string &basePath,
                                         std::string &error) {
   const std::string requestedBy = ctx.currentDefinitionPath;
   std::vector<Definition> family = collectTemplateSpecializationFamily(basePath, ctx);
+  if (isSliceTemplateBasePath(basePath) && resolvedArgs.size() == 1 &&
+      isStructTemplateArg(resolvedArgs[0], ctx)) {
+    family.erase(std::remove_if(family.begin(),
+                                family.end(),
+                                [&](const Definition &def) {
+                                  return isSliceComparableOnlyMethod(basePath, def.fullPath);
+                                }),
+                 family.end());
+  }
   // Rewrite the base definition first: its methods read field types of the instance through `this`
   // (`ident(this.base)` infers from the field), so the instance struct is registered before they are rewritten.
   size_t baseOriginalIndex = 0;

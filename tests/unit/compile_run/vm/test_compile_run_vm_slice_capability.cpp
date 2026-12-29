@@ -306,4 +306,140 @@ main() {
   CHECK(runCommand(runCmd) == 10);
 }
 
+TEST_CASE("0-arg slice() and sliceMut() work alongside 2-arg slice on vectors") {
+  const std::string source = R"(
+import /std/collections/*
+import /std/collections/slice/*
+
+[return<int> effects(heap_alloc)]
+main() {
+  [vector<i32> mut] ints{vector<i32>(10i32, 20i32, 30i32)}
+  [Slice<i32, Read>] intsRead{ints.slice()}
+  if(intsRead.count() != 3i32 || intsRead[1i32] != 20i32) {
+    return(1)
+  }
+  [Slice<i32, Write> mut] intsWrite{ints.sliceMut()}
+  intsWrite.set(1i32, 99i32)
+  if(ints[1i32] != 99i32) {
+    return(2)
+  }
+  [Slice<i32, Read>] intsMid{ints.slice(1i32, 3i32)}
+  if(intsMid.count() != 2i32 || intsMid[0i32] != 99i32) {
+    return(3)
+  }
+
+  [vector<u32> mut] words{vector<u32>(5u32, 9u32)}
+  [Slice<u32, Write> mut] wordsWrite{words.sliceMut()}
+  wordsWrite.set(0i32, 12u32)
+  if(words[0i32] != 12u32) {
+    return(4)
+  }
+
+  [vector<f32> mut] floats{vector<f32>(1.5f32, 2.5f32)}
+  [Slice<f32, Read>] floatsRead{floats.slice()}
+  if(floatsRead.count() != 2i32 || floatsRead[1i32] != 2.5f32) {
+    return(5)
+  }
+  return(42)
+}
+)";
+  const std::string srcPath = writeTemp("vm_slice_zero_arg_vector.prime", source);
+  const std::string runVmCmd = "./primec --emit=vm " + srcPath + " --entry /main";
+  CHECK(runCommand(runVmCmd) == 42);
+}
+
+TEST_CASE("sliceBytes exposes contiguous C-layout bytes on vm and optexe") {
+  const std::string source = R"(
+import /std/collections/*
+import /std/collections/slice/*
+import /std/ffi/*
+
+[struct layout(c)]
+Vertex() {
+  [public f32] px{0.0f32}
+  [public f32] py{0.0f32}
+  [public f32] pz{0.0f32}
+  [public u32] rgba{0u32}
+}
+
+[unsafe return<int> effects(heap_alloc)]
+main() {
+  [vector<Vertex> mut] verts{}
+  verts.push(Vertex{[px] 1.0f32, [py] 2.0f32, [pz] 3.0f32, [rgba] 0x11223344u32})
+  verts.push(Vertex{[px] 4.0f32, [py] 5.0f32, [pz] 6.0f32, [rgba] 0xAABBCCDDu32})
+  [Slice<Vertex, Read>] vs{verts.slice()}
+  [ReadSlice<u8>] bytes{/std/ffi/sliceBytes<Vertex>(vs)}
+  if(bytes.count() != 32i32) {
+    return(1)
+  }
+  if(bytes.at(0i32) != 0x00u8 || bytes.at(1i32) != 0x00u8 ||
+     bytes.at(2i32) != 0x80u8 || bytes.at(3i32) != 0x3Fu8) {
+    return(2)
+  }
+  if(bytes.at(12i32) != 0x44u8 || bytes.at(13i32) != 0x33u8 ||
+     bytes.at(14i32) != 0x22u8 || bytes.at(15i32) != 0x11u8) {
+    return(3)
+  }
+  if(bytes.at(16i32) != 0x00u8 || bytes.at(17i32) != 0x00u8 ||
+     bytes.at(18i32) != 0x80u8 || bytes.at(19i32) != 0x40u8) {
+    return(4)
+  }
+  if(bytes.at(28i32) != 0xDDu8 || bytes.at(29i32) != 0xCCu8 ||
+     bytes.at(30i32) != 0xBBu8 || bytes.at(31i32) != 0xAAu8) {
+    return(5)
+  }
+  return(42)
+}
+)";
+  const std::string srcPath = writeTemp("vm_slice_bytes_layout_c.prime", source);
+  const std::string exePath = (testScratchPath("") / "vm_slice_bytes_layout_c_optexe").string();
+  CHECK(runCommand("./primec --emit=vm " + srcPath + " --entry /main") == 42);
+  CHECK(runCommand("./primec --emit=optexe " + srcPath + " --entry /main -o " + exePath) == 0);
+  CHECK(runCommand(exePath) == 42);
+}
+
+TEST_CASE("sliceBytes supports u8 and rejects non-layout(c) structs") {
+  const std::string u8Source = R"(
+import /std/collections/*
+import /std/collections/slice/*
+import /std/ffi/*
+
+[unsafe return<int> effects(heap_alloc)]
+main() {
+  [vector<u8> mut] raw{}
+  raw.push(7u8)
+  raw.push(19u8)
+  [ReadSlice<u8>] bytes{/std/ffi/sliceBytes<u8>(raw.slice())}
+  if(bytes.count() != 2i32 || bytes.at(0i32) != 7u8 || bytes.at(1i32) != 19u8) {
+    return(1)
+  }
+  return(0)
+}
+)";
+  const std::string u8Path = writeTemp("vm_slice_bytes_u8.prime", u8Source);
+  CHECK(runCommand("./primec --emit=vm " + u8Path + " --entry /main") == 0);
+
+  const std::string badSource = R"(
+import /std/collections/*
+import /std/collections/slice/*
+import /std/ffi/*
+
+[struct]
+NotCLayout() {
+  [public f32] x{0.0f32}
+}
+
+[unsafe return<int> effects(heap_alloc)]
+main() {
+  [vector<NotCLayout> mut] items{}
+  items.push(NotCLayout{[x] 1.0f32})
+  [ReadSlice<u8>] bytes{/std/ffi/sliceBytes<NotCLayout>(items.slice())}
+  return(bytes.count())
+}
+)";
+  std::string err;
+  CHECK(compileErrorOf("vm_slice_bytes_non_layout_c_rejected", badSource, err) == 2);
+  CHECK(err.find("size_of requires u8 or a flat layout(c) struct type") != std::string::npos);
+}
+
 TEST_SUITE_END();

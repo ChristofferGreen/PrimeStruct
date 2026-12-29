@@ -1,4 +1,5 @@
 #include "core/IrLowererFunctionEmitter.h"
+#include "operators/IrLowererMemoryCLayoutHelpers.h"
 #include "structs/IrLowererCLayoutStruct.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
@@ -627,19 +628,16 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
           .emit((kind == LocalInfo::ValueKind::Int32) ? IrOpcode::PushI32 : IrOpcode::PushI64,
                 static_cast<uint64_t>(value));
     };
-    if (builtin == "free") {
-      if (!expr.templateArgs().empty()) {
-        error = "free does not take template arguments";
-        return false;
-      }
-      if (expr.args().size() != 1) {
-        error = "free requires exactly one argument";
-        return false;
-      }
-      if (!emitExpr(expr.args().front(), localsIn)) {
-        return false;
-      }
-      IrLowererFunctionEmitter(instructions).emit(IrOpcode::HeapFree, 0);
+    if (bool sizeOfHandled = false; !tryEmitMemorySizeOfBuiltin(
+            expr, builtin, resolveStructTypeName, instructions, error, sizeOfHandled)) {
+      return false;
+    } else if (sizeOfHandled) {
+      return true;
+    }
+    if (bool simpleHandled = false; !tryEmitMemoryFreeOrReinterpret(
+            expr, builtin, localsIn, emitExpr, instructions, error, simpleHandled)) {
+      return false;
+    } else if (simpleHandled) {
       return true;
     }
     if (builtin == "realloc") {
@@ -772,17 +770,17 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
       emitPointerIndexOutOfBounds();
       patchJumpToHere(instructions, jumpIndexInRange);
 
-      int32_t slotCountMultiplier = 1;
       const std::string structTypeName = inferPointerStructTypePath(expr.args()[0],
                                                                     localsIn,
                                                                     inferStructExprPath,
                                                                     resolveStructTypeName,
                                                                     resolveStructFieldInfo,
                                                                     context.currentScopePath);
-      if (!structTypeName.empty()) {
-        if (!resolveStructSlotCount(structTypeName, slotCountMultiplier)) {
-          return false;
-        }
+      bool strideOk = true;
+      const int32_t elementStrideBytes =
+          resolveMemoryElementStrideBytes(structTypeName, resolveStructSlotCount, strideOk);
+      if (!strideOk) {
+        return false;
       }
 
       IrLowererFunctionEmitter(instructions)
@@ -790,7 +788,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
       IrLowererFunctionEmitter(instructions)
           .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
       if (!pointerTargetsBytes(expr.args()[0], context)) {
-        pushIndexConst(indexKind, slotCountMultiplier * IrSlotBytesI32);
+        pushIndexConst(indexKind, elementStrideBytes);
         IrLowererFunctionEmitter(instructions).emit(mulForIndex(indexKind), 0);
       }
       IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
@@ -819,40 +817,27 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
         return false;
       }
 
-      int32_t slotCountMultiplier = 1;
       const std::string structTypeName = inferPointerStructTypePath(expr.args()[0],
                                                                     localsIn,
                                                                     inferStructExprPath,
                                                                     resolveStructTypeName,
                                                                     resolveStructFieldInfo,
                                                                     context.currentScopePath);
-      if (!structTypeName.empty()) {
-        if (!resolveStructSlotCount(structTypeName, slotCountMultiplier)) {
-          return false;
-        }
+      bool strideOk = true;
+      const int32_t elementStrideBytes =
+          resolveMemoryElementStrideBytes(structTypeName, resolveStructSlotCount, strideOk);
+      if (!strideOk) {
+        return false;
       }
 
       if (!pointerTargetsBytes(expr.args()[0], context)) {
-        pushIndexConst(indexKind, slotCountMultiplier * IrSlotBytesI32);
+        pushIndexConst(indexKind, elementStrideBytes);
         IrLowererFunctionEmitter(instructions).emit(mulForIndex(indexKind), 0);
       }
       IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
       return true;
     }
-    if (builtin == "reinterpret") {
-      if (expr.templateArgs().size() != 1) {
-        error = "reinterpret requires exactly one template argument";
-        return false;
-      }
-      if (expr.args().size() != 1) {
-        error = "reinterpret requires exactly one argument";
-        return false;
-      }
-      if (!emitExpr(expr.args().front(), localsIn)) {
-        return false;
-      }
-      return true;
-    }
+
     if (builtin != "alloc") {
       error = "native backend does not support memory intrinsic: " + builtin;
       return false;
@@ -902,6 +887,9 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
       if (resolvedStructType.empty()) {
         error = unsupportedAllocTargetMessage(targetTypeName);
         return false;
+      }
+      if (tryEmitCLayoutHeapAlloc(resolvedStructType, countKind, instructions)) {
+        return true;
       }
       if (!resolveStructSlotCount(resolvedStructType, slotCountMultiplier)) {
         return false;

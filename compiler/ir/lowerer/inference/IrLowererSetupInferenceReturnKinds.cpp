@@ -304,8 +304,11 @@ inferPointerBuiltinCallReturnKind(const HirExprView &expr,
     std::string memoryBuiltin;
     if (!getBuiltinMemoryName(expr, memoryBuiltin) ||
         (memoryBuiltin != "alloc" && memoryBuiltin != "realloc" && memoryBuiltin != "at" &&
-         memoryBuiltin != "at_unsafe")) {
+         memoryBuiltin != "at_unsafe" && memoryBuiltin != "size_of")) {
       return PointerBuiltinCallReturnKindResolution::NotMatched;
+    }
+    if (memoryBuiltin == "size_of") {
+      kindOut = LocalInfo::ValueKind::Int32;
     }
     if (memoryBuiltin == "alloc" && expr.templateArgs().size() == 1) {
       kindOut = valueKindFromTypeName(expr.templateArgs().front());
