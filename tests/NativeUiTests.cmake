@@ -579,3 +579,12 @@ add_test(
 )
 set_tests_properties(PrimeStruct_gfx_viewport_shader_headless PROPERTIES TIMEOUT 180)
 
+# Pure VM --test execution of [shader(vertex)] / [shader(fragment)] + Texture.sample(Uv{...}).
+add_test(
+  NAME PrimeStruct_gfx_viewport_shader_vm
+  COMMAND $<TARGET_FILE:primec> --test ${CMAKE_SOURCE_DIR}/tests/fixtures/gfx/shader_vm_test.prime
+)
+set_tests_properties(PrimeStruct_gfx_viewport_shader_vm
+                     PROPERTIES TIMEOUT 120
+                     ENVIRONMENT "PRIMESTRUCT_STDLIB=${CMAKE_SOURCE_DIR}/stdlib")
+

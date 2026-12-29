@@ -1120,8 +1120,9 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
           std::copy(frameLocalsCopy.begin(), frameLocalsCopy.end(), locals);
         }
       } else if (op == IrOpcode::CallHost || op == IrOpcode::LoadWidth ||
-                 op == IrOpcode::StoreWidth) {
-        ok = dispatchFastHostOrWidthOpcode(op, module, *inst.source, host, scratch, error);
+                 op == IrOpcode::StoreWidth || op == IrOpcode::AddressOfLocalBytes) {
+        ok = dispatchFastHostOrWidthOpcode(
+            op, module, *inst.source, host, scratch, error, locals, current->localCount);
       } else {
         error = "unknown IR opcode";
       }

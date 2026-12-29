@@ -1,0 +1,82 @@
+import /std/gfx/viewport/*
+import /std/math/*
+
+[struct layout(c)]
+VmVertex() {
+  [f32] px{0.0f32}
+  [f32] py{0.0f32}
+  [f32] pz{0.0f32}
+  [f32] u{0.0f32}
+  [f32] v{0.0f32}
+}
+
+[struct layout(c)]
+VmUniforms() {
+  [f32] tintR{1.0f32}
+  [f32] tintG{0.5f32}
+  [f32] tintB{0.25f32}
+  [f32] scale{2.0f32}
+}
+
+[struct layout(c)]
+VmVarying() {
+  [f32] cx{0.0f32}
+  [f32] cy{0.0f32}
+  [f32] cz{0.0f32}
+  [f32] cw{1.0f32}
+  [f32] u{0.0f32}
+  [f32] v{0.0f32}
+}
+
+[shader(vertex) return<VmVarying> effects(none)]
+vm_vert([VmVertex] vert, [VmUniforms] uni) {
+  return(VmVarying{
+      [cx] vert.px * uni.scale,
+      [cy] vert.py * uni.scale,
+      [cz] vert.pz,
+      [cw] 1.0f32,
+      [u] vert.u,
+      [v] vert.v})
+}
+
+[shader(fragment) return<FragmentColor> effects(none)]
+vm_frag([VmVarying] frag, [VmUniforms] uni, [Texture] tex) {
+  [FragmentColor] c{tex.sample(Uv{[u] frag.u, [v] frag.v})}
+  [f32] ndotl{/std/math/max(0.5f32, 0.0f32)}
+  return(FragmentColor{
+      [r] c.r * uni.tintR * ndotl,
+      [g] c.g * uni.tintG * ndotl,
+      [b] c.b * uni.tintB * ndotl,
+      [a] 1.0f32})
+}
+
+[test return<i32> effects(none)]
+shader_functions_run_on_vm() {
+  [VmVertex] v{VmVertex{[px] 0.5f32, [py] -0.25f32, [pz] 0.2f32, [u] 0.25f32, [v] 0.75f32}}
+  [VmUniforms] u{VmUniforms{[tintR] 1.0f32, [tintG] 0.5f32, [tintB] 0.25f32, [scale] 2.0f32}}
+  [VmVarying] vo{vm_vert(v, u)}
+  [Texture] t{Texture{[token] 0i32, [width] 1i32, [height] 1i32}}
+  [FragmentColor] fc{vm_frag(vo, u, t)}
+  if(vo.cx != 1.0f32) {
+    return(1i32)
+  }
+  if(vo.cy != -0.5f32) {
+    return(2i32)
+  }
+  if(vo.u != 0.25f32) {
+    return(3i32)
+  }
+  if(fc.r != 0.5f32) {
+    return(4i32)
+  }
+  if(fc.g != 0.25f32) {
+    return(5i32)
+  }
+  if(fc.b != 0.125f32) {
+    return(6i32)
+  }
+  if(fc.a != 1.0f32) {
+    return(7i32)
+  }
+  return(0i32)
+}

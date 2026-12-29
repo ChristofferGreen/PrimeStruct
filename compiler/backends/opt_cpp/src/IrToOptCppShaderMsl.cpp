@@ -3,6 +3,7 @@
 #include "primec/ir/IrOpcodeTable.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstdint>
 #include <sstream>
 #include <string>
@@ -14,8 +15,8 @@ namespace primec::optcpp {
 namespace {
 
 constexpr const char *kTextureSamplePath = "/std/gfx/Texture/sample";
-constexpr uint32_t kMslMemSlots = 64u;
-constexpr uint32_t kMslByteArena = 1024u;
+constexpr uint32_t kMslMemSlots = 128u;
+constexpr uint32_t kMslByteArena = 2048u;
 
 std::string mslFnName(size_t index) {
   return "ps_msl_fn_" + std::to_string(index);
@@ -291,9 +292,15 @@ bool emitSsaInstMsl(std::ostringstream &out,
   case IrOpcode::PushI32:
   case IrOpcode::PushI64:
   case IrOpcode::PushF32:
-  case IrOpcode::PushF64:
     emitAssign(std::to_string(inst.imm) + "ul");
     return true;
+  case IrOpcode::PushF64: {
+    // Metal GPUs lack `double`: narrow IEEE-754 f64 constants to f32 slot bits.
+    const double asDouble = std::bit_cast<double>(inst.imm);
+    const uint32_t asFloatBits = std::bit_cast<uint32_t>(static_cast<float>(asDouble));
+    emitAssign(std::to_string(static_cast<uint64_t>(asFloatBits)) + "ul");
+    return true;
+  }
   case IrOpcode::LoadLocal:
     if (frameMode) {
       emitAssign("mem[base + " + std::to_string(inst.imm) + "u]");
@@ -344,6 +351,24 @@ bool emitSsaInstMsl(std::ostringstream &out,
   case IrOpcode::DivI32:
     emitAssign("ps_slot_i32(ps_div_i32(ps_i32(" + arg(0) + "), ps_i32(" + arg(1) + ")))");
     return true;
+  case IrOpcode::NegI32:
+    emitAssign("ps_slot_i32(-ps_i32(" + arg(0) + "))");
+    return true;
+  case IrOpcode::AndI32:
+    emitAssign("ps_slot_i32(ps_i32(" + arg(0) + ") & ps_i32(" + arg(1) + "))");
+    return true;
+  case IrOpcode::OrI32:
+    emitAssign("ps_slot_i32(ps_i32(" + arg(0) + ") | ps_i32(" + arg(1) + "))");
+    return true;
+  case IrOpcode::XorI32:
+    emitAssign("ps_slot_i32(ps_i32(" + arg(0) + ") ^ ps_i32(" + arg(1) + "))");
+    return true;
+  case IrOpcode::ShlI32:
+    emitAssign("ps_slot_i32(ps_i32(" + arg(0) + ") << (uint(ps_i32(" + arg(1) + ")) & 31u))");
+    return true;
+  case IrOpcode::ShrI32:
+    emitAssign("ps_slot_i32(ps_i32(" + arg(0) + ") >> (uint(ps_i32(" + arg(1) + ")) & 31u))");
+    return true;
   case IrOpcode::AddI64:
     emitAssign(arg(0) + " + " + arg(1));
     return true;
@@ -359,22 +384,55 @@ bool emitSsaInstMsl(std::ostringstream &out,
   case IrOpcode::DivU64:
     emitAssign("ps_div_u64(" + arg(0) + ", " + arg(1) + ")");
     return true;
+  case IrOpcode::NegI64:
+    emitAssign("ulong(-ps_s64(" + arg(0) + "))");
+    return true;
+  case IrOpcode::SextI32:
+    emitAssign("ulong(long(ps_i32(" + arg(0) + ")))");
+    return true;
+  case IrOpcode::ZextU8:
+    emitAssign("(" + arg(0) + " & 0xFFul)");
+    return true;
+  case IrOpcode::AndI64:
+    emitAssign("(" + arg(0) + " & " + arg(1) + ")");
+    return true;
+  case IrOpcode::OrI64:
+    emitAssign("(" + arg(0) + " | " + arg(1) + ")");
+    return true;
+  case IrOpcode::XorI64:
+    emitAssign("(" + arg(0) + " ^ " + arg(1) + ")");
+    return true;
+  case IrOpcode::ShlI64:
+    emitAssign("(" + arg(0) + " << (" + arg(1) + " & 63ul))");
+    return true;
+  case IrOpcode::ShrI64:
+    emitAssign("ulong(ps_s64(" + arg(0) + ") >> (" + arg(1) + " & 63ul))");
+    return true;
+  case IrOpcode::ShrU64:
+    emitAssign("(" + arg(0) + " >> (" + arg(1) + " & 63ul))");
+    return true;
   case IrOpcode::AddF32:
+  case IrOpcode::AddF64:
     emitAssign(binaryF32("+", arg(0), arg(1)));
     return true;
   case IrOpcode::SubF32:
+  case IrOpcode::SubF64:
     emitAssign(binaryF32("-", arg(0), arg(1)));
     return true;
   case IrOpcode::MulF32:
+  case IrOpcode::MulF64:
     emitAssign(binaryF32("*", arg(0), arg(1)));
     return true;
   case IrOpcode::DivF32:
+  case IrOpcode::DivF64:
     emitAssign(binaryF32("/", arg(0), arg(1)));
     return true;
   case IrOpcode::NegF32:
+  case IrOpcode::NegF64:
     emitAssign("ps_slot_f32(-ps_f32(" + arg(0) + "))");
     return true;
   case IrOpcode::FmaF32:
+  case IrOpcode::FmaF64:
     emitAssign("ps_slot_f32(fma(ps_f32(" + arg(0) + "), ps_f32(" + arg(1) + "), ps_f32(" + arg(2) +
                ")))");
     return true;
@@ -427,40 +485,56 @@ bool emitSsaInstMsl(std::ostringstream &out,
     emitAssign(cmpU64(">=", arg(0), arg(1)));
     return true;
   case IrOpcode::CmpEqF32:
+  case IrOpcode::CmpEqF64:
     emitAssign(cmpF32("==", arg(0), arg(1)));
     return true;
   case IrOpcode::CmpNeF32:
+  case IrOpcode::CmpNeF64:
     emitAssign(cmpF32("!=", arg(0), arg(1)));
     return true;
   case IrOpcode::CmpLtF32:
+  case IrOpcode::CmpLtF64:
     emitAssign(cmpF32("<", arg(0), arg(1)));
     return true;
   case IrOpcode::CmpLeF32:
+  case IrOpcode::CmpLeF64:
     emitAssign(cmpF32("<=", arg(0), arg(1)));
     return true;
   case IrOpcode::CmpGtF32:
+  case IrOpcode::CmpGtF64:
     emitAssign(cmpF32(">", arg(0), arg(1)));
     return true;
   case IrOpcode::CmpGeF32:
+  case IrOpcode::CmpGeF64:
     emitAssign(cmpF32(">=", arg(0), arg(1)));
     return true;
   case IrOpcode::ConvertI32ToF32:
+  case IrOpcode::ConvertI32ToF64:
     emitAssign("ps_slot_f32(float(ps_i32(" + arg(0) + ")))");
     return true;
   case IrOpcode::ConvertI64ToF32:
+  case IrOpcode::ConvertI64ToF64:
     emitAssign("ps_slot_f32(float(ps_s64(" + arg(0) + ")))");
     return true;
   case IrOpcode::ConvertU64ToF32:
+  case IrOpcode::ConvertU64ToF64:
     emitAssign("ps_slot_f32(float(" + arg(0) + "))");
     return true;
   case IrOpcode::ConvertF32ToI32:
+  case IrOpcode::ConvertF64ToI32:
     emitAssign("ps_slot_i32(ps_f32_to_i32(ps_f32(" + arg(0) + ")))");
     return true;
   case IrOpcode::ConvertF32ToI64:
+  case IrOpcode::ConvertF64ToI64:
     emitAssign("ulong(long(ps_f32_to_i32(ps_f32(" + arg(0) + "))))");
     return true;
   case IrOpcode::ConvertF32ToU64:
+  case IrOpcode::ConvertF64ToU64:
     emitAssign("ps_f32_to_u64(ps_f32(" + arg(0) + "))");
+    return true;
+  case IrOpcode::ConvertF32ToF64:
+  case IrOpcode::ConvertF64ToF32:
+    emitAssign(arg(0));
     return true;
   case IrOpcode::Call:
   case IrOpcode::CallVoid: {
@@ -497,13 +571,13 @@ bool emitSsaInstMsl(std::ostringstream &out,
     }
     return true;
   case IrOpcode::ReturnVoid:
-    out << "      top = base;\n      return 0ul;\n";
+    out << "      top = base; byteTop = byteBase;\n      return 0ul;\n";
     return true;
   case IrOpcode::ReturnI32:
   case IrOpcode::ReturnI64:
   case IrOpcode::ReturnF32:
   case IrOpcode::ReturnF64:
-    out << "      top = base;\n      return " << arg(0) << ";\n";
+    out << "      top = base; byteTop = byteBase;\n      return " << arg(0) << ";\n";
     return true;
   default:
     error = "MSL shader lowering encountered unsupported IR opcode #" +

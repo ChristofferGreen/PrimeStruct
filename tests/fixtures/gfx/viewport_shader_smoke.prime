@@ -1,5 +1,6 @@
 import /std/collections/*
 import /std/gfx/viewport/*
+import /std/math/*
 import /std/ui/canvas/*
 import /std/ui/native/*
 
@@ -49,10 +50,12 @@ demo_vert([ShaderVertex] vert, [ShaderUniforms] uni) {
 [shader(fragment) return<FragmentColor> effects(none)]
 demo_frag([ShaderVarying] frag, [ShaderUniforms] uni, [Texture] tex) {
   [FragmentColor] c{tex.sample(Uv{[u] frag.u, [v] frag.v})}
+  [f32] lightLen{/std/math/sqrt(0.0f32 * 0.0f32 + 3.0f32 * 3.0f32 + 4.0f32 * 4.0f32)}
+  [f32] ndotl{/std/math/max(4.0f32 / lightLen, 0.2f32)}
   return(FragmentColor{
-      [r] c.r * uni.tintR,
-      [g] c.g * uni.tintG,
-      [b] c.b * uni.tintB,
+      [r] c.r * uni.tintR * ndotl,
+      [g] c.g * uni.tintG * ndotl,
+      [b] c.b * uni.tintB * ndotl,
       [a] 1.0f32})
 }
 

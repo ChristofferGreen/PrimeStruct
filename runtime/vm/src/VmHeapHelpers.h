@@ -112,9 +112,19 @@ inline bool dispatchFastHostOrWidthOpcode(IrOpcode op,
                                           const IrInstruction &source,
                                           VmKernelHost &host,
                                           std::vector<uint64_t> &scratch,
-                                          std::string &error) {
+                                          std::string &error,
+                                          uint64_t *locals = nullptr,
+                                          size_t localCount = 0) {
   if (op == IrOpcode::CallHost) {
     return host.handleHostCall(module, source, scratch, error);
+  }
+  if (op == IrOpcode::AddressOfLocalBytes) {
+    if (locals == nullptr || static_cast<size_t>(source.imm) >= localCount) {
+      error = "invalid local index in IR";
+      return false;
+    }
+    scratch.push_back(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&locals[source.imm])));
+    return true;
   }
   return dispatchFastWidthOpcode(op, source.imm, host, scratch, error);
 }
