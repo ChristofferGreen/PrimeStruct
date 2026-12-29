@@ -879,9 +879,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
 
-- [ ] TODO-8081: Reject `bounded(N)` under `--prove-strict` even on functions without loops
+- [~] TODO-8081: Reject `bounded(N)` under `--prove-strict` even on functions without loops
   - owner: ai
   - status: deferred
+  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
   - created_at: 2026-12-28
   - phase: Formal Verification — Phase 3 follow-up (found by TODO-8009)
   - parallel_track: verify-smt
