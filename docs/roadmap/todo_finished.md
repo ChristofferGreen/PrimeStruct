@@ -3698,6 +3698,7 @@ are left unarchived.
 | TODO-8105 | Enable full `u32` (alongside `u8`) VM and lowering support across struct methods, `Vector<u32>`, `ReadSlice... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8106 | Add 0-arg `vector<T>.slice()` / `sliceMut()` contiguous `layout(c)` `ReadSlice<T>` views and `Buffer<T>.upl... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8107 | Implement `/std/gfx` `Viewport`, `Pass`, `Mesh`, `Texture` and `Canvas.placeViewport` over `ps_gfx_metal` a... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
+| TODO-8108 | Lower `[shader(vertex)]` and `[shader(fragment)]` functions to Metal MSL and CPU headless execution in `/st... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 
 <!-- INDEX-END -->
 

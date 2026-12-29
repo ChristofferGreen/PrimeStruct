@@ -163,7 +163,6 @@ of sync with them.
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
 | TODO-8103 | Replace 223 `std::vector<IrInstruction> &` lowerer parameters with a persistent `IrLowererFunctionEmitter &` per function | deferred | ssa-lowerer |
 | TODO-8104 | Back persistent `IrLowererFunctionEmitter` with a stateful stack-to-SSA `SsaBuilder` adapter | blocked | ssa-lowerer |
-| TODO-8108 | Lower `[shader(vertex)]` and `[shader(fragment)]` functions to Metal MSL and CPU headless execution in `/std/gfx` `Pipeline` | ready | std-gfx-viewport |
 
 ### Ready Now
 
@@ -185,7 +184,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
 - Editor and UI: ready on macOS window TODO-6256, TODO-8001, TODO-7581; deferred TODO-5533 (Windows and Linux UI backends)
-- Native 3D graphics and Viewport (`std-gfx-viewport`): claimed TODO-8108
 - Startup (wait on a person): ready TODO-5603, TODO-6019; deferred TODO-5821
 - macOS manual check (needs macOS and a person): deferred TODO-5545
 - HTTPS: ready TODO-6359 (idle machine), TODO-6367 (public machine)
@@ -199,7 +197,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 1. Unclaimed ready leaves in the order of Immediate Next 10; a leaf with a `claimed_by` belongs to its worker.
 2. Direct SSA lowering and optimizer lane: TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861.
-3. Native 3D graphics and Viewport lane: TODO-8108.
+3. Native 3D graphics and Viewport lane:.
 4. SSA backends and wrap-opcode retirement: TODO-7391 -> TODO-7392, TODO-7393 -> TODO-6862.
 5. Native runtime and numeric parity lane (needs Linux x86_64): TODO-7492 -> TODO-6866; TODO-7546; TODO-6318 -> TODO-6315; TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
 6. Waiting on a person, real window, or idle/public machine: TODO-5603, TODO-6019, TODO-6256, TODO-6359, TODO-6367, TODO-7581, TODO-8001, TODO-5545, TODO-5821, TODO-6563, TODO-6716, TODO-6888, TODO-6612.
@@ -817,16 +815,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - lowered `SsaModule` passes `verifySsaModule` across corpus and benchmarks with full backend parity
   - stop_rule: `SsaBuilder`-backed `IrLowererFunctionEmitter` and tests only.
-
-- [~] TODO-8108: Lower `[shader(vertex)]` and `[shader(fragment)]` functions to Metal MSL and CPU headless execution in `/std/gfx` `Pipeline`
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (shader-msl-cpu), 2026-12-29
-  - created_at: 2026-12-29
-  - phase: Native 3D graphics & Viewport
-  - parallel_track: std-gfx-viewport
-  - scope: Validate `[shader(vertex)]` and `[shader(fragment)]` pure (`effects(none)`) functions in semantics, lower them in `opt_cpp` to embedded Metal Shading Language (MSL) compiled by `ps_gfx_metal` AND native CPU callables executed per-vertex/per-fragment by `ps_gfx_headless` (and directly runnable on the VM in `primec --test`), support `Texture.sample(uv)` in both MSL and CPU software sampling, and wire `Viewport.createPipeline(...)` in `/std/gfx`.
-  - acceptance:
-    - PrimeStruct-authored `[shader(vertex)]` and `[shader(fragment)]` functions run in `primec --test` on the VM, rasterize deterministically in `ps_gfx_headless`, and compile/render on Metal GPU in `ps_gfx_metal`
-    - negative diagnostics cover impure or ill-typed `[shader(...)]` definitions; `./scripts/compile.sh --release` passes
-  - stop_rule: `[shader(vertex)]`/`[shader(fragment)]` validation, MSL + CPU lowering, `Texture.sample`, `Viewport.createPipeline`, and tests only.
