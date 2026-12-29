@@ -163,6 +163,10 @@ of sync with them.
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
 | TODO-8103 | Replace 223 `std::vector<IrInstruction> &` lowerer parameters with a persistent `IrLowererFunctionEmitter &` per function | deferred | ssa-lowerer |
 | TODO-8104 | Back persistent `IrLowererFunctionEmitter` with a stateful stack-to-SSA `SsaBuilder` adapter | blocked | ssa-lowerer |
+| TODO-8105 | Enable full `u32` (alongside `u8`) VM and lowering support across struct methods, `Vector<u32>`, `ReadSlice<u32>`, `pick`, and `/std/math` | ready | std-gfx-viewport |
+| TODO-8106 | Add 0-arg `vector<T>.slice()` / `sliceMut()` contiguous `layout(c)` `ReadSlice<T>` views and `Buffer<T>.upload(ReadSlice<T>)` | blocked | std-gfx-viewport |
+| TODO-8107 | Implement `/std/gfx` `Viewport`, `Pass`, `Mesh`, `Texture` and `Canvas.placeViewport` over `ps_gfx_metal` and `ps_gfx_headless` | blocked | std-gfx-viewport |
+| TODO-8108 | Lower `[shader(vertex)]` and `[shader(fragment)]` functions to Metal MSL and CPU headless execution in `/std/gfx` `Pipeline` | blocked | std-gfx-viewport |
 
 ### Ready Now
 
@@ -184,6 +188,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
 - Editor and UI: ready on macOS window TODO-6256, TODO-8001, TODO-7581; deferred TODO-5533 (Windows and Linux UI backends)
+- Native 3D graphics and Viewport (`std-gfx-viewport`): claimed TODO-8105; blocked TODO-8106 (after TODO-8105) -> TODO-8107 (after TODO-8106) -> TODO-8108 (after TODO-8107)
 - Startup (wait on a person): ready TODO-5603, TODO-6019; deferred TODO-5821
 - macOS manual check (needs macOS and a person): deferred TODO-5545
 - HTTPS: ready TODO-6359 (idle machine), TODO-6367 (public machine)
@@ -197,10 +202,11 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 1. Unclaimed ready leaves in the order of Immediate Next 10; a leaf with a `claimed_by` belongs to its worker.
 2. Direct SSA lowering and optimizer lane: TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861.
-3. SSA backends and wrap-opcode retirement: TODO-7391 -> TODO-7392, TODO-7393 -> TODO-6862.
-4. Native runtime and numeric parity lane (needs Linux x86_64): TODO-7492 -> TODO-6866; TODO-7546; TODO-6318 -> TODO-6315; TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
-5. Waiting on a person, real window, or idle/public machine: TODO-5603, TODO-6019, TODO-6256, TODO-6359, TODO-6367, TODO-7581, TODO-8001, TODO-5545, TODO-5821, TODO-6563, TODO-6716, TODO-6888, TODO-6612.
-6. Deferred waiting on a decision or trigger: TODO-5533, TODO-6393, TODO-6153, TODO-6438, TODO-6446, TODO-5932, TODO-6276, TODO-6277, TODO-6305, TODO-6356, TODO-6306.
+3. Native 3D graphics and Viewport lane: TODO-8105 -> TODO-8106 -> TODO-8107 -> TODO-8108.
+4. SSA backends and wrap-opcode retirement: TODO-7391 -> TODO-7392, TODO-7393 -> TODO-6862.
+5. Native runtime and numeric parity lane (needs Linux x86_64): TODO-7492 -> TODO-6866; TODO-7546; TODO-6318 -> TODO-6315; TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
+6. Waiting on a person, real window, or idle/public machine: TODO-5603, TODO-6019, TODO-6256, TODO-6359, TODO-6367, TODO-7581, TODO-8001, TODO-5545, TODO-5821, TODO-6563, TODO-6716, TODO-6888, TODO-6612.
+7. Deferred waiting on a decision or trigger: TODO-5533, TODO-6393, TODO-6153, TODO-6438, TODO-6446, TODO-5932, TODO-6276, TODO-6277, TODO-6305, TODO-6356, TODO-6306, TODO-8103, TODO-8104.
 
 ### Task Blocks
 
@@ -814,3 +820,55 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - lowered `SsaModule` passes `verifySsaModule` across corpus and benchmarks with full backend parity
   - stop_rule: `SsaBuilder`-backed `IrLowererFunctionEmitter` and tests only.
+
+- [~] TODO-8105: Enable full `u32` (alongside `u8`) VM and lowering support across struct methods, `Vector<u32>`, `ReadSlice<u32>`, `pick`, and `/std/math`
+  - owner: ai
+  - status: ready
+  - claimed_by: antigravity (u32-vm-support), 2026-12-29
+  - created_at: 2026-12-29
+  - phase: Native 3D graphics & Viewport
+  - parallel_track: std-gfx-viewport
+  - scope: `IrLowererUnsupportedScalarScan.cpp` still blocks `u32` whenever a program uses `u32` inside `Vector<u32>`, `ReadSlice<u32>`, `WriteSlice<u32>`, `Maybe<u32>`, `Result<u32, E>`, `pick`/`match`, `/std/math` (`min`/`max`/`clamp`), or struct methods touching collection/memory helpers. Graduate `u32` out of `isUnsupportedScalarName` (matching `u8`), complete any remaining unsigned 32-bit lowering across IR/VM/`optcpp`/native/Wasm, and verify `u8` and `u32` inside struct methods, `Vector`, `ReadSlice`, and `[struct layout(c)]` across VM and `optexe`.
+  - acceptance:
+    - `u32` and `u8` compile and run identically on VM, `optexe`, native, and Wasm across struct methods, `Vector<u32>`/`Vector<u8>`, `ReadSlice<u32>`/`ReadSlice<u8>`, `Maybe`, `pick`, and `/std/math/min`/`max`/`clamp`
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: `u32`/`u8` lowering, runtime parity, and tests only.
+
+- [ ] TODO-8106: Add 0-arg `vector<T>.slice()` / `sliceMut()` contiguous `layout(c)` `ReadSlice<T>` views and `Buffer<T>.upload(ReadSlice<T>)`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-8105
+  - created_at: 2026-12-29
+  - phase: Native 3D graphics & Viewport
+  - parallel_track: std-gfx-viewport
+  - scope: Add 0-arg `.slice()` (-> `ReadSlice<T>`) and `.sliceMut()` (-> `WriteSlice<T>`) on `Vector<T>` / `vector<T>` alongside existing 2-arg subrange `.slice(start, end)`, ensure `[struct layout(c)]` elements in `Vector<T>` expose contiguous C-layout storage to `ReadSlice<T>` / `sliceBytes<T>` across `optexe` and VM host/FFI calls, and add `/std/gfx` `Buffer<T>.upload([ReadSlice<T>] values)`.
+  - acceptance:
+    - `verts.slice()` on `vector<MyLayoutCStruct>` borrows contiguous elements with zero copy and round-trips through `Buffer<T>.upload` and `sliceBytes` on VM and `optexe`
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: 0-arg `vector.slice()` / `sliceMut()`, `layout(c)` contiguous slice view, `Buffer<T>.upload(ReadSlice<T>)`, and tests only.
+
+- [ ] TODO-8107: Implement `/std/gfx` `Viewport`, `Pass`, `Mesh`, `Texture` and `Canvas.placeViewport` over `ps_gfx_metal` and `ps_gfx_headless`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-8106
+  - created_at: 2026-12-29
+  - phase: Native 3D graphics & Viewport
+  - parallel_track: std-gfx-viewport
+  - scope: Add idiomatic `camelCase` `/std/gfx` `Viewport`, `Pass` (`beginPass` / `beginOverlayPass`), `Mesh` (`setTriangles` / `setLines` / `setPoints` / `setVertices` over `ReadSlice<T>`), `Texture` (`fromImage` / `fromFile` / `fromRgba8`), and `Canvas.placeViewport(viewport, x, y, width, height)` backed by `runtime/gfx` (`ps_gfx_metal` 4x-MSAA `CAMetalLayer` underlay on macOS and `ps_gfx_headless` deterministic software Z-buffer composited into headless `Canvas` SVG/PNG snapshots), while keeping v1 `Window`/`Swapchain`/`draw_mesh` compatibility shims green and keeping non-gfx `/std/ui` targets free of `Metal.framework`.
+  - acceptance:
+    - `/std/gfx` `Viewport` + `Canvas.placeViewport` renders 3D triangles, lines, points, textures, and depth-cleared overlays on both `ps_gfx_metal` and `ps_gfx_headless` (embedded PNG in headless SVG snapshots)
+    - existing v1 `/std/gfx` spinning-cube conformance and non-Metal UI startup rules stay green under `./scripts/compile.sh --release`
+  - stop_rule: `/std/gfx` `Viewport`/`Pass`/`Mesh`/`Texture`, `Canvas.placeViewport`, `runtime/gfx` Metal + headless backends, and tests only.
+
+- [ ] TODO-8108: Lower `[shader(vertex)]` and `[shader(fragment)]` functions to Metal MSL and CPU headless execution in `/std/gfx` `Pipeline`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-8107
+  - created_at: 2026-12-29
+  - phase: Native 3D graphics & Viewport
+  - parallel_track: std-gfx-viewport
+  - scope: Validate `[shader(vertex)]` and `[shader(fragment)]` pure (`effects(none)`) functions in semantics, lower them in `opt_cpp` to embedded Metal Shading Language (MSL) compiled by `ps_gfx_metal` AND native CPU callables executed per-vertex/per-fragment by `ps_gfx_headless` (and directly runnable on the VM in `primec --test`), support `Texture.sample(uv)` in both MSL and CPU software sampling, and wire `Viewport.createPipeline(...)` in `/std/gfx`.
+  - acceptance:
+    - PrimeStruct-authored `[shader(vertex)]` and `[shader(fragment)]` functions run in `primec --test` on the VM, rasterize deterministically in `ps_gfx_headless`, and compile/render on Metal GPU in `ps_gfx_metal`
+    - negative diagnostics cover impure or ill-typed `[shader(...)]` definitions; `./scripts/compile.sh --release` passes
+  - stop_rule: `[shader(vertex)]`/`[shader(fragment)]` validation, MSL + CPU lowering, `Texture.sample`, `Viewport.createPipeline`, and tests only.
