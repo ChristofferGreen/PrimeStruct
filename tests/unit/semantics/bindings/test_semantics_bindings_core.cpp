@@ -772,7 +772,8 @@ main() {
 // lowering bound it as the struct's address, so field reads went through a
 // number (the gfx ShaderLibrary.CubeBasic null reference).
 TEST_CASE("struct binding rejects a bare scalar initializer") {
-  const std::string source = R"(
+  SUBCASE("local struct") {
+    const std::string source = R"(
 [struct]
 Lib() {
   [i32] value{0i32}
@@ -784,10 +785,63 @@ main() {
   return(lib.value)
 }
 )";
-  std::string error;
-  CHECK_FALSE(validateProgram(source, "/main", error));
-  CHECK(error.find("binding initializer type mismatch: /Lib needs a struct value") !=
-        std::string::npos);
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("binding initializer type mismatch: /Lib needs a struct value") !=
+          std::string::npos);
+  }
+
+  SUBCASE("imported struct single scalar") {
+    const std::string source = R"(
+namespace simd_types {
+  [public struct]
+  F32x4() {
+    [public f32] x{0.0f32}
+    [public f32] y{0.0f32}
+    [public f32] z{0.0f32}
+    [public f32] w{0.0f32}
+  }
+}
+
+import /simd_types/*
+
+[return<int>]
+main() {
+  [F32x4] a{1.0f32}
+  return(convert<int>(a.x))
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("binding initializer type mismatch: /simd_types/F32x4 needs a struct value") !=
+          std::string::npos);
+  }
+
+  SUBCASE("imported struct comma-separated scalars") {
+    const std::string source = R"(
+namespace simd_types {
+  [public struct]
+  F32x4() {
+    [public f32] x{0.0f32}
+    [public f32] y{0.0f32}
+    [public f32] z{0.0f32}
+    [public f32] w{0.0f32}
+  }
+}
+
+import /simd_types/*
+
+[return<int>]
+main() {
+  [F32x4] a{1.0f32, 2.0f32, 3.0f32, 4.0f32}
+  return(convert<int>(a.x))
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("binding initializer type mismatch: /simd_types/F32x4 needs a struct value") !=
+          std::string::npos);
+  }
 }
 
 TEST_CASE("struct fields reject bare scalar initializers, static or not") {

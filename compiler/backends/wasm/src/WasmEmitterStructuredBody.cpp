@@ -1,6 +1,7 @@
 #include "WasmEmitterStructured.h"
 #include "WasmEmitterSsaTypes.h"
 #include "WasmEmitterStructuredOps.h"
+#include "WasmEmitterStructuredPlan.h"
 #include "primec/ir/ssa/SsaPhiCoalesce.h"
 
 #include <algorithm>
@@ -200,28 +201,13 @@ public:
   }
 
 private:
-  enum class Placement : uint8_t {
-    Skip = 0,
-    Drop,
-    Remat,
-    Stack,
-    Tee,
-    Local,
-  };
+  using Placement = StructuredPlacement;
+  using BlockPlan = StructuredBlockPlan;
 
   struct ScratchSlot {
     uint8_t type = WasmTypeI32;
     uint32_t index = 0;
     bool inUse = false;
-  };
-
-  struct BlockPlan {
-    std::vector<Placement> placement;
-    std::vector<uint8_t> convertAtDef;
-    std::vector<size_t> firstOperandMatch; // how many leading operands are already on stack
-    std::vector<bool> skipEmit;            // true when a Remat/Cast/dead-pure op is omitted at def
-    bool termValueOnStack = false;
-    bool yieldedParamConsumed = false;
   };
 
   SsaValueId resolve(SsaValueId v) const {
@@ -490,208 +476,20 @@ private:
 
   bool
   planBlock(SsaBlockId blockId, SsaValueId yieldedParam, bool includeTerminator, BlockPlan &plan) {
-    const SsaBlock &block = ssa_.blocks[blockId];
-    const size_t n = block.instructions.size();
-    const size_t start = blockId == 0 ? entryPrologueCount_ : 0;
-
-    // Identify pure constants and safe LoadLocals that can always be rematerialized when not on stack.
-    std::vector<bool> forcedLocal(n, false);
-    std::vector<bool> forcedRemat(n, false);
-    for (size_t i = start; i < n; ++i) {
-      const SsaInstruction &inst = block.instructions[i];
-      if (inst.kind != SsaInstructionKind::Op || inst.result == SsaNoValue) {
-        continue;
-      }
-      if (isStructuredPureConstant(inst.op)) {
-        forcedRemat[i] = true;
-      } else if (usedOutsideBlock_[inst.result]) {
-        forcedLocal[i] = true;
-      }
-    }
-
-    constexpr size_t MaxPlanIterations = 16;
-    for (size_t iter = 0; iter < MaxPlanIterations; ++iter) {
-      plan.placement.assign(n, Placement::Skip);
-      plan.convertAtDef.assign(n, WasmTypeUnknown);
-      plan.firstOperandMatch.assign(n, 0);
-      plan.skipEmit.assign(n, false);
-      plan.termValueOnStack = false;
-      plan.yieldedParamConsumed = false;
-
-      std::vector<SsaValueId> stack;
-      std::vector<size_t> stackDefIdx;
-      if (yieldedParam != SsaNoValue) {
-        stack.push_back(resolve(yieldedParam));
-        stackDefIdx.push_back(SIZE_MAX);
-      }
-
-      bool changed = false;
-      for (size_t i = start; i < n; ++i) {
-        const SsaInstruction &inst = block.instructions[i];
-        if (inst.kind == SsaInstructionKind::Cast) {
-          plan.skipEmit[i] = true;
-          continue;
-        }
-        if (inst.result != SsaNoValue && useCount_[resolve(inst.result)] == 0 &&
-            isStructuredPureOp(inst.op)) {
-          plan.skipEmit[i] = true;
-          continue;
-        }
-
-        std::vector<uint8_t> wanted;
-        uint8_t resultType = WasmTypeUnknown;
-        if (!getOpWantedTypes(inst, wanted, resultType)) {
-          return false;
-        }
-
-        const size_t opCount = inst.operands.size();
-        // Match the longest prefix of `operands` against the top of `stack` in exact order.
-        size_t matched = 0;
-        for (size_t m = std::min(opCount, stack.size()); m > 0; --m) {
-          bool ok = true;
-          for (size_t j = 0; j < m; ++j) {
-            if (stack[stack.size() - m + j] != resolve(inst.operands[j])) {
-              ok = false;
-              break;
-            }
-          }
-          if (ok) {
-            matched = m;
-            break;
-          }
-        }
-
-        // Check conversions needed for matched operands that will sit BELOW later pushed operands.
-        for (size_t j = 0; j < matched; ++j) {
-          const SsaValueId v = stack[stack.size() - matched + j];
-          const size_t defIdx = stackDefIdx[stack.size() - matched + j];
-          const uint8_t want = j < wanted.size() ? wanted[j] : WasmTypeUnknown;
-          const uint8_t actual = valueType(v);
-          const bool needsConv =
-              want != WasmTypeUnknown && actual != WasmTypeUnknown && actual != want;
-          if (needsConv && (j + 1 < opCount || matched < opCount)) {
-            // Cannot convert deep operand after later operands are pushed: either convert at def (if single-use
-            // inline) or spill it to a local so `emitOperand` converts it on top.
-            if (defIdx != SIZE_MAX && !forcedLocal[defIdx] && useCount_[v] == 1 &&
-                isConvertibleType(actual, want)) {
-              if (plan.convertAtDef[defIdx] == WasmTypeUnknown) {
-                plan.convertAtDef[defIdx] = want;
-              } else if (plan.convertAtDef[defIdx] != want) {
-                forcedLocal[defIdx] = true;
-                changed = true;
-              }
-            } else if (defIdx != SIZE_MAX) {
-              forcedLocal[defIdx] = true;
-              changed = true;
-            } else {
-              // Yielded param needs conversion below another operand: can only happen if matched < opCount.
-              // If it's not convertible at top, we must spill? Yielded param has no local, so only handle
-              // when matched == opCount and needsConv is on top operand.
-              if (matched < opCount) {
-                matched = j;
-                break;
-              }
-            }
-          }
-        }
-
-        // Pop matched values from simulated stack.
-        for (size_t j = 0; j < matched; ++j) {
-          if (stack.back() == resolve(yieldedParam) && yieldedParam != SsaNoValue) {
-            plan.yieldedParamConsumed = true;
-          }
-          stack.pop_back();
-          stackDefIdx.pop_back();
-        }
-        plan.firstOperandMatch[i] = matched;
-
-        // If any unmatched operand is buried deeper in `stack`, force that def to Local so it's read safely.
-        for (size_t j = matched; j < opCount; ++j) {
-          const SsaValueId op = resolve(inst.operands[j]);
-          for (size_t s = 0; s < stack.size(); ++s) {
-            if (stack[s] == op && stackDefIdx[s] != SIZE_MAX && !forcedLocal[stackDefIdx[s]]) {
-              forcedLocal[stackDefIdx[s]] = true;
-              changed = true;
-            }
-          }
-        }
-
-        if (inst.result != SsaNoValue) {
-          const SsaValueId r = resolve(inst.result);
-          if (useCount_[r] == 0) {
-            plan.placement[i] = Placement::Drop;
-          } else if (forcedRemat[i]) {
-            plan.placement[i] = Placement::Remat;
-            plan.skipEmit[i] = true;
-          } else if (forcedLocal[i]) {
-            plan.placement[i] = Placement::Local;
-          } else {
-            plan.placement[i] = useCount_[r] == 1 ? Placement::Stack : Placement::Tee;
-            stack.push_back(r);
-            stackDefIdx.push_back(i);
-          }
-        } else {
-          plan.placement[i] = Placement::Skip;
-        }
-      }
-
-      // Check terminator value (`CondBr` or `Ret`).
-      const SsaTerminator &term = block.terminator;
-      if (includeTerminator &&
-          (term.kind == SsaTerminatorKind::CondBr || term.kind == SsaTerminatorKind::Ret) &&
-          term.value != SsaNoValue) {
-        const SsaValueId tv = resolve(term.value);
-        if (!stack.empty() && stack.back() == tv) {
-          plan.termValueOnStack = true;
-          if (tv == resolve(yieldedParam) && yieldedParam != SsaNoValue) {
-            plan.yieldedParamConsumed = true;
-          }
-          stack.pop_back();
-          stackDefIdx.pop_back();
-        }
-      }
-
-      // Anything still left on the stack at block end must be spilled (or rematerialized if pure constant/LoadLocal).
-      for (size_t s = 0; s < stack.size(); ++s) {
-        const size_t defIdx = stackDefIdx[s];
-        if (defIdx == SIZE_MAX) {
-          continue;
-        }
-        const SsaInstruction &def = block.instructions[defIdx];
-        if (isStructuredPureConstant(def.op) && !forcedRemat[defIdx]) {
-          forcedRemat[defIdx] = true;
-          changed = true;
-        } else if (!forcedLocal[defIdx] && !forcedRemat[defIdx]) {
-          forcedLocal[defIdx] = true;
-          changed = true;
-        }
-      }
-
-      if (!changed) {
-        // Also ensure that if a yielded param was NOT consumed, we don't mistakenly try to use yielding if.
-        return true;
-      }
-    }
-    // Fallback: spill all non-skip defs to Local.
-    plan.placement.assign(n, Placement::Skip);
-    plan.convertAtDef.assign(n, WasmTypeUnknown);
-    plan.firstOperandMatch.assign(n, 0);
-    plan.skipEmit.assign(n, false);
-    plan.termValueOnStack = false;
-    for (size_t i = start; i < n; ++i) {
-      const SsaInstruction &inst = block.instructions[i];
-      if (inst.kind == SsaInstructionKind::Cast) {
-        plan.skipEmit[i] = true;
-      } else if (inst.result != SsaNoValue) {
-        plan.placement[i] = useCount_[resolve(inst.result)] == 0
-                                ? (isStructuredPureOp(inst.op) ? Placement::Skip : Placement::Drop)
-                                : Placement::Local;
-        if (plan.placement[i] == Placement::Skip) {
-          plan.skipEmit[i] = true;
-        }
-      }
-    }
-    return true;
+    return planStructuredBlock(
+        ssa_,
+        blockId,
+        yieldedParam,
+        includeTerminator,
+        entryPrologueCount_,
+        useCount_,
+        usedOutsideBlock_,
+        [this](SsaValueId v) { return resolve(v); },
+        [this](SsaValueId v) { return valueType(v); },
+        [this](const SsaInstruction &inst, std::vector<uint8_t> &wanted, uint8_t &result) {
+          return getOpWantedTypes(inst, wanted, result);
+        },
+        plan);
   }
 
   // ---- Direct opcode emission (all operands already on Wasm operand stack) ----
