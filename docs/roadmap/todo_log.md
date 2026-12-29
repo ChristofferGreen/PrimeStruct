@@ -7,14 +7,6 @@ resolution note in `docs/roadmap/todo_finished.md` and delete its section
 here - this file only ever tracks OPEN tasks' history, same
 open-work-only scope rule as `docs/roadmap/todo.md` itself.
 
-## TODO-8056
-
-- 2026-12-29: First attempt stopped before editing after auditing frontend, lowerer, and backend wiring:
-  1. Zero SIMD support exists in `compiler/syntax/`, `compiler/sema/`, or `compiler/ir/lowerer/` (no `f32x4`/`i32x4`/`i16x8`/`u8x16` surface types or SIMD intrinsics).
-  2. All 4 SIMD backends (`VmFastKernelSimd`, `IrToOptCppSimd`, `NativeEmitterArm64Simd`, `WasmEmitterSimd`) currently keep the 64-bit scalar call ABI and reject SIMD entry parameters and return types.
-  3. `WasmEmitter::emitSsaModule` is disconnected from `primec`'s normal `WasmEmitter::emitModule` path (only called from `test_ir_simd_backends.cpp`), and `NativeEmitterArm64Simd` handles standalone SIMD functions with a 32-entry per-frame allocation tracker.
-  Split out prerequisite leaves `TODO-8096` (frontend/lowerer SIMD intrinsics) and `TODO-8097` (general-program Wasm `emitModule` and ARM64 mixed-function SIMD wiring) and set `TODO-8056` `blocked_on: TODO-8096, TODO-8097`.
-
 ## TODO-8033
 
 - 2026-12-29: First attempt stopped before modifying code after auditing the remaining coupling in `IrLowerer` and `IrPreparation`:

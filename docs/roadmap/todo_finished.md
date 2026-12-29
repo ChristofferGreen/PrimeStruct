@@ -3648,6 +3648,7 @@ are left unarchived.
 | TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
+| TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8058 | Scale `primec --lint=raise` to finish quickly on large multi-file apps like Lur (>12k LOC) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8059 | Add `primec-lsp` Language Server Protocol server over stdio (diagnostics, outline/symbols, go-to-definition... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
