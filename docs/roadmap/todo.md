@@ -164,8 +164,7 @@ of sync with them.
 | TODO-8089 | Port `--inline-ir-calls` and `linkIrModule` to `SsaModule` | deferred | ssa-lowerer |
 | TODO-8090 | Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder` | deferred | ssa-lowerer |
 | TODO-8091 | Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule` | deferred | ssa-lowerer |
-| TODO-8092 | Add interference-checked phi-web coalescing for `SsaToPsir` and `WasmEmitterStructured` without `SSA -> PSIR -> SSA` round-tripping | ready | ssa-phi-coalesce |
-| TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | blocked | ssa-loop-mem2reg |
+| TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | ready | ssa-loop-mem2reg |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8096 | Add compiler SIMD intrinsics/lowering in `sema` and `compiler/ir/lowerer/` emitting 128-bit SIMD IR opcodes | ready | simd-frontend |
 | TODO-8097 | Integrate 128-bit SIMD IR opcodes into general `WasmEmitter::emitModule` and mixed-function ARM64 emission | ready | simd-general-backends |
@@ -187,7 +186,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033)
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861; claimed TODO-8053
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): ready TODO-8096, TODO-8097; blocked TODO-8056 (after TODO-8096, TODO-8097)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
@@ -801,10 +800,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
 
-- [ ] TODO-8053: Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64)
+- [~] TODO-8053: Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64)
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-8092
+  - status: ready
+  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
   - created_at: 2026-12-23
   - phase: Direct SSA backends (2026-12-23)
   - parallel_track: ssa-loop-mem2reg
@@ -885,16 +884,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - target-specific validation passes on `SsaModule` directly with parity to `validateIrModule`
   - stop_rule: `SsaModule` target validation and tests only.
-
-- [~] TODO-8092: Add interference-checked phi-web coalescing for `SsaToPsir` and `WasmEmitterStructured` without `SSA -> PSIR -> SSA` round-tripping
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-29
-  - phase: Direct SSA backends prerequisite (split from TODO-8053)
-  - parallel_track: ssa-phi-coalesce
-  - scope: Add a shared interference-checked phi-web coalescing helper (in a new file, keeping `SsaToPsir.cpp` and `WasmEmitterStructuredBody.cpp` under 1,200 lines) for both `empty_ == false` and `empty_ == true` block parameters, and wire `WasmEmitterStructured` to consume optimized `SsaModule` directly without `SSA -> PSIR -> SSA` round-tripping so loop-carried `mem2reg` (`TODO-8053`) no longer inflates `json_parse.prime` (+942 bytes / +77.8%).
-  - acceptance:
-    - phi-web coalescing passes `ir_ssa`, `ir_optimizer`, and `wasm_heap` suites
-    - enabling loop-carried `mem2reg` no longer regresses `json_parse.prime` Wasm `-O2` size
-  - stop_rule: phi-web coalescing helper, direct-SSA Wasm hookup, and tests only.
