@@ -3646,6 +3646,7 @@ are left unarchived.
 | TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `sel... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
+| TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8058 | Scale `primec --lint=raise` to finish quickly on large multi-file apps like Lur (>12k LOC) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8059 | Add `primec-lsp` Language Server Protocol server over stdio (diagnostics, outline/symbols, go-to-definition... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |
 | TODO-8060 | Emit source-mapped `#line` directives in `optcpp`/`optexe` and Mach-O symbol/DWARF `__debug_line` info in A... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-23 |

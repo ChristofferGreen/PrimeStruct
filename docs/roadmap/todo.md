@@ -166,19 +166,22 @@ of sync with them.
 | TODO-8091 | Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule` | deferred | ssa-lowerer |
 | TODO-8092 | Add interference-checked phi-web coalescing for `SsaToPsir` and `WasmEmitterStructured` without `SSA -> PSIR -> SSA` round-tripping | ready | ssa-phi-coalesce |
 | TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | blocked | ssa-loop-mem2reg |
-| TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | ready | simd-backends |
-| TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
-| TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
+| TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | ready | simd-stdlib |
+| TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | ready | simd-autovec |
 
 ### Ready Now
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
 - TODO-8092 (ssa-phi-coalesce): Add interference-checked phi-web coalescing for `SsaToPsir` and `WasmEmitterStructured` without `SSA -> PSIR -> SSA` round-tripping
+- TODO-8056 (simd-stdlib): Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels
+- TODO-8057 (simd-autovec): Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes
 
 ### Immediate Next 10
 
 1. TODO-8092
+2. TODO-8056
+3. TODO-8057
 
 
 ### Priority Lanes
@@ -187,7 +190,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
-- Portable 128-bit SIMD (simd-*): claimed TODO-8055; blocked TODO-8056 (after TODO-8055), TODO-8057 (after TODO-8055)
+- Portable 128-bit SIMD (simd-*): ready TODO-8056, TODO-8057
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
 - Editor and UI: ready on macOS window TODO-6256, TODO-8001, TODO-7581; deferred TODO-5533 (Windows and Linux UI backends)
@@ -205,7 +208,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 1. Unclaimed ready leaves in the order of Immediate Next 10; a leaf with a `claimed_by` belongs to its worker.
 2. Direct SSA lowering and optimizer lane: TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861; SSA wave leaves.. -> TODO-8053.
 3. SSA backends and wrap-opcode retirement: TODO-7391 -> TODO-7392, TODO-7393 -> TODO-6862.
-4. Portable SIMD lane: TODO-8055 -> TODO-8056, TODO-8057.
+4. Portable SIMD lane: TODO-8056, TODO-8057.
 5. Native runtime and numeric parity lane (needs Linux x86_64): TODO-7492 -> TODO-6866; TODO-7546; TODO-6318 -> TODO-6315; TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
 6. Waiting on a person, real window, or idle/public machine: TODO-5603, TODO-6019, TODO-6256, TODO-6359, TODO-6367, TODO-7581, TODO-8001, TODO-5545, TODO-5821, TODO-6563, TODO-6716, TODO-6888, TODO-6612.
 7. Deferred waiting on a decision or trigger: TODO-5533, TODO-6393, TODO-6153, TODO-6438, TODO-6446, TODO-5932, TODO-6276, TODO-6277, TODO-6305, TODO-6356, TODO-6306.
@@ -813,23 +816,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - Wasm `-O2` benchmark sum does not regress (especially `json_parse.prime`)
   - stop_rule: loop-carried `mem2reg`, phi/edge-copy tuning, and `if-convert` compatibility only.
 
-- [~] TODO-8055: Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-23
-  - phase: Portable 128-bit SIMD — Phase 2 (2026-12-23)
-  - parallel_track: simd-backends
-  - scope: Lower the 128-bit SIMD IR opcodes directly to ARM64 NEON (native backend) and Wasm SIMD128 (`WasmEmitterStructured`), preserving exact lane semantics, NaN/FMA behavior, and alignment/fault parity with the VM scalar reference. x86_64 SSE/AVX emission is deferred until an x86_64 Linux machine is available for verification.
-  - acceptance:
-    - ARM64 NEON and Wasm SIMD128 pass bit-exact differential checks against VM scalar emulation across all lane ops and edge cases
-    - `program_matrix` and differential checks report 0 differing
-  - stop_rule: ARM64 NEON and Wasm SIMD128 emitters and tests only (no x86_64 encoding).
-
 - [ ] TODO-8056: Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-8055
+  - status: ready
   - created_at: 2026-12-23
   - phase: Portable 128-bit SIMD — Phase 3 (2026-12-23)
   - parallel_track: simd-stdlib
@@ -842,8 +831,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-8057: Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-8055
+  - status: ready
   - created_at: 2026-12-23
   - phase: Portable 128-bit SIMD — Phase 4 (2026-12-23)
   - parallel_track: simd-autovec
