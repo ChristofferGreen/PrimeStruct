@@ -410,8 +410,8 @@ flag() {
             .find("exp requires float operands") != std::string::npos);
 }
 
-TEST_CASE("math builtins on i8, i16, u16 and u32 are rejected by lowering for now") {
-  for (const char *typeName : {"i8", "i16", "u16", "u32"}) {
+TEST_CASE("math builtins on i8, i16 and u16 are rejected by lowering for now") {
+  for (const char *typeName : {"i8", "i16", "u16"}) {
     const std::string diagnostics = diagnosticsFor(std::string("  [") + typeName + "] a{5}\n  [" +
                                                        typeName + "] b{min(a, a)}\n  return(0)",
                                                    "import /std/math/*");
@@ -711,6 +711,144 @@ main() {
     REQUIRE(result.ok);
     CHECK(result.exitCode == 41);
   }
+}
+
+TEST_CASE("u32 and u8 work with math min, max, clamp, lerp and pow") {
+  const std::string body = R"(
+  [u32] zero{0u32}
+  [u32] mid{2147483648u32}
+  [u32] hi{4294967295u32}
+  if(min(hi, mid) != mid) { return(1) }
+  if(max(zero, hi) != hi) { return(2) }
+  if(clamp(mid, 10u32, 4000000000u32) != mid) { return(3) }
+  if(clamp(zero, 10u32, hi) != 10u32) { return(4) }
+  if(clamp(hi, 10u32, mid) != mid) { return(5) }
+  if(lerp(10u32, 20u32, 3u32) != 40u32) { return(6) }
+  if(lerp(10u32, 5u32, 3u32) != 4294967291u32) { return(7) }
+  if(pow(2u32, 31u32) != 2147483648u32) { return(8) }
+  if(pow(2u32, 32u32) != 0u32) { return(9) }
+  if(min(255u8, 128u8) != 128u8) { return(10) }
+  if(max(0u8, 255u8) != 255u8) { return(11) }
+  if(clamp(200u8, 10u8, 150u8) != 150u8) { return(12) }
+  return(0)
+)";
+  CHECK(runMain(body, nullptr, "import /std/math/*") == 0);
+}
+
+TEST_CASE("u32 and u8 work in struct methods, layout(c) fields and Maybe pick") {
+  const std::string prelude = R"(
+import /std/math/*
+import /std/maybe/*
+
+[struct]
+Pair32 {
+  [u32] a{0}
+  [u32] b{0}
+
+  [u32 effects(none)]
+  hi() {
+    return(max(this.a, this.b))
+  }
+
+  [u32 effects(none)]
+  lo() {
+    return(min(this.a, this.b))
+  }
+}
+
+[u32 effects(none)]
+/Pair32/clamped([Pair32] self, [u32] v) {
+  return(clamp(v, self.lo(), self.hi()))
+}
+
+[struct layout(c)]
+CPair {
+  [u32] tag{0}
+  [u8] flag{0}
+  [u32] value{0}
+}
+
+[u32 effects(none)]
+unwrap_maybe([Maybe<u32>] m, [u32] fallback) {
+  return(pick(m) {
+    none {
+      return(fallback)
+    }
+    some(v) {
+      return(v)
+    }
+  })
+}
+)";
+  const std::string body = R"(
+  [u32] mid{2147483648u32}
+  [u32] hi{4294967295u32}
+  [Pair32] p{Pair32{[a] hi, [b] 100u32}}
+  if(p.hi() != hi) { return(1) }
+  if(p.lo() != 100u32) { return(2) }
+  if(p.clamped(mid) != mid) { return(3) }
+  if(p.clamped(50u32) != 100u32) { return(4) }
+  [CPair mut] cp{CPair{[tag] 4000000000u32, [flag] 250u8, [value] hi}}
+  if(cp.tag != 4000000000u32) { return(5) }
+  if(cp.flag != 250u8) { return(6) }
+  assign(cp.value, cp.value + 2u32)
+  if(cp.value != 1u32) { return(7) }
+  if(unwrap_maybe(some<u32>(4000000000u32), 7u32) != 4000000000u32) { return(8) }
+  if(unwrap_maybe(none<u32>(), 7u32) != 7u32) { return(9) }
+  return(0)
+)";
+  CHECK(runMain(body, nullptr, prelude) == 0);
+}
+
+TEST_CASE("vector, ReadSlice, WriteSlice and Result work with u32 and u8") {
+  const std::string prelude = R"(
+import /std/collections/*
+import /std/collections/vector
+import /std/result/*
+
+[return<Result<u32, ContainerError>> effects(none)]
+checked_u32([u32] v) {
+  if(v == 0u32) {
+    return(/std/collections/containerErrorResult<u32>(/ContainerError/empty()))
+  }
+  return(Result.ok(v))
+}
+)";
+  const std::string body = R"(
+  [u32] mid{2147483648u32}
+  [u32] hi{4294967295u32}
+  [vector<u32> mut] vs{}
+  push(vs, 0u32)
+  push(vs, mid)
+  push(vs, hi)
+  [ReadSlice<u32>] r32{vs.view()}
+  if(r32.count() != 3) { return(1) }
+  if(at(r32, 2) != hi) { return(2) }
+  [WriteSlice<u32> mut] w32{vs.sliceMut(0, 3)}
+  assign(w32[1], 4000000000u32)
+  if(at(vs, 1) != 4000000000u32) { return(3) }
+  pop(vs)
+  if(count(vs) != 2) { return(4) }
+  [vector<u8> mut] bs{}
+  push(bs, 0u8)
+  push(bs, 255u8)
+  [ReadSlice<u8>] r8{bs.view()}
+  if(r8.count() != 2) { return(5) }
+  if(at(r8, 1) != 255u8) { return(6) }
+  [WriteSlice<u8> mut] w8{bs.sliceMut(0, 2)}
+  assign(w8[0], 250u8)
+  if(at(bs, 0) != 250u8) { return(7) }
+  if(Result.error(checked_u32(hi))) { return(8) }
+  if(not(Result.error(checked_u32(0u32)))) { return(9) }
+  return(0)
+)";
+  ScriptEngine engine;
+  const std::string source = prelude + "\n[i32 effects(heap_alloc)]\nmain() {\n" + body + "\n}\n";
+  const auto script = engine.compileSource("/u32_containers.prime", source);
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+  const auto result = script.run();
+  REQUIRE(result.ok);
+  CHECK(result.exitCode == 0);
 }
 
 TEST_SUITE_END();

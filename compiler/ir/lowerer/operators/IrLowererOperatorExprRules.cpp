@@ -99,6 +99,9 @@ RuleResult clampMinMaxTrigRule(const OperatorExprServices &s,
     return false;
   }
   if (result == OperatorClampMinMaxTrigEmitResult::Handled) {
+    emitNarrowIntegerCut(narrowIntegerOfExpr(expr), [&](IrOpcode op, uint64_t imm) {
+      IrLowererFunctionEmitter(s.setupStage.function.instructions).emit(op, imm);
+    });
     return true;
   }
   return std::nullopt;
@@ -142,6 +145,9 @@ powAbsSignRule(const OperatorExprServices &s, const HirExprView &expr, const Loc
     return false;
   }
   if (result == OperatorPowAbsSignEmitResult::Handled) {
+    emitNarrowIntegerCut(narrowIntegerOfExpr(expr), [&](IrOpcode op, uint64_t imm) {
+      IrLowererFunctionEmitter(s.setupStage.function.instructions).emit(op, imm);
+    });
     return true;
   }
   return std::nullopt;

@@ -8,11 +8,11 @@ namespace primec::ir_lowerer {
 namespace {
 
 bool isUnsupportedScalarName(std::string_view name) {
-  return name == "i8" || name == "i16" || name == "u16" || name == "u32";
+  return name == "i8" || name == "i16" || name == "u16";
 }
 
 bool mentionsUnsupportedScalar(std::string_view text) {
-  // A type text such as `i16` or `Pointer<u32>`: look at each identifier in it.
+  // A type text such as `i16` or `Pointer<u16>`: look at each identifier in it.
   size_t i = 0;
   while (i < text.size()) {
     const auto isIdent = [](char c) {

@@ -1,4 +1,5 @@
 #include "operators/IrLowererMathEmitter.h"
+#include "operators/IrLowererNarrowIntegerCut.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <cstring>
@@ -60,9 +61,19 @@ bool argsMixSignedAndUnsigned(const HirExprViewRange &args,
   bool sawUnsigned = false;
   bool sawSigned = false;
   for (const auto &arg : args) {
+    const NarrowInteger narrow = narrowIntegerOfExpr(arg);
+    if (narrow == NarrowInteger::U16 || narrow == NarrowInteger::U32) {
+      sawUnsigned = true;
+      continue;
+    }
+    if (narrow == NarrowInteger::I8 || narrow == NarrowInteger::I16) {
+      sawSigned = true;
+      continue;
+    }
     LocalInfo::ValueKind kind = inferExprKind(arg, locals);
     if (arg.kind() == HirExprKind::Literal && arg.isUnsigned) {
       sawUnsigned = true;
+      continue;
     }
     if (kind == LocalInfo::ValueKind::UInt64 || kind == LocalInfo::ValueKind::UInt8) {
       sawUnsigned = true;
