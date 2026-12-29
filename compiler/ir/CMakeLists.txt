@@ -51,6 +51,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaStructure.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaFromPsir.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaFunctionConverter.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaInlineLink.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaModule.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaOpSignature.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaPhiCoalesce.cpp

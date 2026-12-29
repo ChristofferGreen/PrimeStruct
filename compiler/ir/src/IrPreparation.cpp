@@ -10,7 +10,9 @@
 #include "primec/ir/IrSemanticProductValidation.h"
 #include "primec/ir/IrValidation.h"
 #include "primec/ir/ssa/SsaFromPsir.h"
+#include "primec/ir/ssa/SsaInlineLink.h"
 #include "primec/ir/ssa/SsaToPsir.h"
+#include "primec/ir/ssa/SsaVerifier.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -249,26 +251,49 @@ bool prepareIrModule(Program &program,
     return false;
   }
 
+  SsaModule preparedSsa;
+  bool hasPreparedSsa = false;
   if (options.inlineIrCalls) {
-    if (!inlineIrModuleCalls(ir, error)) {
-      failure.stage = IrPreparationFailureStage::Inlining;
-      failure.message = std::move(error);
-      diagnosticSink.setSummary(failure.message);
-      return false;
+    if (ssa != nullptr) {
+      std::string convertError;
+      if (convertPsirToSsa(ir, preparedSsa, convertError, nullptr, {true})) {
+        hasPreparedSsa = true;
+        if (!inlineSsaModuleCalls(preparedSsa, error)) {
+          failure.stage = IrPreparationFailureStage::Inlining;
+          failure.message = std::move(error);
+          diagnosticSink.setSummary(failure.message);
+          return false;
+        }
+        if (!verifySsaModule(preparedSsa, error)) {
+          failure.stage = IrPreparationFailureStage::Validation;
+          failure.message = std::move(error);
+          diagnosticSink.setSummary(failure.message);
+          return false;
+        }
+      }
     }
-    if (!validateIrModule(ir, validationTarget, error)) {
-      failure.stage = IrPreparationFailureStage::Validation;
-      failure.message = std::move(error);
-      diagnosticSink.setSummary(failure.message);
-      return false;
+    if (!hasPreparedSsa) {
+      if (!inlineIrModuleCalls(ir, error)) {
+        failure.stage = IrPreparationFailureStage::Inlining;
+        failure.message = std::move(error);
+        diagnosticSink.setSummary(failure.message);
+        return false;
+      }
+      if (!validateIrModule(ir, validationTarget, error)) {
+        failure.stage = IrPreparationFailureStage::Validation;
+        failure.message = std::move(error);
+        diagnosticSink.setSummary(failure.message);
+        return false;
+      }
     }
   }
 
   // Run the phase when passes are selected, or when the caller asked for a
   // report (so it describes this run even if no pass applies). Only a module a
   // pass could have changed needs re-validating.
-  if (optimizationReport != nullptr ||
-      !irOptimizationIsNoOp(options.optimization, validationTarget)) {
+  const bool runOptimization = optimizationReport != nullptr ||
+                               !irOptimizationIsNoOp(options.optimization, validationTarget);
+  if (runOptimization) {
     IrOptimizationReport localReport;
     IrOptimizationReport &report =
         optimizationReport != nullptr ? *optimizationReport : localReport;
@@ -277,7 +302,10 @@ bool prepareIrModule(Program &program,
       ssa->reset();
       SsaModule ssaModule;
       std::string convertError;
-      if (convertPsirToSsa(ir, ssaModule, convertError, nullptr, {true})) {
+      const bool ready = hasPreparedSsa
+                             ? (ssaModule = std::move(preparedSsa), hasPreparedSsa = false, true)
+                             : convertPsirToSsa(ir, ssaModule, convertError, nullptr, {true});
+      if (ready) {
         ranDirectSsa = true;
         const uint64_t psirBefore = options.optimization.report ? countPsirInstructions(ir) : 0;
         if (!optimizeSsaModule(ssaModule, options.optimization, validationTarget, report, error)) {
@@ -306,6 +334,16 @@ bool prepareIrModule(Program &program,
       }
     }
     if (!ranDirectSsa) {
+      if (hasPreparedSsa) {
+        if (!convertSsaToPsir(preparedSsa, ir, error) ||
+            !validateIrModule(ir, validationTarget, error)) {
+          failure.stage = IrPreparationFailureStage::Validation;
+          failure.message = std::move(error);
+          diagnosticSink.setSummary(failure.message);
+          return false;
+        }
+        hasPreparedSsa = false;
+      }
       if (!optimizeIrModule(ir, options.optimization, validationTarget, report, error, ssa)) {
         failure.stage = IrPreparationFailureStage::Optimization;
         failure.message = std::move(error);
@@ -318,6 +356,17 @@ bool prepareIrModule(Program &program,
         diagnosticSink.setSummary(failure.message);
         return false;
       }
+    }
+  } else if (hasPreparedSsa) {
+    if (!convertSsaToPsir(preparedSsa, ir, error) ||
+        !validateIrModule(ir, validationTarget, error)) {
+      failure.stage = IrPreparationFailureStage::Validation;
+      failure.message = std::move(error);
+      diagnosticSink.setSummary(failure.message);
+      return false;
+    }
+    if (ssa != nullptr) {
+      *ssa = std::move(preparedSsa);
     }
   }
 
