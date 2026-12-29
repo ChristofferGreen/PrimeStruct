@@ -163,8 +163,7 @@ of sync with them.
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
 | TODO-8103 | Replace 223 `std::vector<IrInstruction> &` lowerer parameters with a persistent `IrLowererFunctionEmitter &` per function | deferred | ssa-lowerer |
 | TODO-8104 | Back persistent `IrLowererFunctionEmitter` with a stateful stack-to-SSA `SsaBuilder` adapter | blocked | ssa-lowerer |
-| TODO-8106 | Add 0-arg `vector<T>.slice()` / `sliceMut()` contiguous `layout(c)` `ReadSlice<T>` views and `Buffer<T>.upload(ReadSlice<T>)` | ready | std-gfx-viewport |
-| TODO-8107 | Implement `/std/gfx` `Viewport`, `Pass`, `Mesh`, `Texture` and `Canvas.placeViewport` over `ps_gfx_metal` and `ps_gfx_headless` | blocked | std-gfx-viewport |
+| TODO-8107 | Implement `/std/gfx` `Viewport`, `Pass`, `Mesh`, `Texture` and `Canvas.placeViewport` over `ps_gfx_metal` and `ps_gfx_headless` | ready | std-gfx-viewport |
 | TODO-8108 | Lower `[shader(vertex)]` and `[shader(fragment)]` functions to Metal MSL and CPU headless execution in `/std/gfx` `Pipeline` | blocked | std-gfx-viewport |
 
 ### Ready Now
@@ -187,7 +186,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
 - Editor and UI: ready on macOS window TODO-6256, TODO-8001, TODO-7581; deferred TODO-5533 (Windows and Linux UI backends)
-- Native 3D graphics and Viewport (`std-gfx-viewport`): claimed TODO-8106; blocked TODO-8107 (after TODO-8106) -> TODO-8108 (after TODO-8107)
+- Native 3D graphics and Viewport (`std-gfx-viewport`): claimed TODO-8107; blocked TODO-8108 (after TODO-8107)
 - Startup (wait on a person): ready TODO-5603, TODO-6019; deferred TODO-5821
 - macOS manual check (needs macOS and a person): deferred TODO-5545
 - HTTPS: ready TODO-6359 (idle machine), TODO-6367 (public machine)
@@ -201,7 +200,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 1. Unclaimed ready leaves in the order of Immediate Next 10; a leaf with a `claimed_by` belongs to its worker.
 2. Direct SSA lowering and optimizer lane: TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861.
-3. Native 3D graphics and Viewport lane: TODO-8106 -> TODO-8107 -> TODO-8108.
+3. Native 3D graphics and Viewport lane: TODO-8107 -> TODO-8108.
 4. SSA backends and wrap-opcode retirement: TODO-7391 -> TODO-7392, TODO-7393 -> TODO-6862.
 5. Native runtime and numeric parity lane (needs Linux x86_64): TODO-7492 -> TODO-6866; TODO-7546; TODO-6318 -> TODO-6315; TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
 6. Waiting on a person, real window, or idle/public machine: TODO-5603, TODO-6019, TODO-6256, TODO-6359, TODO-6367, TODO-7581, TODO-8001, TODO-5545, TODO-5821, TODO-6563, TODO-6716, TODO-6888, TODO-6612.
@@ -820,23 +819,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - lowered `SsaModule` passes `verifySsaModule` across corpus and benchmarks with full backend parity
   - stop_rule: `SsaBuilder`-backed `IrLowererFunctionEmitter` and tests only.
 
-- [~] TODO-8106: Add 0-arg `vector<T>.slice()` / `sliceMut()` contiguous `layout(c)` `ReadSlice<T>` views and `Buffer<T>.upload(ReadSlice<T>)`
+- [~] TODO-8107: Implement `/std/gfx` `Viewport`, `Pass`, `Mesh`, `Texture` and `Canvas.placeViewport` over `ps_gfx_metal` and `ps_gfx_headless`
   - owner: ai
   - status: ready
-  - claimed_by: antigravity (layout-c-vector-slice), 2026-12-29
-  - created_at: 2026-12-29
-  - phase: Native 3D graphics & Viewport
-  - parallel_track: std-gfx-viewport
-  - scope: Add 0-arg `.slice()` (-> `ReadSlice<T>`) and `.sliceMut()` (-> `WriteSlice<T>`) on `Vector<T>` / `vector<T>` alongside existing 2-arg subrange `.slice(start, end)`, ensure `[struct layout(c)]` elements in `Vector<T>` expose contiguous C-layout storage to `ReadSlice<T>` / `sliceBytes<T>` across `optexe` and VM host/FFI calls, and add `/std/gfx` `Buffer<T>.upload([ReadSlice<T>] values)`.
-  - acceptance:
-    - `verts.slice()` on `vector<MyLayoutCStruct>` borrows contiguous elements with zero copy and round-trips through `Buffer<T>.upload` and `sliceBytes` on VM and `optexe`
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: 0-arg `vector.slice()` / `sliceMut()`, `layout(c)` contiguous slice view, `Buffer<T>.upload(ReadSlice<T>)`, and tests only.
-
-- [ ] TODO-8107: Implement `/std/gfx` `Viewport`, `Pass`, `Mesh`, `Texture` and `Canvas.placeViewport` over `ps_gfx_metal` and `ps_gfx_headless`
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-8106
+  - claimed_by: antigravity (std-gfx-viewport), 2026-12-29
   - created_at: 2026-12-29
   - phase: Native 3D graphics & Viewport
   - parallel_track: std-gfx-viewport
