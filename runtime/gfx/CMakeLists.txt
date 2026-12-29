@@ -1,16 +1,20 @@
 primestructUseComponentIncludeDirs()
 
-find_package(ZLIB)
-
 add_library(primec_gfx_headless_lib STATIC
   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeGfxHeadless.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeGfxHeadlessPng.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeGfxHeadlessShader.cpp)
 target_include_directories(primec_gfx_headless_lib PUBLIC ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
 target_link_libraries(primec_gfx_headless_lib PUBLIC primec_ui_headless_lib)
-if(ZLIB_FOUND)
-  target_link_libraries(primec_gfx_headless_lib PRIVATE ZLIB::ZLIB)
+if(APPLE)
+  target_link_libraries(primec_gfx_headless_lib PRIVATE z)
   target_compile_definitions(primec_gfx_headless_lib PRIVATE PRIMESTRUCT_GFX_HAS_ZLIB=1)
+else()
+  find_package(ZLIB)
+  if(ZLIB_FOUND)
+    target_link_libraries(primec_gfx_headless_lib PRIVATE ZLIB::ZLIB)
+    target_compile_definitions(primec_gfx_headless_lib PRIVATE PRIMESTRUCT_GFX_HAS_ZLIB=1)
+  endif()
 endif()
 primestructEnableWarnings(primec_gfx_headless_lib)
 
