@@ -167,7 +167,6 @@ of sync with them.
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | blocked | simd-backends |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | blocked | simd-autovec |
-| TODO-8085 | Match `mem2reg`-promoted block-param accumulators in `SsaPassIvElim` | ready | ssa-opt-iv-switch |
 
 ### Ready Now
 
@@ -878,16 +877,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8085: Match `mem2reg`-promoted block-param accumulators in `SsaPassIvElim`
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-29
-  - parallel_track: ssa-opt-iv-switch
-  - scope: Extend `foldEqIncDiamondChains` in `compiler/ir/src/optimizer/ssa/SsaPassIvElim.cpp` to match `mem2reg`-promoted SSA block-parameter accumulators so `benchmarks/json_scan.prime` collapses its 7 byte-equality branches into 2 range-guarded bitmask checks (`~98 -> ~79` instructions) under default `-O2`.
-  - acceptance:
-    - `benchmarks/json_scan.prime -O2` collapses the 7 byte-equality branches into 2 bitmask checks without `--no-opt-pass=mem2reg`
-    - unit test covers promoted block-param equality-chain bitmask folding
-    - `ir_ssa`, `ir_passes`, `optimizer_random`, `wasm_heap`, 7/7 benchmark VM parity, and policy/format checks pass
-  - stop_rule: `SsaPassIvElim.cpp` and tests only.
