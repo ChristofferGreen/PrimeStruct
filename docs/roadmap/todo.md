@@ -169,7 +169,6 @@ of sync with them.
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8096 | Add compiler SIMD intrinsics/lowering in `sema` and `compiler/ir/lowerer/` emitting 128-bit SIMD IR opcodes | ready | simd-frontend |
 | TODO-8097 | Integrate 128-bit SIMD IR opcodes into general `WasmEmitter::emitModule` and mixed-function ARM64 emission | ready | simd-general-backends |
-| TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | ready | simd-autovec |
 
 ### Ready Now
 
@@ -192,7 +191,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861, TODO-8053 (after TODO-8033)
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
-- Portable 128-bit SIMD (simd-*): ready TODO-8096, TODO-8097; blocked TODO-8056 (after TODO-8096, TODO-8097); claimed TODO-8057
+- Portable 128-bit SIMD (simd-*): ready TODO-8096, TODO-8097; blocked TODO-8056 (after TODO-8096, TODO-8097)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
 - Editor and UI: ready on macOS window TODO-6256, TODO-8001, TODO-7581; deferred TODO-5533 (Windows and Linux UI backends)
@@ -210,7 +209,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 1. Unclaimed ready leaves in the order of Immediate Next 10; a leaf with a `claimed_by` belongs to its worker.
 2. Direct SSA lowering and optimizer lane: TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861; SSA wave leaves.. -> TODO-8053.
 3. SSA backends and wrap-opcode retirement: TODO-7391 -> TODO-7392, TODO-7393 -> TODO-6862.
-4. Portable SIMD lane: TODO-8096, TODO-8097 -> TODO-8056; TODO-8057.
+4. Portable SIMD lane: TODO-8096, TODO-8097 -> TODO-8056.
 5. Native runtime and numeric parity lane (needs Linux x86_64): TODO-7492 -> TODO-6866; TODO-7546; TODO-6318 -> TODO-6315; TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
 6. Waiting on a person, real window, or idle/public machine: TODO-5603, TODO-6019, TODO-6256, TODO-6359, TODO-6367, TODO-7581, TODO-8001, TODO-5545, TODO-5821, TODO-6563, TODO-6716, TODO-6888, TODO-6612.
 7. Deferred waiting on a decision or trigger: TODO-5533, TODO-6393, TODO-6153, TODO-6438, TODO-6446, TODO-5932, TODO-6276, TODO-6277, TODO-6305, TODO-6356, TODO-6306.
@@ -855,20 +854,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - mixed scalar + SIMD programs compile and run through normal `primec --emit=wasm` and `primec --emit=native` with bit-exact parity against VM
     - non-SIMD Wasm output bytes remain unchanged
   - stop_rule: general-program Wasm/ARM64 SIMD routing, heap-bounds tracking, and parity tests only.
-
-- [~] TODO-8057: Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-23
-  - phase: Portable 128-bit SIMD — Phase 4 (2026-12-23)
-  - parallel_track: simd-autovec
-  - scope: Add a narrow, semantics-preserving inner-loop SLP/auto-vectorization SSA pass targeting the 128-bit SIMD IR opcodes, gated to `-O3` / native targets so it does not bloat `-O2` Wasm code size budgets.
-  - acceptance:
-    - unit tests verify vectorization of clean unit-stride loops and safe bailout on aliasing, cross-iteration deps, traps, or float reassociation
-    - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
-    - `-O2` Wasm benchmark sum is unchanged
-  - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
 
 - [ ] TODO-8089: Port `--inline-ir-calls` and `linkIrModule` to `SsaModule`
   - owner: ai
