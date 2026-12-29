@@ -3675,6 +3675,7 @@ are left unarchived.
 | TODO-8085 | Match `mem2reg`-promoted block-param accumulators in `SsaPassIvElim` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8086 | Use per-slot SSA escape info in `VmFastKernelFromSsa` to close hot-loop gap | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8087 | Stop eager per-pass PSIR writeback in `IrPreparation` / `IrSsaSession` when `ssa != nullptr` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
+| TODO-8088 | Port `removeLibraryEntryStub`, `expandIndirectCalls`, and `applyEntryResultExitCode*` to `SsaModule` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 
 <!-- INDEX-END -->
 

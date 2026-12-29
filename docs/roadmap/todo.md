@@ -161,7 +161,6 @@ of sync with them.
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | blocked | gemini-audit |
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
-| TODO-8088 | Port `removeLibraryEntryStub`, `expandIndirectCalls`, and `applyEntryResultExitCode*` to `SsaModule` | ready | ssa-lowerer |
 | TODO-8089 | Port `--inline-ir-calls` and `linkIrModule` to `SsaModule` | deferred | ssa-lowerer |
 | TODO-8090 | Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder` | deferred | ssa-lowerer |
 | TODO-8091 | Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule` | deferred | ssa-lowerer |
@@ -175,11 +174,7 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
-- TODO-8053 (ssa-loop-mem2reg): Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64)
-
 ### Immediate Next 10
-
-1. TODO-8053
 
 
 ### Priority Lanes
@@ -790,7 +785,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-8033: Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-8088, TODO-8089, TODO-8090, TODO-8091
+  - blocked_on: TODO-8089, TODO-8090, TODO-8091
   - created_at: 2026-12-23
   - phase: Direct SSA lowering — Phase 4 (split from TODO-8024)
   - parallel_track: ssa-lowerer
@@ -800,9 +795,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
 
-- [ ] TODO-8053: Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64)
+- [~] TODO-8053: Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64)
   - owner: ai
   - status: ready
+  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
   - created_at: 2026-12-23
   - phase: Direct SSA backends (2026-12-23)
   - parallel_track: ssa-loop-mem2reg
@@ -867,19 +863,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - differential `-O3` parity reports 0 differing against `-O0` and `-O2`
     - `-O2` Wasm benchmark sum is unchanged
   - stop_rule: opt-in `-O3`/native SLP/auto-vectorization pass and tests only.
-
-- [~] TODO-8088: Port `removeLibraryEntryStub`, `expandIndirectCalls`, and `applyEntryResultExitCode*` to `SsaModule`
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-29
-  - phase: Direct SSA lowering — Phase 4B (split from TODO-8033)
-  - parallel_track: ssa-lowerer
-  - scope: Port the three small post-lowering transforms (`removeLibraryEntryStub`, `expandIndirectCalls`, `applyEntryResultExitCode*`) onto `SsaModule` with `verifySsaModule` unit coverage.
-  - acceptance:
-    - `SsaModule` versions of all three transforms exist, preserve behavior, and pass `verifySsaModule`
-    - unit tests cover each transform on `SsaModule`
-  - stop_rule: the three post-lowering transforms on `SsaModule` and unit tests only.
 
 - [ ] TODO-8089: Port `--inline-ir-calls` and `linkIrModule` to `SsaModule`
   - owner: ai
