@@ -21,6 +21,7 @@ set(PRIMESTRUCT_RUNTIME_SOURCES
   src/VmFastKernel.cpp
   src/VmFastKernelFromSsa.cpp
   src/VmFastKernelPrepare.cpp
+  src/VmFastKernelSimd.cpp
   src/VmKernelBoundary.cpp
   src/VmHeapHelpers.cpp
   src/VmIoHelpers.cpp

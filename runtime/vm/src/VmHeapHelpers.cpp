@@ -115,4 +115,88 @@ bool storeHeapByte(uint64_t address,
   return true;
 }
 
+namespace {
+
+bool resolveSimdSpan(
+    uint64_t address, uint64_t alignExp, VmHeapCore &heap, uint8_t *&spanOut, std::string &error) {
+  if (alignExp > SimdMaxAlignExp) {
+    error = "invalid SIMD alignment exponent in IR";
+    return false;
+  }
+  if (address == 0) {
+    error = "null SIMD memory address in IR";
+    return false;
+  }
+  const uint64_t align = simdAlignmentBytes(alignExp);
+  if ((address & (align - 1)) != 0) {
+    error = "misaligned SIMD memory address in IR: " + std::to_string(address);
+    return false;
+  }
+  if (!VmHeapCore::isByteAddress(address)) {
+    error = "invalid SIMD memory address in IR: " + std::to_string(address);
+    return false;
+  }
+  uint8_t *span = heap.byteSpan(address, Simd128ByteSize);
+  const SimdMemoryFault fault =
+      checkSimdMemoryAccess(address, address, span != nullptr ? Simd128ByteSize : 0, alignExp);
+  if (fault != SimdMemoryFault::None) {
+    switch (fault) {
+    case SimdMemoryFault::NullPointer:
+      error = "null SIMD memory address in IR";
+      break;
+    case SimdMemoryFault::Misaligned:
+      error = "misaligned SIMD memory address in IR: " + std::to_string(address);
+      break;
+    case SimdMemoryFault::OutOfBounds:
+      error = "SIMD memory access out of bounds in IR: " + std::to_string(address);
+      break;
+    case SimdMemoryFault::None:
+      break;
+    }
+    return false;
+  }
+  spanOut = span;
+  return true;
+}
+
+} // namespace
+
+bool loadHeapSimd128(uint64_t address,
+                     uint64_t /*slotBytes*/,
+                     std::vector<uint64_t> & /*locals*/,
+                     VmHeapCore &heap,
+                     uint8_t alignExp,
+                     Simd128 &value,
+                     std::string &error) {
+  uint8_t *span = nullptr;
+  if (!resolveSimdSpan(address, alignExp, heap, span, error)) {
+    return false;
+  }
+  Simd128 out{};
+  for (size_t i = 0; i < 8; ++i) {
+    out.lo |= static_cast<uint64_t>(span[i]) << (i * 8);
+    out.hi |= static_cast<uint64_t>(span[i + 8]) << (i * 8);
+  }
+  value = out;
+  return true;
+}
+
+bool storeHeapSimd128(uint64_t address,
+                      uint64_t /*slotBytes*/,
+                      std::vector<uint64_t> & /*locals*/,
+                      VmHeapCore &heap,
+                      uint8_t alignExp,
+                      Simd128 value,
+                      std::string &error) {
+  uint8_t *span = nullptr;
+  if (!resolveSimdSpan(address, alignExp, heap, span, error)) {
+    return false;
+  }
+  for (size_t i = 0; i < 8; ++i) {
+    span[i] = static_cast<uint8_t>((value.lo >> (i * 8)) & 0xFFu);
+    span[i + 8] = static_cast<uint8_t>((value.hi >> (i * 8)) & 0xFFu);
+  }
+  return true;
+}
+
 } // namespace primec::vm_detail

@@ -1,6 +1,8 @@
 #include "VmFastKernelFromSsa.h"
 
 #include "VmFastKernel.h"
+#include "VmFastKernelFromSsaInternal.h"
+#include "VmFastKernelSimd.h"
 #include "primec/ir/IrCfg.h"
 #include "primec/ir/IrOpcodeTable.h"
 #include "primec/ir/ssa/SsaLocalEscape.h"
@@ -20,99 +22,6 @@ bool vmFastKernelUsesSsa() {
 }
 
 namespace {
-
-bool isTaskSchedulerOpcode(IrOpcode op) {
-  return op == IrOpcode::TaskSpawn || op == IrOpcode::TaskWait || op == IrOpcode::AtomicLoad ||
-         op == IrOpcode::AtomicStore || op == IrOpcode::AtomicAdd ||
-         op == IrOpcode::AtomicExchange || op == IrOpcode::AtomicCompareExchange ||
-         op == IrOpcode::MutexLock || op == IrOpcode::MutexUnlock ||
-         op == IrOpcode::ConditionWait || op == IrOpcode::ConditionNotify;
-}
-
-bool isFrameLocalOpcode(IrOpcode op) {
-  return op == IrOpcode::LoadLocal || op == IrOpcode::StoreLocal ||
-         op == IrOpcode::AddressOfLocal || op == IrOpcode::AddressOfLocalBytes ||
-         op == IrOpcode::FileReadByte;
-}
-
-int ssaComparisonKind(IrOpcode op) {
-  switch (op) {
-  case IrOpcode::CmpEqI32:
-  case IrOpcode::CmpEqI64:
-    return 0;
-  case IrOpcode::CmpNeI32:
-  case IrOpcode::CmpNeI64:
-    return 1;
-  case IrOpcode::CmpLtI32:
-  case IrOpcode::CmpLtI64:
-    return 2;
-  case IrOpcode::CmpLeI32:
-  case IrOpcode::CmpLeI64:
-    return 3;
-  case IrOpcode::CmpGtI32:
-  case IrOpcode::CmpGtI64:
-    return 4;
-  case IrOpcode::CmpGeI32:
-  case IrOpcode::CmpGeI64:
-    return 5;
-  default:
-    return -1;
-  }
-}
-
-int flipComparisonKind(int kind) {
-  switch (kind) {
-  case 2:
-    return 4;
-  case 3:
-    return 5;
-  case 4:
-    return 2;
-  case 5:
-    return 3;
-  default:
-    return kind;
-  }
-}
-
-int negateComparisonKind(int kind) {
-  switch (kind) {
-  case 0:
-    return 1; // Eq -> Ne
-  case 1:
-    return 0; // Ne -> Eq
-  case 2:
-    return 5; // Lt -> Ge
-  case 3:
-    return 4; // Le -> Gt
-  case 4:
-    return 3; // Gt -> Le
-  case 5:
-    return 2; // Ge -> Lt
-  default:
-    return kind;
-  }
-}
-
-int ssaIntArithKind(IrOpcode op) {
-  switch (op) {
-  case IrOpcode::AddI32:
-  case IrOpcode::AddI64:
-    return 0;
-  case IrOpcode::SubI32:
-  case IrOpcode::SubI64:
-    return 1;
-  case IrOpcode::MulI32:
-  case IrOpcode::MulI64:
-    return 2;
-  default:
-    return -1;
-  }
-}
-
-bool isI32ArithOpcode(IrOpcode op) {
-  return op == IrOpcode::AddI32 || op == IrOpcode::SubI32 || op == IrOpcode::MulI32;
-}
 
 int ssaF64ArithKind(IrOpcode op) {
   switch (op) {
@@ -297,10 +206,14 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
 
   // Assign persistent virtual register slots above the frame's local slots so AddressOfLocal
   // keeps exact IrSlotBytes layout at indices [0, frameLocalCount).
+  SimdSsaSlots simdSlots;
+  if (!assignSimdSsaSlots(fn, simdSlots)) {
+    return false;
+  }
   uint64_t nextSlot = frameLocalCount;
   std::vector<uint32_t> reg(valueCount, UINT32_MAX);
   for (size_t v = 0; v < valueCount; ++v) {
-    if (crossBlockOrBranchArg[v] != 0) {
+    if (crossBlockOrBranchArg[v] != 0 && !isSimdSsaType(fn.values[v].type)) {
       if (!fitsRegIndex(nextSlot)) {
         return false;
       }
@@ -644,11 +557,12 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
   const auto hasEdgeCopies = [&](const SsaBranchTarget &edge) -> bool {
     const SsaBlock &target = fn.blocks[edge.block];
     for (size_t i = 0; i < edge.args.size(); ++i) {
-      if (reg[target.params[i]] != reg[edge.args[i]]) {
+      if (!isSimdSsaType(fn.values[target.params[i]].type) &&
+          reg[target.params[i]] != reg[edge.args[i]]) {
         return true;
       }
     }
-    return false;
+    return hasSimdEdgeCopies(fn, edge, simdSlots);
   };
 
   // Cycle-safe parallel copy using the Briggs/Hack algorithm with at most one scratch register.
@@ -657,11 +571,17 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
     std::vector<EdgeMove> pending;
     pending.reserve(edge.args.size());
     for (size_t i = 0; i < edge.args.size(); ++i) {
+      if (isSimdSsaType(fn.values[target.params[i]].type)) {
+        continue;
+      }
       const uint32_t dst = reg[target.params[i]];
       const uint32_t src = reg[edge.args[i]];
       if (dst != src) {
         pending.push_back({dst, src});
       }
+    }
+    if (!emitSimdParallelEdgeCopies(fn, edge, simdSlots, out)) {
+      return false;
     }
     while (!pending.empty()) {
       size_t readyIndex = pending.size();
@@ -746,11 +666,29 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
         if (inst.operands.size() != 1) {
           return false;
         }
+        if (isSimdSsaType(fn.values[inst.result].type) !=
+            isSimdSsaType(fn.values[inst.operands[0]].type)) {
+          return false;
+        }
+        if (isSimdSsaType(fn.values[inst.result].type)) {
+          emitSsaSimdCopy(simdSlots.reg[inst.operands[0]], simdSlots.reg[inst.result], out);
+          continue;
+        }
         if (!allocReg(inst.result)) {
           return false;
         }
         emitCopy(reg[inst.operands[0]], reg[inst.result]);
         releaseUse(inst.operands[0]);
+        continue;
+      }
+      if (isSimdOpcode(inst.op)) {
+        if (inst.result != SsaNoValue && !isSimdSsaType(fn.values[inst.result].type) &&
+            !allocReg(inst.result)) {
+          return false;
+        }
+        if (!emitSsaSimdInstruction(fn, inst, reg, simdSlots, out)) {
+          return false;
+        }
         continue;
       }
 
@@ -1140,6 +1078,7 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
   }
 
   out.localCount = static_cast<size_t>(nextSlot);
+  out.simdLocalCount = static_cast<size_t>(simdSlots.nextSlot);
   out.stackHeadroom = maxStackDepth + 2;
   return true;
 }

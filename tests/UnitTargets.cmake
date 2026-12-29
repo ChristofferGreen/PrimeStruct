@@ -112,6 +112,7 @@ add_executable(PrimeStruct_ir_optimizer_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_optexe_tasks.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_wasm_heap.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_vm_fast_kernel.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_vm_simd.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_native_codegen.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_register_locals.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_native_regalloc_ssa.cpp

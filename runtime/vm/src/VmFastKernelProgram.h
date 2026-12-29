@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "primec/ir/Ir.h"
+#include "primec/ir/IrSimd.h"
 
 namespace primec::vm_detail {
 
@@ -209,6 +210,8 @@ enum FastOp : uint16_t {
   FastOpSsaLoadStringByte,                   // locals[b] = str[imm][locals[a]]
   FAST_CMPS(FAST_ENUM_SSA_JMP_CMP_LOCAL_IMM) // if (!(locals[a] op imm)) goto b
   FAST_CMPS(FAST_ENUM_SSA_JMP_CMP_LOCAL_LOCAL) // if (!(locals[a] op locals[b])) goto imm
+  FastOpSsaSimd,                               // execute SIMD op described by simdDescs[imm]
+  FastOpSsaSimdCopy,                           // simdLocals[b] = simdLocals[a]
   FastOpEnd,
 };
 
@@ -240,6 +243,16 @@ struct FastSwitch {
   uint32_t otherwise = 0;
 };
 
+// Descriptor for one 128-bit SIMD instruction in FastFunction::simdDescs.
+struct FastSimdDesc {
+  IrOpcode op = IrOpcode::SimdSplat;
+  uint64_t encodedImm = 0;
+  uint32_t dst = 0;
+  uint32_t src0 = 0;
+  uint32_t src1 = 0;
+  uint32_t src2 = 0;
+};
+
 struct FastFunction {
   const IrFunction *function = nullptr;
   // The function's instructions followed by a sentinel that faults with the
@@ -247,9 +260,12 @@ struct FastFunction {
   // to it) needs no bounds check in the loop.
   std::vector<FastInst> code;
   size_t localCount = 0;
+  // Separate 128-bit SIMD register count (0 for non-SIMD functions).
+  size_t simdLocalCount = 0;
   // Operand-stack slots the function needs above its arguments.
   size_t stackHeadroom = 0;
   std::vector<FastSwitch> switches;
+  std::vector<FastSimdDesc> simdDescs;
   // Synthesized source instructions kept alive for host handlers when prepared directly from SSA
   // (deque preserves pointer stability across push_back).
   std::deque<IrInstruction> ownedSourceInstructions;
@@ -265,6 +281,7 @@ struct FastFrame {
   const FastInst *returnIp = nullptr;
   size_t localsBase = 0;
   bool returnsValue = false;
+  size_t simdLocalsBase = 0;
 };
 
 // Enters `callee`: records the caller in `frames`, places the callee's locals above the caller's in the arena
@@ -322,9 +339,11 @@ const FastFunction *findIndirectCallTarget(const std::vector<FastFunction> &func
 struct VmFastTask {
   std::vector<uint64_t> stack;
   std::vector<uint64_t> localsArena;
+  std::vector<Simd128> simdLocalsArena;
   std::vector<FastFrame> frames;
   const FastFunction *current = nullptr;
   size_t localsBase = 0;
+  size_t simdLocalsBase = 0;
   const FastInst *ip = nullptr;
   // A threads-mode task (VmThreadedTasks) names the run's stop flag and, when the embedder gave one, its cancel flag.
   // With a stop flag the loop polls it at every call and every jump that goes back, and ends with `Stopped` when

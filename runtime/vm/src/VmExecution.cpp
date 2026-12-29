@@ -353,6 +353,23 @@ public:
     return vm_detail::storeHeapByte(address, slotBytes(), locals, core(), value, error);
   }
 
+  bool loadHeapSimd128(uint64_t address,
+                       std::vector<uint64_t> &locals,
+                       uint8_t alignExp,
+                       Simd128 &value,
+                       std::string &error) override {
+    return vm_detail::loadHeapSimd128(address, slotBytes(), locals, core(), alignExp, value, error);
+  }
+
+  bool storeHeapSimd128(uint64_t address,
+                        std::vector<uint64_t> &locals,
+                        uint8_t alignExp,
+                        Simd128 value,
+                        std::string &error) override {
+    return vm_detail::storeHeapSimd128(
+        address, slotBytes(), locals, core(), alignExp, value, error);
+  }
+
   bool freeHeapSlots(uint64_t address, std::string &error) override {
     return core().release(address, error);
   }

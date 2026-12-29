@@ -223,6 +223,19 @@ template <bool TrackEvents>
     ip += 1;
     return VmKernelStepOutcome::Continue;
   }
+  case IrOpcode::SimdSplat:
+  case IrOpcode::SimdExtractLane:
+  case IrOpcode::SimdReplaceLane:
+  case IrOpcode::SimdLoad:
+  case IrOpcode::SimdStore:
+  case IrOpcode::SimdUnary:
+  case IrOpcode::SimdBinary:
+  case IrOpcode::SimdTernary:
+  case IrOpcode::SimdCmp:
+  case IrOpcode::SimdShuffle:
+  case IrOpcode::SimdSelect:
+    error = "SIMD opcodes require the typed SSA fast VM kernel";
+    return VmKernelStepOutcome::Fault;
   case IrOpcode::LoadWidth: {
     if (stack.empty()) {
       error = "IR stack underflow on load width";

@@ -2,6 +2,7 @@
 #include "primec/ir/IrOpcodeTable.h"
 
 #include "primec/ir/IrCfg.h"
+#include "primec/ir/IrSimd.h"
 #include "primec/runtime/VmExecutionKernel.h"
 
 #include <algorithm>
@@ -394,6 +395,9 @@ bool prepareFunction(const IrModule &module,
          instruction.op == IrOpcode::MutexLock || instruction.op == IrOpcode::MutexUnlock ||
          instruction.op == IrOpcode::ConditionWait ||
          instruction.op == IrOpcode::ConditionNotify)) {
+      return false;
+    }
+    if (isSimdOpcode(instruction.op)) {
       return false;
     }
     // A call to a missing function is left to the step kernel, which faults on it when (and only

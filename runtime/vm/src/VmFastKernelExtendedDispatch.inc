@@ -245,3 +245,17 @@
       FAST_CMPS(FAST_CASE_SSA_JMP_CMP_IMM)
       FAST_CMPS(FAST_CASE_SSA_JMP_CMP)
 #undef FAST_CASE_SSA_JMP_CMP_IMM
+    case FastOpSsaSimdCopy:
+    lbl_FastOpSsaSimdCopy:
+      simdLocals[inst.b] = simdLocals[inst.a];
+      ++ip;
+      DISPATCH();
+    case FastOpSsaSimd:
+    lbl_FastOpSsaSimd:
+      if (!executeFastSimdOp(
+              current->simdDescs[inst.imm], locals, simdLocals, host, noLocals, error))
+          [[unlikely]] {
+        return false;
+      }
+      ++ip;
+      DISPATCH();

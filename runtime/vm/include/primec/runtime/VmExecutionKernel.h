@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "primec/ir/Ir.h"
+#include "primec/ir/IrSimd.h"
 #include "primec/ir/ssa/SsaModule.h"
 
 namespace primec::vm_detail {
@@ -100,6 +101,32 @@ public:
     (void)locals;
     (void)value;
     error = "byte memory is not supported by this VM host";
+    return false;
+  }
+  // 128-bit SIMD memory access (SimdLoad, SimdStore). Hosts with a byte heap override these to
+  // validate null, alignment, and bounds via checkSimdMemoryAccess and transfer 16 little-endian bytes.
+  virtual bool loadHeapSimd128(uint64_t address,
+                               std::vector<uint64_t> &locals,
+                               uint8_t alignExp,
+                               Simd128 &value,
+                               std::string &error) {
+    (void)address;
+    (void)locals;
+    (void)alignExp;
+    (void)value;
+    error = "SIMD memory access is not supported by this VM host";
+    return false;
+  }
+  virtual bool storeHeapSimd128(uint64_t address,
+                                std::vector<uint64_t> &locals,
+                                uint8_t alignExp,
+                                Simd128 value,
+                                std::string &error) {
+    (void)address;
+    (void)locals;
+    (void)alignExp;
+    (void)value;
+    error = "SIMD memory access is not supported by this VM host";
     return false;
   }
   virtual bool freeHeapSlots(uint64_t address, std::string &error) = 0;

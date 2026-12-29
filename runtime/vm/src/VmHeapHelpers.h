@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "primec/ir/IrSimd.h"
 #include "primec/runtime/VmHeapCore.h"
 
 namespace primec::vm_detail {
@@ -43,5 +44,22 @@ bool storeHeapByte(uint64_t address,
                    VmHeapCore &heap,
                    uint8_t value,
                    std::string &error);
+
+// 128-bit SIMD byte-region load/store reusing checkSimdMemoryAccess for null, alignment, and
+// bounds fault parity.
+bool loadHeapSimd128(uint64_t address,
+                     uint64_t slotBytes,
+                     std::vector<uint64_t> &locals,
+                     VmHeapCore &heap,
+                     uint8_t alignExp,
+                     Simd128 &value,
+                     std::string &error);
+bool storeHeapSimd128(uint64_t address,
+                      uint64_t slotBytes,
+                      std::vector<uint64_t> &locals,
+                      VmHeapCore &heap,
+                      uint8_t alignExp,
+                      Simd128 value,
+                      std::string &error);
 
 } // namespace primec::vm_detail

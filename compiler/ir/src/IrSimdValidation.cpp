@@ -26,7 +26,8 @@ bool validateSimdInstruction(size_t functionIndex,
   if (!isSimdOpcode(inst.op)) {
     return true;
   }
-  if (target != IrValidationTarget::Any && target != IrValidationTarget::Serialized) {
+  if (target != IrValidationTarget::Any && target != IrValidationTarget::Serialized &&
+      target != IrValidationTarget::Vm) {
     return failSimdInstruction(functionIndex,
                                function,
                                instructionIndex,

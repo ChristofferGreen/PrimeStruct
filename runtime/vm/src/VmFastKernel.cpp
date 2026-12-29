@@ -1,5 +1,6 @@
 #include "VmFastKernel.h"
 #include "VmFastKernelProgram.h"
+#include "VmFastKernelSimd.h"
 
 #include "primec/ir/IrCfg.h"
 #include "primec/ir/IrPureSemantics.h"
@@ -128,6 +129,10 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
   }
   uint64_t *sp = stack.data() + usedSlots;
   std::vector<uint64_t> localsArena = std::move(task.localsArena);
+  std::vector<Simd128> simdLocalsArena = std::move(task.simdLocalsArena);
+  size_t simdLocalsBase = task.simdLocalsBase;
+  Simd128 *simdLocals = nullptr;
+  enterFastSimdFrame(simdLocalsArena, simdLocalsBase, simdLocals, 0, current->simdLocalCount);
   std::vector<FastFrame> frames = std::move(task.frames);
   frames.reserve(forTasks ? size_t{8} : size_t{64});
   std::vector<uint64_t> scratch;
@@ -335,6 +340,8 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
   table[FastOpSsaStoreIndirect] = &&lbl_FastOpSsaStoreIndirect;
   table[FastOpSsaCall1] = &&lbl_FastOpSsaCall1;
   table[FastOpSsaLoadStringByte] = &&lbl_FastOpSsaLoadStringByte;
+  table[FastOpSsaSimd] = &&lbl_FastOpSsaSimd;
+  table[FastOpSsaSimdCopy] = &&lbl_FastOpSsaSimdCopy;
   for (const IrOpcode switchOp : {IrOpcode::TaskSpawn,
                                   IrOpcode::TaskWait,
                                   IrOpcode::AtomicLoad,
@@ -929,6 +936,12 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
         FAULT("VM call stack overflow");
       }
       enterFastCallFrame(frames, localsArena, localsBase, locals, current, ip, *callee, calleeReturnsValue);
+      frames.back().simdLocalsBase = simdLocalsBase;
+      enterFastSimdFrame(simdLocalsArena,
+                         simdLocalsBase,
+                         simdLocals,
+                         frames.back().function->simdLocalCount,
+                         callee->simdLocalCount);
       ensureStack(callee->stackHeadroom);
       DISPATCH();
     // Each return form takes its value off the stack (an i32 sign-extended, an f32 as its low
@@ -966,6 +979,8 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
       ip = frame.returnIp;
       localsBase = frame.localsBase;
       locals = localsArena.data() + localsBase;
+      simdLocalsBase = frame.simdLocalsBase;
+      simdLocals = current->simdLocalCount > 0 ? simdLocalsArena.data() + simdLocalsBase : nullptr;
       if (frame.returnsValue) {
         *sp++ = returnValue;
       }
@@ -1049,6 +1064,8 @@ VM_FAST_LOOP_ATTRIBUTES static bool runVmFastTaskImpl(const IrModule &module,
         stack.resize(static_cast<size_t>(sp - stack.data()));
         task.stack = std::move(stack);
         task.localsArena = std::move(localsArena);
+        task.simdLocalsArena = std::move(simdLocalsArena);
+        task.simdLocalsBase = simdLocalsBase;
         task.frames = std::move(frames);
         task.current = current;
         task.localsBase = localsBase;
