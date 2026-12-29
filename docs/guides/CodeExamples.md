@@ -63,6 +63,7 @@ Style-aligned surface code:
 - `stdlib/std/build_runner/*`
 - `stdlib/std/build_step/*`
 - `stdlib/std/sync/*`
+- `stdlib/std/simd/*`
 - `stdlib/std/test/*`
 - `stdlib/std/text/*`
 - `stdlib/std/collections/vector.prime`

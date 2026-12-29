@@ -60,7 +60,7 @@ build and layout solidify.
   `stdlib/std/outline_metadata/*`, `stdlib/std/inspector/*`,
   `stdlib/std/path/*`, `stdlib/std/panic/*`, `stdlib/std/result/*`,
   `stdlib/std/ffi/*`, `stdlib/std/build/*`, `stdlib/std/build_runner/*`,
-  `stdlib/std/build_step/*`, `stdlib/std/sync/*`, `stdlib/std/test/*`,
+  `stdlib/std/build_step/*`, `stdlib/std/sync/*`, `stdlib/std/simd/*`, `stdlib/std/test/*`,
   `stdlib/std/text/*`,
   `stdlib/std/collections/vector.prime`,
   `stdlib/std/collections/map.prime`,

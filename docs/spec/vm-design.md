@@ -40,8 +40,9 @@
   120 MB (5.17 million lines) to 70.5 MB (2.96 million lines).
 - **GLSL note:** GLSL/SPIR-V emission routes through canonical IR (`glsl-ir`/`spirv-ir`) and `IrValidationTarget::Glsl`;
   these modes emit backend output directly without requiring PSIR serialization.
-- **PSIR versioning:** current portable IR is PSIR v47 (v24 to v47 are listed in `compiler/ir/include/primec/ir/Ir.h`'s opcode
-  comments and the finished TODO log). v48 appends a threading byte to each foreign import (`IrForeignThreading`: serialized, thread_safe or main_thread_only; an older module loads as serialized). v47 appends `AddressOfLocalBytes`, the machine address of a local's bytes (the
+- **PSIR versioning:** current portable IR is PSIR v49 (v24 to v49 are listed in `compiler/ir/include/primec/ir/Ir.h`'s opcode
+  comments and the finished TODO log). v49 appends the 11 compact 128-bit SIMD opcodes (`SimdSplat` to `SimdSelect`, see
+  [Portable 128-bit SIMD](#portable-128-bit-simd)); a v33 to v48 module loads unchanged and a writer always writes v49. v48 appends a threading byte to each foreign import (`IrForeignThreading`: serialized, thread_safe or main_thread_only; an older module loads as serialized). v47 appends `AddressOfLocalBytes`, the machine address of a local's bytes (the
   base of C-layout structs in the frame); the optimized C++ emitters, arm64 native and the VM run it, every other backend names it
   unsupported, and a v33 to v46 module loads unchanged. v46 appends `LoadWidth` and `StoreWidth`, which read and write a value of the
   `IrForeignValueKind` in their operand at its real width through a machine address (a C struct in C layout); only the
@@ -1013,3 +1014,61 @@
   addresses, then the remaining slots in line (`emitStructCopyFromPtrs`, `StructCopyLoopMinSlots` and
   `StructCopyLoopUnrollSlots` in `compiler/ir/lowerer/flow/IrLowererFlowHelpers.h`); the loop takes three
   temporary locals per copy site. Every backend sees ordinary `Jump`/`JumpIfZero` IR.
+
+## Portable 128-bit SIMD
+
+PSIR v49 adds fixed-width 128-bit portable SIMD (`compiler/ir/include/primec/ir/IrSimd.h` and
+`compiler/ir/include/primec/ir/IrSimdSemantics.h`). Values use the `alignas(16) Simd128` carrier: two little-endian
+64-bit halves (`lo`, `hi`) where lane 0 begins at byte 0 of `lo`. The four lane types occupy bits `9..12` of
+`SsaTypeMask` (`SsaType` values `F32x4 = 9`, `I32x4 = 10`, `I16x8 = 11`, `U8x16 = 12`). A v33 to v48 module loads
+unchanged (it cannot hold the opcodes) and writers always emit v49.
+
+### Parameterized opcodes and immediate layout
+
+All 11 opcodes pack their metadata into the instruction's `uint64_t imm`:
+
+| Opcode | Packed `imm` bit layout |
+| --- | --- |
+| `SimdSplat`, `SimdSelect` | `[1:0]` `SimdLaneType`, `[63:2]` `0` |
+| `SimdExtractLane`, `SimdReplaceLane` | `[1:0]` `SimdLaneType`, `[5:2]` lane index (`0..laneCount-1`), `[63:6]` `0` |
+| `SimdLoad`, `SimdStore` | `[1:0]` `SimdLaneType`, `[5:2]` `alignExp` (`0..4` -> 1, 2, 4, 8, 16 bytes), `[7:6]` reserved `0`, `[63:8]` `0` |
+| `SimdUnary`, `SimdBinary`, `SimdTernary`, `SimdCmp` | `[1:0]` `SimdLaneType`, `[9:2]` sub-op, `[15:10]` reserved `0`, `[63:16]` `0` |
+| `SimdShuffle` | 16 nibbles (4 bits per destination byte `0..15`), each selecting source byte `0..15` from the single input vector |
+
+Sub-opcodes are `SimdUnaryOp` (`Neg`, `Abs`, `Sqrt`, `Floor`, `Ceil`, `Trunc`, `Nearest`, `Not`, `SatNeg`, `SatAbs`),
+`SimdBinaryOp` (`Add`, `Sub`, `Mul`, `Div`, `Min`, `Max`, `SatAdd`, `SatSub`, `And`, `Or`, `Xor`, `AndNot`, `Shl`,
+`ShrS`, `ShrU`), `SimdTernaryOp` (`Fma`, `Fnma`), and `SimdCmpOp` (`Eq`, `Ne`, `Lt`, `Le`, `Gt`, `Ge`). Float-only
+sub-ops require `F32x4`; signed-only sub-ops (`SatNeg`, `SatAbs`, `ShrS`) require `I32x4` or `I16x8`; `SatAdd`,
+`SatSub`, `Shl`, and `ShrU` accept any integer lane type.
+
+### Deterministic lane semantics
+
+- **NaN canonicalization:** every `f32x4` operation that produces a NaN yields the quiet canonical NaN bit pattern
+  `0x7FC00000u` (`SimdCanonicalF32NaNBits`).
+- **Min / Max:** float `Min` and `Max` return canonical NaN if either operand is NaN and preserve signed zero
+  (`min(-0.0, +0.0) == -0.0`, `max(-0.0, +0.0) == +0.0`).
+- **Rounding and FMA:** `Nearest` rounds to nearest with ties to even; `Fma` computes `+(a * b) + c` and `Fnma`
+  computes `-(a * b) + c`, each rounded once via `std::fma` and canonicalized.
+- **Integer arithmetic and shifts:** `Neg`, `Abs`, `Add`, `Sub`, and `Mul` wrap modulo lane width; `SatNeg`/`SatAbs`
+  clamp `INT_MIN` to `INT_MAX`; `SatAdd`/`SatSub` saturate signed for `i32`/`i16` and unsigned (`[0, 255]`) for `u8`.
+  Per-lane shift counts for `Shl`, `ShrS`, and `ShrU` are masked to `laneBitWidth - 1`.
+- **Comparisons, shuffle, and select:** `SimdCmp` produces all-1s (`0xFFFFFFFF`, `0xFFFF`, `0xFF`) or all-0s lane
+  masks. `SimdShuffle` permutes bytes within a single `Simd128` using 16 4-bit indices. `SimdSelect(a, b, mask)` is
+  bitwise `(a & mask) | (b & ~mask)`.
+- **Memory access faults (`checkSimdMemoryAccess`):** `SimdLoad` and `SimdStore` check in order: `NullPointer`
+  (`address == 0`), `Misaligned` (`(address & ((1 << alignExp) - 1)) != 0` with `alignExp` in `0..4`), and
+  `OutOfBounds` (range `[address, address + 16)` not contained within the region). Because `HeapAllocBytes` guarantees
+  8-byte alignment rather than 16-byte alignment, stdlib buffer helpers and auto-vectorization emit `alignExp = 3`.
+
+### Opt-in `simd-vectorize` SSA pass
+
+The `simd-vectorize` SSA pass (`compiler/ir/src/optimizer/ssa/SsaPassSimdVectorize.cpp`) runs only at `-O3` on
+`IrValidationTarget::Native` (`-O2` Wasm is unchanged):
+
+- **Pattern A (straight-line 4-lane SLP):** packs four independent scalar ops in a basic block into 128-bit SIMD ops;
+  on `Native`, edits are applied on a tentative copy and committed only if every remaining instruction and terminator
+  is supported by `NativeEmitterArm64Simd`.
+- **Pattern B (unit-stride inner-loop vectorization):** vectorizes clean single-induction-variable (`iv` starting at 0,
+  step `+1`, no reductions) loops with 1 `StoreWidth` and 1-2 `LoadWidth` accesses into 4-element SIMD iterations with
+  a scalar epilogue, using `alignExp = 3` for `HeapAllocBytes` buffers. Trapping or side-effecting ops inside the loop
+  body, multiple loop-carried parameters, non-zero starts, or unsupported shapes bail out safely.

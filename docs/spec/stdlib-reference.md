@@ -2796,3 +2796,59 @@ generate() {
 The fixture `tests/fixtures/build/build_graph.prime` prints the export of a larger graph (two configurations of one
 program, a library and a link edge) and checks that the String heap is balanced; its output is the golden file
 `tests/fixtures/build/build_graph.golden.json`.
+
+### SIMD (`/std/simd` and `/std/intrinsics/simd`)
+
+Portable 128-bit SIMD is exposed through `/std/intrinsics/simd/*` and the style-aligned `std/simd` library
+(`stdlib/std/simd/simd.prime` and `stdlib/std/simd/dsp.prime`). The underlying IR opcodes and deterministic lane
+semantics are specified in [VM Design: Portable 128-bit SIMD](vm-design.md#portable-128-bit-simd).
+
+#### Intrinsics (`/std/intrinsics/simd/*`)
+
+- **Pure lane and dot intrinsics (6, `effects(none)` compatible, safe):**
+  `simd_f32x4_dot`, `simd_f32x4_unary_lane`, `simd_f32x4_binary_lane`, `simd_f32x4_ternary_lane`,
+  `simd_i32x4_unary_lane`, and `simd_i32x4_binary_lane`.
+  Operation names and lane indices must be compile-time constants.
+- **Contiguous buffer intrinsics (12, require an `unsafe` definition):**
+  `simd_buf_extract_f32x4`, `simd_buf_extract_i32x4`, `simd_buf_extract_i16x8`, `simd_buf_extract_u8x16`,
+  `simd_buf_splat_store`, `simd_buf_replace_lane`, `simd_buf_unary`, `simd_buf_binary`, `simd_buf_ternary`,
+  `simd_buf_cmp`, `simd_buf_select`, and `simd_buf_shuffle`.
+  Buffers must be `Pointer<u8>` contiguous 16-byte regions; `alignExp` (0..4) and op/lane/shuffle selectors must be
+  compile-time constants. Because `HeapAllocBytes` is 8-byte aligned, stdlib helpers pass `alignExp = 3`.
+
+#### Standard library (`std/simd`)
+
+- **`stdlib/std/simd/simd.prime`** defines pure value types and methods:
+  - `F32x4` (`f32x4_splat`, `get`, `set`, `add`, `sub`, `mul`, `div`, `fma`, `fnma`, `min`, `max`, `neg`, `abs`,
+    `sqrt`, `floor`, `ceil`, `trunc`, `nearest`, `bitNot`, `bitAnd`, `bitOr`, `bitXor`, `bitAndNot`, `dot`)
+  - `I32x4` (`i32x4_splat`, `get`, `set`, `add`, `sub`, `mul`, `min`, `max`, `satAdd`, `satSub`, `neg`, `abs`,
+    `satNeg`, `satAbs`, `bitNot`, `bitAnd`, `bitOr`, `bitXor`, `bitAndNot`, `shl`, `shrS`, `shrU`)
+  - `I16x8` (`i16x8_splat`, `get`, `set`; stored in widened `i32` lanes)
+  - `U8x16` (`u8x16_splat`, `get`, `set`)
+- **`stdlib/std/simd/dsp.prime`** defines `unsafe` `effects(none)` helpers over 8-byte aligned 16-byte `Pointer<u8>`
+  buffers: `f32x4_buffer_{splat,get,load,store,add,sub,mul,div,fma,min,max,abs,neg,sqrt,cmp_gt,select}`,
+  `i32x4_buffer_{splat,sat_add,sat_sub}`, `i16x8_buffer_{splat,get,sat_add,sat_sub}`,
+  `u8x16_buffer_{splat,sat_add,sat_sub,blend,broadcast_lane0}`, and `scale_audio_block_f32x4`.
+
+`std/math`'s `Vec4` and `Mat4` remain scalar until register-ABI lowering for 128-bit SIMD values lands.
+
+#### Example
+
+```prime
+import /std/simd/*
+
+[f32 effects(none)]
+compute_dot() {
+  [F32x4] a{F32x4{1.0, 2.0, 3.0, 4.0}}
+  [F32x4] b{F32x4{2.0, 3.0, 4.0, 5.0}}
+  [F32x4] scaled{a.mul(b)}
+  return(scaled.dot(f32x4_splat(1.0)))
+}
+
+[int]
+main() {
+  [f32] total{compute_dot()}
+  print_line(convert<i32>(total))
+  return(0)
+}
+```
