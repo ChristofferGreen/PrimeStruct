@@ -162,25 +162,23 @@ of sync with them.
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
 | TODO-8090 | Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder` | ready | ssa-lowerer |
-| TODO-8102 | Enable ARM64 SSA register allocation for SIMD functions so NEON loops beat scalar | ready | simd-arm64-regalloc |
 
 ### Ready Now
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
-- TODO-8090 (ssa-lowerer): Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder`
+(none unclaimed)
 
 ### Immediate Next 10
 
-1. TODO-8090
+(none unclaimed)
 
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8090; blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861
-- Portable 128-bit SIMD follow-ups (simd-*): claimed TODO-8102
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): claimed TODO-8090; blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
@@ -792,9 +790,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
 
-- [ ] TODO-8090: Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder`
+- [~] TODO-8090: Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder`
   - owner: ai
   - status: ready
+  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
   - created_at: 2026-12-29
   - phase: Direct SSA lowering — Phase 4D (split from TODO-8033)
   - parallel_track: ssa-lowerer
@@ -802,16 +801,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - lowered `SsaModule` passes `verifySsaModule` across corpus and benchmarks with full backend parity
   - stop_rule: `compiler/ir/lowerer/` emitter migration and tests only.
-
-- [~] TODO-8102: Enable ARM64 SSA register allocation for SIMD functions so NEON loops beat scalar
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-29
-  - phase: Portable 128-bit SIMD follow-ups
-  - parallel_track: simd-arm64-regalloc
-  - scope: Remove the `isSimdOpcode` bailout in `NativeEmitterRegAllocSsa.cpp` (and `NativeEmitterRegAlloc.cpp` where applicable) by supporting 128-bit NEON vector values (`F32x4`, `I32x4`, `I16x8`, `U8x16`) in `NativeEmitterRegAllocSsa` plus a dedicated register-mode NEON emitter (`NativeEmitterArm64SimdReg.{h,cpp}`), keeping every file `<= 1200` lines and preserving `SimdAllocTable` MRU bounds checking and exact VM fault parity (`NullPointer`, `Misaligned`, `OutOfBounds`, post-`free`, `realloc`).
-  - acceptance:
-    - `scale_audio_block_f32x4` (8.192M `f32` samples) runs measurably faster than the scalar `vector<f32>` loop on ARM64 native (interleaved median benchmark)
-    - all `*simd*` tests (30/30+) and `primestruct.ir.native_codegen` (36/36) pass with bit-exact parity
-  - stop_rule: ARM64 SSA regalloc NEON support, register-mode NEON emitter, benchmark, and tests only.
