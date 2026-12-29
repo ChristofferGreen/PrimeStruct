@@ -163,7 +163,6 @@ of sync with them.
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
 | TODO-8103 | Replace 223 `std::vector<IrInstruction> &` lowerer parameters with a persistent `IrLowererFunctionEmitter &` per function | deferred | ssa-lowerer |
 | TODO-8104 | Back persistent `IrLowererFunctionEmitter` with a stateful stack-to-SSA `SsaBuilder` adapter | blocked | ssa-lowerer |
-| TODO-8109 | Lower `[shader(vertex)]` and `[shader(fragment)]` MSL to native GPU registers and structs | ready | std-gfx-viewport |
 
 ### Ready Now
 
@@ -816,16 +815,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - lowered `SsaModule` passes `verifySsaModule` across corpus and benchmarks with full backend parity
   - stop_rule: `SsaBuilder`-backed `IrLowererFunctionEmitter` and tests only.
-
-- [~] TODO-8109: Lower `[shader(vertex)]` and `[shader(fragment)]` MSL to native GPU registers and structs
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (msl-direct-registers), 2026-12-30
-  - created_at: 2026-12-30
-  - phase: Native 3D graphics & Viewport
-  - parallel_track: std-gfx-viewport
-  - scope: Optimize `compiler/backends/opt_cpp/src/IrToOptCppShaderMsl.cpp` so `[shader(vertex)]` and `[shader(fragment)]` functions lower directly to native Metal scalar registers (`float`, `int`, `uint`) and direct `device`/`constant` vertex, uniform, and varying accesses without allocating per-thread `uchar bytes[2048]` or `ulong mem[128]` scratch arenas when no opaque local pointer escapes (keeping the arena fallback only for escaping pointer patterns), and eliminate unnecessary `uint64_t` slot packing/unpacking on float arithmetic.
-  - acceptance:
-    - emitted MSL for vertex and fragment shaders (including `/std/math/*`, pure helper calls, and `Texture.sample(uv)`) uses direct Metal `float`/`int` registers and direct buffer/varying field loads without a 2 KB per-thread byte arena when no local pointer escapes
-    - `PrimeStruct_gfx_viewport_shader_metal`, `PrimeStruct_gfx_viewport_shader_headless`, `PrimeStruct_gfx_viewport_shader_vm`, and a dedicated MSL codegen unit test pass; `./scripts/compile.sh --release` passes
-  - stop_rule: direct-register MSL lowering in `compiler/backends/opt_cpp` and its tests only.
