@@ -53,6 +53,7 @@ set(_primestruct_ir_lowerer_sources
   flow/IrLowererSharedReturnExits.cpp
   core/IrLowererBuiltinNameHelpers.cpp
   core/IrLowererHelpers.cpp
+  core/IrLowererSimdHelpers.cpp
   access/IrLowererIndexKindHelpers.cpp
   inline/IrLowererInlineCallContextHelpers.cpp
   inline/IrLowererInlinePackedArgs.cpp

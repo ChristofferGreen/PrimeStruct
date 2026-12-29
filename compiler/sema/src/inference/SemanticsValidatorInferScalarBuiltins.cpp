@@ -1,3 +1,4 @@
+#include "expr/SemanticsValidatorExprSimd.h"
 #include "typecheck/TypeCheckerInference.h"
 #include "typecheck/NameResolver.h"
 #include "primec/support/BitwiseOperatorNames.h"
@@ -92,6 +93,11 @@ ReturnKind TypeCheckerInference::inferScalarBuiltinReturnKind(
     }
     return ReturnKind::Unknown;
   };
+
+  if (getBuiltinSimdName(expr, builtinName)) {
+    handled = true;
+    return simdBuiltinReturnKind(builtinName);
+  }
 
   if (getBuiltinPointerName(expr, builtinName) && expr.args().size() == 1) {
     handled = true;

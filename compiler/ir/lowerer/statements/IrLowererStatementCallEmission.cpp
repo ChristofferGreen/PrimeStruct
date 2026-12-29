@@ -9,6 +9,7 @@
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererSimdHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -1038,7 +1039,7 @@ AssignOrExprStatementEmitResult emitAssignOrExprStatementWithPop(
   if (!emitExpr(stmt, localsIn)) {
     return AssignOrExprStatementEmitResult::Error;
   }
-  if (!isFreeMemoryIntrinsicCall(stmt)) {
+  if (!isFreeMemoryIntrinsicCall(stmt) && !isVoidSimdBuiltinCall(stmt)) {
     instructions.push_back({IrOpcode::Pop, 0});
   }
   return AssignOrExprStatementEmitResult::Emitted;

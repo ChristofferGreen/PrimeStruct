@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererSimdHelpers.h"
 #include "operators/IrLowererNarrowIntegerCut.h"
 #include "operators/IrLowererOperatorArcHyperbolicHelpers.h"
 #include "operators/IrLowererOperatorClampMinMaxTrigHelpers.h"
@@ -18,6 +19,11 @@ namespace {
 
 // Every rule answers: nothing (not mine), true (handled), or false (failed).
 using RuleResult = std::optional<bool>;
+
+RuleResult
+simdRule(const OperatorExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
+  return tryEmitSimdBuiltinExpr(s, expr, localsIn);
+}
 
 RuleResult
 arithmeticRule(const OperatorExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
@@ -292,7 +298,8 @@ std::optional<bool> tryEmitOperatorExpr(const OperatorExprServices &services,
                                         const HirExprView &expr,
                                         const LocalMap &localsIn) {
   using Rule = RuleResult (*)(const OperatorExprServices &, const HirExprView &, const LocalMap &);
-  static constexpr Rule Rules[] = {arithmeticRule,
+  static constexpr Rule Rules[] = {simdRule,
+                                   arithmeticRule,
                                    comparisonRule,
                                    clampMinMaxTrigRule,
                                    arcHyperbolicRule,

@@ -220,6 +220,7 @@ set(_primestruct_semantics_sources
   src/validator/SemanticsValidatorCollectionHelperRewrites.cpp
   src/expr/SemanticsValidatorExprResultFile.cpp
   src/expr/SemanticsValidatorExprScalarPointerMemory.cpp
+  src/expr/SemanticsValidatorExprSimd.cpp
   src/expr/calls/SemanticsValidatorExprResolvedCallSetup.cpp
   src/expr/calls/SemanticsValidatorExprResolvedCallArguments.cpp
   src/expr/SemanticsValidatorExprStructConstructors.cpp

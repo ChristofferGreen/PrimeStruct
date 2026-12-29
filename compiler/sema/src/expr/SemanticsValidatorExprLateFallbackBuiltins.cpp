@@ -1,3 +1,4 @@
+#include "expr/SemanticsValidatorExprSimd.h"
 #include "typecheck/TypeCheckerExprs.h"
 #include "typecheck/NameResolver.h"
 
@@ -56,6 +57,15 @@ bool TypeCheckerExprs::validateExprLateFallbackBuiltins(
       handledOut = true;
       return validateExpr(params, locals, rewrittenKeyValueAccessCall);
     }
+  }
+
+  bool handledSimdBuiltin = false;
+  if (!validateExprSimdBuiltins(params, locals, expr, handledSimdBuiltin)) {
+    return false;
+  }
+  if (handledSimdBuiltin) {
+    handledOut = true;
+    return true;
   }
 
   bool handledScalarPointerMemoryBuiltin = false;

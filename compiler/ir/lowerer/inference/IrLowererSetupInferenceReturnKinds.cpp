@@ -2,6 +2,7 @@
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererSimdHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "primec/support/BitwiseOperatorNames.h"
 
@@ -295,6 +296,10 @@ inferPointerBuiltinCallReturnKind(const HirExprView &expr,
   kindOut = LocalInfo::ValueKind::Unknown;
 
   std::string builtin;
+  if (getBuiltinSimdName(expr, builtin)) {
+    kindOut = simdBuiltinValueKind(builtin);
+    return PointerBuiltinCallReturnKindResolution::Resolved;
+  }
   if (!getBuiltinPointerName(expr, builtin)) {
     std::string memoryBuiltin;
     if (!getBuiltinMemoryName(expr, memoryBuiltin) ||

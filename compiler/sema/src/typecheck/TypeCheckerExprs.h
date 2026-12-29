@@ -480,6 +480,10 @@ public:
       const std::unordered_map<std::string, BindingInfo> &locals,
       const Expr &expr,
       bool &handledOut);
+  bool validateExprSimdBuiltins(const std::vector<ParameterInfo> &params,
+                                const std::unordered_map<std::string, BindingInfo> &locals,
+                                const Expr &expr,
+                                bool &handledOut);
   bool
   validateExprCollectionLiteralBuiltins(const std::vector<ParameterInfo> &params,
                                         const std::unordered_map<std::string, BindingInfo> &locals,
