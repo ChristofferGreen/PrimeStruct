@@ -3672,6 +3672,7 @@ are left unarchived.
 | TODO-8083 | Remove the last 5 `compiler/ir/lowerer/*` collection surface-audit exemptions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8084 | Fix `SsaToPsir` live block-param slot reuse on backedges when `emptyStackBetweenBlocks=false` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8085 | Match `mem2reg`-promoted block-param accumulators in `SsaPassIvElim` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
+| TODO-8086 | Use per-slot SSA escape info in `VmFastKernelFromSsa` to close hot-loop gap | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 
 <!-- INDEX-END -->
 
