@@ -61,6 +61,7 @@ add_executable(PrimeStruct_ir_ssa_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_signature.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_printer.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_verifier.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_post_lower_transforms.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_from_psir.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_structure.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_range_analysis.cpp
