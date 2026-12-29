@@ -1,4 +1,4 @@
-#include "SsaLocals.h"
+#include "primec/ir/ssa/SsaLocalEscape.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace primec::ir_opt {
+namespace primec {
 namespace {
 
 uint32_t clampSlot(uint64_t index) {
@@ -436,4 +436,4 @@ IrLocalEscapeInfo ssaLocalEscape(const SsaFunction &function) {
   return info;
 }
 
-} // namespace primec::ir_opt
+} // namespace primec

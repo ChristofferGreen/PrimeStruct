@@ -3,6 +3,7 @@
 #include "VmFastKernel.h"
 #include "primec/ir/IrCfg.h"
 #include "primec/ir/IrOpcodeTable.h"
+#include "primec/ir/ssa/SsaLocalEscape.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -474,20 +475,13 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
     }
   }
 
-  // Check whether any local address escapes in this function (affects local-slot aliasing).
-  bool hasAddressOfLocal = false;
-  for (const SsaBlock &block : fn.blocks) {
-    for (const SsaInstruction &inst : block.instructions) {
-      if (inst.kind == SsaInstructionKind::Op &&
-          (inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::AddressOfLocalBytes)) {
-        hasAddressOfLocal = true;
-        break;
-      }
-    }
-    if (hasAddressOfLocal) {
-      break;
-    }
-  }
+  // Per-slot local-escape analysis so indirect memory ops and calls only invalidate slots whose
+  // address can actually reach memory (AddressOfLocalBytes and FileReadByte are handled inside).
+  const IrLocalEscapeInfo escape = ssaLocalEscape(fn);
+  const auto isSlotPinned = [&escape](uint64_t slot) -> bool {
+    return slot >= static_cast<uint64_t>(std::numeric_limits<uint32_t>::max()) ||
+           escape.isPinned(static_cast<uint32_t>(slot));
+  };
 
   // Intra-block LoadLocal forwarding and StoreLocal sink coalescing: when a local slot is not
   // clobbered between definition and use, read/write the frame slot directly and skip the copy.
@@ -501,11 +495,11 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
         inst.imm == slot) {
       return true;
     }
-    if (hasAddressOfLocal &&
+    if (isSlotPinned(slot) &&
         (inst.op == IrOpcode::StoreIndirect || inst.op == IrOpcode::StoreU8 ||
-         inst.op == IrOpcode::Call || inst.op == IrOpcode::CallVoid ||
-         inst.op == IrOpcode::CallIndirect || inst.op == IrOpcode::CallIndirectVoid ||
-         inst.op == IrOpcode::CallHost)) {
+         inst.op == IrOpcode::StoreWidth || inst.op == IrOpcode::Call ||
+         inst.op == IrOpcode::CallVoid || inst.op == IrOpcode::CallIndirect ||
+         inst.op == IrOpcode::CallIndirectVoid || inst.op == IrOpcode::CallHost)) {
       return true;
     }
     return false;
@@ -517,11 +511,11 @@ bool prepareFunctionFromSsa(const SsaModule &ssa,
     if (inst.op == IrOpcode::LoadLocal && inst.imm == slot) {
       return true;
     }
-    if (hasAddressOfLocal &&
+    if (isSlotPinned(slot) &&
         (inst.op == IrOpcode::LoadIndirect || inst.op == IrOpcode::LoadU8 ||
-         inst.op == IrOpcode::Call || inst.op == IrOpcode::CallVoid ||
-         inst.op == IrOpcode::CallIndirect || inst.op == IrOpcode::CallIndirectVoid ||
-         inst.op == IrOpcode::CallHost)) {
+         inst.op == IrOpcode::LoadWidth || inst.op == IrOpcode::Call ||
+         inst.op == IrOpcode::CallVoid || inst.op == IrOpcode::CallIndirect ||
+         inst.op == IrOpcode::CallIndirectVoid || inst.op == IrOpcode::CallHost)) {
       return true;
     }
     return false;
