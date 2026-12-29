@@ -164,7 +164,6 @@ of sync with them.
 | TODO-8089 | Port `--inline-ir-calls` and `linkIrModule` to `SsaModule` | deferred | ssa-lowerer |
 | TODO-8090 | Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder` | deferred | ssa-lowerer |
 | TODO-8091 | Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule` | deferred | ssa-lowerer |
-| TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64) | ready | ssa-loop-mem2reg |
 | TODO-8056 | Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels | blocked | simd-stdlib |
 | TODO-8096 | Add compiler SIMD intrinsics/lowering in `sema` and `compiler/ir/lowerer/` emitting 128-bit SIMD IR opcodes | ready | simd-frontend |
 | TODO-8097 | Integrate 128-bit SIMD IR opcodes into general `WasmEmitter::emitModule` and mixed-function ARM64 emission | ready | simd-general-backends |
@@ -186,7 +185,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861; claimed TODO-8053
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Portable 128-bit SIMD (simd-*): ready TODO-8096, TODO-8097; blocked TODO-8056 (after TODO-8096, TODO-8097)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
@@ -204,7 +203,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 ### Execution Queue
 
 1. Unclaimed ready leaves in the order of Immediate Next 10; a leaf with a `claimed_by` belongs to its worker.
-2. Direct SSA lowering and optimizer lane: TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861; SSA wave leaves.. -> TODO-8053.
+2. Direct SSA lowering and optimizer lane: TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861.
 3. SSA backends and wrap-opcode retirement: TODO-7391 -> TODO-7392, TODO-7393 -> TODO-6862.
 4. Portable SIMD lane: TODO-8096, TODO-8097 -> TODO-8056.
 5. Native runtime and numeric parity lane (needs Linux x86_64): TODO-7492 -> TODO-6866; TODO-7546; TODO-6318 -> TODO-6315; TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
@@ -799,20 +798,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - lowered `SsaModule` passes `verifySsaModule` and differential parity across VM, `optexe`, `arm64` native, and Wasm
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
-
-- [~] TODO-8053: Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm, ARM64)
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-23
-  - phase: Direct SSA backends (2026-12-23)
-  - parallel_track: ssa-loop-mem2reg
-  - scope: Lift the non-loop-carried restriction in `SsaPassMem2Reg.cpp` once direct-SSA lowering and backends no longer suffer `SsaToPsir` parallel-copy edge-shuffle inflation, and ensure `if-convert` continues to match loop-carried accumulators in SSA form.
-  - acceptance:
-    - loop-carried `mem2reg` passes `primestruct.ir.passes`, `ir_optimizer_random`, and `ir_ssa_corpus`
-    - differential `-O2` parity reports 0 differing across VM, `optcpp`, ARM64 native, and Wasm
-    - Wasm `-O2` benchmark sum does not regress (especially `json_parse.prime`)
-  - stop_rule: loop-carried `mem2reg`, phi/edge-copy tuning, and `if-convert` compatibility only.
 
 - [ ] TODO-8056: Add portable `std/simd` surface and accelerate `std/math` (`Vec4`/`Mat4`) and media/DSP kernels
   - owner: ai

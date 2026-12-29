@@ -15,14 +15,6 @@ open-work-only scope rule as `docs/roadmap/todo.md` itself.
   3. `WasmEmitter::emitSsaModule` is disconnected from `primec`'s normal `WasmEmitter::emitModule` path (only called from `test_ir_simd_backends.cpp`), and `NativeEmitterArm64Simd` handles standalone SIMD functions with a 32-entry per-frame allocation tracker.
   Split out prerequisite leaves `TODO-8096` (frontend/lowerer SIMD intrinsics) and `TODO-8097` (general-program Wasm `emitModule` and ARM64 mixed-function SIMD wiring) and set `TODO-8056` `blocked_on: TODO-8096, TODO-8097`.
 
-## TODO-8053
-
-- 2026-12-29: Lifting the non-loop-carried restriction in `SsaPassMem2Reg.cpp` passed semantics and parity (`ir_ssa` 77/77, `ir_ssa_corpus` 4/4, 7/7 benchmark `-O0` vs `-O2` on VM + ARM64 native + Wasm emit; only `test_ir_passes.cpp:3053` failed on its old contract), **but** regressed Wasm `-O2` byte size by **+1083 bytes (+2.09%)**:
-  - `json_parse.prime`: `1211 -> 2153 (+942 bytes, +77.8%)` (PSIR `24 locals / 275 insts -> 40 locals / 372 insts`)
-  - `aggregate`: `345 -> 373 (+28)`, `float_series`: `380 -> 410 (+30)`, `json_scan`: `720 -> 752 (+32)`, `vector_sum`: `4319 -> 4370 (+51)`, `call_fib`: `320`, `struct_copy`: `44596`
-  - Root causes: (1) `SsaToPsir.cpp` (1,184 lines, near 1,200 cap) has no phi-web coalescing when `empty_ == false`; (2) Wasm still round-trips `SSA -> PSIR -> SSA`, and `WasmEmitterStructuredBody.cpp` (1,183 lines) allocates a fresh `persistentLocal_` per block parameter with no coalescing; (3) `SsaPassIfConvert.cpp` (native-only) only matches `LoadLocal`/`StoreLocal`.
-  Filed prerequisite `TODO-8092` and set `TODO-8053` `blocked_on: TODO-8092`.
-
 ## TODO-8033
 
 - 2026-12-29: First attempt stopped before modifying code after auditing the remaining coupling in `IrLowerer` and `IrPreparation`:

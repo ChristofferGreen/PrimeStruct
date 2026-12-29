@@ -3645,6 +3645,7 @@ are left unarchived.
 | TODO-8050 | Eliminate provably-redundant `SextI32` instructions using Tier 1 `SsaRangeAnalysis` at `-O2` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8051 | Add lockstep induction-variable elimination (`iv-elim`) and multi-way constant equality bitmask / Wasm `sel... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
 | TODO-8052 | Lower `SsaModule` directly into `VmFastKernel` bytecode/registers, bypassing `SsaToPsir` stack-spills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-28 |
+| TODO-8053 | Enable loop-carried `mem2reg` and SSA-native phi/edge-copy lowering for direct-SSA backends (`optcpp`, Wasm... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8054 | Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8055 | Add ARM64 NEON and Wasm SIMD128 backend emitters checked against the VM scalar reference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8057 | Add opt-in `-O3`/native inner-loop SLP and auto-vectorization pass over 128-bit SIMD IR opcodes | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
