@@ -175,13 +175,11 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
-- TODO-8054 (simd-ir): Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering
 - TODO-8092 (ssa-phi-coalesce): Add interference-checked phi-web coalescing for `SsaToPsir` and `WasmEmitterStructured` without `SSA -> PSIR -> SSA` round-tripping
 
 ### Immediate Next 10
 
-1. TODO-8054
-2. TODO-8092
+1. TODO-8092
 
 
 ### Priority Lanes
@@ -816,9 +814,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - Wasm `-O2` benchmark sum does not regress (especially `json_parse.prime`)
   - stop_rule: loop-carried `mem2reg`, phi/edge-copy tuning, and `if-convert` compatibility only.
 
-- [ ] TODO-8054: Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering
+- [~] TODO-8054: Add portable 128-bit SIMD `SsaType`/IR lane opcodes (`f32x4`, `i32x4`, `i16x8`, `u8x16`), verifier/printer/semantics, VM scalar emulation, and `optcpp` lowering
   - owner: ai
   - status: ready
+  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
   - created_at: 2026-12-23
   - phase: Portable 128-bit SIMD — Phase 1 (2026-12-23)
   - parallel_track: simd-ir
