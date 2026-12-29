@@ -3684,6 +3684,7 @@ are left unarchived.
 | TODO-8093 | Add 128-bit SIMD `SsaType`/`IrValueType`, compact opcodes, `IrPureSemantics` reference, verifier/printer/cf... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8094 | Add VM scalar emulation for 128-bit SIMD opcodes with alignment/null/bounds fault parity | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8095 | Add `optcpp` lowering for 128-bit SIMD opcodes with bit-exact VM parity | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
+| TODO-8096 | Add compiler SIMD intrinsics/lowering in `sema` and `compiler/ir/lowerer/` emitting 128-bit SIMD IR opcodes | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 
 <!-- INDEX-END -->
 
