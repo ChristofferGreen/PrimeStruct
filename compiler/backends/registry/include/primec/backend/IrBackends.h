@@ -78,9 +78,12 @@ public:
   virtual bool emitsFromSsa() const {
     return false;
   }
+  // True when `emitSsa` also reads `psir`, so callers that optimized directly on SSA lazily
+  // convert `module` back to `psir` before invoking `emitSsa`.
+  virtual bool emitSsaNeedsPsir() const {
+    return true;
+  }
   // Emits from SSA; the same module `emit` would get, so the result is the same. Only called when `emitsFromSsa`.
-  // `psir` is the PSIR form of `module` that the optimizer's write-back already holds (it writes every function a pass
-  // changed back from SSA), so a backend whose target is PSIR runs it as it is and converts nothing a second time.
   virtual bool emitSsa(const SsaModule &module,
                        const IrModule &psir,
                        const IrBackendEmitOptions &options,

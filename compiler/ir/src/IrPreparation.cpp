@@ -9,6 +9,8 @@
 #include "primec/ir/IrLowerer.h"
 #include "primec/ir/IrSemanticProductValidation.h"
 #include "primec/ir/IrValidation.h"
+#include "primec/ir/ssa/SsaFromPsir.h"
+#include "primec/ir/ssa/SsaToPsir.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -17,6 +19,14 @@
 
 namespace primec {
 namespace {
+
+uint64_t countPsirInstructions(const IrModule &module) {
+  uint64_t total = 0;
+  for (const IrFunction &function : module.functions) {
+    total += function.instructions.size();
+  }
+  return total;
+}
 
 void emitPostIrPreparationAstHeapEstimate(const Program &program) {
   if (std::getenv("PRIMEC_BENCHMARK_COMPILE_AST_HEAP_ESTIMATE") == nullptr) {
@@ -262,17 +272,52 @@ bool prepareIrModule(Program &program,
     IrOptimizationReport localReport;
     IrOptimizationReport &report =
         optimizationReport != nullptr ? *optimizationReport : localReport;
-    if (!optimizeIrModule(ir, options.optimization, validationTarget, report, error, ssa)) {
-      failure.stage = IrPreparationFailureStage::Optimization;
-      failure.message = std::move(error);
-      diagnosticSink.setSummary(failure.message);
-      return false;
+    bool ranDirectSsa = false;
+    if (ssa != nullptr && !irOptimizationIsNoOp(options.optimization, validationTarget)) {
+      ssa->reset();
+      SsaModule ssaModule;
+      std::string convertError;
+      if (convertPsirToSsa(ir, ssaModule, convertError, nullptr, {true})) {
+        ranDirectSsa = true;
+        const uint64_t psirBefore = options.optimization.report ? countPsirInstructions(ir) : 0;
+        if (!optimizeSsaModule(ssaModule, options.optimization, validationTarget, report, error)) {
+          failure.stage = IrPreparationFailureStage::Optimization;
+          failure.message = std::move(error);
+          diagnosticSink.setSummary(failure.message);
+          return false;
+        }
+        if (options.optimization.report) {
+          if (!convertSsaToPsir(ssaModule, ir, error)) {
+            failure.stage = IrPreparationFailureStage::Optimization;
+            failure.message = std::move(error);
+            diagnosticSink.setSummary(failure.message);
+            return false;
+          }
+          report.instructionsBefore = psirBefore;
+          report.instructionsAfter = countPsirInstructions(ir);
+          if (!report.selectedPasses.empty() && !validateIrModule(ir, validationTarget, error)) {
+            failure.stage = IrPreparationFailureStage::Validation;
+            failure.message = std::move(error);
+            diagnosticSink.setSummary(failure.message);
+            return false;
+          }
+        }
+        *ssa = std::move(ssaModule);
+      }
     }
-    if (!report.selectedPasses.empty() && !validateIrModule(ir, validationTarget, error)) {
-      failure.stage = IrPreparationFailureStage::Validation;
-      failure.message = std::move(error);
-      diagnosticSink.setSummary(failure.message);
-      return false;
+    if (!ranDirectSsa) {
+      if (!optimizeIrModule(ir, options.optimization, validationTarget, report, error, ssa)) {
+        failure.stage = IrPreparationFailureStage::Optimization;
+        failure.message = std::move(error);
+        diagnosticSink.setSummary(failure.message);
+        return false;
+      }
+      if (!report.selectedPasses.empty() && !validateIrModule(ir, validationTarget, error)) {
+        failure.stage = IrPreparationFailureStage::Validation;
+        failure.message = std::move(error);
+        diagnosticSink.setSummary(failure.message);
+        return false;
+      }
     }
   }
 

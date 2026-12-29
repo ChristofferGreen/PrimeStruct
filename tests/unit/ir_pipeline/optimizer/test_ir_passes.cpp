@@ -2229,6 +2229,26 @@ TEST_CASE("optimizeSsaModule optimizes a pre-built SsaModule identically to opti
   primec::IrModule lowered;
   REQUIRE_MESSAGE(primec::convertSsaToPsir(prebuilt, lowered, error), error);
   CHECK(optimizer_test::run(lowered) == expected);
+
+  SUBCASE("direct SSA optimization leaves source PSIR untouched until lazy conversion") {
+    primec::IrModule originalPsir = countingLoopModule();
+    const std::string originalDump = primec::formatIrModule(originalPsir);
+    primec::SsaModule directSsa;
+    REQUIRE_MESSAGE(primec::convertPsirToSsa(originalPsir, directSsa, error, nullptr, {true}),
+                    error);
+
+    primec::IrOptimizationReport directReport;
+    REQUIRE_MESSAGE(primec::optimizeSsaModule(
+                        directSsa, options, primec::IrValidationTarget::Vm, directReport, error),
+                    error);
+    CHECK(primec::formatIrModule(originalPsir) == originalDump);
+    CHECK(primec::formatSsaModule(directSsa) == primec::formatSsaModule(*fromPsir));
+
+    primec::IrModule lazyPsir;
+    REQUIRE_MESSAGE(primec::convertSsaToPsir(directSsa, lazyPsir, error), error);
+    CHECK(primec::formatIrModule(lazyPsir) == primec::formatIrModule(psir));
+    CHECK(optimizer_test::run(lazyPsir) == expected);
+  }
 }
 
 TEST_CASE("optimizeSsaModuleWithPasses verify-each catches malformed SSA") {

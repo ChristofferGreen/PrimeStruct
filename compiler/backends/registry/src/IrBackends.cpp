@@ -494,6 +494,10 @@ public:
     return true;
   }
 
+  bool emitSsaNeedsPsir() const override {
+    return false;
+  }
+
   bool emit(const IrModule &module,
             const IrBackendEmitOptions &options,
             IrBackendEmitResult & /*result*/,
@@ -726,6 +730,10 @@ public:
     return true;
   }
 
+  bool emitSsaNeedsPsir() const override {
+    return false;
+  }
+
   bool emit(const IrModule &module,
             const IrBackendEmitOptions &options,
             IrBackendEmitResult &result,
@@ -797,6 +805,10 @@ public:
 
   bool emitsFromSsa() const override {
     return true;
+  }
+
+  bool emitSsaNeedsPsir() const override {
+    return false;
   }
 
   bool emit(const IrModule &module,
@@ -886,6 +898,10 @@ public:
     return true;
   }
 
+  bool emitSsaNeedsPsir() const override {
+    return false;
+  }
+
   bool emit(const IrModule &module,
             const IrBackendEmitOptions &options,
             IrBackendEmitResult &result,
@@ -957,6 +973,10 @@ public:
 
   bool emitsFromSsa() const override {
     return true;
+  }
+
+  bool emitSsaNeedsPsir() const override {
+    return false;
   }
 
   bool emit(const IrModule &module,

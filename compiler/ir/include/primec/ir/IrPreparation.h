@@ -71,8 +71,11 @@ using IrLibraryLinkFn = bool (*)(IrModule &module,
                                  const ExpandedSource *source,
                                  std::string &error);
 
-// Prepares `ir` (lowered, linked, validated, inlined, optimized). When `ssa` is given it is filled with the typed SSA
-// form the optimizer ran on, which describes the same module as `ir`, or left empty when no pass ran on SSA.
+// Prepares `ir` (lowered, linked, validated, inlined, optimized). When `ssa` is given and the module converts to SSA,
+// the optimizer runs directly on `*ssa` via `optimizeSsaModule` with no per-pass PSIR writebacks; `ir` stays at the
+// validated pre-optimization PSIR unless `options.optimization.report` is set, so callers that need optimized PSIR
+// convert `*ssa` lazily via `convertSsaToPsir`. When no pass runs or conversion fails, `*ssa` stays empty and `ir`
+// holds the final PSIR.
 bool prepareIrModule(Program &program,
                      const SemanticProgram *semanticProgram,
                      const Options &options,

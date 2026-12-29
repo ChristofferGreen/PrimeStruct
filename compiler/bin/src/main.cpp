@@ -19,6 +19,7 @@
 #include "primec/support/EmitKind.h"
 #include "primec/backend/IrBackends.h"
 #include "primec/ir/IrPreparation.h"
+#include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/pipeline/LibraryLink.h"
 #include "primec/ir_lowerer/IrLowererLegacyCollectionBranchCounters.h"
 #include "primec/support/CliUsage.h"
@@ -245,8 +246,25 @@ bool runIrBackend(const primec::IrBackend &backend,
     failure.cliFailure = primec::describeIrPreparationFailure(prepFailure, backend);
     return false;
   }
+  bool psirSynced = !ssa.has_value() || options.optimization.report;
+  auto ensurePsirSynced = [&]() -> bool {
+    if (psirSynced || !ssa.has_value()) {
+      return true;
+    }
+    std::string convertError;
+    if (!primec::convertSsaToPsir(*ssa, ir, convertError)) {
+      failure.stage = IrBackendRunFailureStage::Emit;
+      failure.message = "failed to materialize PSIR from optimized SSA: " + convertError;
+      return false;
+    }
+    psirSynced = true;
+    return true;
+  };
   // The script of `primec build` is stored compiled, so the next run does not compile it again.
   if (scriptCache != nullptr && expandedSource != nullptr) {
+    if (!ensurePsirSynced()) {
+      return false;
+    }
     (void)scriptCache->store(ir, *expandedSource);
   }
   // IR preparation already released body-heavy AST storage. Drop the remaining
@@ -275,6 +293,9 @@ bool runIrBackend(const primec::IrBackend &backend,
   emitOptions.vmReplaySyncPath = options.vmReplaySyncPath;
   bool emitted = false;
   if (ssa.has_value()) {
+    if (backend.emitSsaNeedsPsir() && !ensurePsirSynced()) {
+      return false;
+    }
     emitted = backend.emitSsa(*ssa, ir, emitOptions, result, error);
   } else {
     emitted = backend.emit(ir, emitOptions, result, error);
