@@ -15,6 +15,8 @@ set(PRIMESTRUCT_OPT_CPP_SOURCES
   src/IrToOptCppSsaValues.cpp
   src/IrToOptCppShaders.cpp
   src/IrToOptCppShaderMsl.cpp
+  src/IrToOptCppShaderMslDirect.cpp
+  src/IrToOptCppShaderMslDirectAnalysis.cpp
   src/IrToOptCppSimd.cpp
   src/IrToCppHostImports.cpp
 )

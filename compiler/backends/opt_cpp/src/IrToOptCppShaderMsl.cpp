@@ -1,4 +1,5 @@
 #include "IrToOptCppShaderMsl.h"
+#include "IrToOptCppShaderMslDirect.h"
 
 #include "primec/ir/IrOpcodeTable.h"
 
@@ -683,6 +684,9 @@ bool emitShaderMslSource(const SsaModule &module,
   if (info.stage == IrShaderStage::None) {
     error = "function is not marked as a shader: " + shaderFn.name;
     return false;
+  }
+  if (tryEmitDirectShaderMslSource(module, fnIndex, mslOut)) {
+    return true;
   }
   std::vector<size_t> order;
   collectReachableFunctions(module, fnIndex, order);
