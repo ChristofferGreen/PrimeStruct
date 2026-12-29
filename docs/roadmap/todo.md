@@ -161,7 +161,6 @@ of sync with them.
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | blocked | gemini-audit |
 | TODO-8024 | Add direct `SsaModule` emission in `IrLowerer` so `IrOptimizer` avoids `PSIR -> buildIrCfg -> SsaFromPsir` | blocked | ssa-lowerer |
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
-| TODO-8089 | Port `--inline-ir-calls` and `linkIrModule` to `SsaModule` | ready | ssa-lowerer |
 | TODO-8090 | Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder` | deferred | ssa-lowerer |
 | TODO-8091 | Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule` | ready | ssa-lowerer |
 
@@ -169,18 +168,18 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
-- TODO-8091 (ssa-lowerer): Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule`
+(none unclaimed)
 
 ### Immediate Next 10
 
-1. TODO-8091
+(none unclaimed)
 
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): claimed TODO-8089; ready TODO-8091; deferred TODO-8090; blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861
+- Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): claimed TODO-8091; deferred TODO-8090; blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
@@ -782,7 +781,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-8033: Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-8089, TODO-8090, TODO-8091
+  - blocked_on: TODO-8090, TODO-8091
   - created_at: 2026-12-23
   - phase: Direct SSA lowering — Phase 4 (split from TODO-8024)
   - parallel_track: ssa-lowerer
@@ -791,18 +790,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - lowered `SsaModule` passes `verifySsaModule` and differential parity across VM, `optexe`, `arm64` native, and Wasm
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
-
-- [~] TODO-8089: Port `--inline-ir-calls` and `linkIrModule` to `SsaModule`
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-29
-  - phase: Direct SSA lowering — Phase 4C (split from TODO-8033)
-  - parallel_track: ssa-lowerer
-  - scope: Route `--inline-ir-calls` through existing `runInlineSsaModule` and port `IrLinker` (`linkIrModule`, 555 lines) to `SsaModule`, including deciding the archive format boundary (PSIR vs SSA).
-  - acceptance:
-    - `--inline-ir-calls` and library linking operate directly on `SsaModule` and pass `verifySsaModule`
-  - stop_rule: inline/link transforms and tests only.
 
 - [ ] TODO-8090: Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder`
   - owner: ai
@@ -815,9 +802,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - lowered `SsaModule` passes `verifySsaModule` across corpus and benchmarks with full backend parity
   - stop_rule: `compiler/ir/lowerer/` emitter migration and tests only.
 
-- [ ] TODO-8091: Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule`
+- [~] TODO-8091: Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule`
   - owner: ai
   - status: ready
+  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
   - created_at: 2026-12-29
   - phase: Direct SSA lowering — Phase 4E (split from TODO-8033)
   - parallel_track: ssa-lowerer
