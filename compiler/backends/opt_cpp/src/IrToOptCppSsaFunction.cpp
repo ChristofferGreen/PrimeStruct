@@ -1,6 +1,7 @@
 #include "IrToOptCppSsaFunction.h"
 
 #include "IrToOptCppNames.h"
+#include "IrToOptCppSimd.h"
 
 #include <algorithm>
 
@@ -231,11 +232,11 @@ void SsaFunctionEmitter::emitEdgeArguments(const SsaBranchTarget &target) {
     return;
   }
   line("{");
-  std::string temporaries = "  const uint64_t ";
   for (size_t at = 0; at < moves.size(); ++at) {
-    temporaries += (at == 0 ? "" : ", ") + ("t" + std::to_string(at)) + " = " + moves[at].text;
+    const char *type =
+        isOptCppSimdType(function_.values[moves[at].parameter].type) ? "PsSimd128" : "uint64_t";
+    line(std::string("  const ") + type + " t" + std::to_string(at) + " = " + moves[at].text + ";");
   }
-  line(temporaries + ";");
   for (size_t at = 0; at < moves.size(); ++at) {
     line("  " + variable(moves[at].parameter) + " = t" + std::to_string(at) + ";");
   }
@@ -375,6 +376,9 @@ bool SsaFunctionEmitter::emit(std::string &error) {
   // The variables, which are assigned before they are read on every path (SSA), so they need no value.
   size_t perLine = 0;
   for (const SsaValueId id : declared_) {
+    if (isOptCppSimdType(function_.values[id].type)) {
+      continue;
+    }
     out_ << (perLine == 0 ? "  uint64_t " : ", ") << variable(id);
     if (++perLine == 16) {
       out_ << ";\n";
@@ -382,6 +386,20 @@ bool SsaFunctionEmitter::emit(std::string &error) {
     }
   }
   if (perLine != 0) {
+    out_ << ";\n";
+  }
+  size_t simdPerLine = 0;
+  for (const SsaValueId id : declared_) {
+    if (!isOptCppSimdType(function_.values[id].type)) {
+      continue;
+    }
+    out_ << (simdPerLine == 0 ? "  PsSimd128 " : ", ") << variable(id);
+    if (++simdPerLine == 8) {
+      out_ << ";\n";
+      simdPerLine = 0;
+    }
+  }
+  if (simdPerLine != 0) {
     out_ << ";\n";
   }
   out_ << "  if (rt.depth >= PsMaxCallDepth) {\n    ps_fault(\"VM call stack overflow\");\n  }\n";

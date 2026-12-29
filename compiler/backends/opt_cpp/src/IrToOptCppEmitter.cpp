@@ -9,6 +9,7 @@
 #include "IrToOptCppFieldCopies.h"
 #include "IrToOptCppNames.h"
 #include "IrToOptCppRuntime.h"
+#include "IrToOptCppSimd.h"
 #include "IrToOptCppSsaFunction.h"
 #include "primec/runtime/VmHeapArenas.h"
 #include "primec/runtime/VmHeapCore.h"
@@ -133,7 +134,8 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
     return false;
   }
   if (!validateHostImportsForCpp(module.hostImports, error) ||
-      !validateForeignImportsForCpp(module.foreignImports, error)) {
+      !validateForeignImportsForCpp(module.foreignImports, error) ||
+      !optcpp::validateOptCppSimdAbi(module, error)) {
     return false;
   }
   std::ostringstream source;
@@ -186,6 +188,9 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
   }
   if (usesConditions) {
     source << OptCppConditionRuntime;
+  }
+  if (optcpp::moduleUsesSimd(module)) {
+    source << optcpp::optCppSimdRuntimePreamble() << "\n";
   }
   // A module without task opcodes gets none of this, so a single-threaded program's source keeps its shape.
   if (usesTasks) {

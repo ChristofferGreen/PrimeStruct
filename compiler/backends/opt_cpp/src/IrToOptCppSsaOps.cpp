@@ -2,6 +2,7 @@
 
 #include "IrToOptCppNames.h"
 #include "IrToOptCppPureExpressions.h"
+#include "IrToOptCppSimd.h"
 #include "primec/ir/IrOpcodeTable.h"
 #include "primec/ir/IrPureSemantics.h"
 #include "primec/support/CStringLiteral.h"
@@ -58,6 +59,12 @@ std::string SsaFunctionEmitter::resultVariable(const SsaInstruction &instruction
 
 bool SsaFunctionEmitter::emitInstruction(const SsaInstruction &instruction, std::string &error) {
   if (instruction.kind == SsaInstructionKind::Cast) {
+    if (instruction.operands.size() == 1 && instruction.result != SsaNoValue &&
+        isOptCppSimdType(function_.values[instruction.result].type) !=
+            isOptCppSimdType(function_.values[instruction.operands[0]].type)) {
+      error = "optexe cannot cast between scalar and SIMD values in " + function_.name;
+      return false;
+    }
     emitCast(instruction);
     return true;
   }
@@ -90,6 +97,28 @@ bool SsaFunctionEmitter::emitExpression(const SsaInstruction &instruction,
                                         std::string &error) {
   const IrOpcode op = instruction.op;
   handled = true;
+  if (isSimdOpcode(op)) {
+    // Lower SIMD ops with explicit ordering for loads/stores and faults.
+    std::string expr;
+    bool isEffect = false;
+    bool readsMemory = false;
+    bool mayFault = false;
+    settle(instruction.operands, op == IrOpcode::SimdStore, op == IrOpcode::SimdLoad);
+    const OperandText args = take(instruction.operands);
+    if (!emitOptCppSimdOp(instruction, args.text, expr, isEffect, readsMemory, mayFault, error)) {
+      return false;
+    }
+    if (isEffect) {
+      defineStatement(instruction, expr);
+    } else {
+      defineExpression(instruction.result,
+                       expr,
+                       readsMemory || args.readsMemory,
+                       mayFault || args.mayFault,
+                       args.refs);
+    }
+    return true;
+  }
   if (isIrPureOpcode(op)) {
     const size_t arity = irPureOpcodeArity(op) == 2 ? 2 : 1;
     if (instruction.operands.size() != arity) {

@@ -27,7 +27,7 @@ bool validateSimdInstruction(size_t functionIndex,
     return true;
   }
   if (target != IrValidationTarget::Any && target != IrValidationTarget::Serialized &&
-      target != IrValidationTarget::Vm) {
+      target != IrValidationTarget::Vm && target != IrValidationTarget::OptCpp) {
     return failSimdInstruction(functionIndex,
                                function,
                                instructionIndex,
