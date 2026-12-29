@@ -325,3 +325,131 @@ main() {
 )";
   checkFaultParity(compileAndRunAllFour("fault_null", nullSource));
 }
+
+TEST_CASE("cli parity simd table slot reuse across >5000 alloc free cycles") {
+  const std::string source = R"(
+[return<int> unsafe effects(heap_alloc, io_out)]
+main() {
+  [f32 mut] acc{0.0f32}
+  [i32 mut] i{0}
+  while(less_than(i, 5200)) {
+    [Pointer<u8>] p{/std/intrinsics/memory/alloc<u8>(16)}
+    [f32] val{convert<f32>(plus(minus(i, multiply(divide(i, 7), 7)), 1))}
+    simd_buf_splat_store("f32x4", p, val, 3)
+    [f32] got{simd_buf_extract_f32x4(p, 2, 3)}
+    assign(acc, plus(acc, got))
+    /std/intrinsics/memory/free(p)
+    assign(i, plus(i, 1))
+  }
+  [i32] total{convert<i32>(acc)}
+  print_line(total)
+  return(minus(total, multiply(divide(total, 100), 100)))
+}
+)";
+  // Sum of (i % 7 + 1) for i in 0..5199: 742 full cycles * 28 + (1+2+3+4+5+6) = 20776 + 21 = 20797
+  const auto runs = compileAndRunAllFour("slot_reuse_5200", source);
+  checkExactParity(runs, 97, "20797\n");
+}
+
+TEST_CASE("cli parity simd 4-slot mru cache and eviction rotation") {
+  const std::string source = R"(
+[return<int> unsafe effects(heap_alloc, io_out)]
+main() {
+  [Pointer<u8>] b0{/std/intrinsics/memory/alloc<u8>(16)}
+  [Pointer<u8>] b1{/std/intrinsics/memory/alloc<u8>(16)}
+  [Pointer<u8>] b2{/std/intrinsics/memory/alloc<u8>(16)}
+  [Pointer<u8>] b3{/std/intrinsics/memory/alloc<u8>(16)}
+  [Pointer<u8>] b4{/std/intrinsics/memory/alloc<u8>(16)}
+  [Pointer<u8>] b5{/std/intrinsics/memory/alloc<u8>(16)}
+
+  simd_buf_splat_store("f32x4", b0, 1.0f32, 3)
+  simd_buf_splat_store("f32x4", b1, 2.0f32, 3)
+  simd_buf_splat_store("f32x4", b2, 3.0f32, 3)
+  simd_buf_splat_store("f32x4", b3, 4.0f32, 3)
+  simd_buf_splat_store("f32x4", b4, 5.0f32, 3)
+  simd_buf_splat_store("f32x4", b5, 6.0f32, 3)
+
+  [f32 mut] hotSum{0.0f32}
+  [i32 mut] i{0}
+  while(less_than(i, 16)) {
+    // Hot 4-buffer working set fits in the 4-slot MRU cache.
+    [f32] s0{simd_buf_extract_f32x4(b0, 0, 3)}
+    [f32] s1{simd_buf_extract_f32x4(b1, 1, 3)}
+    [f32] s2{simd_buf_extract_f32x4(b2, 2, 3)}
+    [f32] s3{simd_buf_extract_f32x4(b3, 3, 3)}
+    assign(hotSum, plus(hotSum, plus(plus(s0, s1), plus(s2, s3))))
+    assign(i, plus(i, 1))
+  }
+
+  // Access 5th and 6th buffers to evict and rotate MRU entries, then re-read b0/b1.
+  [f32] e4{simd_buf_extract_f32x4(b4, 0, 3)}
+  [f32] e5{simd_buf_extract_f32x4(b5, 0, 3)}
+  [f32] r0{simd_buf_extract_f32x4(b0, 0, 3)}
+  [f32] r1{simd_buf_extract_f32x4(b1, 0, 3)}
+  [i32] total{convert<i32>(plus(hotSum, plus(plus(e4, e5), plus(r0, r1))))}
+  print_line(total)
+
+  /std/intrinsics/memory/free(b0)
+  /std/intrinsics/memory/free(b1)
+  /std/intrinsics/memory/free(b2)
+  /std/intrinsics/memory/free(b3)
+  /std/intrinsics/memory/free(b4)
+  /std/intrinsics/memory/free(b5)
+  return(minus(total, multiply(divide(total, 100), 100)))
+}
+)";
+  // hotSum = 16 * (1+2+3+4) = 160; e4+e5+r0+r1 = 5+6+1+2 = 14; total = 174
+  const auto runs = compileAndRunAllFour("mru_eviction", source);
+  checkExactParity(runs, 74, "174\n");
+}
+
+TEST_CASE("cli parity simd post-free access faults across all four backends") {
+  const std::string source = R"(
+[return<int> unsafe effects(heap_alloc, io_out)]
+main() {
+  [Pointer<u8>] p{/std/intrinsics/memory/alloc<u8>(32)}
+  simd_buf_splat_store("i32x4", p, 42, 3)
+  /std/intrinsics/memory/free(p)
+  [i32] v{simd_buf_extract_i32x4(p, 0, 3)}
+  print_line(v)
+  return(v)
+}
+)";
+  checkFaultParity(compileAndRunAllFour("fault_post_free", source));
+}
+
+TEST_CASE("cli parity simd realloc growth and shrink bounds") {
+  const std::string growSource = R"(
+[return<int> unsafe effects(heap_alloc, io_out)]
+main() {
+  [Pointer<u8>] p0{/std/intrinsics/memory/alloc<u8>(16)}
+  simd_buf_splat_store("i32x4", p0, 11, 3)
+  [Pointer<u8>] p1{/std/intrinsics/memory/realloc(p0, 32)}
+  [Pointer<u8>] hi{/std/intrinsics/memory/at_unsafe(p1, 16)}
+  simd_buf_splat_store("i32x4", hi, 22, 3)
+  [i32] v0{simd_buf_extract_i32x4(p1, 0, 3)}
+  [i32] v1{simd_buf_extract_i32x4(hi, 0, 3)}
+  /std/intrinsics/memory/free(p1)
+  [i32] total{plus(v0, v1)}
+  print_line(total)
+  return(total)
+}
+)";
+  const auto growRuns = compileAndRunAllFour("realloc_grow", growSource);
+  checkExactParity(growRuns, 33, "33\n");
+
+  // Shrink from 32 bytes to 12 bytes: subsequent 16-byte SIMD load must fault even though
+  // the 32-byte allocation may still be in the MRU cache prior to invalidation.
+  const std::string shrinkFaultSource = R"(
+[return<int> unsafe effects(heap_alloc, io_out)]
+main() {
+  [Pointer<u8>] p0{/std/intrinsics/memory/alloc<u8>(32)}
+  simd_buf_splat_store("i32x4", p0, 7, 3)
+  [Pointer<u8>] p1{/std/intrinsics/memory/realloc(p0, 12)}
+  [i32] v{simd_buf_extract_i32x4(p1, 0, 3)}
+  print_line(v)
+  return(v)
+}
+)";
+  checkFaultParity(compileAndRunAllFour("fault_realloc_shrink", shrinkFaultSource));
+}

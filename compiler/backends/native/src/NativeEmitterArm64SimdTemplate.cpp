@@ -5,6 +5,7 @@
 #include "primec/ir/IrSimd.h"
 #include "primec/ir/IrSimdSemantics.h"
 
+#include <array>
 #include <cstdint>
 #include <string>
 
@@ -26,14 +27,29 @@ bool arm64ModuleUsesSimdMemory(const IrModule &module) {
 namespace {
 
 // Offset of `RtState::reserved` in the writable data segment (zero-initialized, unused by PrimeRt.c).
-// Holds a pointer to the lazily-allocated SIMD byte-allocation bounds table:
-//   table[0] = entry count (u64)
-//   table[1..4095] = (u64 base, u64 requestedSize) pairs
+// Holds a pointer to the lazily-allocated SIMD byte-allocation bounds table (64 KiB payload):
+//   slot 0 (offset  0): u64 high-water entry count, u64 reserved (0)
+//   slots 1..4 (offsets 16..79): 4-slot MRU cache of (u64 base, u64 requestedSize) pairs
+//   slots 5..4095 (offsets 80..65535): main table of (u64 base, u64 requestedSize) pairs
 constexpr uint32_t SimdAllocTableStateOffset = PRT_STATE_BYTES + 32;
-constexpr uint64_t SimdAllocTableMaxEntries = 4095;
-constexpr uint64_t SimdAllocTableSlots = 4096; // 65536 bytes payload
+constexpr uint64_t SimdAllocTableSlots = 4096;
+constexpr uint64_t SimdAllocTableSlotBytes = 16;
+constexpr uint64_t SimdAllocTableMruSlots = 4;
+constexpr uint64_t SimdAllocTableMruOffset = SimdAllocTableSlotBytes;
+constexpr uint64_t SimdAllocTableFirstEntrySlot = 1 + SimdAllocTableMruSlots;
+constexpr uint64_t SimdAllocTableEntriesOffset =
+    SimdAllocTableFirstEntrySlot * SimdAllocTableSlotBytes;
+constexpr uint64_t SimdAllocTableMaxEntries = SimdAllocTableSlots - SimdAllocTableFirstEntrySlot;
 
 static_assert(SimdAllocTableStateOffset < 4096, "offset fits in LDR/STR unsigned imm12");
+static_assert(SimdAllocTableSlots * SimdAllocTableSlotBytes == 65536,
+              "SIMD bounds table payload is exactly 64 KiB");
+static_assert(SimdAllocTableFirstEntrySlot == 5, "slots 0..4 hold count + 4 MRU cache entries");
+static_assert(SimdAllocTableMaxEntries == 4091, "main table holds 4091 entries");
+static_assert(SimdAllocTableEntriesOffset == 80, "main table entries start at byte offset 80");
+static_assert(SimdAllocTableMruOffset + (SimdAllocTableMruSlots * SimdAllocTableSlotBytes) <= 504,
+              "MRU slots fit in LDP/STP signed imm7 offset");
+static_assert(SimdAllocTableMaxEntries <= 4095, "max entries fits in CMP imm12");
 
 uint32_t neonSizeCode(SimdLaneType laneType) {
   switch (laneType) {
@@ -127,6 +143,48 @@ public:
     patch(at, 0xB4000000u | ((static_cast<uint32_t>(delta) & 0x7FFFFu) << 5) | rt);
   }
 
+  void ldrImm(uint8_t rt, uint8_t rn, uint32_t byteOffset) {
+    word(0xF9400000u | ((byteOffset / 8u) << 10) | (static_cast<uint32_t>(rn) << 5) | rt);
+  }
+  void strImm(uint8_t rt, uint8_t rn, uint32_t byteOffset) {
+    word(0xF9000000u | ((byteOffset / 8u) << 10) | (static_cast<uint32_t>(rn) << 5) | rt);
+  }
+  void ldpImm(uint8_t rt, uint8_t rt2, uint8_t rn, uint32_t byteOffset) {
+    word(0xA9400000u | (((byteOffset / 8u) & 0x7Fu) << 15) | (static_cast<uint32_t>(rt2) << 10) |
+         (static_cast<uint32_t>(rn) << 5) | rt);
+  }
+  void stpImm(uint8_t rt, uint8_t rt2, uint8_t rn, uint32_t byteOffset) {
+    word(0xA9000000u | (((byteOffset / 8u) & 0x7Fu) << 15) | (static_cast<uint32_t>(rt2) << 10) |
+         (static_cast<uint32_t>(rn) << 5) | rt);
+  }
+  void addImm12(uint8_t rd, uint8_t rn, uint32_t imm12) {
+    word(0x91000000u | ((imm12 & 0xFFFu) << 10) | (static_cast<uint32_t>(rn) << 5) | rd);
+  }
+  void subsImm12(uint8_t rd, uint8_t rn, uint32_t imm12) {
+    word(0xF1000000u | ((imm12 & 0xFFFu) << 10) | (static_cast<uint32_t>(rn) << 5) | rd);
+  }
+  void cmpImm12(uint8_t rn, uint32_t imm12) {
+    subsImm12(31, rn, imm12);
+  }
+  void cmpReg(uint8_t rn, uint8_t rm) {
+    word(0xEB00001Fu | (static_cast<uint32_t>(rm) << 16) | (static_cast<uint32_t>(rn) << 5));
+  }
+  void subReg(uint8_t rd, uint8_t rn, uint8_t rm) {
+    word(0xCB000000u | (static_cast<uint32_t>(rm) << 16) | (static_cast<uint32_t>(rn) << 5) | rd);
+  }
+  void addRegShift4(uint8_t rd, uint8_t rn, uint8_t rm) {
+    word(0x8B001000u | (static_cast<uint32_t>(rm) << 16) | (static_cast<uint32_t>(rn) << 5) | rd);
+  }
+  size_t emitCbnz(uint8_t rt) {
+    const size_t at = pos();
+    word(0xB5000000u | rt);
+    return at;
+  }
+  void patchCbnz(size_t at, size_t target, uint8_t rt) {
+    const int32_t delta = static_cast<int32_t>(target) - static_cast<int32_t>(at);
+    patch(at, 0xB5000000u | ((static_cast<uint32_t>(delta) & 0x7FFFFu) << 5) | rt);
+  }
+
   void emitFaultExit() {
     movImm64(0, 3);
     movImm64(16, 1); // SYS_exit on macOS arm64
@@ -201,6 +259,89 @@ public:
     orr16b(vd, 6, 6);
   }
 
+  // Rotate (baseReg, sizeReg) into MRU slot 0, shifting slots 0..2 -> 1..3.
+  // Clobbers x12, x13. Caller ensures tableReg, baseReg, sizeReg are not x12/x13.
+  void emitInsertMru(uint8_t tableReg, uint8_t baseReg, uint8_t sizeReg) {
+    for (uint64_t slot = SimdAllocTableMruSlots - 1; slot > 0; --slot) {
+      const uint32_t srcOff = static_cast<uint32_t>(SimdAllocTableMruOffset + (slot - 1) * 16);
+      const uint32_t dstOff = static_cast<uint32_t>(SimdAllocTableMruOffset + slot * 16);
+      ldpImm(12, 13, tableReg, srcOff);
+      stpImm(12, 13, tableReg, dstOff);
+    }
+    stpImm(baseReg, sizeReg, tableReg, static_cast<uint32_t>(SimdAllocTableMruOffset));
+  }
+
+  // Zero any MRU cache entry whose base matches ptrReg.
+  // Clobbers x14.
+  void emitInvalidateMru(uint8_t tableReg, uint8_t ptrReg) {
+    for (uint64_t slot = 0; slot < SimdAllocTableMruSlots; ++slot) {
+      const uint32_t off = static_cast<uint32_t>(SimdAllocTableMruOffset + slot * 16);
+      ldrImm(14, tableReg, off);
+      cmpReg(14, ptrReg);
+      const size_t skip = emitBCond(CondNe);
+      stpImm(31, 31, tableReg, off);
+      patchBCond(skip, pos(), CondNe);
+    }
+  }
+
+  // Clear matching entry in both the 4-slot MRU cache and the main table.
+  // Preserves x0, x1, x2. Clobbers x10, x11, x12, x13, x14.
+  void emitClearTableEntry(uint8_t ptrReg) {
+    loadTablePtr(10);
+    const size_t skipNoTable = emitCbz(10);
+    emitInvalidateMru(10, ptrReg);
+    ldrImm(11, 10, 0); // high-water count
+    const size_t skipEmpty = emitCbz(11);
+    addImm12(13, 10, static_cast<uint32_t>(SimdAllocTableEntriesOffset));
+    const size_t loopHead = pos();
+    ldrImm(14, 13, 0); // base
+    cmpReg(14, ptrReg);
+    const size_t notMatch = emitBCond(CondNe);
+    stpImm(31, 31, 13, 0); // zero (base, size)
+    const size_t cleared = emitB();
+    patchBCond(notMatch, pos(), CondNe);
+    addImm12(13, 13, static_cast<uint32_t>(SimdAllocTableSlotBytes));
+    subsImm12(11, 11, 1);
+    const size_t back = emitBCond(CondNe);
+    patchBCond(back, loopHead, CondNe);
+    const size_t done = pos();
+    patchCbz(skipNoTable, done, 10);
+    patchCbz(skipEmpty, done, 11);
+    patchB(cleared, done);
+  }
+
+  // Insert (baseReg, sizeReg) into the first zeroed slot in 0..count-1 before growing count,
+  // and warm MRU slot 0. Preserves tableReg (x11), baseReg (x0), sizeReg (x1).
+  // Clobbers x12, x13, x14, x16.
+  void emitInsertTableEntry(uint8_t tableReg, uint8_t baseReg, uint8_t sizeReg) {
+    ldrImm(12, tableReg, 0); // high-water count
+    addImm12(13, tableReg, static_cast<uint32_t>(SimdAllocTableEntriesOffset));
+    movReg(14, 12); // remaining slots to inspect
+    const size_t growEmpty = emitCbz(14);
+    const size_t scanHead = pos();
+    ldrImm(16, 13, 0); // base
+    const size_t foundFree = emitCbz(16);
+    addImm12(13, 13, static_cast<uint32_t>(SimdAllocTableSlotBytes));
+    subsImm12(14, 14, 1);
+    const size_t scanBack = emitBCond(CondNe);
+    patchBCond(scanBack, scanHead, CondNe);
+
+    const size_t growAt = pos();
+    patchCbz(growEmpty, growAt, 14);
+    cmpImm12(12, static_cast<uint32_t>(SimdAllocTableMaxEntries));
+    const size_t skipFull = emitBCond(CondHs);
+    addImm12(13, tableReg, static_cast<uint32_t>(SimdAllocTableEntriesOffset));
+    addRegShift4(13, 13, 12);
+    addImm12(12, 12, 1);
+    strImm(12, tableReg, 0);
+
+    const size_t writeAt = pos();
+    patchCbz(foundFree, writeAt, 16);
+    stpImm(baseReg, sizeReg, 13, 0);
+    emitInsertMru(tableReg, baseReg, sizeReg);
+    patchBCond(skipFull, pos(), CondHs);
+  }
+
   void emitCheckSimdAddr(uint8_t addrReg, uint8_t alignExp) {
     // 1. NullPointer
     const size_t nullBr = emitCbz(addrReg);
@@ -214,52 +355,69 @@ public:
       misalignBr = emitB();
       patchBCond(okAlign, pos(), CondEq);
     }
-    // 3. Bounds check against module-level SimdAllocTable (exact requested byte sizes)
+    // 3. Load table pointer
     loadTablePtr(10); // x10 = tablePtr
     const size_t noTableBr = emitCbz(10);
-    word(0xF940014Bu); // LDR x11, [x10, #0] (count)
-    movImm64(12, 1);   // x12 = idx (1..count)
-    const size_t loopHead = pos();
-    word(0xEB0B019Fu); // CMP x12, x11
-    const size_t loopDone = emitBCond(CondHi);
 
-    word(0x8B0C114Du); // ADD x13, x10, x12, LSL #4
-    word(0xF94001AEu); // LDR x14, [x13, #0] (base)
-    word(0xF94005B0u); // LDR x16, [x13, #8] (requestedSize)
-    const size_t nextEmpty = emitCbz(14);
-    word(0xEB00001Fu | (14u << 16) | (static_cast<uint32_t>(addrReg) << 5)); // CMP addr, base
-    const size_t nextBelow = emitBCond(CondLo);
-    word(0xCB000011u | (14u << 16) | (static_cast<uint32_t>(addrReg) << 5)); // SUB x17, addr, base
-    word(0xEB10023Fu); // CMP x17, x16 (offset vs size)
-    const size_t nextPast = emitBCond(CondHi);
-    word(0xCB110211u); // SUB x17, x16, x17 (remaining)
-    movImm64(14, Simd128ByteSize);
-    word(0xEB0E023Fu); // CMP x17, #16
-    const size_t foundOk = emitBCond(CondHs);
+    // 4. O(1) inline check against the 4-slot MRU cache
+    std::array<size_t, SimdAllocTableMruSlots> mruHits{};
+    for (uint64_t slot = 0; slot < SimdAllocTableMruSlots; ++slot) {
+      const uint32_t off = static_cast<uint32_t>(SimdAllocTableMruOffset + slot * 16);
+      ldpImm(14, 16, 10, off); // x14 = base, x16 = requestedSize
+      subReg(17, addrReg, 14); // x17 = offset
+      cmpReg(17, 16);          // offset vs size (invalid/zeroed slot has size=0 -> HS skips)
+      const size_t nextMru = emitBCond(CondHs);
+      subReg(17, 16, 17); // x17 = remaining
+      cmpImm12(17, static_cast<uint32_t>(Simd128ByteSize));
+      mruHits[slot] = emitBCond(CondHs);
+      patchBCond(nextMru, pos(), CondHs);
+    }
+
+    // 5. MRU miss: scan main table entries (slots 5..5+count-1)
+    ldrImm(11, 10, 0); // x11 = high-water count
+    const size_t emptyTableBr = emitCbz(11);
+    addImm12(13, 10, static_cast<uint32_t>(SimdAllocTableEntriesOffset));
+    const size_t loopHead = pos();
+    ldpImm(14, 16, 13, 0); // x14 = base, x16 = requestedSize
+    subReg(17, addrReg, 14);
+    cmpReg(17, 16);
+    const size_t nextOut = emitBCond(CondHs);
+    subReg(17, 16, 17);
+    cmpImm12(17, static_cast<uint32_t>(Simd128ByteSize));
+    const size_t nextShort = emitBCond(CondLo);
+
+    // Hit in main table: promote (x14, x16) into MRU slot 0
+    emitInsertMru(10, 14, 16);
+    const size_t mainHitOk = emitB();
 
     const size_t nextIter = pos();
-    patchCbz(nextEmpty, nextIter, 14);
-    patchBCond(nextBelow, nextIter, CondLo);
-    patchBCond(nextPast, nextIter, CondHi);
-    word(0x9100058Cu); // ADD x12, x12, #1
-    const size_t backBr = emitB();
-    patchB(backBr, loopHead);
+    patchBCond(nextOut, nextIter, CondHs);
+    patchBCond(nextShort, nextIter, CondLo);
+    addImm12(13, 13, static_cast<uint32_t>(SimdAllocTableSlotBytes));
+    subsImm12(11, 11, 1);
+    const size_t backBr = emitBCond(CondNe);
+    patchBCond(backBr, loopHead, CondNe);
 
     const size_t faultAt = pos();
     patchCbz(nullBr, faultAt, addrReg);
     patchCbz(noTableBr, faultAt, 10);
-    patchBCond(loopDone, faultAt, CondHi);
+    patchCbz(emptyTableBr, faultAt, 11);
     if (misalignBr != SIZE_MAX) {
       patchB(misalignBr, faultAt);
     }
     emitFaultExit();
-    patchBCond(foundOk, pos(), CondHs);
+
+    const size_t okAt = pos();
+    for (size_t hitBr : mruHits) {
+      patchBCond(hitBr, okAt, CondHs);
+    }
+    patchB(mainHitOk, okAt);
   }
 
   static constexpr uint8_t CondEq = 0x0;
+  static constexpr uint8_t CondNe = 0x1;
   static constexpr uint8_t CondHs = 0x2;
   static constexpr uint8_t CondLo = 0x3;
-  static constexpr uint8_t CondHi = 0x8;
 
 private:
   Arm64Emitter &em_;
@@ -278,19 +436,10 @@ bool emitArm64SimdAllocBytesTracked(Arm64Emitter &emitter) {
   const size_t skipNull = a.emitCbz(0);
   a.ensureTablePtr(11);
   const size_t skipNoMem = a.emitCbz(11);
-  a.word(0xF940016Cu); // LDR x12, [x11, #0] (count)
-  a.movImm64(13, SimdAllocTableMaxEntries);
-  a.word(0xEB0D019Fu); // CMP x12, x13
-  const size_t skipFull = a.emitBCond(Arm64SimdTemplateAsm::CondHs);
-  a.word(0x9100058Cu); // ADD x12, x12, #1 (1-based slot)
-  a.word(0xF900016Cu); // STR x12, [x11, #0]
-  a.word(0x8B0C116Du); // ADD x13, x11, x12, LSL #4
-  a.word(0xF90001A0u); // STR x0, [x13, #0] (base)
-  a.word(0xF90005A1u); // STR x1, [x13, #8] (requestedSize)
+  a.emitInsertTableEntry(11, 0, 1);
   const size_t done = a.pos();
   a.patchCbz(skipNull, done, 0);
   a.patchCbz(skipNoMem, done, 11);
-  a.patchBCond(skipFull, done, Arm64SimdTemplateAsm::CondHs);
   emitter.emitPushRegPublic(0);
   return true;
 }
@@ -300,28 +449,8 @@ bool emitArm64SimdFreeTracked(Arm64Emitter &emitter) {
   emitter.emitPopRegPublic(0); // x0 = ptr
   a.pushGpr(0);                // save ptr for emitHeapFree
   const size_t skipNull = a.emitCbz(0);
-  a.loadTablePtr(10);
-  const size_t skipNoTable = a.emitCbz(10);
-  a.word(0xF940014Bu); // LDR x11, [x10, #0] (count)
-  a.movImm64(12, 1);
-  const size_t loopHead = a.pos();
-  a.word(0xEB0B019Fu); // CMP x12, x11
-  const size_t loopDone = a.emitBCond(Arm64SimdTemplateAsm::CondHi);
-  a.word(0x8B0C114Du); // ADD x13, x10, x12, LSL #4
-  a.word(0xF94001AEu); // LDR x14, [x13, #0]
-  a.word(0xEB0001DFu); // CMP x14, x0
-  const size_t notMatch = a.emitBCond(0x1 /* NE */);
-  a.word(0xF90001BFu); // STR xzr, [x13, #0] (mark freed)
-  const size_t cleared = a.emitB();
-  a.patchBCond(notMatch, a.pos(), 0x1);
-  a.word(0x9100058Cu); // ADD x12, x12, #1
-  const size_t back = a.emitB();
-  a.patchB(back, loopHead);
-  const size_t done = a.pos();
-  a.patchCbz(skipNull, done, 0);
-  a.patchCbz(skipNoTable, done, 10);
-  a.patchBCond(loopDone, done, Arm64SimdTemplateAsm::CondHi);
-  a.patchB(cleared, done);
+  a.emitClearTableEntry(0);
+  a.patchCbz(skipNull, a.pos(), 0);
   emitter.emitHeapFree();
   return true;
 }
@@ -338,47 +467,17 @@ bool emitArm64SimdReallocTracked(Arm64Emitter &emitter) {
   emitter.emitPopRegPublic(2); // x2 = newPtr
   a.popGpr(1);                 // x1 = newSize
   a.popGpr(0);                 // x0 = oldPtr
-  // Clear old entry if found, then record (newPtr, newSize) if newPtr != 0
-  a.loadTablePtr(10);
-  const size_t skipClear = a.emitCbz(10);
-  a.word(0xF940014Bu); // LDR x11, [x10, #0]
-  a.movImm64(12, 1);
-  const size_t clearHead = a.pos();
-  a.word(0xEB0B019Fu);
-  const size_t clearDone = a.emitBCond(Arm64SimdTemplateAsm::CondHi);
-  a.word(0x8B0C114Du);
-  a.word(0xF94001AEu);
-  a.word(0xEB0001DFu);
-  const size_t clearNext = a.emitBCond(0x1);
-  a.word(0xF90001BFu); // STR xzr, [x13, #0]
-  const size_t clearExit = a.emitB();
-  a.patchBCond(clearNext, a.pos(), 0x1);
-  a.word(0x9100058Cu);
-  const size_t clearBack = a.emitB();
-  a.patchB(clearBack, clearHead);
-  const size_t afterClear = a.pos();
-  a.patchCbz(skipClear, afterClear, 10);
-  a.patchBCond(clearDone, afterClear, Arm64SimdTemplateAsm::CondHi);
-  a.patchB(clearExit, afterClear);
-
-  const size_t skipInsert = a.emitCbz(2);
-  a.movReg(0, 2);
+  // Invalidate old entry in both MRU cache and main table before inserting (newPtr, newSize).
+  a.emitClearTableEntry(0);
+  a.movReg(0, 2); // x0 = newPtr (preserved across lazy ensureTablePtr)
+  const size_t skipInsert = a.emitCbz(0);
   a.ensureTablePtr(11);
   const size_t skipNoMem = a.emitCbz(11);
-  a.word(0xF940016Cu);
-  a.movImm64(13, SimdAllocTableMaxEntries);
-  a.word(0xEB0D019Fu);
-  const size_t skipFull = a.emitBCond(Arm64SimdTemplateAsm::CondHs);
-  a.word(0x9100058Cu);
-  a.word(0xF900016Cu);
-  a.word(0x8B0C116Du);
-  a.word(0xF90001A0u);
-  a.word(0xF90005A1u);
+  a.emitInsertTableEntry(11, 0, 1);
   const size_t done = a.pos();
-  a.patchCbz(skipInsert, done, 2);
+  a.patchCbz(skipInsert, done, 0);
   a.patchCbz(skipNoMem, done, 11);
-  a.patchBCond(skipFull, done, Arm64SimdTemplateAsm::CondHs);
-  emitter.emitPushRegPublic(2);
+  emitter.emitPushRegPublic(0);
   return true;
 }
 
