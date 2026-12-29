@@ -174,15 +174,13 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
-- TODO-8092 (ssa-phi-coalesce): Add interference-checked phi-web coalescing for `SsaToPsir` and `WasmEmitterStructured` without `SSA -> PSIR -> SSA` round-tripping
 - TODO-8096 (simd-frontend): Add compiler SIMD intrinsics/lowering in `sema` and `compiler/ir/lowerer/` emitting 128-bit SIMD IR opcodes
 - TODO-8097 (simd-general-backends): Integrate 128-bit SIMD IR opcodes into general `WasmEmitter::emitModule` and mixed-function ARM64 emission
 
 ### Immediate Next 10
 
-1. TODO-8092
-2. TODO-8096
-3. TODO-8097
+1. TODO-8096
+2. TODO-8097
 
 
 ### Priority Lanes
@@ -888,9 +886,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - target-specific validation passes on `SsaModule` directly with parity to `validateIrModule`
   - stop_rule: `SsaModule` target validation and tests only.
 
-- [ ] TODO-8092: Add interference-checked phi-web coalescing for `SsaToPsir` and `WasmEmitterStructured` without `SSA -> PSIR -> SSA` round-tripping
+- [~] TODO-8092: Add interference-checked phi-web coalescing for `SsaToPsir` and `WasmEmitterStructured` without `SSA -> PSIR -> SSA` round-tripping
   - owner: ai
   - status: ready
+  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
   - created_at: 2026-12-29
   - phase: Direct SSA backends prerequisite (split from TODO-8053)
   - parallel_track: ssa-phi-coalesce
