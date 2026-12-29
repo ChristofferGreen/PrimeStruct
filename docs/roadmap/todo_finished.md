@@ -3688,6 +3688,7 @@ are left unarchived.
 | TODO-8096 | Add compiler SIMD intrinsics/lowering in `sema` and `compiler/ir/lowerer/` emitting 128-bit SIMD IR opcodes | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8097 | Integrate 128-bit SIMD IR opcodes into general `WasmEmitter::emitModule` and mixed-function ARM64 emission | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8098 | Add 4-slot MRU bounds cache, `HeapFree` slot reuse, and `NativeEmitterFunctionEmit.cpp` headroom for ARM64... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
+| TODO-8099 | Enable Pattern B unit-stride inner-loop auto-vectorization on `Native` in `SsaPassSimdVectorize` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 
 <!-- INDEX-END -->
 

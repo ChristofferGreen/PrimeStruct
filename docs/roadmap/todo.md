@@ -164,22 +164,19 @@ of sync with them.
 | TODO-8089 | Port `--inline-ir-calls` and `linkIrModule` to `SsaModule` | ready | ssa-lowerer |
 | TODO-8090 | Route remaining 1,832 raw `instructions` accesses through `IrLowererFunctionEmitter` and back it with `SsaBuilder` | deferred | ssa-lowerer |
 | TODO-8091 | Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule` | ready | ssa-lowerer |
-| TODO-8099 | Enable Pattern B unit-stride inner-loop auto-vectorization on `Native` in `SsaPassSimdVectorize` | ready | simd-autovec-native |
 | TODO-8100 | Document portable 128-bit SIMD IR opcodes, intrinsics, and `std/simd` in spec and contributor guides | ready | simd-docs |
 
 ### Ready Now
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
-- TODO-8100 (simd-docs): Document portable 128-bit SIMD IR opcodes, intrinsics, and `std/simd` in spec and contributor guides
 - TODO-8089 (ssa-lowerer): Port `--inline-ir-calls` and `linkIrModule` to `SsaModule`
 - TODO-8091 (ssa-lowerer): Move target-specific `validateIrModule` checks onto `SsaModule` / `verifySsaModule`
 
 ### Immediate Next 10
 
-1. TODO-8100
-2. TODO-8089
-3. TODO-8091
+1. TODO-8089
+2. TODO-8091
 
 
 ### Priority Lanes
@@ -187,7 +184,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): ready TODO-8089, TODO-8091; deferred TODO-8090; blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861
-- Portable 128-bit SIMD follow-ups (simd-*): claimed TODO-8099; ready TODO-8100
+- Portable 128-bit SIMD follow-ups (simd-*): claimed TODO-8100
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
@@ -799,22 +796,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaBuilder` lowering backend and pipeline cutover only.
 
-- [~] TODO-8099: Enable Pattern B unit-stride inner-loop auto-vectorization on `Native` in `SsaPassSimdVectorize`
+- [~] TODO-8100: Document portable 128-bit SIMD IR opcodes, intrinsics, and `std/simd` in spec and contributor guides
   - owner: ai
   - status: ready
   - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
-  - created_at: 2026-12-29
-  - phase: Portable 128-bit SIMD follow-ups
-  - parallel_track: simd-autovec-native
-  - scope: Update the `Native` compatibility guard in `SsaPassSimdVectorize.cpp` so Pattern B (unit-stride inner-loop vectorization) runs on `Native` using `NativeEmitterArm64SimdTemplate`, verify live `-O3 --emit=native` bit-exact parity for multiple-of-4 and non-multiple-of-4 lengths, keep all safety bailouts passing, and confirm all 7 benchmarks match `-O3` native vs VM with `-O2` Wasm total unchanged at `51525` bytes.
-  - acceptance:
-    - Pattern B vectorizes on `Native` at `-O3` and passes live ARM64 Mach-O vs `-O0`/`-O2`/VM/`optcpp`/Wasm parity
-    - `-O2` Wasm benchmark sum remains `51525` bytes
-  - stop_rule: `SsaPassSimdVectorize.cpp` guard, native Pattern B fixes if any, and tests only.
-
-- [ ] TODO-8100: Document portable 128-bit SIMD IR opcodes, intrinsics, and `std/simd` in spec and contributor guides
-  - owner: ai
-  - status: ready
   - created_at: 2026-12-29
   - phase: Portable 128-bit SIMD follow-ups
   - parallel_track: simd-docs
