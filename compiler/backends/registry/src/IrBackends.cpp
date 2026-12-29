@@ -563,6 +563,14 @@ public:
     return true;
   }
 
+  bool emitsFromSsa() const override {
+    return true;
+  }
+
+  bool emitSsaNeedsPsir() const override {
+    return false;
+  }
+
   bool emit(const IrModule &module,
             const IrBackendEmitOptions &options,
             IrBackendEmitResult & /*result*/,
@@ -572,6 +580,25 @@ public:
     wasmEmitter.structureAllFunctions = std::getenv("PRIMEC_WASM_PATTERNS") == nullptr;
     std::vector<uint8_t> data;
     if (!wasmEmitter.emitModule(module, data, error)) {
+      return false;
+    }
+    if (!writeBinaryFile(options.outputPath, data)) {
+      error = options.outputPath;
+      return false;
+    }
+    return true;
+  }
+
+  bool emitSsa(const SsaModule &ssa,
+               const IrModule &psir,
+               const IrBackendEmitOptions &options,
+               IrBackendEmitResult & /*result*/,
+               std::string &error) const override {
+    WasmEmitter wasmEmitter;
+    wasmEmitter.browserProfile = options.wasmBrowserProfile;
+    wasmEmitter.structureAllFunctions = std::getenv("PRIMEC_WASM_PATTERNS") == nullptr;
+    std::vector<uint8_t> data;
+    if (!wasmEmitter.emitModuleFromSsa(psir, ssa, data, error)) {
       return false;
     }
     if (!writeBinaryFile(options.outputPath, data)) {

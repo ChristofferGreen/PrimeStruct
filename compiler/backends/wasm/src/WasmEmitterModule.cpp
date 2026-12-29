@@ -104,35 +104,48 @@ bool WasmEmitter::emitModule(const IrModule &input,
   for (const IrFunction &function : input.functions) {
     structured.push_back(function.name);
   }
-  return emitModuleWith(input, structured, out, error);
+  return emitModuleWith(input, structured, nullptr, out, error);
+}
+
+bool WasmEmitter::emitModuleFromSsa(const IrModule &meta,
+                                    const SsaModule &ssa,
+                                    std::vector<uint8_t> &out,
+                                    std::string &error) const {
+  return emitModuleWith(meta, {}, &ssa, out, error);
 }
 
 bool WasmEmitter::emitModuleWith(const IrModule &input,
                                  const std::vector<std::string> &structured,
+                                 const SsaModule *ssaInput,
                                  std::vector<uint8_t> &out,
                                  std::string &error) const {
   error.clear();
   out.clear();
 
-  // A function whose prologue stores its parameters to other locals than 0..n-1 is rewritten to the canonical one.
-  IrModule shifted;
-  bool needsShift = false;
-  for (const IrFunction &function : input.functions) {
-    needsShift = needsShift || wasmFunctionNeedsParameterShift(function);
-  }
-  if (needsShift) {
-    shifted = input;
-    for (IrFunction &function : shifted.functions) {
-      if (wasmFunctionNeedsParameterShift(function) && !shiftWasmParameterLocals(function, error)) {
-        return false;
-      }
-    }
-  }
-  const IrModule *current = needsShift ? &shifted : &input;
-  // The functions whose control flow the SSA CFG structures are rewritten to the PSIR of that structure.
   IrModule structuredModule;
   std::vector<WasmStructuredFunction> structuredFunctions;
-  {
+  const IrModule *current = nullptr;
+  if (ssaInput != nullptr) {
+    structureWasmSsaModule(*ssaInput, structuredModule, structuredFunctions);
+    current = &structuredModule;
+  } else {
+    // A function whose prologue stores its parameters to other locals than 0..n-1 is rewritten to the canonical one.
+    IrModule shifted;
+    bool needsShift = false;
+    for (const IrFunction &function : input.functions) {
+      needsShift = needsShift || wasmFunctionNeedsParameterShift(function);
+    }
+    if (needsShift) {
+      shifted = input;
+      for (IrFunction &function : shifted.functions) {
+        if (wasmFunctionNeedsParameterShift(function) &&
+            !shiftWasmParameterLocals(function, error)) {
+          return false;
+        }
+      }
+    }
+    current = needsShift ? &shifted : &input;
+    // The functions whose control flow the SSA CFG structures are rewritten to the PSIR of that structure.
     structuredModule = *current;
     structureWasmModule(structuredModule, structured, structuredFunctions);
     current = &structuredModule;

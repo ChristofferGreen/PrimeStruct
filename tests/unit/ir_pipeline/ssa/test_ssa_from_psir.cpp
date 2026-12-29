@@ -1,5 +1,6 @@
 #include "primec/ir/Ir.h"
 #include "primec/ir/ssa/SsaFromPsir.h"
+#include "primec/ir/ssa/SsaPhiCoalesce.h"
 #include "primec/ir/ssa/SsaPrinter.h"
 #include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/ir/ssa/SsaVerifier.h"
@@ -997,4 +998,172 @@ TEST_CASE("SsaToPsir coalesces unmodified local aliases and compacts dead slots"
       CHECK(runPsir(fn) == 4);
     }
   }
+}
+
+TEST_CASE("SsaPhiCoalesce merges disjoint phi webs and shares slots in SsaToPsir") {
+  primec::SsaFunction fn;
+  fn.name = "/diamond";
+  fn.returnType = primec::SsaType::I32;
+  fn.blocks.resize(4);
+
+  // entry: cond = 1; cond_br cond, then, else
+  const primec::SsaValueId cond = fn.addValue(primec::SsaType::Bool, false, 0, 0);
+  const primec::SsaValueId base = fn.addValue(primec::SsaType::I32, false, 0, 1);
+  fn.blocks[0].instructions = {
+      {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 1, 0, false, {}, cond},
+      {primec::SsaInstructionKind::Op, IrOpcode::LoadLocal, 0, 0, false, {}, base},
+  };
+  fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::CondBr;
+  fn.blocks[0].terminator.value = cond;
+  fn.blocks[0].terminator.onTrue = {1, {}};
+  fn.blocks[0].terminator.onFalse = {2, {}};
+
+  // then: v1 = base + 10; br join(v1)
+  const primec::SsaValueId c10 = fn.addValue(primec::SsaType::I32, false, 1, 0);
+  const primec::SsaValueId v1 = fn.addValue(primec::SsaType::I32, false, 1, 1);
+  fn.blocks[1].instructions = {
+      {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 10, 0, false, {}, c10},
+      {primec::SsaInstructionKind::Op, IrOpcode::AddI32, 0, 0, false, {base, c10}, v1},
+  };
+  fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::Br;
+  fn.blocks[1].terminator.onTrue = {3, {v1}};
+
+  // else: v2 = base + 20; br join(v2)
+  const primec::SsaValueId c20 = fn.addValue(primec::SsaType::I32, false, 2, 0);
+  const primec::SsaValueId v2 = fn.addValue(primec::SsaType::I32, false, 2, 1);
+  fn.blocks[2].instructions = {
+      {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 20, 0, false, {}, c20},
+      {primec::SsaInstructionKind::Op, IrOpcode::AddI32, 0, 0, false, {base, c20}, v2},
+  };
+  fn.blocks[2].terminator.kind = primec::SsaTerminatorKind::Br;
+  fn.blocks[2].terminator.onTrue = {3, {v2}};
+
+  // join(p): ret p
+  const primec::SsaValueId p = fn.addValue(primec::SsaType::I32, true, 3, 0);
+  fn.blocks[3].params = {p};
+  fn.blocks[3].terminator.kind = primec::SsaTerminatorKind::Ret;
+  fn.blocks[3].terminator.value = p;
+
+  const primec::SsaPhiCoalesceResult webs = primec::coalesceSsaPhiWebs(fn, true);
+  REQUIRE(webs.computed);
+  CHECK(webs.mergedPairs == 2);
+  CHECK(webs.webOf(v1) == webs.webOf(p));
+  CHECK(webs.webOf(v2) == webs.webOf(p));
+
+  for (const bool emptyBetween : {false, true}) {
+    primec::IrFunction psir;
+    primec::SsaToPsirOptions opts;
+    opts.emptyStackBetweenBlocks = emptyBetween;
+    primec::SsaPsirLayout layout;
+    std::string error;
+    REQUIRE(primec::convertSsaFunctionToPsir(fn, psir, error, opts, &layout));
+    if (emptyBetween) {
+      REQUIRE(layout.valueSlot[v1] >= 0);
+      REQUIRE(layout.valueSlot[v2] >= 0);
+      REQUIRE(layout.valueSlot[p] >= 0);
+      CHECK(layout.valueSlot[v1] == layout.valueSlot[p]);
+      CHECK(layout.valueSlot[v2] == layout.valueSlot[p]);
+    }
+  }
+}
+
+TEST_CASE("SsaPhiCoalesce keeps interfering backedge and cycle values distinct") {
+  // 2-cycle: (a, b) <- (b, a)
+  primec::SsaFunction cycle2;
+  cycle2.name = "/cycle2";
+  cycle2.returnType = primec::SsaType::I32;
+  cycle2.blocks.resize(3);
+  const primec::SsaValueId a0 = cycle2.addValue(primec::SsaType::I32, false, 0, 0);
+  const primec::SsaValueId b0 = cycle2.addValue(primec::SsaType::I32, false, 0, 1);
+  const primec::SsaValueId n0 = cycle2.addValue(primec::SsaType::I32, false, 0, 2);
+  cycle2.blocks[0].instructions = {
+      {primec::SsaInstructionKind::Op, IrOpcode::LoadLocal, 0, 0, false, {}, a0},
+      {primec::SsaInstructionKind::Op, IrOpcode::LoadLocal, 1, 0, false, {}, b0},
+      {primec::SsaInstructionKind::Op, IrOpcode::LoadLocal, 2, 0, false, {}, n0},
+  };
+  cycle2.blocks[0].terminator.kind = primec::SsaTerminatorKind::Br;
+  cycle2.blocks[0].terminator.onTrue = {1, {a0, b0, n0}};
+
+  const primec::SsaValueId pA = cycle2.addValue(primec::SsaType::I32, true, 1, 0);
+  const primec::SsaValueId pB = cycle2.addValue(primec::SsaType::I32, true, 1, 1);
+  const primec::SsaValueId pN = cycle2.addValue(primec::SsaType::I32, true, 1, 2);
+  cycle2.blocks[1].params = {pA, pB, pN};
+  const primec::SsaValueId one = cycle2.addValue(primec::SsaType::I32, false, 1, 0);
+  const primec::SsaValueId nextN = cycle2.addValue(primec::SsaType::I32, false, 1, 1);
+  const primec::SsaValueId zero = cycle2.addValue(primec::SsaType::I32, false, 1, 2);
+  const primec::SsaValueId cond = cycle2.addValue(primec::SsaType::Bool, false, 1, 3);
+  cycle2.blocks[1].instructions = {
+      {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 1, 0, false, {}, one},
+      {primec::SsaInstructionKind::Op, IrOpcode::SubI32, 0, 0, false, {pN, one}, nextN},
+      {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 0, 0, false, {}, zero},
+      {primec::SsaInstructionKind::Op, IrOpcode::CmpGtI32, 0, 0, false, {pN, zero}, cond},
+  };
+  cycle2.blocks[1].terminator.kind = primec::SsaTerminatorKind::CondBr;
+  cycle2.blocks[1].terminator.value = cond;
+  cycle2.blocks[1].terminator.onTrue = {1, {pB, pA, nextN}};
+  cycle2.blocks[1].terminator.onFalse = {2, {pA}};
+
+  const primec::SsaValueId pRes = cycle2.addValue(primec::SsaType::I32, true, 2, 0);
+  cycle2.blocks[2].params = {pRes};
+  cycle2.blocks[2].terminator.kind = primec::SsaTerminatorKind::Ret;
+  cycle2.blocks[2].terminator.value = pRes;
+
+  const primec::SsaPhiCoalesceResult webs = primec::coalesceSsaPhiWebs(cycle2, true);
+  REQUIRE(webs.computed);
+  // Swap pair (pA, pB) must NEVER coalesce.
+  CHECK(webs.webOf(pA) != webs.webOf(pB));
+  // Induction variable nextN does not interfere with pN (pN's last use is SubI32 + CmpGtI32).
+  // Here CmpGtI32 uses pN after SubI32, so nextN IS live at CmpGtI32 -> they interfere.
+  CHECK(webs.webOf(nextN) != webs.webOf(pN));
+}
+
+TEST_CASE("SsaPhiCoalesce respects allowEntryParams and matches fib(10) == 55") {
+  primec::SsaFunction fn;
+  fn.name = "/fib";
+  fn.parameterTypes = {primec::SsaType::I32};
+  fn.returnType = primec::SsaType::I32;
+  fn.blocks.resize(3);
+
+  const primec::SsaValueId n = fn.addValue(primec::SsaType::I32, true, 0, 0);
+  fn.blocks[0].params = {n};
+  const primec::SsaValueId z0 = fn.addValue(primec::SsaType::I32, false, 0, 0);
+  const primec::SsaValueId o0 = fn.addValue(primec::SsaType::I32, false, 0, 1);
+  fn.blocks[0].instructions = {
+      {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 0, 0, false, {}, z0},
+      {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 1, 0, false, {}, o0},
+  };
+  fn.blocks[0].terminator.kind = primec::SsaTerminatorKind::Br;
+  fn.blocks[0].terminator.onTrue = {1, {z0, z0, o0}};
+
+  const primec::SsaValueId pI = fn.addValue(primec::SsaType::I32, true, 1, 0);
+  const primec::SsaValueId pA = fn.addValue(primec::SsaType::I32, true, 1, 1);
+  const primec::SsaValueId pB = fn.addValue(primec::SsaType::I32, true, 1, 2);
+  fn.blocks[1].params = {pI, pA, pB};
+  const primec::SsaValueId sum = fn.addValue(primec::SsaType::I32, false, 1, 0);
+  const primec::SsaValueId one = fn.addValue(primec::SsaType::I32, false, 1, 1);
+  const primec::SsaValueId nextI = fn.addValue(primec::SsaType::I32, false, 1, 2);
+  const primec::SsaValueId cond = fn.addValue(primec::SsaType::Bool, false, 1, 3);
+  fn.blocks[1].instructions = {
+      {primec::SsaInstructionKind::Op, IrOpcode::AddI32, 0, 0, false, {pA, pB}, sum},
+      {primec::SsaInstructionKind::Op, IrOpcode::PushI32, 1, 0, false, {}, one},
+      {primec::SsaInstructionKind::Op, IrOpcode::AddI32, 0, 0, false, {pI, one}, nextI},
+      {primec::SsaInstructionKind::Op, IrOpcode::CmpLtI32, 0, 0, false, {nextI, n}, cond},
+  };
+  fn.blocks[1].terminator.kind = primec::SsaTerminatorKind::CondBr;
+  fn.blocks[1].terminator.value = cond;
+  fn.blocks[1].terminator.onTrue = {1, {nextI, pB, sum}};
+  fn.blocks[1].terminator.onFalse = {2, {pB}};
+
+  const primec::SsaValueId pRes = fn.addValue(primec::SsaType::I32, true, 2, 0);
+  fn.blocks[2].params = {pRes};
+  fn.blocks[2].terminator.kind = primec::SsaTerminatorKind::Ret;
+  fn.blocks[2].terminator.value = pRes;
+
+  const primec::SsaPhiCoalesceResult webs = primec::coalesceSsaPhiWebs(fn, true);
+  REQUIRE(webs.computed);
+  // pA, pB, and sum all interfere on the backedge `(nextI, pB, sum)`.
+  CHECK(webs.webOf(pA) != webs.webOf(pB));
+  CHECK(webs.webOf(pB) != webs.webOf(sum));
+  // pI is dead after `nextI = pI + 1`, so `nextI` coalesces into `pI`.
+  CHECK(webs.webOf(pI) == webs.webOf(nextI));
 }

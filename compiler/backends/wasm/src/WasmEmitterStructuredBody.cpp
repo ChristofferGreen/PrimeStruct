@@ -1,6 +1,7 @@
 #include "WasmEmitterStructured.h"
 #include "WasmEmitterSsaTypes.h"
 #include "WasmEmitterStructuredOps.h"
+#include "primec/ir/ssa/SsaPhiCoalesce.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -171,6 +172,9 @@ public:
         }
       }
     }
+    SsaPhiCoalesceOptions coalesceOpts;
+    coalesceOpts.allowEntryParams = !layout_.addressed;
+    phiWebs_ = coalesceSsaPhiWebs(ssa_, true, coalesceOpts);
     return true;
   }
 
@@ -298,24 +302,33 @@ private:
     }
   }
 
+  SsaValueId webRoot(SsaValueId v) const {
+    const SsaValueId r = phiWebs_.rootOf(v);
+    return (r < persistentLocal_.size() && valueType(r) == valueType(v)) ? r : v;
+  }
+
   uint32_t ensurePersistentLocal(SsaValueId v) {
     v = resolve(v);
     if (v >= persistentLocal_.size()) {
       return allocNewLocal(WasmTypeI32);
     }
-    if (persistentLocal_[v] == UINT32_MAX) {
-      persistentLocal_[v] = allocNewLocal(valueType(v));
+    const SsaValueId root = webRoot(v);
+    if (persistentLocal_[root] == UINT32_MAX) {
+      persistentLocal_[root] = allocNewLocal(valueType(root));
     }
-    return persistentLocal_[v];
+    persistentLocal_[v] = persistentLocal_[root];
+    return persistentLocal_[root];
   }
 
   uint32_t ensureValueLocal(SsaValueId v,
                             std::unordered_map<SsaValueId, uint32_t> &blockTempLocals) {
     v = resolve(v);
-    if (v < persistentLocal_.size() && persistentLocal_[v] != UINT32_MAX) {
-      return persistentLocal_[v];
+    const SsaValueId root = webRoot(v);
+    if (root < persistentLocal_.size() && persistentLocal_[root] != UINT32_MAX) {
+      return persistentLocal_[v] = persistentLocal_[root];
     }
-    if (v < ssa_.values.size() && (ssa_.values[v].isBlockParam || usedOutsideBlock_[v])) {
+    if (root != v ||
+        (v < ssa_.values.size() && (ssa_.values[v].isBlockParam || usedOutsideBlock_[v]))) {
       return ensurePersistentLocal(v);
     }
     const auto it = blockTempLocals.find(v);
@@ -843,7 +856,8 @@ private:
       const SsaValueId param = target.params[k];
       const SsaValueId arg = resolve(edge.args[k]);
       const uint32_t destLocal = ensurePersistentLocal(param);
-      if (arg < persistentLocal_.size() && persistentLocal_[arg] == destLocal) {
+      const SsaValueId argRoot = webRoot(arg);
+      if (argRoot < persistentLocal_.size() && persistentLocal_[argRoot] == destLocal) {
         continue;
       }
       copies.push_back({arg, destLocal, valueType(param)});
@@ -1145,6 +1159,7 @@ private:
   std::vector<std::map<uint64_t, bool>> localWrittenInBlock_;
 
   std::vector<uint32_t> persistentLocal_;
+  SsaPhiCoalesceResult phiWebs_;
   std::vector<ScratchSlot> blockTempPool_;
   std::vector<ScratchSlot> scratchPool_;
 

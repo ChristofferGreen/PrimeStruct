@@ -1,4 +1,5 @@
 #include "test_ir_pipeline_wasm_helpers.h"
+#include "primec/ir/ssa/SsaFromPsir.h"
 #include <cstdlib>
 
 using namespace ir_pipeline_wasm_test;
@@ -670,6 +671,36 @@ TEST_CASE("wasm emitter rejects an if whose arms yield an integer and a float") 
   CHECK_FALSE(emitter.emitModule(module, bytes, error));
   // The join of the arms is one local, which cannot hold an integer and a float.
   CHECK(error.find("different kinds") != std::string::npos);
+}
+
+TEST_CASE("wasm emitter emitModuleFromSsa matches legacy emitModule without round-trip") {
+  primec::WasmEmitter emitter;
+  primec::IrModule module;
+  module.entryIndex = 0;
+  primec::IrFunction mainFn;
+  mainFn.name = "/main";
+  mainFn.instructions = {
+      {primec::IrOpcode::PushI32, 1},
+      {primec::IrOpcode::JumpIfZero, 4},
+      {primec::IrOpcode::PushI32, 11},
+      {primec::IrOpcode::Jump, 5},
+      {primec::IrOpcode::PushI32, 22},
+      {primec::IrOpcode::PushI32, 3},
+      {primec::IrOpcode::AddI32, 0},
+      {primec::IrOpcode::ReturnI32, 0},
+  };
+  module.functions.push_back(std::move(mainFn));
+
+  primec::SsaModule ssa;
+  std::string error;
+  REQUIRE(primec::convertPsirToSsa(module, ssa, error));
+
+  std::vector<uint8_t> legacyBytes;
+  REQUIRE(emitter.emitModule(module, legacyBytes, error));
+  std::vector<uint8_t> directBytes;
+  REQUIRE(emitter.emitModuleFromSsa(module, ssa, directBytes, error));
+  CHECK(directBytes == legacyBytes);
+  CHECK(directBytes.size() <= legacyBytes.size());
 }
 
 TEST_SUITE_END();

@@ -29,6 +29,11 @@ void structureWasmModule(IrModule &module,
                          const std::vector<std::string> &names,
                          std::vector<WasmStructuredFunction> &out);
 
+// Structures an existing SsaModule directly without an `SSA -> PSIR -> SSA` round-trip.
+void structureWasmSsaModule(const SsaModule &ssa,
+                            IrModule &outModule,
+                            std::vector<WasmStructuredFunction> &out);
+
 // Renumbers the IR locals after the parameters of a structured function so that those of one wasm type are next to
 // each other, 64-bit ones first (the locals the emitter appends begin with `i32`, so the last run joins them): the
 // declarations of the function need fewer runs. Both `function` (for layout) and `ssa` are renumbered,

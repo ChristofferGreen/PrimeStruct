@@ -2,6 +2,7 @@
 
 #include "SsaStackPlan.h"
 #include "primec/ir/IrOpcodeTable.h"
+#include "primec/ir/ssa/SsaPhiCoalesce.h"
 
 #include <algorithm>
 #include <limits>
@@ -55,9 +56,8 @@ private:
   // Checks that the parameters of the entry block are read only by the stores of the prologue and gives them the
   // slots of their positions.
   bool bindArguments(std::string &error);
-  // With `emptyStackBetweenBlocks`: gives the slot of a block parameter to the argument an unconditional branch passes
-  // it when nothing reads the parameter any more, so the edge has nothing to copy.
-  void coalesceEdgeArguments();
+  // Shares local slots across interference-checked coalesced phi webs.
+  void coalescePhiWebs();
   // Coalesces cross-block LoadLocal(s) SSA values directly into slot s when s
   // is unescaped, type-consistent, and not overwritten across the value's live range.
   void coalesceLocalAliases();
@@ -340,72 +340,39 @@ bool FunctionWriter::emitBlock(size_t orderIndex, std::string &error) {
   return emitTerminator(orderIndex, error);
 }
 
-// A branch `br T(a)` whose argument `a` is made in the branch's own block, has no other reader, and whose target
-// parameter `p` is not read in that block after `a` is made (and is not passed by the same edge) can make `a` in the slot
-// of `p`: the block is the only predecessor path that matters, since `p` is written by the edge anyway, so the old value
-// of `p` is dead from the point `a` is stored.
-void FunctionWriter::coalesceEdgeArguments() {
-  std::vector<uint32_t> reads(ssa_.values.size(), 0);
-  for (const SsaBlockId blockId : plan_.order) {
-    const SsaBlock &block = ssa_.blocks[blockId];
-    for (const SsaInstruction &instruction : block.instructions) {
-      for (const SsaValueId operand : instruction.operands) {
-        ++reads[operand];
-      }
-    }
-    const SsaTerminator &terminator = block.terminator;
-    if (terminator.value != SsaNoValue) {
-      ++reads[terminator.value];
-    }
-    for (const SsaBranchTarget *edge : {&terminator.onTrue, &terminator.onFalse}) {
-      for (const SsaValueId argument : edge->args) {
-        ++reads[argument];
-      }
+void FunctionWriter::coalescePhiWebs() {
+  SsaPhiCoalesceOptions opts;
+  opts.allowEntryParams = false;
+  opts.instructionOrder = &plan_.instructionOrder;
+  const SsaPhiCoalesceResult webs = coalesceSsaPhiWebs(ssa_, empty_, opts);
+  if (!webs.computed || webs.mergedPairs == 0) {
+    return;
+  }
+  std::vector<std::vector<SsaValueId>> members(webs.webCount);
+  for (size_t v = 0; v < ssa_.values.size(); ++v) {
+    const SsaValueId id = static_cast<SsaValueId>(v);
+    if (plan_.home[id] == SsaValueHome::Slot && fixedSlot_[id] < 0) {
+      members[webs.webOf(id)].push_back(id);
     }
   }
-  for (const SsaBlockId blockId : plan_.order) {
-    const SsaBlock &block = ssa_.blocks[blockId];
-    const SsaTerminator &terminator = block.terminator;
-    if (terminator.kind != SsaTerminatorKind::Br) {
+  for (const auto &group : members) {
+    if (group.size() < 2) {
       continue;
     }
-    const SsaBranchTarget &edge = terminator.onTrue;
-    if (edge.block == 0 || edge.block >= ssa_.blocks.size()) {
-      continue;
-    }
-    const SsaBlock &target = ssa_.blocks[edge.block];
-    // Where each instruction of the block is written, to tell whether a read comes after the value is made.
-    std::vector<uint32_t> position(block.instructions.size(), 0);
-    for (size_t at = 0; at < plan_.instructionOrder[blockId].size(); ++at) {
-      position[plan_.instructionOrder[blockId][at]] = static_cast<uint32_t>(at);
-    }
-    for (size_t index = 0; index < edge.args.size() && index < target.params.size(); ++index) {
-      const SsaValueId argument = edge.args[index];
-      const SsaValueId parameter = target.params[index];
-      if (reads[argument] != 1 || plan_.home[argument] != SsaValueHome::Slot ||
-          plan_.home[parameter] != SsaValueHome::Slot || fixedSlot_[argument] >= 0 ||
-          fixedSlot_[parameter] >= 0) {
-        continue;
-      }
-      const SsaValue &made = ssa_.values[argument];
-      if (made.isBlockParam || made.block != blockId || ssa_.values[parameter].type != made.type) {
-        continue;
-      }
-      bool free = true;
-      for (const SsaValueId other : edge.args) {
-        free = free && other != parameter;
-      }
-      for (size_t at = 0; free && at < block.instructions.size(); ++at) {
-        if (position[at] <= position[made.index]) {
-          continue;
-        }
-        for (const SsaValueId operand : block.instructions[at].operands) {
-          free = free && operand != parameter;
+    int64_t sharedSlot = -1;
+    if (empty_) {
+      for (const SsaValueId id : group) {
+        if (ssa_.values[id].isBlockParam) {
+          sharedSlot = static_cast<int64_t>(slotBase_ + plan_.slot[id]);
+          break;
         }
       }
-      if (free) {
-        fixedSlot_[argument] = static_cast<int64_t>(slotOf(parameter));
-      }
+    }
+    if (sharedSlot < 0) {
+      sharedSlot = static_cast<int64_t>(slotBase_ + plan_.slotCount++);
+    }
+    for (const SsaValueId id : group) {
+      fixedSlot_[id] = sharedSlot;
     }
   }
 }
@@ -792,9 +759,7 @@ bool FunctionWriter::write(std::string &error) {
   if (!empty_) {
     coalesceLocalAliases();
   }
-  if (empty_) {
-    coalesceEdgeArguments();
-  }
+  coalescePhiWebs();
   if (empty_) {
     // A branch to the entry block would write the parameters that the entry takes off the stack.
     for (const SsaBlockId blockId : plan_.order) {

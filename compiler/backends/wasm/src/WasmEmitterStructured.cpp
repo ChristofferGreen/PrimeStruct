@@ -151,6 +151,49 @@ void structureWasmModule(IrModule &module,
   }
 }
 
+void structureWasmSsaModule(const SsaModule &ssa,
+                            IrModule &outModule,
+                            std::vector<WasmStructuredFunction> &out) {
+  outModule = {};
+  outModule.schemaVersion = ssa.schemaVersion;
+  outModule.entryIndex = ssa.entryIndex;
+  outModule.stringTable = ssa.stringTable;
+  outModule.structLayouts = ssa.structLayouts;
+  outModule.instructionSourceMap = ssa.instructionSourceMap;
+  outModule.hostImports = ssa.hostImports;
+  outModule.foreignImports = ssa.foreignImports;
+  outModule.stringPushesMarked = ssa.stringPushesMarked;
+  outModule.functions.resize(ssa.functions.size());
+  out.assign(ssa.functions.size(), WasmStructuredFunction{});
+
+  SsaToPsirOptions options;
+  options.emptyStackBetweenBlocks = true;
+  options.argumentsInLocals = true;
+  std::string error;
+  for (size_t index = 0; index < ssa.functions.size(); ++index) {
+    SsaFunction function = ssa.functions[index];
+    IrFunction converted;
+    if (function.isImport || function.blocks.empty()) {
+      (void)convertSsaFunctionToPsir(function, converted, error, options, nullptr);
+      outModule.functions[index] = std::move(converted);
+      continue;
+    }
+    WasmStructuredFunction result;
+    forwardSinglePredecessorParameters(function);
+    if (!buildSsaStructure(function, result.structure, error) ||
+        !convertSsaFunctionToPsir(function, converted, error, options, &result.layout)) {
+      (void)convertSsaFunctionToPsir(ssa.functions[index], converted, error);
+      outModule.functions[index] = std::move(converted);
+      continue;
+    }
+    dropFramesWithoutExits(result.structure.nodes);
+    result.structured = true;
+    result.ssa = std::move(function);
+    outModule.functions[index] = std::move(converted);
+    out[index] = std::move(result);
+  }
+}
+
 void groupStructuredLocalsByType(IrFunction &function,
                                  SsaFunction &ssa,
                                  std::vector<uint8_t> &localTypes) {
