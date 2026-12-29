@@ -60,6 +60,12 @@ bool runIfConvertSsa(SsaFunction &function,
                      bool &changed,
                      std::string &error);
 
+bool runSimdVectorizeSsa(SsaFunction &function,
+                         const SsaModule &module,
+                         const IrPassContext &context,
+                         bool &changed,
+                         std::string &error);
+
 bool runLocalSroaSsa(SsaFunction &function,
                      const SsaModule &module,
                      const IrPassContext &context,

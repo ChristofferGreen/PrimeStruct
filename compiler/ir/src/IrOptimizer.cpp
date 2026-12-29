@@ -249,6 +249,16 @@ const std::vector<IrOptimizationPass> &irOptimizationPasses() {
        false,
        nullptr,
        true},
+      {{"simd-vectorize",
+        "pack 4-lane straight-line SLP ops and clean unit-stride inner loops into 128-bit SIMD IR "
+        "opcodes (-O3 native only)",
+        3,
+        irValidationTargetBit(IrValidationTarget::Native)},
+       nullptr,
+       &ir_opt::runSimdVectorizeSsa,
+       false,
+       nullptr,
+       true},
       {{"loop-rotate",
         "move the test of a counting loop to its back edge, removing one jump per iteration (VM "
         "only: the native emitter's jump padding makes it slower there)",

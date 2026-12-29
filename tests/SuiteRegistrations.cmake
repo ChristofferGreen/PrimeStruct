@@ -785,6 +785,7 @@ set(PrimeStructIrOptimizerTestSuites
   primestruct.ir.prove_diagnose
   primestruct.ir.optexe
   primestruct.ir.simd_backends
+  primestruct.ir.simd_vectorize
   primestruct.ir.optexe_tasks
   primestruct.ir.wasm_heap
   primestruct.ir.vm_fast_kernel
