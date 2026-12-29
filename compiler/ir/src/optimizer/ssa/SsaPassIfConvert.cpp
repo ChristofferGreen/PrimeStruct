@@ -37,9 +37,14 @@ bool isIntegerComparison(IrOpcode op) {
 //   B:  c = Cmp a, b; cond_br c, S, J
 //   S:  v = LoadLocal x; k = Push step; r = AddI64|SubI64 v, k; StoreLocal x, r; br J
 //
+// or its mem2reg-promoted block-parameter form (either branch polarity):
+//
+//   B:  c = Cmp a, b; cond_br c, S, J(base)       (or cond_br c, J(base), S)
+//   S:  k = Push step; r = AddI64|SubI64 base, k; br J(r)
+//
 // becomes straight-line code that adds the comparison's 0 or 1 times the step:
 //
-//   B:  c = Cmp a, b; k = PushI64 +-step; m = MulI64 c, k; v = LoadLocal x; r = AddI64 m, v; StoreLocal x, r; br J
+//   B:  c = Cmp a, b; k = PushI64 +-step; m = MulI64 c', k; r = AddI64 m, base; br J(r)
 //
 // Only the comparison can reach the branch and only B enters S, so the tested value is exactly 0 or 1. Wrapping 64-bit
 // arithmetic makes the two forms equal; a step of one loses its multiply in peephole.
@@ -48,7 +53,41 @@ struct Conversion {
   SsaBlockId guarded = 0;
   SsaBlockId join = 0;
   uint64_t stride = 0;
+  bool isSsaPhi = false;
+  bool invertCondition = false;
+  size_t phiArgIndex = 0;
+  SsaValueId baseValue = SsaNoValue;
 };
+
+bool tryDecodeStepStride(const SsaInstruction &step,
+                         const SsaInstruction &arithmetic,
+                         SsaValueId baseValue,
+                         uint64_t &strideOut) {
+  if (step.kind != SsaInstructionKind::Op || step.isStringLiteral ||
+      (step.op != IrOpcode::PushI32 && step.op != IrOpcode::PushI64) ||
+      arithmetic.kind != SsaInstructionKind::Op ||
+      (arithmetic.op != IrOpcode::AddI64 && arithmetic.op != IrOpcode::SubI64) ||
+      arithmetic.operands.size() != 2) {
+    return false;
+  }
+  const bool normalOrder =
+      arithmetic.operands[0] == baseValue && arithmetic.operands[1] == step.result;
+  const bool swappedAddOrder = arithmetic.op == IrOpcode::AddI64 &&
+                               arithmetic.operands[0] == step.result &&
+                               arithmetic.operands[1] == baseValue;
+  if (!normalOrder && !swappedAddOrder) {
+    return false;
+  }
+  uint64_t stride =
+      step.op == IrOpcode::PushI32
+          ? static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(step.imm)))
+          : step.imm;
+  if (arithmetic.op == IrOpcode::SubI64) {
+    stride = uint64_t{0} - stride;
+  }
+  strideOut = stride;
+  return true;
+}
 
 std::vector<Conversion> findConversions(const SsaFunction &function) {
   std::vector<uint32_t> entries(function.blocks.size(), 0);
@@ -61,8 +100,7 @@ std::vector<Conversion> findConversions(const SsaFunction &function) {
   for (SsaBlockId blockId = 0; blockId < function.blocks.size(); ++blockId) {
     const SsaBlock &block = function.blocks[blockId];
     const SsaTerminator &branch = block.terminator;
-    if (branch.kind != SsaTerminatorKind::CondBr || block.instructions.empty() ||
-        !branch.onTrue.args.empty() || !branch.onFalse.args.empty()) {
+    if (branch.kind != SsaTerminatorKind::CondBr || block.instructions.empty()) {
       continue;
     }
     const SsaInstruction &compare = block.instructions.back();
@@ -70,42 +108,71 @@ std::vector<Conversion> findConversions(const SsaFunction &function) {
         compare.result != branch.value) {
       continue;
     }
-    const SsaBlockId guardedId = branch.onTrue.block;
-    const SsaBlockId joinId = branch.onFalse.block;
-    if (guardedId == blockId || joinId == blockId || guardedId == joinId || guardedId == 0 ||
-        entries[guardedId] != 1) {
-      continue;
+    // Check both branch polarities for the SSA block-parameter form and normal polarity for LoadLocal/StoreLocal.
+    for (int polarity = 0; polarity < 2; ++polarity) {
+      const bool invert = (polarity == 1);
+      const SsaBranchTarget &guardedEdge = invert ? branch.onFalse : branch.onTrue;
+      const SsaBranchTarget &skipEdge = invert ? branch.onTrue : branch.onFalse;
+      if (!guardedEdge.args.empty()) {
+        continue;
+      }
+      const SsaBlockId guardedId = guardedEdge.block;
+      const SsaBlockId joinId = skipEdge.block;
+      if (guardedId == blockId || joinId == blockId || guardedId == joinId || guardedId == 0 ||
+          entries[guardedId] != 1) {
+        continue;
+      }
+      const SsaBlock &guarded = function.blocks[guardedId];
+      if (!guarded.params.empty() || guarded.terminator.kind != SsaTerminatorKind::Br ||
+          guarded.terminator.onTrue.block != joinId) {
+        continue;
+      }
+      const SsaBlock &join = function.blocks[joinId];
+      // Legacy LoadLocal/StoreLocal form (polarity 0 only).
+      if (!invert && skipEdge.args.empty() && guarded.instructions.size() == 4 &&
+          guarded.terminator.onTrue.args.empty() && join.params.empty()) {
+        const SsaInstruction &load = guarded.instructions[0];
+        const SsaInstruction &step = guarded.instructions[1];
+        const SsaInstruction &arithmetic = guarded.instructions[2];
+        const SsaInstruction &store = guarded.instructions[3];
+        uint64_t stride = 0;
+        if (load.kind == SsaInstructionKind::Op && load.op == IrOpcode::LoadLocal &&
+            store.kind == SsaInstructionKind::Op && store.op == IrOpcode::StoreLocal &&
+            store.imm == load.imm && store.operands.size() == 1 &&
+            store.operands[0] == arithmetic.result &&
+            tryDecodeStepStride(step, arithmetic, load.result, stride)) {
+          found.push_back({blockId, guardedId, joinId, stride, false, false, 0, SsaNoValue});
+          break;
+        }
+      }
+      // mem2reg-promoted block-parameter form.
+      const auto &guardedArgs = guarded.terminator.onTrue.args;
+      if (!join.params.empty() && skipEdge.args.size() == join.params.size() &&
+          guardedArgs.size() == join.params.size() && guarded.instructions.size() == 2) {
+        size_t diffCount = 0;
+        size_t diffIndex = 0;
+        for (size_t i = 0; i < join.params.size(); ++i) {
+          if (skipEdge.args[i] != guardedArgs[i]) {
+            ++diffCount;
+            diffIndex = i;
+          }
+        }
+        if (diffCount != 1) {
+          continue;
+        }
+        const SsaValueId baseValue = skipEdge.args[diffIndex];
+        const SsaValueId updatedValue = guardedArgs[diffIndex];
+        const SsaInstruction &step = guarded.instructions[0];
+        const SsaInstruction &arithmetic = guarded.instructions[1];
+        uint64_t stride = 0;
+        if (baseValue != SsaNoValue && baseValue < function.values.size() &&
+            function.values[baseValue].type == SsaType::I64 && arithmetic.result == updatedValue &&
+            tryDecodeStepStride(step, arithmetic, baseValue, stride)) {
+          found.push_back({blockId, guardedId, joinId, stride, true, invert, diffIndex, baseValue});
+          break;
+        }
+      }
     }
-    const SsaBlock &guarded = function.blocks[guardedId];
-    if (!guarded.params.empty() || guarded.instructions.size() != 4 ||
-        guarded.terminator.kind != SsaTerminatorKind::Br ||
-        guarded.terminator.onTrue.block != joinId || !guarded.terminator.onTrue.args.empty() ||
-        !function.blocks[joinId].params.empty()) {
-      continue;
-    }
-    const SsaInstruction &load = guarded.instructions[0];
-    const SsaInstruction &step = guarded.instructions[1];
-    const SsaInstruction &arithmetic = guarded.instructions[2];
-    const SsaInstruction &store = guarded.instructions[3];
-    if (load.kind != SsaInstructionKind::Op || load.op != IrOpcode::LoadLocal ||
-        store.kind != SsaInstructionKind::Op || store.op != IrOpcode::StoreLocal ||
-        store.imm != load.imm || step.kind != SsaInstructionKind::Op || step.isStringLiteral ||
-        (step.op != IrOpcode::PushI32 && step.op != IrOpcode::PushI64) ||
-        arithmetic.kind != SsaInstructionKind::Op ||
-        (arithmetic.op != IrOpcode::AddI64 && arithmetic.op != IrOpcode::SubI64) ||
-        arithmetic.operands.size() != 2 || arithmetic.operands[0] != load.result ||
-        arithmetic.operands[1] != step.result || store.operands.size() != 1 ||
-        store.operands[0] != arithmetic.result) {
-      continue;
-    }
-    uint64_t stride =
-        step.op == IrOpcode::PushI32
-            ? static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(step.imm)))
-            : step.imm;
-    if (arithmetic.op == IrOpcode::SubI64) {
-      stride = uint64_t{0} - stride;
-    }
-    found.push_back({blockId, guardedId, joinId, stride});
   }
   return found;
 }
@@ -137,15 +204,26 @@ void convert(SsaFunction &function, const Conversion &conversion) {
   const SsaBlock guarded = function.blocks[conversion.guarded];
   const uint32_t debugId = block.terminator.debugId;
   const SsaValueId comparison = block.terminator.value;
-  const SsaInstruction &load = guarded.instructions[0];
-  const SsaValueId asInteger = append(function,
-                                      block,
-                                      SsaInstructionKind::Cast,
-                                      IrOpcode::PushI32,
-                                      0,
-                                      {comparison},
-                                      SsaType::I64,
-                                      debugId);
+  SsaValueId asInteger = append(function,
+                                block,
+                                SsaInstructionKind::Cast,
+                                IrOpcode::PushI32,
+                                0,
+                                {comparison},
+                                SsaType::I64,
+                                debugId);
+  if (conversion.invertCondition) {
+    const SsaValueId one = append(
+        function, block, SsaInstructionKind::Op, IrOpcode::PushI64, 1, {}, SsaType::I64, debugId);
+    asInteger = append(function,
+                       block,
+                       SsaInstructionKind::Op,
+                       IrOpcode::SubI64,
+                       0,
+                       {one, asInteger},
+                       SsaType::I64,
+                       debugId);
+  }
   const SsaValueId stride = append(function,
                                    block,
                                    SsaInstructionKind::Op,
@@ -162,6 +240,25 @@ void convert(SsaFunction &function, const Conversion &conversion) {
                                    {asInteger, stride},
                                    SsaType::I64,
                                    debugId);
+  if (conversion.isSsaPhi) {
+    const SsaValueId sum = append(function,
+                                  block,
+                                  SsaInstructionKind::Op,
+                                  IrOpcode::AddI64,
+                                  0,
+                                  {scaled, conversion.baseValue},
+                                  SsaType::I64,
+                                  guarded.instructions[1].debugId);
+    std::vector<SsaValueId> newArgs =
+        conversion.invertCondition ? block.terminator.onTrue.args : block.terminator.onFalse.args;
+    newArgs[conversion.phiArgIndex] = sum;
+    block.terminator.kind = SsaTerminatorKind::Br;
+    block.terminator.value = SsaNoValue;
+    block.terminator.onTrue = {conversion.join, std::move(newArgs)};
+    block.terminator.onFalse = {};
+    return;
+  }
+  const SsaInstruction &load = guarded.instructions[0];
   const SsaValueId current = append(function,
                                     block,
                                     SsaInstructionKind::Op,
