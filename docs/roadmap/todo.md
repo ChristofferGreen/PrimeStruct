@@ -172,13 +172,11 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). Leaves needing an x86_64 machine (`TODO-6318`), an idle benchmark run (`TODO-6359`), or a real macOS window/person (`TODO-5603`, `TODO-6019`, `TODO-6256`, `TODO-6367`, `TODO-7581`, `TODO-8001`) are omitted here.
 
-- TODO-8096 (simd-frontend): Add compiler SIMD intrinsics/lowering in `sema` and `compiler/ir/lowerer/` emitting 128-bit SIMD IR opcodes
 - TODO-8097 (simd-general-backends): Integrate 128-bit SIMD IR opcodes into general `WasmEmitter::emitModule` and mixed-function ARM64 emission
 
 ### Immediate Next 10
 
-1. TODO-8096
-2. TODO-8097
+1. TODO-8097
 
 
 ### Priority Lanes
@@ -187,7 +185,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - Direct SSA lowering and optimizer (ssa-lowerer, ssa-optimizer, ssa-opt-*): blocked -> TODO-8033 -> TODO-8024 -> TODO-7381 -> TODO-6861
 - SSA backends and wrap opcodes (ssa-backends, gemini-audit): deferred on x86_64 TODO-7391; blocked TODO-7392 (after TODO-7391), TODO-7393 (after TODO-7381), TODO-6862 (after TODO-7391, TODO-7392, TODO-7393)
-- Portable 128-bit SIMD (simd-*): ready TODO-8096, TODO-8097; blocked TODO-8056 (after TODO-8096, TODO-8097)
+- Portable 128-bit SIMD (simd-*): claimed TODO-8096; ready TODO-8097; blocked TODO-8056 (after TODO-8096, TODO-8097)
 - Native runtime and numeric parity (gemini-audit): deferred on x86_64 TODO-7492, TODO-7546; blocked TODO-6866 (after TODO-7492)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready on x86_64 TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277
 - Editor and UI: ready on macOS window TODO-6256, TODO-8001, TODO-7581; deferred TODO-5533 (Windows and Linux UI backends)
@@ -813,9 +811,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - stdlib file-size and manifest checks pass
   - stop_rule: `std/simd` module, targeted `std/math`/media acceleration, and tests only.
 
-- [ ] TODO-8096: Add compiler SIMD intrinsics/lowering in `sema` and `compiler/ir/lowerer/` emitting 128-bit SIMD IR opcodes
+- [~] TODO-8096: Add compiler SIMD intrinsics/lowering in `sema` and `compiler/ir/lowerer/` emitting 128-bit SIMD IR opcodes
   - owner: ai
   - status: ready
+  - claimed_by: antigravity (workspaces/agent-work/PrimeStruct), 2026-12-29
   - created_at: 2026-12-29
   - phase: Portable 128-bit SIMD — Phase 3 Prerequisite (split from TODO-8056)
   - parallel_track: simd-frontend
