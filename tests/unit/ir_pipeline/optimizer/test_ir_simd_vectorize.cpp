@@ -7,6 +7,7 @@
 #include "primec/ir/IrSimd.h"
 #include "primec/ir/IrSimdSemantics.h"
 #include "primec/ir/ssa/SsaModule.h"
+#include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/ir/ssa/SsaVerifier.h"
 #include "primec/runtime/Vm.h"
 #include "primec/support/ProcessRunner.h"
@@ -571,34 +572,100 @@ bool runSimdVectorizePass(SsaModule &mod,
   return false;
 }
 
-TEST_CASE("simd-vectorize Pattern B unit-stride loop emits SimdLoad/Binary/Store with scalar epilogue") {
-  SsaModule baseline = makeElementwiseLoopModule(10, false);
-  SsaModule opt = baseline;
-  const size_t baseBlocks = baseline.functions[0].blocks.size();
+TEST_CASE(
+    "simd-vectorize Pattern B unit-stride loop vectorizes on Native at -O3 with live parity") {
+  for (const uint64_t len : {uint64_t{10}, uint64_t{16}, uint64_t{3}}) {
+    const std::string tag = "pattern_b_len" + std::to_string(len);
+    SsaModule baseline = makeElementwiseLoopModule(len, false);
+    const size_t baseBlocks = baseline.functions[0].blocks.size();
 
-  bool changed = false;
-  std::string error;
-  REQUIRE_MESSAGE(runSimdVectorizePass(opt, IrValidationTarget::Any, changed, error), error);
-  CHECK(changed);
-  CHECK(opt.functions[0].blocks.size() == baseBlocks + 2);
-  CHECK(countOpcode(opt.functions[0], IrOpcode::SimdLoad) == 2);
-  CHECK(countOpcode(opt.functions[0], IrOpcode::SimdBinary) == 1);
-  CHECK(countOpcode(opt.functions[0], IrOpcode::SimdStore) == 1);
-  CHECK(countOpcode(opt.functions[0], IrOpcode::AndI64) >= 1);
-  // Preheader branches to vecHeader (block index baseBlocks), which falls through to scalar
-  // epilogue header (block index 1) once iv >= (len & ~3).
-  CHECK(opt.functions[0].blocks[0].terminator.onTrue.block == baseBlocks);
-  CHECK(opt.functions[0].blocks[baseBlocks].terminator.onFalse.block == 1);
-  CHECK(opt.functions[0].blocks[baseBlocks].terminator.onFalse.args.size() == 1);
-  REQUIRE_MESSAGE(primec::verifySsaModule(opt, error), error);
+    // -O0 and -O2 must leave Pattern B untouched on Native.
+    SsaModule optO2 = baseline;
+    OptimizationOptions o2Opts;
+    o2Opts.level = 2;
+    o2Opts.verifyEachPass = true;
+    IrOptimizationReport o2Report;
+    std::string error;
+    REQUIRE_MESSAGE(
+        primec::optimizeSsaModule(optO2, o2Opts, IrValidationTarget::Native, o2Report, error),
+        error);
+    CHECK(countSimdOpcodes(optO2.functions[0]) == 0);
 
-  // Confirm the vector loop also preserves exact Native bailout safety.
-  SsaModule nativeAttempt = baseline;
-  bool nativeChanged = false;
-  REQUIRE_MESSAGE(
-      runSimdVectorizePass(nativeAttempt, IrValidationTarget::Native, nativeChanged, error), error);
-  CHECK_FALSE(nativeChanged);
-  CHECK(countSimdOpcodes(nativeAttempt.functions[0]) == 0);
+    // -O3 on Native must vectorize Pattern B with SimdLoad/SimdBinary/SimdStore + scalar epilogue.
+    SsaModule optO3 = baseline;
+    OptimizationOptions o3Opts;
+    o3Opts.level = 3;
+    o3Opts.verifyEachPass = true;
+    IrOptimizationReport o3Report;
+    REQUIRE_MESSAGE(
+        primec::optimizeSsaModule(optO3, o3Opts, IrValidationTarget::Native, o3Report, error),
+        error);
+    if (len >= 4) {
+      CHECK(optO3.functions[0].blocks.size() >= baseBlocks + 2);
+      CHECK(countOpcode(optO3.functions[0], IrOpcode::SimdLoad) == 2);
+      CHECK(countOpcode(optO3.functions[0], IrOpcode::SimdBinary) == 1);
+      CHECK(countOpcode(optO3.functions[0], IrOpcode::SimdStore) == 1);
+    } else {
+      // len < 4: (len & ~3) folds to 0, so -O3 eliminates the dead vector loop.
+      CHECK(countOpcode(optO3.functions[0], IrOpcode::SimdLoad) == 0);
+    }
+    REQUIRE_MESSAGE(primec::verifySsaModule(optO3, error), error);
+
+    // Check explicit pass call on Native preserves the exact CFG shape (including AndI64 mask).
+    SsaModule direct = baseline;
+    bool directChanged = false;
+    REQUIRE_MESSAGE(runSimdVectorizePass(direct, IrValidationTarget::Native, directChanged, error),
+                    error);
+    CHECK(directChanged);
+    CHECK(direct.functions[0].blocks.size() == baseBlocks + 2);
+    CHECK(countOpcode(direct.functions[0], IrOpcode::SimdLoad) == 2);
+    CHECK(countOpcode(direct.functions[0], IrOpcode::SimdBinary) == 1);
+    CHECK(countOpcode(direct.functions[0], IrOpcode::SimdStore) == 1);
+    CHECK(countOpcode(direct.functions[0], IrOpcode::AndI64) >= 1);
+    CHECK(direct.functions[0].blocks[0].terminator.onTrue.block == baseBlocks);
+    CHECK(direct.functions[0].blocks[baseBlocks].terminator.onFalse.block == 1);
+    CHECK(direct.functions[0].blocks[baseBlocks].terminator.onFalse.args.size() == 1);
+    REQUIRE_MESSAGE(primec::verifySsaModule(direct, error), error);
+
+    // Expected output: dst[i] = (i + 1) + (i + 1) * 10 = (i + 1) * 11 for i in 0..len-1.
+    // Note: LoadWidth/StoreWidth operate on raw machine addresses, so only ARM64 native executes
+    // this HeapAllocBytes + LoadWidth/StoreWidth test directly (VM fast kernel and Wasm do not
+    // lower LoadWidth/StoreWidth, and optcpp uses virtual handles for HeapAllocBytes).
+    std::string expectedOut;
+    for (uint64_t i = 0; i < len; ++i) {
+      expectedOut += std::to_string((i + 1) * 11) + "\n";
+    }
+
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
+    const auto runArm64Only = [&](const std::string &name, const SsaModule &ssa) {
+      std::string emitErr;
+      IrModule psir;
+      REQUIRE_MESSAGE(primec::convertSsaToPsir(ssa, psir, emitErr),
+                      name << " convertSsaToPsir failed: " << emitErr);
+      const auto exePath = scratch(name + ".arm64");
+      primec::NativeEmitter emitter;
+      primec::NativeEmitterOptions opts;
+      opts.ssa = &ssa;
+      REQUIRE_MESSAGE(emitter.emitExecutable(psir, exePath.string(), emitErr, nullptr, opts),
+                      name << " emit failed: " << emitErr);
+      ::chmod(exePath.c_str(), 0755);
+      const auto outPath = scratch(name + ".arm64.out");
+      const auto errPath = scratch(name + ".arm64.err");
+      const std::string cmd =
+          "'" + exePath.string() + "' >'" + outPath.string() + "' 2>'" + errPath.string() + "'";
+      const int exitCode = decodeExitCode(std::system(cmd.c_str()));
+      const std::string out = readText(outPath);
+      const std::string err = readText(errPath);
+      CHECK_MESSAGE(exitCode == 0, name << " exit=" << exitCode << " err=" << err);
+      CHECK(out == expectedOut);
+    };
+
+    runArm64Only(tag + "_o0", baseline);
+    runArm64Only(tag + "_o2", optO2);
+    runArm64Only(tag + "_o3", optO3);
+    runArm64Only(tag + "_direct", direct);
+#endif
+  }
 }
 
 TEST_CASE("simd-vectorize safely bails out on aliasing, dependency, trap, reduction, and unsupported native opcode") {

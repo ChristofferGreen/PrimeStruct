@@ -752,8 +752,10 @@ void emitVectorizedLoop(SsaFunction &fn, const LoopCandidate &c) {
   const SsaValueId byteOff = fn.addValue(SsaType::I64, false, 0, 0);
   vecBody.instructions.push_back(makeOp(IrOpcode::MulI64, 0, {ivI64, fourI64}, byteOff));
 
+  // HeapAllocBytes guarantees 8-byte alignment (alignExp = 3), not 16-byte.
+  constexpr uint8_t HeapAllocAlignExp = 3;
   uint64_t memImm = 0;
-  packSimdMemoryImm(c.mapping.laneType, SimdMaxAlignExp, memImm);
+  packSimdMemoryImm(c.mapping.laneType, HeapAllocAlignExp, memImm);
   const SsaValueId ptrA = emitVecAddr(c.baseA, byteOff);
   const SsaValueId vecA = fn.addValue(c.mapping.vectorType, false, 0, 0);
   vecBody.instructions.push_back(makeOp(IrOpcode::SimdLoad, memImm, {ptrA}, vecA));
@@ -800,8 +802,8 @@ bool runSimdVectorizeSsa(SsaFunction &function,
   }
 
   // Pattern B: unit-stride 4-element inner-loop vectorization with scalar epilogue.
-  // Skipped on Native until NativeEmitterArm64Simd lowers Cmp*/LoadWidth/StoreWidth.
-  if (context.target != IrValidationTarget::Native) {
+  // Supported on Native via NativeEmitterArm64SimdTemplate mixed-function lowering.
+  {
     const size_t originalBlockCount = function.blocks.size();
     for (SsaBlockId b = 0; b < originalBlockCount; ++b) {
       LoopCandidate candidate;
