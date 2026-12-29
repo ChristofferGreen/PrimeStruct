@@ -1,5 +1,6 @@
 #include "primec/ir/IrCfg.h"
 #include "primec/ir/IrOpcodeTable.h"
+#include "primec/ir/IrSimd.h"
 #include "primec/runtime/Vm.h"
 #include "primec/runtime/VmHost.h"
 #include "tests/support/TestScratch.h"
@@ -505,10 +506,11 @@ TEST_CASE("every opcode has a stack effect case and a table entry") {
     // tests/unit/ir_pipeline/optimizer/test_ir_foreign_import.cpp.
     // LoadWidth, StoreWidth and AddressOfLocalBytes use machine addresses, which only the optimized C++ emitters run; their effects are
     // checked in tests/unit/ir_pipeline/optimizer/test_ir_width_memory.cpp.
+    // 128-bit SIMD opcodes execute in the typed SSA fast VM kernel (checked in test_ir_vm_simd.cpp), not the debug step VM.
     if (info.op == IrOpcode::TaskSpawn || info.op == IrOpcode::TaskWait ||
         info.op == IrOpcode::ConditionWait || info.op == IrOpcode::CallForeign ||
         info.op == IrOpcode::LoadWidth || info.op == IrOpcode::StoreWidth ||
-        info.op == IrOpcode::AddressOfLocalBytes) {
+        info.op == IrOpcode::AddressOfLocalBytes || primec::isSimdOpcode(info.op)) {
       continue;
     }
     CHECK_MESSAGE(covered.count(static_cast<uint8_t>(info.op)) == 1,
@@ -541,6 +543,31 @@ TEST_CASE("every opcode has a stack effect case and a table entry") {
   REQUIRE(primec::computeIrStackEffect({IrOpcode::ConditionWait, 0}, taskModule, conditionWait));
   CHECK(conditionWait.pops == 2);
   CHECK(conditionWait.pushes == 0);
+  // Check the 11 compact 128-bit SIMD opcodes explicitly against IrCfg's table.
+  struct SimdEffectExpectation {
+    IrOpcode op;
+    uint32_t pops;
+    uint32_t pushes;
+  };
+  const SimdEffectExpectation simdExpected[] = {
+      {IrOpcode::SimdSplat, 1, 1},
+      {IrOpcode::SimdExtractLane, 1, 1},
+      {IrOpcode::SimdReplaceLane, 2, 1},
+      {IrOpcode::SimdLoad, 1, 1},
+      {IrOpcode::SimdStore, 2, 0},
+      {IrOpcode::SimdUnary, 1, 1},
+      {IrOpcode::SimdBinary, 2, 1},
+      {IrOpcode::SimdTernary, 3, 1},
+      {IrOpcode::SimdCmp, 2, 1},
+      {IrOpcode::SimdShuffle, 1, 1},
+      {IrOpcode::SimdSelect, 3, 1},
+  };
+  for (const SimdEffectExpectation &expected : simdExpected) {
+    primec::IrStackEffect simdEffect;
+    REQUIRE(primec::computeIrStackEffect({expected.op, 0}, module, simdEffect));
+    CHECK(simdEffect.pops == expected.pops);
+    CHECK(simdEffect.pushes == expected.pushes);
+  }
 }
 
 TEST_CASE("dup reads its operand without consuming it") {
