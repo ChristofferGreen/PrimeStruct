@@ -495,7 +495,7 @@ namespace util {
 }
 [return<int>]
 main() {
-  [Thing] item{1i32}
+  [Thing] item{Thing{1i32}}
   return(item.get())
 }
 )";

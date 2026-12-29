@@ -257,9 +257,28 @@ bool validateSsaTaskWaitOperands(size_t functionIndex,
   }
 
   // Forward must-analysis: a value is a task handle iff every reaching path is
-  // derived from `TaskSpawn` (propagated through `Cast`, locals, block params).
-  std::vector<uint8_t> valueState(function.values.size(), 0); // 0=unknown, 1=handle, 2=non-handle
-  std::unordered_map<uint64_t, uint8_t> localState;
+  // derived from `TaskSpawn` (propagated through `Cast`, flow-sensitive locals, and block params).
+  std::unordered_map<uint64_t, size_t> localIndex;
+  for (const SsaBlock &block : function.blocks) {
+    for (const SsaInstruction &inst : block.instructions) {
+      if (inst.kind == SsaInstructionKind::Op &&
+          (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal)) {
+        if (localIndex.find(inst.imm) == localIndex.end()) {
+          const size_t nextIdx = localIndex.size();
+          localIndex.emplace(inst.imm, nextIdx);
+        }
+      }
+    }
+  }
+  const size_t localCount = localIndex.size();
+  const size_t blockCount = function.blocks.size();
+  // 0=unknown, 1=handle, 2=non-handle
+  std::vector<uint8_t> valueState(function.values.size(), 0);
+  std::vector<std::vector<uint8_t>> localIn(blockCount, std::vector<uint8_t>(localCount, 0));
+  std::vector<bool> visited(blockCount, false);
+  visited[0] = true;
+  std::fill(localIn[0].begin(), localIn[0].end(), uint8_t{2});
+
   auto meet = [](uint8_t cur, uint8_t incoming) -> uint8_t {
     if (cur == 0) {
       return incoming;
@@ -282,11 +301,19 @@ bool validateSsaTaskWaitOperands(size_t functionIndex,
     }
   }
 
+  std::vector<uint8_t> curLocals(localCount, 2);
   bool progress = true;
-  const size_t maxRounds = function.blocks.size() + 4;
+  const size_t maxRounds = blockCount * 2 + 4;
   for (size_t round = 0; round < maxRounds && progress; ++round) {
     progress = false;
-    for (const SsaBlock &block : function.blocks) {
+    for (size_t blockId = 0; blockId < blockCount; ++blockId) {
+      if (!visited[blockId]) {
+        continue;
+      }
+      const SsaBlock &block = function.blocks[blockId];
+      for (size_t i = 0; i < localCount; ++i) {
+        curLocals[i] = localIn[blockId][i] == 0 ? 2 : localIn[blockId][i];
+      }
       for (const SsaInstruction &inst : block.instructions) {
         uint8_t next = 2;
         if (inst.kind == SsaInstructionKind::Cast) {
@@ -294,15 +321,13 @@ bool validateSsaTaskWaitOperands(size_t functionIndex,
         } else if (inst.op == IrOpcode::TaskSpawn) {
           next = 1;
         } else if (inst.op == IrOpcode::LoadLocal) {
-          const auto it = localState.find(inst.imm);
-          next = (it != localState.end() && it->second != 0) ? it->second : 2;
+          const auto it = localIndex.find(inst.imm);
+          next = it != localIndex.end() ? curLocals[it->second] : 2;
         } else if (inst.op == IrOpcode::StoreLocal) {
           if (!inst.operands.empty()) {
-            uint8_t &slot = localState[inst.imm];
-            const uint8_t merged = meet(slot, evalValue(inst.operands[0]));
-            if (merged != slot) {
-              slot = merged;
-              progress = true;
+            const auto it = localIndex.find(inst.imm);
+            if (it != localIndex.end()) {
+              curLocals[it->second] = evalValue(inst.operands[0]);
             }
           }
           continue;
@@ -318,8 +343,19 @@ bool validateSsaTaskWaitOperands(size_t functionIndex,
         }
       }
       const auto propEdge = [&](const SsaBranchTarget &edge) {
-        if (edge.block == SsaNoBlock || edge.block >= function.blocks.size()) {
+        if (edge.block == SsaNoBlock || edge.block >= blockCount) {
           return;
+        }
+        if (!visited[edge.block]) {
+          visited[edge.block] = true;
+          progress = true;
+        }
+        for (size_t i = 0; i < localCount; ++i) {
+          const uint8_t merged = meet(localIn[edge.block][i], curLocals[i]);
+          if (merged != localIn[edge.block][i]) {
+            localIn[edge.block][i] = merged;
+            progress = true;
+          }
         }
         const SsaBlock &dst = function.blocks[edge.block];
         const size_t count = std::min(edge.args.size(), dst.params.size());
@@ -344,9 +380,11 @@ bool validateSsaTaskWaitOperands(size_t functionIndex,
   }
 
   size_t flatIndex = 0;
-  for (const SsaBlock &block : function.blocks) {
+  for (size_t blockId = 0; blockId < blockCount; ++blockId) {
+    const SsaBlock &block = function.blocks[blockId];
     for (const SsaInstruction &inst : block.instructions) {
-      if (inst.kind == SsaInstructionKind::Op && inst.op == IrOpcode::TaskWait) {
+      if (visited[blockId] && inst.kind == SsaInstructionKind::Op &&
+          inst.op == IrOpcode::TaskWait) {
         if (inst.operands.empty() || evalValue(inst.operands[0]) != 1) {
           return failTargetInstruction(
               functionIndex, function.name, flatIndex, "task wait operand is not a task handle", error);

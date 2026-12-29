@@ -385,21 +385,23 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
           return ctx.done(failBindingDiagnostic(ctx, mismatch));
         }
       }
+      const std::string expectedStruct =
+          resolveStructTypePath(expectedType, namespacePrefix, state_.structNames);
       auto resolveStruct = [&](const std::string &typeName) {
         const std::string path =
             nameResolver_.resolveMethodStructTypePath(typeName, namespacePrefix);
         return state_.structNames.count(path) > 0 ? path : std::string{};
       };
-      const std::string expectedStruct = resolveStruct(expectedType);
+      const std::string resolvedExpectedStruct = resolveStruct(expectedType);
       // A struct binding from a call returning a Reference or Pointer copies the referenced struct, which must be
       // the binding's own (an imported struct name resolves through the imports).
       if (hasInitializerBindingInfo) {
         const std::string referenced =
-            referencedStructMismatch(initializerBindingInfo, expectedStruct, resolveStruct);
+            referencedStructMismatch(initializerBindingInfo, resolvedExpectedStruct, resolveStruct);
         if (!referenced.empty()) {
           return ctx.done(failBindingDiagnostic(
               ctx,
-              "binding initializer type mismatch: expected " + expectedStruct + ", got " +
+              "binding initializer type mismatch: expected " + resolvedExpectedStruct + ", got " +
                   initializerBindingInfo.typeName + "<" + referenced + ">"));
         }
       }
@@ -411,23 +413,26 @@ PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ct
                                         ? 0
                                         : initializer.name().find_last_of('/') + 1);
       initializerBase = initializerBase.substr(0, initializerBase.find("__"));
-      if (!expectedStruct.empty() && initializerBase != "map" &&
+      if ((!expectedStruct.empty() || !resolvedExpectedStruct.empty()) &&
+          initializerBase != "map" &&
           !getBuiltinCollectionName(initializer, builtinCollectionName)) {
-        const std::string actualStruct =
-            inference_.inferStructReturnPath(initializer, params, locals);
-        if (state_.structNames.count(actualStruct) > 0 &&
-            actualStruct.substr(0, actualStruct.find("__t")) !=
-                expectedStruct.substr(0, expectedStruct.find("__t"))) {
-          return ctx.done(failBindingDiagnostic(ctx, "binding initializer type mismatch"));
+        if (!expectedStruct.empty()) {
+          const std::string actualStruct =
+              inference_.inferStructReturnPath(initializer, params, locals);
+          if (state_.structNames.count(actualStruct) > 0 &&
+              actualStruct.substr(0, actualStruct.find("__t")) !=
+                  expectedStruct.substr(0, expectedStruct.find("__t"))) {
+            return ctx.done(failBindingDiagnostic(ctx, "binding initializer type mismatch"));
+          }
         }
         // A single unlabeled entry in a struct binding's braces is the value itself, not a
         // field entry (`[Lib] x{5i32}` is not `Lib{5i32}`). A scalar there would be bound as
         // the struct's address, so field reads go through a number (a null or stray reference).
-        if (expectedKind == ReturnKind::Unknown && state_.structNames.count(expectedStruct) > 0 &&
+        if (expectedKind == ReturnKind::Unknown && !resolvedExpectedStruct.empty() &&
             isPrimitiveScalarReturnKind(initKind)) {
           return ctx.done(failBindingDiagnostic(
               ctx,
-              "binding initializer type mismatch: " + expectedStruct +
+              "binding initializer type mismatch: " + resolvedExpectedStruct +
                   " needs a struct value; construct it with labeled entries or " + expectedType +
                   "{...}"));
         }
