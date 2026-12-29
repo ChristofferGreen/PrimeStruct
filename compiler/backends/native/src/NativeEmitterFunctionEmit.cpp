@@ -1,3 +1,4 @@
+#include "NativeEmitterArm64Simd.h"
 #include "NativeEmitterEmitInternal.h"
 #include "NativeEmitterForeignOps.h"
 #include "NativeEmitterFunctionQueries.h"
@@ -6,7 +7,6 @@
 #include "primec/ir/IrNativeTextHost.h"
 #include "primec/ir/IrOpcodeTable.h"
 #include "primec/ir/ssa/SsaModule.h"
-
 #include <algorithm>
 #include <fcntl.h>
 #include <type_traits>
@@ -54,6 +54,16 @@ bool emitNativeFunctions(const IrModule &module,
   // the others still on the operand stack): not the entry, and every caller register-allocated
   // (the template callers pass arguments on the operand stack).
   std::vector<bool> registerArguments(module.functions.size(), false);
+  const auto recordPlan = [&](size_t functionIndex, const std::string &planError) {
+    if (instrumentation == nullptr) {
+      return;
+    }
+    auto &fi = instrumentation->perFunction[functionIndex];
+    fi.registerAllocated = registerAllocated[functionIndex];
+    fi.registerAllocationSpillSlots =
+        fi.registerAllocated ? regAllocPlans[functionIndex].spillSlotCount : 0;
+    fi.registerAllocationFallback = fi.registerAllocated ? std::string() : planError;
+  };
   if constexpr (kIsArm64) {
     // arm64 (NativeEmitterInternalsArm64RegAlloc.h): every function whose register form builds;
     // the others keep their templates, with the reason in --opt-report.
@@ -77,14 +87,7 @@ bool emitNativeFunctions(const IrModule &module,
                                opStreams[functionIndex],
                                planError,
                                Arm64RegAllocFloatRegisters);
-        if (instrumentation != nullptr) {
-          auto &functionInstrumentation = instrumentation->perFunction[functionIndex];
-          functionInstrumentation.registerAllocated = registerAllocated[functionIndex];
-          functionInstrumentation.registerAllocationSpillSlots =
-              registerAllocated[functionIndex] ? regAllocPlans[functionIndex].spillSlotCount : 0;
-          functionInstrumentation.registerAllocationFallback =
-              registerAllocated[functionIndex] ? std::string() : planError;
-        }
+        recordPlan(functionIndex, planError);
       }
     }
   } else {
@@ -106,14 +109,7 @@ bool emitNativeFunctions(const IrModule &module,
                 regAllocPlans[functionIndex],
                 planError,
                 !(emitter.jitMode() && jitFrameAccessible(module.functions[functionIndex])));
-        if (instrumentation != nullptr) {
-          auto &functionInstrumentation = instrumentation->perFunction[functionIndex];
-          functionInstrumentation.registerAllocated = registerAllocated[functionIndex];
-          functionInstrumentation.registerAllocationSpillSlots =
-              registerAllocated[functionIndex] ? regAllocPlans[functionIndex].spillSlotCount : 0;
-          functionInstrumentation.registerAllocationFallback =
-              registerAllocated[functionIndex] ? std::string() : planError;
-        }
+        recordPlan(functionIndex, planError);
       }
     }
   }
@@ -162,6 +158,20 @@ bool emitNativeFunctions(const IrModule &module,
     }
     functionOffsets[functionIndex] = emitter.currentWordIndex();
     if constexpr (kIsArm64) {
+      bool simdHandled = false;
+      if (!tryEmitArm64SimdFunction(emitter,
+                                    ssa,
+                                    functionIndex,
+                                    fn.instructions.size(),
+                                    isEntryFunction,
+                                    instOffsets[functionIndex],
+                                    simdHandled,
+                                    error)) {
+        return false;
+      }
+      if (simdHandled) {
+        continue;
+      }
       // Save caller's frame pointer (x27) into x21 before beginFunction overwrites it.
       emitter.emitMovRegPublic(21, 27);
     }
@@ -410,40 +420,30 @@ bool emitNativeFunctions(const IrModule &module,
         emitter.emitPop();
         break;
       case IrOpcode::AddI32:
+      case IrOpcode::AddI64:
         emitter.emitAdd();
         break;
       case IrOpcode::SubI32:
+      case IrOpcode::SubI64:
         emitter.emitSub();
         break;
       case IrOpcode::MulI32:
+      case IrOpcode::MulI64:
         emitter.emitMul();
         break;
       case IrOpcode::DivI32:
+      case IrOpcode::DivI64:
         emitter.emitDiv();
         break;
       case IrOpcode::NegI32:
+      case IrOpcode::NegI64:
         emitter.emitNeg();
         break;
       case IrOpcode::SextI32:
         emitter.emitSextI32();
         break;
-      case IrOpcode::AddI64:
-        emitter.emitAdd();
-        break;
-      case IrOpcode::SubI64:
-        emitter.emitSub();
-        break;
-      case IrOpcode::MulI64:
-        emitter.emitMul();
-        break;
-      case IrOpcode::DivI64:
-        emitter.emitDiv();
-        break;
       case IrOpcode::DivU64:
         emitter.emitDivU();
-        break;
-      case IrOpcode::NegI64:
-        emitter.emitNeg();
         break;
       case IrOpcode::AddF32:
         emitter.emitAddF32();

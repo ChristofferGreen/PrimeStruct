@@ -231,6 +231,18 @@ public:
   void emitMovImm64Public(uint8_t rd, uint64_t value) {
     emitMovImm64(rd, value);
   }
+  void emitWordPublic(uint32_t word) {
+    emit(word);
+  }
+  void patchWordPublic(size_t index, uint32_t word) {
+    patchWord(index, word);
+  }
+  void recordHeapAllocCallPublic(size_t site) {
+    heapAllocCalls_.push_back(site);
+  }
+  void recordHeapFreeCallPublic(size_t site) {
+    heapFreeCalls_.push_back(site);
+  }
   void emitAdjustSpPublic(uint64_t amount, bool add) {
     emitAdjustSp(amount, add);
   }

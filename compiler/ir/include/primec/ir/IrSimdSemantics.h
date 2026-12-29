@@ -47,7 +47,8 @@ template <typename T> inline void writeLane(std::array<uint8_t, 16> &bytes, size
 }
 
 inline float canonicalizeF32(float value) {
-  if (std::isnan(value)) {
+  const uint32_t bits = std::bit_cast<uint32_t>(value);
+  if ((bits & 0x7F800000u) == 0x7F800000u && (bits & 0x007FFFFFu) != 0u) {
     return std::bit_cast<float>(SimdCanonicalF32NaNBits);
   }
   return value;

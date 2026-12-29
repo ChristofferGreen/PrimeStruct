@@ -361,7 +361,10 @@ TEST_CASE("simd serialization validation and cfg stack effects") {
   CHECK(primec::validateIrModule(module, IrValidationTarget::Serialized, error));
   CHECK(primec::validateIrModule(module, IrValidationTarget::Vm, error));
   CHECK(primec::validateIrModule(module, IrValidationTarget::OptCpp, error));
-  CHECK_FALSE(primec::validateIrModule(module, IrValidationTarget::Wasm, error));
+  CHECK(primec::validateIrModule(module, IrValidationTarget::Native, error));
+  CHECK(primec::validateIrModule(module, IrValidationTarget::Wasm, error));
+  CHECK(primec::validateIrModule(module, IrValidationTarget::WasmBrowser, error));
+  CHECK_FALSE(primec::validateIrModule(module, IrValidationTarget::Glsl, error));
 
   primec::IrCfg cfg;
   primec::IrCfgError cfgError;

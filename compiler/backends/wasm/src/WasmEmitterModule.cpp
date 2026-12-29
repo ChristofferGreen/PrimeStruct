@@ -3,6 +3,7 @@
 #include "WasmEmitterByteHeap.h"
 #include "WasmEmitterHeap.h"
 #include "WasmEmitterInternal.h"
+#include "WasmEmitterSimd.h"
 #include "WasmEmitterStructured.h"
 #include "WasmEmitterTextHeap.h"
 
@@ -489,6 +490,12 @@ bool WasmEmitter::emitModuleWith(const IrModule &input,
   }
 
   return true;
+}
+
+bool WasmEmitter::emitSsaModule(const SsaModule &ssaModule,
+                                std::vector<uint8_t> &out,
+                                std::string &error) const {
+  return emitWasmSimdSsaModule(ssaModule, browserProfile, out, error);
 }
 
 } // namespace primec

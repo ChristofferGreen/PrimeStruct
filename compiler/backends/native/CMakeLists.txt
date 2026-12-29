@@ -7,6 +7,7 @@ set(PRIMESTRUCT_NATIVE_SOURCES
   src/NativeEmitterEmit.cpp
   src/NativeEmitterTestingEncodings.cpp
   src/NativeEmitterFunctionEmit.cpp
+  src/NativeEmitterArm64Simd.cpp
   src/NativeEmitterRegAlloc.cpp
   src/NativeEmitterRegAllocColor.cpp
   src/NativeEmitterRegAllocSsa.cpp

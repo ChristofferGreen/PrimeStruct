@@ -32,6 +32,8 @@ set(PRIMESTRUCT_WASM_SOURCES
   src/WasmEmitterSsaTypes.cpp
   src/WasmEmitterRuntimeContext.cpp
   src/WasmEmitterSections.cpp
+  src/WasmEmitterSimd.cpp
+  src/WasmEmitterSimdOps.cpp
   src/WasmEmitterTypes.cpp
   src/WasmEmitterWasiHelpers.cpp
 )

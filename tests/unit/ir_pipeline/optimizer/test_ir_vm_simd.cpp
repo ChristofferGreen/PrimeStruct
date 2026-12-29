@@ -477,7 +477,10 @@ TEST_CASE("vm simd loop edge copy validation and step kernel guard") {
     std::string error;
     CHECK(primec::validateIrModule(module, IrValidationTarget::Vm, error));
     CHECK(primec::validateIrModule(module, IrValidationTarget::OptCpp, error));
-    CHECK_FALSE(primec::validateIrModule(module, IrValidationTarget::Wasm, error));
+    CHECK(primec::validateIrModule(module, IrValidationTarget::Native, error));
+    CHECK(primec::validateIrModule(module, IrValidationTarget::Wasm, error));
+    CHECK(primec::validateIrModule(module, IrValidationTarget::WasmBrowser, error));
+    CHECK_FALSE(primec::validateIrModule(module, IrValidationTarget::Glsl, error));
 
     uint64_t result = 0;
     primec::Vm vm;

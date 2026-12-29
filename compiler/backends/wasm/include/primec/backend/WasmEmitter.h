@@ -8,6 +8,8 @@
 
 namespace primec {
 
+struct SsaModule;
+
 class WasmEmitter {
 public:
   // The browser profile imports nothing from WASI: a runtime error ends the program with a wasm trap (a
@@ -18,6 +20,11 @@ public:
 
   // Emits the module directly from each function's structured SSA CFG (WasmEmitterStructured.h).
   bool emitModule(const IrModule &module, std::vector<uint8_t> &out, std::string &error) const;
+
+  // Emits a SIMD128 WebAssembly module directly from an SSA module (WasmEmitterSimd.h).
+  // Non-SIMD `emitModule` output is unaffected.
+  bool
+  emitSsaModule(const SsaModule &ssaModule, std::vector<uint8_t> &out, std::string &error) const;
 
 private:
   // One attempt: the functions named in `structured` take their control flow from the SSA structure.
