@@ -174,7 +174,8 @@ bool assignBuiltinVectorField(const StructAssignServices &services,
                                      services.setupStage.function.instructions,
                                      locals,
                                      services.emitInlineDefinitionCall,
-                                     services.error)) {
+                                     services.error,
+                                     fieldInfo.valueKind == LocalInfo::ValueKind::UInt8)) {
     return false;
   }
   if (!services.emitBuiltinVectorDrop(entry)) {
@@ -269,7 +270,8 @@ bool assignBuiltinVectorLocal(const StructAssignServices &services,
                                      instructions,
                                      locals,
                                      services.emitInlineDefinitionCall,
-                                     services.error)) {
+                                     services.error,
+                                     targetInfo->valueKind == LocalInfo::ValueKind::UInt8)) {
     return false;
   }
   if (destDropFlagLocal < 0) {

@@ -213,14 +213,18 @@ std::string nestedBuiltinVectorElementPath(const std::string &innerElementPath) 
 }
 
 bool isNestedBuiltinVectorElementPath(const std::string &path,
-                                      std::string *innerElementStructPathOut) {
+                                      std::string *innerElementStructPathOut,
+                                      bool *innerPackedBytesOut) {
   const std::string prefix = vectorBuiltinStructNormalizedPath() + "<";
   if (path.size() <= prefix.size() + 1 || path.compare(0, prefix.size(), prefix) != 0 ||
       path.back() != '>') {
     return false;
   }
+  std::string inner = path.substr(prefix.size(), path.size() - prefix.size() - 1);
+  if (innerPackedBytesOut != nullptr) {
+    *innerPackedBytesOut = (inner == "u8");
+  }
   if (innerElementStructPathOut != nullptr) {
-    std::string inner = path.substr(prefix.size(), path.size() - prefix.size() - 1);
     if (inner.empty() || inner.front() != '/') {
       inner.clear();
     }

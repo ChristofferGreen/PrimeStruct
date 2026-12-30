@@ -6,6 +6,7 @@
 #include <algorithm>
 
 #include "collections/IrLowererCollectionTypeNames.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 
@@ -25,6 +26,7 @@ bool lowerBuiltinVectorBindingTail(const HirExprView &stmt,
   // The element struct of a `vector<T>` binding, when `T` is a struct.
   std::string vectorElementStructPath;
   bool vectorElementTypeFound = false;
+  bool vectorElementPackedBytes = info.valueKind == LocalInfo::ValueKind::UInt8;
   if (info.kind == LocalInfo::Kind::Vector && !info.isSoaVector) {
     // The declared type, or the one semantics inferred for a binding without one.
     for (const auto &transform : bindingTypeExpr.transforms()) {
@@ -32,6 +34,8 @@ bool lowerBuiltinVectorBindingTail(const HirExprView &stmt,
           normalizeCollectionBindingTypeName(transform.name) == "vector") {
         // A struct, a builtin vector ("/vector<E>") or a scalar; another collection has no
         // known element copy.
+        vectorElementPackedBytes = vectorElementPackedBytes ||
+                                   trimTemplateTypeText(transform.templateArgs.front()) == "u8";
         vectorElementTypeFound = ir_lowerer::resolveBuiltinVectorElementStructPath(
             transform.templateArgs.front(),
             stmt.namespacePrefix(),
@@ -90,7 +94,8 @@ bool lowerBuiltinVectorBindingTail(const HirExprView &stmt,
             instructions,
             locals,
             services.emitInlineDefinitionCall,
-            error)) {
+            error,
+            vectorElementPackedBytes)) {
       return false;
     }
     IrLowererFunctionEmitter(instructions)

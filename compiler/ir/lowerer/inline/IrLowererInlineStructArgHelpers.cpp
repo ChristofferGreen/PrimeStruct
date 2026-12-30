@@ -288,6 +288,7 @@ struct UnstoredFieldEmitter {
           vectorField.structPath = vectorBuiltinStructNormalizedPath();
           vectorField.builtinVectorElementKnown = true;
           vectorField.builtinVectorElementStructPath = *elementPath;
+          vectorField.valueKind = fieldInfo.valueKind;
           if (!emitPlaceCopyHelpers(destPtrLocal, srcPtrLocal, vectorField)) {
             return false;
           }

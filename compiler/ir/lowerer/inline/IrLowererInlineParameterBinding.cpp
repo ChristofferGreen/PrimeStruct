@@ -290,12 +290,15 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParame
                               &setupStage.inferredVectorResults);
     std::string elementStructPath;
     bool elementKnown = false;
+    bool elementPackedBytes = vectorIt->second.valueKind == LocalInfo::ValueKind::UInt8;
     for (const auto &transform : param.transforms()) {
       if (transform.templateArgs.size() != 1 ||
           normalizeCollectionBindingTypeName(transform.name) != "vector") {
         continue;
       }
       // A struct, a builtin vector ("/vector<E>") or a scalar element.
+      elementPackedBytes =
+          elementPackedBytes || trimTemplateTypeText(transform.templateArgs.front()) == "u8";
       elementKnown = ir_lowerer::resolveBuiltinVectorElementStructPath(
           transform.templateArgs.front(),
           param.namespacePrefix(),
@@ -351,7 +354,8 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParame
                 function.instructions,
                 callerLocals,
                 stateOut.emitInlineDefinitionCall,
-                error)) {
+                error,
+                elementPackedBytes)) {
           return ParameterOwnership::Failed;
         }
         IrLowererFunctionEmitter(function.instructions)

@@ -147,6 +147,7 @@ bool emitStructFieldCopyHelpersFromPtrs(
     std::string &error);
 // Gives the builtin vector record at `destPtrLocal`, a slot copy of the one at `srcPtrLocal`, a
 // buffer of its own holding a copy of each element (`elementStructPath` is empty for scalars).
+// `packedBytes` is true for `vector<u8>`, whose buffer is a byte region accessed with LoadU8/StoreU8.
 bool emitBuiltinVectorCopyFromPtrs(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
@@ -159,7 +160,8 @@ bool emitBuiltinVectorCopyFromPtrs(
     const std::function<
         bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
-    std::string &error);
+    std::string &error,
+    bool packedBytes = false);
 // Whether copying a `structPath` value runs any code beyond the slot copy: a copy helper, or a
 // field (recursively) with one or a builtin `vector<T>` field.
 bool structNeedsCopyHelpersOrVectorCopies(

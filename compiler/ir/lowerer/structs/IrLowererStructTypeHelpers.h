@@ -132,9 +132,10 @@ std::string joinTemplateArgsText(const HirExprStrings &args);
 // path of `T` (a struct path or another "/vector<...>") or the scalar type name.
 std::string nestedBuiltinVectorElementPath(const std::string &innerElementPath);
 // Whether `path` is such a synthetic element path; `innerElementStructPathOut` gets the struct
-// path of its own elements (empty for scalars).
+// path of its own elements (empty for scalars), and `innerPackedBytesOut` is true for `u8`.
 bool isNestedBuiltinVectorElementPath(const std::string &path,
-                                      std::string *innerElementStructPathOut = nullptr);
+                                      std::string *innerElementStructPathOut = nullptr,
+                                      bool *innerPackedBytesOut = nullptr);
 // A `Pointer<uninitialized<vector<T>>>` slot of a vector of structs (or of vectors) records the struct path of its
 // elements in `vectorElementLifecyclePath`, so `init` copies and `drop` destroys them (docs/spec/value-lifecycle.md,
 // Uninitialized Storage).

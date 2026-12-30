@@ -159,3 +159,84 @@ main() {
   REQUIRE(result.ok);
   CHECK(result.exitCode == 60 * 10000 + 77 * 100 + 44 - 6044);
 }
+
+TEST_CASE("vector<u8> assignment copies byte regions independently") {
+  CHECK(runMain("  [vector<u8> mut] v{vector<u8>(1u8, 2u8, 3u8)}\n"
+                "  [vector<u8> mut] w{vector<u8>()}\n"
+                "  w = v\n"
+                "  w[1i32] = 99u8\n"
+                "  w.push(4u8)\n"
+                "  return(convert<i32>(v.at(1i32)) * 1000i32 + convert<i32>(w.at(1i32)) * 10i32 + "
+                "w.count() - v.count())") == 2 * 1000 + 99 * 10 + 1);
+  CHECK(runMain("  [vector<u8> mut] v{vector<u8>(7u8, 8u8)}\n"
+                "  v = v\n"
+                "  return(convert<i32>(v.at(0i32)) * 10i32 + convert<i32>(v.at(1i32)))") == 78);
+}
+
+TEST_CASE("vector<u8> copy parameter assignment into struct field and field return") {
+  const std::string defs = R"(
+[struct] Packet() {
+  [vector<u8> mut] bytes{vector<u8>()}
+}
+
+[effects(heap_alloc)]
+/Packet/setBytes([Packet mut] this, [vector<u8> copy] data) {
+  this.bytes = data
+}
+
+[return<vector<u8>> effects(heap_alloc)]
+/Packet/getBytes([Packet] this) {
+  return(this.bytes)
+}
+)";
+  CHECK(runMain("  [vector<u8> mut] src{vector<u8>(10u8, 20u8, 30u8)}\n"
+                "  [Packet mut] p{Packet()}\n"
+                "  p.setBytes(src)\n"
+                "  src[0i32] = 99u8\n"
+                "  [vector<u8> mut] out{p.getBytes()}\n"
+                "  out.push(40u8)\n"
+                "  return(convert<i32>(p.bytes.at(0i32)) * 100i32 + out.count() * 10i32 + "
+                "p.bytes.count())",
+                defs) == 10 * 100 + 4 * 10 + 3);
+}
+
+TEST_CASE("struct containing vector<u8> copies and mutates inside vector") {
+  const std::string defs = R"(
+[struct] Record() {
+  [i32] id{0i32}
+  [vector<u8> mut] bytes{vector<u8>()}
+}
+)";
+  CHECK(runMain("  [vector<Record> mut] records{vector<Record>()}\n"
+                "  [Record mut] initial{Record{[id] 7i32, [bytes] vector<u8>(1u8, 2u8)}}\n"
+                "  records.push(initial)\n"
+                "  [Record mut] r{records[0i32]}\n"
+                "  r.bytes.push(42u8)\n"
+                "  r.bytes.push(43u8)\n"
+                "  r.bytes.push(44u8)\n"
+                "  r.bytes.push(45u8)\n"
+                "  r.bytes[0i32] = 9u8\n"
+                "  records[0i32] = r\n"
+                "  return(records[0i32].id * 1000i32 + convert<i32>(records[0i32].bytes.at(0i32)) "
+                "* 100i32 + "
+                "convert<i32>(records[0i32].bytes.at(2i32)) + records[0i32].bytes.count())",
+                defs) == 7 * 1000 + 9 * 100 + 42 + 6);
+}
+
+TEST_CASE("vector<vector<u8>> copies inner byte vectors independently") {
+  CHECK(runMain("  [vector<vector<u8>> mut] rows{vector<vector<u8>>()}\n"
+                "  [vector<u8> mut] row{vector<u8>(5u8, 6u8)}\n"
+                "  [vector<u8> mut] kept{row}\n"
+                "  rows.push(row)\n"
+                "  kept[0i32] = 88u8\n"
+                "  [vector<vector<u8>> mut] copyRows{vector<vector<u8>>()}\n"
+                "  copyRows = rows\n"
+                "  [vector<u8> mut] copied{copyRows[0i32]}\n"
+                "  copied[1i32] = 77u8\n"
+                "  copyRows[0i32] = copied\n"
+                "  [vector<u8>] orig{rows[0i32]}\n"
+                "  [vector<u8>] mod{copyRows[0i32]}\n"
+                "  return(convert<i32>(orig.at(0i32)) * 1000i32 + "
+                "convert<i32>(orig.at(1i32)) * 100i32 + "
+                "convert<i32>(mod.at(1i32)))") == 5 * 1000 + 6 * 100 + 77);
+}

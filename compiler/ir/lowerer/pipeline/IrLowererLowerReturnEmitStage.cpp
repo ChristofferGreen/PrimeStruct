@@ -416,6 +416,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
                                   const LocalMap &locals) {
     std::string vectorElementPath;
     std::string innerElementPath;
+    bool innerPackedBytes = false;
     if (!ir_lowerer::resolveBuiltinVectorElementStructPath(
             elementTypeText,
             namespacePrefix,
@@ -423,7 +424,8 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
               return resolveStructTypeName(typeName, prefix, pathOut);
             },
             vectorElementPath) ||
-        !ir_lowerer::isNestedBuiltinVectorElementPath(vectorElementPath, &innerElementPath)) {
+        !ir_lowerer::isNestedBuiltinVectorElementPath(
+            vectorElementPath, &innerElementPath, &innerPackedBytes)) {
       return false;
     }
     return ir_lowerer::emitBuiltinVectorCopyFromPtrs(
@@ -441,7 +443,8 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
         function.instructions,
         locals,
         emitInlineDefinitionCall,
-        error);
+        error,
+        innerPackedBytes);
   };
 
   // After `init(slot, v)` slot-copied the five-slot record of a builtin vector into uninitialized storage: a named

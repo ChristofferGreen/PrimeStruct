@@ -362,7 +362,8 @@ bool emitBuiltinVectorCopyAtDepth(
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error,
-    int depth) {
+    int depth,
+    bool packedBytes = false) {
   int32_t elementSlots = 1;
   bool elementNeedsCopy = false;
   if (!elementStructPath.empty()) {
@@ -440,6 +441,29 @@ bool emitBuiltinVectorCopyAtDepth(
   emit(IrOpcode::CmpEqI32, 0);
   emit(IrOpcode::AddI32, 0);
   emit(IrOpcode::StoreLocal, static_cast<uint64_t>(capacityLocal));
+  if (packedBytes && elementStructPath.empty()) {
+    // Packed vector<u8> storage counts bytes, not slots.
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(capacityLocal));
+    emit(IrOpcode::HeapAllocBytes, 0);
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destDataLocal));
+    emit(IrOpcode::PushI32, 1);
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ownsLocal));
+    storeDestField(2, capacityLocal);
+    storeDestField(3, destDataLocal);
+    storeDestField(4, ownsLocal);
+    return emitCountedLoop(indexLocal, countLocal, [&]() {
+      emit(IrOpcode::LoadLocal, static_cast<uint64_t>(destDataLocal));
+      emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
+      emit(IrOpcode::AddI64, 0);
+      emit(IrOpcode::LoadLocal, static_cast<uint64_t>(srcDataLocal));
+      emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
+      emit(IrOpcode::AddI64, 0);
+      emit(IrOpcode::LoadU8, 0);
+      emit(IrOpcode::StoreU8, 0);
+      emit(IrOpcode::Pop, 0);
+      return true;
+    });
+  }
   emit(IrOpcode::LoadLocal, static_cast<uint64_t>(capacityLocal));
   emit(IrOpcode::PushI32, static_cast<uint64_t>(elementSlots));
   emit(IrOpcode::MulI32, 0);
@@ -506,8 +530,9 @@ bool emitStructCopyHelpersAtDepth(
     std::string &error,
     int depth) {
   // A builtin vector element of a builtin vector gets a buffer of its own.
+  bool innerPackedBytes = false;
   if (std::string innerElementPath;
-      isNestedBuiltinVectorElementPath(structPath, &innerElementPath)) {
+      isNestedBuiltinVectorElementPath(structPath, &innerElementPath, &innerPackedBytes)) {
     return emitBuiltinVectorCopyAtDepth(destPtrLocal,
                                         srcPtrLocal,
                                         innerElementPath,
@@ -519,7 +544,8 @@ bool emitStructCopyHelpersAtDepth(
                                         emitInlineDefinitionCall,
                                         ranHelper,
                                         error,
-                                        depth + 1);
+                                        depth + 1,
+                                        innerPackedBytes);
   }
   // `dest` starts as a slot copy of `src`. Copy the fields that have helpers of their own first,
   // so a user `Copy` helper starts from a `this` that owns its fields instead of aliasing the
@@ -569,31 +595,32 @@ bool emitStructCopyHelpersAtDepth(
       }
       continue;
     }
-    const bool copied = builtinVector
-                            ? emitBuiltinVectorCopyAtDepth(fieldDestPtrLocal,
-                                                           fieldSrcPtrLocal,
-                                                           field.builtinVectorElementStructPath,
-                                                           findCopyHelper,
-                                                           resolveStructSlotLayout,
-                                                           allocTempLocal,
-                                                           instructions,
-                                                           localsIn,
-                                                           emitInlineDefinitionCall,
-                                                           ranHelper,
-                                                           error,
-                                                           depth + 1)
-                            : emitStructCopyHelpersAtDepth(fieldDestPtrLocal,
-                                                           fieldSrcPtrLocal,
-                                                           field.structPath,
-                                                           findCopyHelper,
-                                                           resolveStructSlotLayout,
-                                                           allocTempLocal,
-                                                           instructions,
-                                                           localsIn,
-                                                           emitInlineDefinitionCall,
-                                                           ranHelper,
-                                                           error,
-                                                           depth + 1);
+    const bool copied =
+        builtinVector ? emitBuiltinVectorCopyAtDepth(fieldDestPtrLocal,
+                                                     fieldSrcPtrLocal,
+                                                     field.builtinVectorElementStructPath,
+                                                     findCopyHelper,
+                                                     resolveStructSlotLayout,
+                                                     allocTempLocal,
+                                                     instructions,
+                                                     localsIn,
+                                                     emitInlineDefinitionCall,
+                                                     ranHelper,
+                                                     error,
+                                                     depth + 1,
+                                                     field.valueKind == LocalInfo::ValueKind::UInt8)
+                      : emitStructCopyHelpersAtDepth(fieldDestPtrLocal,
+                                                     fieldSrcPtrLocal,
+                                                     field.structPath,
+                                                     findCopyHelper,
+                                                     resolveStructSlotLayout,
+                                                     allocTempLocal,
+                                                     instructions,
+                                                     localsIn,
+                                                     emitInlineDefinitionCall,
+                                                     ranHelper,
+                                                     error,
+                                                     depth + 1);
     if (!copied) {
       return false;
     }
@@ -1043,7 +1070,8 @@ bool emitStructFieldCopyHelpersFromPtrs(
                                       emitInlineDefinitionCall,
                                       ranHelper,
                                       error,
-                                      0);
+                                      0,
+                                      field.valueKind == LocalInfo::ValueKind::UInt8);
 }
 
 bool emitBuiltinVectorCopyFromPtrs(
@@ -1058,7 +1086,8 @@ bool emitBuiltinVectorCopyFromPtrs(
     const std::function<
         bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
-    std::string &error) {
+    std::string &error,
+    bool packedBytes) {
   bool ranHelper = false;
   return emitBuiltinVectorCopyAtDepth(destPtrLocal,
                                       srcPtrLocal,
@@ -1071,7 +1100,8 @@ bool emitBuiltinVectorCopyFromPtrs(
                                       emitInlineDefinitionCall,
                                       ranHelper,
                                       error,
-                                      0);
+                                      0,
+                                      packedBytes);
 }
 
 bool structNeedsCopyHelpersOrVectorCopies(

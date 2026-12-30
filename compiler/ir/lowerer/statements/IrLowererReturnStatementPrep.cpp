@@ -7,6 +7,7 @@
 #include "statements/IrLowererReturnShapes.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 
 namespace primec::ir_lowerer {
@@ -96,7 +97,8 @@ bool rewriteReturnedVectorPlace(const HirExprView &stmt,
           instructions,
           locals,
           services.emitInlineDefinitionCall,
-          error)) {
+          error,
+          trimTemplateTypeText(elementText) == "u8")) {
     return false;
   }
   rewrite.locals = locals;
