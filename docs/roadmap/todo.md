@@ -163,6 +163,8 @@ of sync with them.
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
 | TODO-8103 | Replace 223 `std::vector<IrInstruction> &` lowerer parameters with a persistent `IrLowererFunctionEmitter &` per function | deferred | ssa-lowerer |
 | TODO-8104 | Back persistent `IrLowererFunctionEmitter` with a stateful stack-to-SSA `SsaBuilder` adapter | blocked | ssa-lowerer |
+| TODO-8110 | Fix VM `vector<u8>` assignment, field return, and struct-copy byte-region addressing | ready | vm-u8-vector |
+| TODO-8111 | Shard `--emit=optexe` C++ output into parallel-compiled translation units | ready | optexe-sharding |
 
 ### Ready Now
 
@@ -815,3 +817,28 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - lowered `SsaModule` passes `verifySsaModule` across corpus and benchmarks with full backend parity
   - stop_rule: `SsaBuilder`-backed `IrLowererFunctionEmitter` and tests only.
+
+- [~] TODO-8110: Fix VM `vector<u8>` assignment, field return, and struct-copy byte-region addressing
+  - owner: ai
+  - status: ready
+  - claimed_by: antigravity (vm-u8-vector-copy), 2026-12-30
+  - created_at: 2026-12-30
+  - phase: VM byte-buffer parity
+  - parallel_track: vm-u8-vector
+  - scope: Fix the IR lowering and/or VM byte-region copy/clone paths so `vector<u8>` assignment (`w = v`), `[vector<u8> copy]` parameter assignment (`this.bytes = data`), returning a `vector<u8>` struct field, and copying/mutating structs containing `vector<u8>` fields inside `vector<StructWithU8Vec>` execute cleanly on both VM (`primec --test`) and `optexe` without `slot access to a byte region in IR` or `unaligned indirect address in IR`.
+  - acceptance:
+    - VM (`primec --test`) and `optexe` pass tests covering `vector<u8>` assignment, `[vector<u8> copy]` field assignment, returning `this.bytes`, and copy-modify-assign of structs containing `vector<u8>` inside `vector<T>`
+    - `./scripts/compile.sh --release` (or full affected CTest + static checks) passes
+  - stop_rule: `vector<u8>` byte-region copy/clone lowering & VM handling and tests only.
+
+- [ ] TODO-8111: Shard `--emit=optexe` C++ output into parallel-compiled translation units
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-30
+  - phase: Build performance & -O2 scalability
+  - parallel_track: optexe-sharding
+  - scope: Split large `--emit=optexe` generated C++ modules across a shared header + N sharded `.cpp` translation units compiled in parallel by host `clang++`/`c++` into object files and linked together, eliminating the single-TU multi-minute bottleneck for large programs at `-O0`/`-O2`.
+  - acceptance:
+    - `--emit=optexe` shards large modules across parallel `.cpp` units, links cleanly, and passes `optexe` CTest parity + a sharded multi-TU unit test
+    - all static checks pass
+  - stop_rule: `--emit=optexe` C++ TU sharding, parallel compile driver, and tests only.
