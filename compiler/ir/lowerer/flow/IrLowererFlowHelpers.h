@@ -77,6 +77,32 @@ bool emitMoveHelperFromPtrs(
     std::string &error);
 struct StructSlotLayoutInfo;
 struct StructSlotFieldInfo;
+
+// Optional hook active while lowering a module with address-ABI real calls: redirects compound
+// struct destroy and copy expansions to synthesized per-struct IrFunctions instead of inlining
+// the full recursive field/vector/sum tree at every drop or copy site.
+struct OutlinedLifecycleOutliner {
+  std::function<bool(int32_t valuePtrLocal,
+                     const std::string &structPath,
+                     std::vector<IrInstruction> &instructions)>
+      tryEmitDestroyCall;
+  std::function<bool(int32_t destPtrLocal,
+                     int32_t srcPtrLocal,
+                     const std::string &structPath,
+                     std::vector<IrInstruction> &instructions)>
+      tryEmitCopyCall;
+};
+
+class OutlinedLifecycleScope {
+public:
+  explicit OutlinedLifecycleScope(OutlinedLifecycleOutliner *outliner);
+  ~OutlinedLifecycleScope();
+  OutlinedLifecycleScope(const OutlinedLifecycleScope &) = delete;
+  OutlinedLifecycleScope &operator=(const OutlinedLifecycleScope &) = delete;
+
+private:
+  OutlinedLifecycleOutliner *previous_ = nullptr;
+};
 // The helper that destroys a `structPath` value on the stack (`DestroyStack`, else `Destroy`), or
 // null when there is none or its body is empty (nothing to run).
 HirDefinitionPtr

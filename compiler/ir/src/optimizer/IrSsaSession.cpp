@@ -18,7 +18,7 @@ namespace {
 
 constexpr size_t ParallelMinFunctions = 8;
 constexpr uint64_t ParallelMinInstructions = 256;
-constexpr size_t MaxParallelWorkers = 4;
+constexpr size_t MaxParallelWorkers = 8;
 
 size_t computeWorkerCount(size_t maxWorkers) {
   if (maxWorkers <= 1) {
@@ -57,6 +57,10 @@ IrSsaSession::Outcome IrSsaSession::runOnActiveSsa(IrModule *module,
     return Outcome::Unsupported;
   }
   SsaModule &ssa = activeSsa();
+  if (functionVersions_.size() != ssa.functions.size()) {
+    functionVersions_.assign(ssa.functions.size(), 1);
+    passCleanVersions_.clear();
+  }
   std::vector<size_t> changedFunctions;
   if (pass.runSsaModule != nullptr) {
     bool moduleChanged = false;
@@ -67,13 +71,39 @@ IrSsaSession::Outcome IrSsaSession::runOnActiveSsa(IrModule *module,
     if (!moduleChanged || changedFunctions.empty()) {
       return Outcome::Ran;
     }
+    if (ssa.functions.size() != functionVersions_.size()) {
+      functionVersions_.assign(ssa.functions.size(), 1);
+      passCleanVersions_.clear();
+    } else {
+      for (const size_t index : changedFunctions) {
+        if (index < functionVersions_.size()) {
+          ++functionVersions_[index];
+        }
+      }
+    }
   } else {
+    SsaFunctionOptCache *const activeCache =
+        useDefaultCache_ ? &globalSsaFunctionOptCache() : cache_;
+    const bool useCache = activeCache != nullptr && pass.ssaCacheable && !pass.info.name.empty();
+    const bool trackIntraSessionClean =
+        activeCache == nullptr && pass.ssaCacheable && !pass.info.name.empty();
+    std::vector<uint64_t> *cleanVersions = nullptr;
+    if (trackIntraSessionClean) {
+      cleanVersions = &passCleanVersions_[pass.info.name];
+      if (cleanVersions->size() != ssa.functions.size()) {
+        cleanVersions->assign(ssa.functions.size(), 0);
+      }
+    }
+
     std::vector<size_t> eligible;
     eligible.reserve(ssa.functions.size());
     uint64_t totalInstructions = 0;
     for (size_t index = 0; index < ssa.functions.size(); ++index) {
       const SsaFunction &function = ssa.functions[index];
       if (function.isImport || function.blocks.empty()) {
+        continue;
+      }
+      if (cleanVersions != nullptr && (*cleanVersions)[index] == functionVersions_[index]) {
         continue;
       }
       eligible.push_back(index);
@@ -83,9 +113,6 @@ IrSsaSession::Outcome IrSsaSession::runOnActiveSsa(IrModule *module,
       return Outcome::Ran;
     }
 
-    SsaFunctionOptCache *const activeCache =
-        useDefaultCache_ ? &globalSsaFunctionOptCache() : cache_;
-    const bool useCache = activeCache != nullptr && pass.ssaCacheable && !pass.info.name.empty();
     const std::string &compilerSourceId = compilerSourceBuildId();
 
     std::vector<PerFunctionPassResult> results(eligible.size());
@@ -190,8 +217,12 @@ IrSsaSession::Outcome IrSsaSession::runOnActiveSsa(IrModule *module,
         valid_ = false;
         return Outcome::Failed;
       }
+      const size_t index = eligible[pos];
       if (results[pos].changed) {
-        changedFunctions.push_back(eligible[pos]);
+        changedFunctions.push_back(index);
+        ++functionVersions_[index];
+      } else if (cleanVersions != nullptr) {
+        (*cleanVersions)[index] = functionVersions_[index];
       }
     }
   }

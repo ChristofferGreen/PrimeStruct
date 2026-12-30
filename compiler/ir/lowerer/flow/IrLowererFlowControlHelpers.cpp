@@ -514,6 +514,41 @@ bool emitBuiltinVectorCopyAtDepth(
   });
 }
 
+thread_local OutlinedLifecycleOutliner *activeOutlinedLifecycle = nullptr;
+
+bool structHasCompoundLifecycle(
+    const std::string &structPath,
+    const std::function<HirDefinitionPtr(const std::string &)> &findHelper,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
+    int depth) {
+  if (depth > 16) {
+    return false;
+  }
+  StructSlotLayoutInfo layout;
+  if (!resolveStructSlotLayout(structPath, layout)) {
+    return false;
+  }
+  if (!layout.sumPayloads.empty()) {
+    for (const SumPayloadLayoutInfo &payload : layout.sumPayloads) {
+      if (structNeedsCopyHelpers(
+              payload.lifecyclePath, findHelper, resolveStructSlotLayout, depth + 1, true)) {
+        return true;
+      }
+    }
+  }
+  for (const StructSlotFieldInfo &field : layout.fields) {
+    if (isCopyableBuiltinVectorField(field) || isOwnedArrayField(field)) {
+      return true;
+    }
+    if (!field.structPath.empty() &&
+        structNeedsCopyHelpers(
+            field.structPath, findHelper, resolveStructSlotLayout, depth + 1, true)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool emitStructCopyHelpersAtDepth(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
@@ -546,6 +581,12 @@ bool emitStructCopyHelpersAtDepth(
                                         error,
                                         depth + 1,
                                         innerPackedBytes);
+  }
+  if (activeOutlinedLifecycle != nullptr && activeOutlinedLifecycle->tryEmitCopyCall &&
+      structHasCompoundLifecycle(structPath, findCopyHelper, resolveStructSlotLayout, depth) &&
+      activeOutlinedLifecycle->tryEmitCopyCall(destPtrLocal, srcPtrLocal, structPath, instructions)) {
+    ranHelper = true;
+    return true;
   }
   // `dest` starts as a slot copy of `src`. Copy the fields that have helpers of their own first,
   // so a user `Copy` helper starts from a `this` that owns its fields instead of aliasing the
@@ -816,6 +857,11 @@ bool emitStructDestroyHelpersAtDepth(
                                                          error,
                                                          depth + 1);
   }
+  if (activeOutlinedLifecycle != nullptr && activeOutlinedLifecycle->tryEmitDestroyCall &&
+      structHasCompoundLifecycle(structPath, findDestroyHelper, resolveStructSlotLayout, depth) &&
+      activeOutlinedLifecycle->tryEmitDestroyCall(valuePtrLocal, structPath, instructions)) {
+    return true;
+  }
   // A user `Destroy` helper runs first; the fields it leaves are destroyed after it, last
   // declared first (docs/spec/value-lifecycle.md).
   if (HirDefinitionPtr destroyHelper = findDestroyHelper(structPath);
@@ -920,6 +966,15 @@ bool emitStructDestroyHelpersAtDepth(
 }
 
 } // namespace
+
+OutlinedLifecycleScope::OutlinedLifecycleScope(OutlinedLifecycleOutliner *outliner)
+    : previous_(activeOutlinedLifecycle) {
+  activeOutlinedLifecycle = outliner;
+}
+
+OutlinedLifecycleScope::~OutlinedLifecycleScope() {
+  activeOutlinedLifecycle = previous_;
+}
 
 HirDefinitionPtr
 findStackDestroyHelper(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,

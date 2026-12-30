@@ -136,11 +136,11 @@ bool runIvElimSsa(SsaFunction &function,
 
 // Module-level SSA pass: eliminates SextI32 instructions whose operand is proved in
 // [INT32_MIN, INT32_MAX] by Tier 1 SsaRangeAnalysis.
-bool runSextElimSsaModule(SsaModule &module,
-                          const IrPassContext &context,
-                          bool &changed,
-                          std::vector<size_t> &changedFunctions,
-                          std::string &error);
+bool runSextElimSsa(SsaFunction &function,
+                    const SsaModule &module,
+                    const IrPassContext &context,
+                    bool &changed,
+                    std::string &error);
 
 // Module-level SSA pass: runs Tier 1 SsaRangeAnalysis once across the module and erases proved
 // Bounds/Contract (including explicit zero-guard) branches into fault blocks.

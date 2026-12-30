@@ -344,6 +344,60 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
     return false;
   }
 
+  std::unordered_map<std::string, uint32_t> outlinedDestroyIds;
+  std::vector<std::string> outlinedDestroyOrder;
+  std::unordered_map<std::string, uint32_t> outlinedCopyIds;
+  std::vector<std::string> outlinedCopyOrder;
+  std::string synthesizingDestroyPath;
+  std::string synthesizingCopyPath;
+  OutlinedLifecycleOutliner lifecycleOutliner;
+  const bool enableOutlinedLifecycle =
+      input.realCallAddressAbi && !input.refuseRuntimeErrorsInCalls &&
+      static_cast<bool>(input.resolveStructSlotLayout);
+  if (enableOutlinedLifecycle) {
+    lifecycleOutliner.tryEmitDestroyCall =
+        [&](int32_t valuePtrLocal,
+            const std::string &structPath,
+            std::vector<IrInstruction> &instructions) -> bool {
+      if (structPath == synthesizingDestroyPath) {
+        return false;
+      }
+      auto [it, inserted] = outlinedDestroyIds.emplace(
+          structPath, static_cast<uint32_t>(outlinedDestroyOrder.size()));
+      if (inserted) {
+        outlinedDestroyOrder.push_back(structPath);
+      }
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(valuePtrLocal));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::CallVoid, (2ull << 32) | static_cast<uint64_t>(it->second));
+      return true;
+    };
+    lifecycleOutliner.tryEmitCopyCall =
+        [&](int32_t destPtrLocal,
+            int32_t srcPtrLocal,
+            const std::string &structPath,
+            std::vector<IrInstruction> &instructions) -> bool {
+      if (structPath == synthesizingCopyPath) {
+        return false;
+      }
+      auto [it, inserted] =
+          outlinedCopyIds.emplace(structPath, static_cast<uint32_t>(outlinedCopyOrder.size()));
+      if (inserted) {
+        outlinedCopyOrder.push_back(structPath);
+      }
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(srcPtrLocal));
+      IrLowererFunctionEmitter(instructions)
+          .emit(IrOpcode::CallVoid, (3ull << 32) | static_cast<uint64_t>(it->second));
+      return true;
+    };
+  }
+  const OutlinedLifecycleScope outlinedLifecycleScope(
+      enableOutlinedLifecycle ? &lifecycleOutliner : nullptr);
+
   const std::vector<CallableBodyToLower> bodiesToLower = {
       {input.entryDef,
        input.returnsVoid,
@@ -414,8 +468,12 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
   // Callables (via runLowerStatementsFunctionTableStep), leaving it safe to
   // reset and reuse here, and `input.outModule->functions.size()` now gives
   // the base index new functions get appended at.
-  if (input.realCallEligibleOrder != nullptr && !input.realCallEligibleOrder->empty()) {
-    if (input.realCallReservationIndex == nullptr) {
+  const bool hasRealCalls =
+      input.realCallEligibleOrder != nullptr && !input.realCallEligibleOrder->empty();
+  const bool hasOutlinedLifecycle =
+      !outlinedDestroyOrder.empty() || !outlinedCopyOrder.empty();
+  if (hasRealCalls || hasOutlinedLifecycle) {
+    if (hasRealCalls && input.realCallReservationIndex == nullptr) {
       errorOut =
           "native backend missing statements-calls stage dependency: realCallReservationIndex";
       return false;
@@ -454,9 +512,20 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
 
     // A runtime error in a called function ends the program, not just the function (targets that run `Trap`).
     const RuntimeErrorsTrapScope trapScope(input.runtimeErrorsTrap);
-    // Lowering a body can reserve further definitions (its own call sites), which append to the order: walk it by
-    // index until no new reservation appears.
-    for (size_t orderIndex = 0; orderIndex < input.realCallEligibleOrder->size(); ++orderIndex) {
+    std::vector<IrFunction> outlinedFunctions;
+    std::vector<uint64_t> outlinedDestroyOffsets;
+    std::vector<uint64_t> outlinedCopyOffsets;
+    size_t orderIndex = 0;
+    size_t emittedDestroyCount = 0;
+    size_t emittedCopyCount = 0;
+    const auto eligibleCount = [&]() -> size_t {
+      return input.realCallEligibleOrder != nullptr ? input.realCallEligibleOrder->size() : 0;
+    };
+    while (orderIndex < eligibleCount() || emittedDestroyCount < outlinedDestroyOrder.size() ||
+           emittedCopyCount < outlinedCopyOrder.size()) {
+      // Lowering a body can reserve further definitions (its own call sites), which append to the order: walk it by
+      // index until no new reservation appears.
+      for (; orderIndex < eligibleCount(); ++orderIndex) {
       const std::string path = (*input.realCallEligibleOrder)[orderIndex];
       const auto defIt = input.defMap->find(path);
       if (defIt == input.defMap->end() || defIt->second == nullptr) {
@@ -875,20 +944,116 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
       finalizeTypedFunctionMetadata(*input.function, *input.locals, loweredParameterTypes);
       populateShaderInfo(def, *input.defMap, input.function->shaderInfo);
       input.outModule->functions.push_back(std::move(*input.function));
+      }
+
+      const auto findDestroyHelper = [&](const std::string &path) {
+        return findStackDestroyHelper(*input.defMap, path);
+      };
+      const auto findCopyHelper = [&](const std::string &path) -> HirDefinitionPtr {
+        auto it = input.defMap->find(path + "/Copy");
+        return it != input.defMap->end() && it->second != nullptr ? it->second : HirDefinitionPtr{};
+      };
+
+      for (; emittedDestroyCount < outlinedDestroyOrder.size(); ++emittedDestroyCount) {
+        const std::string structPath = outlinedDestroyOrder[emittedDestroyCount];
+        *input.entryReturnsVoidStorage = true;
+        *input.realCallStructReturnStorage = -1;
+        input.resetDefinitionLoweringState();
+        *input.function = IrFunction{};
+        input.locals->clear();
+        *input.nextLocal = 1;
+        input.function->name = "/__ps_destroy" + structPath;
+        input.function->parameterCount = 1;
+        input.function->metadata.effectMask = EffectHeapAlloc;
+        input.function->metadata.capabilityMask = EffectHeapAlloc;
+        input.function->metadata.schedulingScope = IrSchedulingScope::Default;
+        IrLowererFunctionEmitter(input.function->instructions).emit(IrOpcode::StoreLocal, 0);
+        synthesizingDestroyPath = structPath;
+        const bool ok = emitStructDestroyHelpersFromPtr(
+            0,
+            structPath,
+            findDestroyHelper,
+            input.resolveStructSlotLayout,
+            input.allocTempLocal,
+            input.function->instructions,
+            LocalMap{},
+            input.emitInlineDefinitionCall,
+            errorOut);
+        synthesizingDestroyPath.clear();
+        if (!ok) {
+          return false;
+        }
+        IrLowererFunctionEmitter(input.function->instructions).emit(IrOpcode::ReturnVoid, 0);
+        finalizeTypedFunctionMetadata(
+            *input.function, *input.locals, std::vector<IrValueType>{IrValueType::Ptr});
+        outlinedDestroyOffsets.push_back(static_cast<uint64_t>(outlinedFunctions.size()));
+        outlinedFunctions.push_back(std::move(*input.function));
+      }
+
+      for (; emittedCopyCount < outlinedCopyOrder.size(); ++emittedCopyCount) {
+        const std::string structPath = outlinedCopyOrder[emittedCopyCount];
+        *input.entryReturnsVoidStorage = true;
+        *input.realCallStructReturnStorage = -1;
+        input.resetDefinitionLoweringState();
+        *input.function = IrFunction{};
+        input.locals->clear();
+        *input.nextLocal = 2;
+        input.function->name = "/__ps_copy" + structPath;
+        input.function->parameterCount = 2;
+        input.function->metadata.effectMask = EffectHeapAlloc;
+        input.function->metadata.capabilityMask = EffectHeapAlloc;
+        input.function->metadata.schedulingScope = IrSchedulingScope::Default;
+        IrLowererFunctionEmitter(input.function->instructions).emit(IrOpcode::StoreLocal, 1);
+        IrLowererFunctionEmitter(input.function->instructions).emit(IrOpcode::StoreLocal, 0);
+        synthesizingCopyPath = structPath;
+        bool ranHelper = false;
+        const bool ok = emitStructCopyHelpersFromPtrs(
+            0,
+            1,
+            structPath,
+            findCopyHelper,
+            input.resolveStructSlotLayout,
+            input.allocTempLocal,
+            input.function->instructions,
+            LocalMap{},
+            input.emitInlineDefinitionCall,
+            ranHelper,
+            errorOut);
+        synthesizingCopyPath.clear();
+        if (!ok) {
+          return false;
+        }
+        IrLowererFunctionEmitter(input.function->instructions).emit(IrOpcode::ReturnVoid, 0);
+        finalizeTypedFunctionMetadata(
+            *input.function,
+            *input.locals,
+            std::vector<IrValueType>{IrValueType::Ptr, IrValueType::Ptr});
+        outlinedCopyOffsets.push_back(static_cast<uint64_t>(outlinedFunctions.size()));
+        outlinedFunctions.push_back(std::move(*input.function));
+      }
+    }
+
+    const uint64_t outlinedBaseIndex = static_cast<uint64_t>(input.outModule->functions.size());
+    for (IrFunction &outlinedFn : outlinedFunctions) {
+      input.outModule->functions.push_back(std::move(outlinedFn));
     }
 
     // Fixup pass: rewrite every placeholder Call/CallVoid imm
-    // ((1<<32)|reservationIndex) emitted by the real-call redirect - by
-    // either the entry or one of the bodies just lowered above (mutual
-    // recursion) - to its target's final index in input.outModule->functions.
+    // ((1<<32)|reservationIndex, (2<<32)|destroyId, (3<<32)|copyId)
+    // to its target's final index in input.outModule->functions.
     for (IrFunction &fn : input.outModule->functions) {
       for (IrInstruction &inst : fn.instructions) {
-        if (irOperandClass(inst.op) == IrOperandClass::Function && (inst.imm >> 32) == 1ull) {
+        if (irOperandClass(inst.op) != IrOperandClass::Function) {
+          continue;
+        }
+        const uint64_t tag = inst.imm >> 32;
+        if (tag == 1ull) {
           const uint64_t reservationIndex = inst.imm & 0xFFFFFFFFull;
           inst.imm = baseFunctionIndex + reservationIndex;
           // A call of an indirect call definition is CallIndirect: the address is the first of the parameters, so
           // the callee's own are one fewer.
           if ((inst.op == IrOpcode::Call || inst.op == IrOpcode::CallVoid) &&
+              input.realCallEligibleOrder != nullptr &&
               reservationIndex < input.realCallEligibleOrder->size()) {
             const auto protoIt =
                 input.defMap->find((*input.realCallEligibleOrder)[reservationIndex]);
@@ -900,6 +1065,12 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
               inst.imm = parameterCount > 0 ? parameterCount - 1 : 0;
             }
           }
+        } else if (tag == 2ull) {
+          const uint64_t destroyId = inst.imm & 0xFFFFFFFFull;
+          inst.imm = outlinedBaseIndex + outlinedDestroyOffsets[destroyId];
+        } else if (tag == 3ull) {
+          const uint64_t copyId = inst.imm & 0xFFFFFFFFull;
+          inst.imm = outlinedBaseIndex + outlinedCopyOffsets[copyId];
         }
       }
     }

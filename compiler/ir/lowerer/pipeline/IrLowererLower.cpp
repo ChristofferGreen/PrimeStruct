@@ -503,6 +503,11 @@ bool IrLowerer::lower(const HirModule &hirModule,
                                 [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
                                   return getReturnInfo(definitionPath, returnInfo);
                                 },
+                            .resolveStructSlotLayout =
+                                [&](const std::string &structPath,
+                                    ir_lowerer::StructSlotLayoutInfo &layoutOut) {
+                                  return resolveStructSlotLayout(structPath, layoutOut);
+                                },
                             .emitInlineDefinitionCall =
                                 [&](const HirExprView &callExpr,
                                     const HirDefinitionView &def,

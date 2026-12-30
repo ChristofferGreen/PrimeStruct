@@ -2,7 +2,10 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "primec/ir/IrOptimizer.h"
 #include "primec/ir/ssa/SsaModule.h"
@@ -60,9 +63,11 @@ public:
   void invalidate() {
     valid_ = false;
     unsupported_ = false;
+    functionVersions_.clear();
+    passCleanVersions_.clear();
   }
 
-  // Controls parallel per-function worker cap (default: min(hardware_concurrency, 4)).
+  // Controls parallel per-function worker cap (default: min(hardware_concurrency, 8)).
   // Passing 1 forces serial execution.
   void setMaxWorkers(size_t maxWorkers) {
     maxWorkers_ = maxWorkers;
@@ -95,10 +100,12 @@ private:
   SsaModule *externalSsa_ = nullptr;
   bool valid_ = false;
   bool unsupported_ = false;
-  size_t maxWorkers_ = 4;
+  size_t maxWorkers_ = 8;
   SsaFunctionOptCache *cache_ = nullptr;
-  bool useDefaultCache_ = true;
+  bool useDefaultCache_ = false;
   bool lastPassRanInParallel_ = false;
+  std::vector<uint64_t> functionVersions_;
+  std::unordered_map<std::string_view, std::vector<uint64_t>> passCleanVersions_;
 };
 
 } // namespace primec

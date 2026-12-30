@@ -227,9 +227,10 @@ const std::vector<IrOptimizationPass> &irOptimizationPasses() {
         2,
         IrTargetsNoGpu},
        nullptr,
-       nullptr,
+       &ir_opt::runSextElimSsa,
        false,
-       &ir_opt::runSextElimSsaModule},
+       nullptr,
+       true},
       {{"erase-proved-checks",
         "erase bounds, contract, and zero-guard checks proved infeasible by Tier 1 SSA range "
         "analysis (opt-in via --erase-proved-checks)",

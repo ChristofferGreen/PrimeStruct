@@ -69,6 +69,7 @@ struct LowerStatementsCallsStageInput {
       resolveMethodCallDefinition;
   std::function<HirDefinitionPtr(const HirExprView &)> resolveDefinitionCall;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;
+  std::function<bool(const std::string &, StructSlotLayoutInfo &)> resolveStructSlotLayout;
   std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
       emitInlineDefinitionCall;
 
