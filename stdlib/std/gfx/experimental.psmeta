@@ -175,331 +175,337 @@ end_line = 242
 content_hash = 279e86337f89d5e8
 
 [symbol]
-path = /Buffer/load
+path = /Buffer/readback_vector
 start_line = 244
 end_line = 248
+content_hash = 98df7e447de6dbde
+
+[symbol]
+path = /Buffer/load
+start_line = 250
+end_line = 254
 content_hash = e463d7d4bb246a20
 
 [symbol]
 path = /Buffer/store
-start_line = 250
-end_line = 255
+start_line = 256
+end_line = 261
 content_hash = fbe7ab2f293f3302
 
 [symbol]
 path = /Buffer/allocate
-start_line = 257
-end_line = 262
+start_line = 263
+end_line = 268
 content_hash = c62e103a41670b2a
 
 [symbol]
 path = /Buffer/upload
-start_line = 264
-end_line = 269
+start_line = 270
+end_line = 275
 content_hash = c1d1b9f8cba92059
 
 [symbol]
 path = /std/gfx/experimental/Texture2D
-start_line = 271
-end_line = 276
+start_line = 277
+end_line = 282
 content_hash = ffa3bc9b67a9d796
 
 [symbol]
 path = /std/gfx/experimental/Sampler
-start_line = 278
-end_line = 281
+start_line = 284
+end_line = 287
 content_hash = d9ea087194b16990
 
 [symbol]
 path = /std/gfx/experimental/ShaderModule
-start_line = 283
-end_line = 286
+start_line = 289
+end_line = 292
 content_hash = e885abf8b13b273d
 
 [symbol]
 path = /std/gfx/experimental/Pipeline
-start_line = 288
-end_line = 299
+start_line = 294
+end_line = 305
 content_hash = 2b6d86dcddf33ef6
 
 [symbol]
 path = /std/gfx/experimental/Pipeline/material
-start_line = 292
-end_line = 298
+start_line = 298
+end_line = 304
 content_hash = 6eaa7836cc26d802
 
 [symbol]
 path = /std/gfx/experimental/Material
-start_line = 301
-end_line = 304
+start_line = 307
+end_line = 310
 content_hash = a0d7ac68523f500d
 
 [symbol]
 path = /std/gfx/experimental/Mesh
-start_line = 306
-end_line = 311
+start_line = 312
+end_line = 317
 content_hash = f1c3565f79b1bf7
 
 [symbol]
 path = /std/gfx/experimental/BindGroupLayout
-start_line = 313
-end_line = 316
+start_line = 319
+end_line = 322
 content_hash = 24aa68b4935a7908
 
 [symbol]
 path = /std/gfx/experimental/BindGroup
-start_line = 318
-end_line = 321
+start_line = 324
+end_line = 327
 content_hash = abb7f7fb40da43f6
 
 [symbol]
 path = /std/gfx/experimental/CommandEncoder
-start_line = 323
-end_line = 326
+start_line = 329
+end_line = 332
 content_hash = df5dccdf057a9307
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate
-start_line = 328
-end_line = 330
+start_line = 334
+end_line = 336
 content_hash = 187f8710be690f10
 
 [symbol]
 path = /std/gfx/experimental/SubstrateWindowConfig
-start_line = 332
-end_line = 337
+start_line = 338
+end_line = 343
 content_hash = 76acbbe80ba985d0
 
 [symbol]
 path = /std/gfx/experimental/SubstrateDeviceConfig
-start_line = 339
-end_line = 344
+start_line = 345
+end_line = 350
 content_hash = 6ec75ef4cb557e68
 
 [symbol]
 path = /std/gfx/experimental/SubstrateSwapchainConfig
-start_line = 346
-end_line = 354
+start_line = 352
+end_line = 360
 content_hash = 2ea13ee95786dc71
 
 [symbol]
 path = /std/gfx/experimental/SubstrateMeshConfig
-start_line = 356
-end_line = 361
+start_line = 362
+end_line = 367
 content_hash = 4a61f7cd21bfe909
 
 [symbol]
 path = /std/gfx/experimental/SubstratePipelineConfig
-start_line = 363
-end_line = 369
+start_line = 369
+end_line = 375
 content_hash = 708b86226c0aaa73
 
 [symbol]
 path = /std/gfx/experimental/SubstrateFrameConfig
-start_line = 371
-end_line = 375
+start_line = 377
+end_line = 381
 content_hash = e751c800a79070c8
 
 [symbol]
 path = /std/gfx/experimental/SubstrateRenderPassConfig
-start_line = 377
-end_line = 383
+start_line = 383
+end_line = 389
 content_hash = a6249f62698f1cce
 
 [symbol]
 path = /std/gfx/experimental/SubstrateDrawMeshConfig
-start_line = 385
-end_line = 391
+start_line = 391
+end_line = 397
 content_hash = 60da05fce44d133a
 
 [symbol]
 path = /std/gfx/experimental/SubstrateRenderPassEndConfig
-start_line = 393
-end_line = 397
+start_line = 399
+end_line = 403
 content_hash = 746d8c1c76862346
 
 [symbol]
 path = /std/gfx/experimental/VertexColored
-start_line = 399
-end_line = 409
+start_line = 405
+end_line = 415
 content_hash = 19b2a8dd4edcb00b
 
 [symbol]
 path = /std/gfx/experimental/GfxError
-start_line = 411
-end_line = 414
+start_line = 417
+end_line = 420
 content_hash = eb9463b7d33d46f7
 
 [symbol]
 path = /std/gfx/experimental/gfxError
-start_line = 416
-end_line = 419
+start_line = 422
+end_line = 425
 content_hash = 81cfe0915b6b7de1
 
 [symbol]
 path = /std/gfx/experimental/ignoreGfxError
-start_line = 421
-end_line = 424
+start_line = 427
+end_line = 430
 content_hash = 524966a5d5c0bee4
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/createWindow
-start_line = 427
-end_line = 434
+start_line = 433
+end_line = 440
 content_hash = 96f002a0d8460a91
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/createDevice
-start_line = 436
-end_line = 442
+start_line = 442
+end_line = 448
 content_hash = 3e9a59794187d9c2
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/createQueue
-start_line = 444
-end_line = 450
+start_line = 450
+end_line = 456
 content_hash = 5f540142fbdee215
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/createSwapchain
-start_line = 452
-end_line = 459
+start_line = 458
+end_line = 465
 content_hash = beb08fcd6e133fdc
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/createMesh
-start_line = 461
-end_line = 468
+start_line = 467
+end_line = 474
 content_hash = 2faf77bd25279c71
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/createPipeline
-start_line = 470
-end_line = 476
+start_line = 476
+end_line = 482
 content_hash = 94c516293e758028
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/acquireFrame
-start_line = 478
-end_line = 484
+start_line = 484
+end_line = 490
 content_hash = cd8f3ff857c3bbf5
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/beginRenderPass
-start_line = 486
-end_line = 493
+start_line = 492
+end_line = 499
 content_hash = b163beb1803aaac
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/openRenderPass
-start_line = 495
-end_line = 501
+start_line = 501
+end_line = 507
 content_hash = 2aaa44d9540381b7
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/drawMesh
-start_line = 503
-end_line = 510
+start_line = 509
+end_line = 516
 content_hash = 5bbe245fe91e7105
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/endRenderPass
-start_line = 512
-end_line = 518
+start_line = 518
+end_line = 524
 content_hash = 896f7a856538e727
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/submitFrame
-start_line = 520
-end_line = 526
+start_line = 526
+end_line = 532
 content_hash = 13847f51fb1a3e9c
 
 [symbol]
 path = /std/gfx/experimental/GraphicsSubstrate/presentFrame
-start_line = 528
-end_line = 534
+start_line = 534
+end_line = 540
 content_hash = 50ecfb1ee2cca235
 
 [symbol]
 path = /std/gfx/experimental/windowCreate
-start_line = 537
-end_line = 542
+start_line = 543
+end_line = 548
 content_hash = 419c00c1035871a
 
 [symbol]
 path = /std/gfx/experimental/deviceCreate
-start_line = 544
-end_line = 554
+start_line = 550
+end_line = 560
 content_hash = 986513c7b34e7bc3
 
 [symbol]
 path = /std/gfx/experimental/GfxError/why
-start_line = 557
-end_line = 587
+start_line = 563
+end_line = 593
 content_hash = c3d7110e7cfa96b
 
 [symbol]
 path = /std/gfx/experimental/GfxError/status
-start_line = 589
-end_line = 592
+start_line = 595
+end_line = 598
 content_hash = 415d3655d8d5f3aa
 
 [symbol]
 path = /std/gfx/experimental/GfxError/result
-start_line = 594
-end_line = 597
+start_line = 600
+end_line = 603
 content_hash = 5ca2d5825a21d900
 
 [symbol]
 path = /std/gfx/experimental/windowCreateFailed
-start_line = 600
-end_line = 603
+start_line = 606
+end_line = 609
 content_hash = 8830b147c9774dbd
 
 [symbol]
 path = /std/gfx/experimental/deviceCreateFailed
-start_line = 605
-end_line = 608
+start_line = 611
+end_line = 614
 content_hash = 6f8bb87d9f88b10a
 
 [symbol]
 path = /std/gfx/experimental/swapchainCreateFailed
-start_line = 610
-end_line = 613
+start_line = 616
+end_line = 619
 content_hash = 3736e2dfd534f4f9
 
 [symbol]
 path = /std/gfx/experimental/meshCreateFailed
-start_line = 615
-end_line = 618
+start_line = 621
+end_line = 624
 content_hash = f5f8dc15c0f733b3
 
 [symbol]
 path = /std/gfx/experimental/pipelineCreateFailed
-start_line = 620
-end_line = 623
+start_line = 626
+end_line = 629
 content_hash = 138b9360355643e3
 
 [symbol]
 path = /std/gfx/experimental/materialCreateFailed
-start_line = 625
-end_line = 628
+start_line = 631
+end_line = 634
 content_hash = a3d39f784b7eb6e1
 
 [symbol]
 path = /std/gfx/experimental/frameAcquireFailed
-start_line = 630
-end_line = 633
+start_line = 636
+end_line = 639
 content_hash = 86067e13021af204
 
 [symbol]
 path = /std/gfx/experimental/queueSubmitFailed
-start_line = 635
-end_line = 638
+start_line = 641
+end_line = 644
 content_hash = 91ce883b059542f7
 
 [symbol]
 path = /std/gfx/experimental/framePresentFailed
-start_line = 640
-end_line = 643
+start_line = 646
+end_line = 649
 content_hash = 7c3f3e990bf73679

@@ -48,6 +48,11 @@ bool isLeafInlineable(const SsaFunction &function) {
   if (function.isImport || function.blocks.size() != 1) {
     return false;
   }
+  if (function.computeInfo.isCompute || function.computeDispatchInfo.isDispatchWrapper ||
+      function.name == "/__ps_gpu_sync" || function.name == "/__ps_gpu_atomic_add_f32" ||
+      function.name == "/__ps_gpu_atomic_add_i32") {
+    return false;
+  }
   const SsaBlock &entry = function.blocks[0];
   if (entry.params.size() != function.parameterTypes.size()) {
     return false;

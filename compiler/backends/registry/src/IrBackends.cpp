@@ -77,6 +77,15 @@ IrModule pruneIrModuleToReachableFunctions(const IrModule &module) {
     const std::size_t functionIndex = pending.front();
     pending.pop_front();
     const auto &function = module.functions[functionIndex];
+    if (function.computeDispatchInfo.isDispatchWrapper) {
+      for (std::size_t k = 0; k < functionCount; ++k) {
+        if (!reachable[k] &&
+            module.functions[k].name == function.computeDispatchInfo.kernelFunctionName) {
+          reachable[k] = true;
+          pending.push_back(k);
+        }
+      }
+    }
     for (const auto &instruction : function.instructions) {
       if (instruction.op != IrOpcode::Call && instruction.op != IrOpcode::CallVoid &&
           instruction.op != IrOpcode::TaskSpawn && instruction.op != IrOpcode::FunctionAddress) {
@@ -167,7 +176,17 @@ SsaModule pruneSsaModuleToReachableFunctions(const SsaModule &module) {
   while (!pending.empty()) {
     const std::size_t functionIndex = pending.front();
     pending.pop_front();
-    for (const SsaBlock &block : module.functions[functionIndex].blocks) {
+    const auto &function = module.functions[functionIndex];
+    if (function.computeDispatchInfo.isDispatchWrapper) {
+      for (std::size_t k = 0; k < functionCount; ++k) {
+        if (!reachable[k] &&
+            module.functions[k].name == function.computeDispatchInfo.kernelFunctionName) {
+          reachable[k] = true;
+          pending.push_back(k);
+        }
+      }
+    }
+    for (const SsaBlock &block : function.blocks) {
       for (const SsaInstruction &instruction : block.instructions) {
         if (!callsFunction(instruction)) {
           continue;
@@ -1032,7 +1051,7 @@ private:
                 std::string &error) const {
     const std::filesystem::path outputPath(options.outputPath);
     const ProcessRunner &processRunner = systemProcessRunner();
-    const std::vector<std::string> linkArgs = hostLinkArgs(options, checks);
+    std::vector<std::string> linkArgs = hostLinkArgs(options, checks);
 
     SsaModule convertedSsa;
     const SsaModule *effectiveSsa = ssa;
@@ -1053,6 +1072,27 @@ private:
       }
       effectiveSsa = &convertedSsa;
     }
+
+#if defined(__APPLE__)
+    {
+      bool needsMetal = false;
+      if (effectiveSsa != nullptr) {
+        for (const SsaFunction &fn : effectiveSsa->functions) {
+          if (fn.computeInfo.isCompute || fn.computeDispatchInfo.isDispatchWrapper ||
+              fn.name == "/__ps_gpu_sync") {
+            needsMetal = true;
+            break;
+          }
+        }
+      }
+      if (needsMetal) {
+        linkArgs.push_back("-framework");
+        linkArgs.push_back("Metal");
+        linkArgs.push_back("-framework");
+        linkArgs.push_back("Foundation");
+      }
+    }
+#endif
 
     const size_t shardCount = effectiveSsa != nullptr ? resolveOptExeShardCount(*effectiveSsa) : 1;
     if (shardCount >= 2) {

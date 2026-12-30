@@ -45,17 +45,20 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
   handledOut = false;
 
   auto resolveArrayElemType = [&](const Expr &arg, std::string &elemType) -> bool {
+    auto isArrayOrVectorType = [](const std::string &typeName) {
+      const std::string normalized = normalizeBindingTypeName(typeName);
+      return normalized == "array" || normalized == "vector";
+    };
     if (arg.kind() == Expr::Kind::Name) {
       if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
-        if (paramBinding->typeName == "array" &&
-            !paramBinding->typeTemplateArg.empty()) {
+        if (isArrayOrVectorType(paramBinding->typeName) && !paramBinding->typeTemplateArg.empty()) {
           elemType = paramBinding->typeTemplateArg;
           return true;
         }
       }
       auto itLocal = locals.find(arg.name());
       if (itLocal != locals.end()) {
-        if (itLocal->second.typeName == "array" &&
+        if (isArrayOrVectorType(itLocal->second.typeName) &&
             !itLocal->second.typeTemplateArg.empty()) {
           elemType = itLocal->second.typeTemplateArg;
           return true;
@@ -67,8 +70,8 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
       if (state_.defMap.find(nameResolver_.resolveCalleePath(arg)) != state_.defMap.end()) {
         return false;
       }
-      if (getBuiltinCollectionName(arg, collection) && collection == "array" &&
-          arg.templateArgs().size() == 1) {
+      if (getBuiltinCollectionName(arg, collection) &&
+          (collection == "array" || collection == "vector") && arg.templateArgs().size() == 1) {
         elemType = arg.templateArgs().front();
         return true;
       }
@@ -323,11 +326,44 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
     }
     std::string elemType;
     if (!resolveArrayElemType(expr.args().front(), elemType)) {
-      return failGpuBufferDiagnostic("upload requires array input");
+      return failGpuBufferDiagnostic("upload requires array or vector input");
     }
     ReturnKind elemKind = returnKindForTypeName(elemType);
     if (!isNumericOrBoolReturnKind(elemKind)) {
       return failGpuBufferDiagnostic("upload requires numeric/bool element type");
+    }
+    return true;
+  }
+  if (isSimpleCallName(expr, "readback_vector")) {
+    handledOut = true;
+    if (state_.currentValidationState.context.definitionIsCompute) {
+      return failGpuBufferDiagnostic("readback_vector is not allowed in compute definitions");
+    }
+    if (!effectChecker_.requireEffect("gpu_dispatch", effectCallerContext())) {
+      return failGpuBufferDiagnostic("readback_vector requires gpu_dispatch effect");
+    }
+    if (!effectChecker_.requireEffect("heap_alloc", effectCallerContext())) {
+      return failGpuBufferDiagnostic("readback_vector requires heap_alloc effect");
+    }
+    if (!expr.templateArgs().empty()) {
+      return failGpuBufferDiagnostic("readback_vector does not accept template arguments");
+    }
+    if (expr.args().size() != 1) {
+      return failGpuBufferDiagnostic("readback_vector requires exactly one argument");
+    }
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
+      return failGpuBufferDiagnostic("readback_vector does not accept block arguments");
+    }
+    if (!validateExpr(params, locals, expr.args().front())) {
+      return false;
+    }
+    std::string elemType;
+    if (!resolveBufferElemType(expr.args().front(), elemType)) {
+      return failGpuBufferDiagnostic("readback_vector requires Buffer input");
+    }
+    ReturnKind elemKind = returnKindForTypeName(elemType);
+    if (!isNumericOrBoolReturnKind(elemKind)) {
+      return failGpuBufferDiagnostic("readback_vector requires numeric/bool element type");
     }
     return true;
   }
@@ -431,6 +467,47 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
     ReturnKind valueKind = inference_.inferExprReturnKind(expr.args()[2], params, locals);
     if (valueKind != ReturnKind::Unknown && valueKind != elemKind) {
       return failGpuBufferDiagnostic("buffer_store value type mismatch");
+    }
+    return true;
+  }
+  if (isSimpleCallName(expr, "atomic_add_f32") || isSimpleCallName(expr, "atomic_add_i32")) {
+    handledOut = true;
+    const bool isFloat = isSimpleCallName(expr, "atomic_add_f32");
+    const std::string callLabel = isFloat ? "atomic_add_f32" : "atomic_add_i32";
+    const ReturnKind expectedElem = isFloat ? ReturnKind::Float32 : ReturnKind::Int;
+    if (!state_.currentValidationState.context.definitionIsCompute) {
+      return failGpuBufferDiagnostic(callLabel + " requires a compute definition");
+    }
+    if (!expr.templateArgs().empty()) {
+      return failGpuBufferDiagnostic(callLabel + " does not accept template arguments");
+    }
+    if (expr.args().size() != 3) {
+      return failGpuBufferDiagnostic(callLabel + " requires buffer, index, and delta arguments");
+    }
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
+      return failGpuBufferDiagnostic(callLabel + " does not accept block arguments");
+    }
+    if (!validateExpr(params, locals, expr.args()[0]) ||
+        !validateExpr(params, locals, expr.args()[1]) ||
+        !validateExpr(params, locals, expr.args()[2])) {
+      return false;
+    }
+    std::string elemType;
+    if (!resolveBufferElemType(expr.args()[0], elemType)) {
+      return failGpuBufferDiagnostic(callLabel + " requires Buffer input");
+    }
+    ReturnKind elemKind = returnKindForTypeName(elemType);
+    if (elemKind != expectedElem) {
+      return failGpuBufferDiagnostic(callLabel +
+                                     (isFloat ? " requires Buffer<f32>" : " requires Buffer<i32>"));
+    }
+    ReturnKind indexKind = inference_.inferExprReturnKind(expr.args()[1], params, locals);
+    if (!isIntegerReturnKind(indexKind)) {
+      return failGpuBufferDiagnostic(callLabel + " requires integer index");
+    }
+    ReturnKind valueKind = inference_.inferExprReturnKind(expr.args()[2], params, locals);
+    if (valueKind != ReturnKind::Unknown && valueKind != expectedElem) {
+      return failGpuBufferDiagnostic(callLabel + " value type mismatch");
     }
     return true;
   }

@@ -666,8 +666,8 @@ bool NameResolver::resolveCollectionMethodFromTypePath(
         canonicalVectorCompatibilityHelperPathOrFallback("capacity"));
   }
   if ((normalizedMethodName == "empty" || normalizedMethodName == "is_valid" ||
-       normalizedMethodName == "readback" || normalizedMethodName == "load" ||
-       normalizedMethodName == "store") &&
+       normalizedMethodName == "readback" || normalizedMethodName == "readback_vector" ||
+       normalizedMethodName == "load" || normalizedMethodName == "store") &&
       collectionTypePath == "/Buffer") {
     return setCollectionMethodTargetLocal(preferredBufferMethodTarget(normalizedMethodName));
   }

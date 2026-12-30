@@ -436,6 +436,13 @@ bool rewriteExperimentalGfxConstructors(Program &program, std::string &error) {
         expr.mutableTemplateArgs().clear();
         return true;
       }
+      if (canonicalBufferHelperPath == "/std/gfx/Buffer/readback_vector" &&
+          hasImportedDefinitionPath(expr.name())) {
+        expr.setName("readback_vector");
+        expr.mutableNamespacePrefix().clear();
+        expr.mutableTemplateArgs().clear();
+        return true;
+      }
       if (canonicalBufferHelperPath == "/std/gfx/Buffer/load" &&
           hasImportedDefinitionPath(expr.name())) {
         expr.setName("buffer_load");
@@ -511,6 +518,13 @@ bool rewriteExperimentalGfxConstructors(Program &program, std::string &error) {
         if (isBufferSurface && expr.name() == "readback" && expr.args().size() == 1) {
           expr.isMethodCall = false;
           expr.setName("readback");
+          expr.mutableNamespacePrefix().clear();
+          expr.mutableTemplateArgs().clear();
+          return true;
+        }
+        if (isBufferSurface && expr.name() == "readback_vector" && expr.args().size() == 1) {
+          expr.isMethodCall = false;
+          expr.setName("readback_vector");
           expr.mutableNamespacePrefix().clear();
           expr.mutableTemplateArgs().clear();
           return true;

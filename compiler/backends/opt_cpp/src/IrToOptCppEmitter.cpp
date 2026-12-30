@@ -6,6 +6,7 @@
 #include "primec/ir/ForeignCppImports.h"
 #include "IrToCppHostImports.h"
 #include "IrToOptCppCallbacks.h"
+#include "IrToOptCppComputeMetal.h"
 #include "IrToOptCppFieldCopies.h"
 #include "IrToOptCppNames.h"
 #include "IrToOptCppRuntime.h"
@@ -142,7 +143,9 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
   std::ostringstream source;
   // The `[host]` functions are plain C functions supplied at link time, so they are
   // declared before the runtime opens its unnamed namespace.
-  source << optCppRuntimeHeaders() << hostImportDeclarations(module.hostImports)
+  source << optCppRuntimeHeaders();
+  optcpp::emitComputeMetalHeaders(source, module);
+  source << hostImportDeclarations(module.hostImports)
          << foreignImportDeclarations(module.foreignImports) << "namespace {\n"
          << VmHeapCoreSource << "\n"
          << VmTextBlockSizeSource << "\n"
@@ -225,6 +228,8 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
   emitIndirectCallRuntime(source, module);
   optcpp::emitCallbackRuntime(source, module);
   optcpp::emitShaderRuntimePreamble(source, module);
+  optcpp::emitComputeMetalDeclarations(source, module);
+  optcpp::emitComputeMetalRuntime(source, module);
   // The address of local `index` of this frame (its first local follows the caller's last).
   source << "#define PS_L(index) ((psBase + UINT64_C(index)) * PsSlotBytes)\n\n";
   std::unordered_map<uint32_t, const IrInstructionSourceMapEntry *> sourceMap;
@@ -240,6 +245,9 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
     if (optcpp::tryEmitShaderTextureSampleOverride(source, module, i)) {
       continue;
     }
+    if (optcpp::tryEmitComputeSyncOverride(source, module, i)) {
+      continue;
+    }
     std::ostringstream functionText;
     optcpp::SsaFunctionEmitter emitter(module, i, usesTasks, functionText, sourceMapPtr);
     if (!emitter.emit(error)) {
@@ -247,7 +255,14 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
     }
     // A struct copy is one statement per field in the function; runs of them become one macro statement.
     bool usedFieldCopies = false;
-    const std::string compacted = optcpp::compactFieldCopies(functionText.str(), usedFieldCopies);
+    std::string compacted = optcpp::compactFieldCopies(functionText.str(), usedFieldCopies);
+    const std::string prelude = optcpp::computeDispatchWrapperPrelude(module, i);
+    if (!prelude.empty()) {
+      const size_t brace = compacted.find("{\n");
+      if (brace != std::string::npos) {
+        compacted.insert(brace + 2, prelude);
+      }
+    }
     if (usedFieldCopies && !definedFieldCopies) {
       source << optcpp::FieldCopyMacro << "\n";
       definedFieldCopies = true;

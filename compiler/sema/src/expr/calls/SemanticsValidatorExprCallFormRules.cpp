@@ -587,6 +587,12 @@ PhaseStatus TypeCheckerExprs::checkNamedArgumentsAndControlFlow(ExprCallContext 
   if (isSimpleCallName(expr, "buffer_store")) {
     return cc.done(failExprRootDiagnostic("buffer_store is only supported as a statement"));
   }
+  if (isSimpleCallName(expr, "atomic_add_f32")) {
+    return cc.done(failExprRootDiagnostic("atomic_add_f32 is only supported as a statement"));
+  }
+  if (isSimpleCallName(expr, "atomic_add_i32")) {
+    return cc.done(failExprRootDiagnostic("atomic_add_i32 is only supported as a statement"));
+  }
   return PhaseStatus::Continue;
 }
 

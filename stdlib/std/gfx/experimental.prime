@@ -241,6 +241,12 @@ namespace std {
     return(/std/gfx/Buffer/readback<T>(canonical))
   }
 
+  [public effects(gpu_dispatch, heap_alloc), return<vector<T>>]
+  /Buffer/readback_vector<T>([Buffer<T>] self) {
+    [/std/gfx/Buffer<T>] canonical{[token] self.token, [elementCount] self.elementCount}
+    return(/std/gfx/Buffer/readback_vector<T>(canonical))
+  }
+
   [public return<T> effects(none)]
   /Buffer/load<T>([Buffer<T>] self, [i32] index) {
     [/std/gfx/Buffer<T>] canonical{[token] self.token, [elementCount] self.elementCount}

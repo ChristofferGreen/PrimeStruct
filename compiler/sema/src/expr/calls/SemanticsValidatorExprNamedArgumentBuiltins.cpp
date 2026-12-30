@@ -377,8 +377,9 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
       isSimpleCallName(expr, collection_helpers::kToAos) ||
       isSimpleCallName(expr, collection_helpers::kToAosRef) || isSimpleCallName(expr, "dispatch") ||
       isSimpleCallName(expr, "buffer") || isSimpleCallName(expr, "upload") ||
-      isSimpleCallName(expr, "readback") || isSimpleCallName(expr, "buffer_load") ||
-      isSimpleCallName(expr, "buffer_store")) {
+      isSimpleCallName(expr, "readback") || isSimpleCallName(expr, "readback_vector") ||
+      isSimpleCallName(expr, "buffer_load") || isSimpleCallName(expr, "buffer_store") ||
+      isSimpleCallName(expr, "atomic_add_f32") || isSimpleCallName(expr, "atomic_add_i32")) {
     isBuiltin = true;
   }
 

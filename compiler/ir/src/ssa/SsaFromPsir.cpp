@@ -167,6 +167,8 @@ SsaModule skeleton(const IrModule &module,
     target.isImport = function.isImport;
     target.importLibrary = function.importLibrary;
     target.shaderInfo = function.shaderInfo;
+    target.computeInfo = function.computeInfo;
+    target.computeDispatchInfo = function.computeDispatchInfo;
     target.returnType = returnTypes[index];
     for (size_t parameter = 0; parameter < function.parameterCount; ++parameter) {
       target.parameterTypes.push_back(table.paramType(index, parameter));

@@ -235,4 +235,202 @@ main() {
   }
 }
 
+TEST_CASE("optexe metal compute runs vector upload readback_vector and batched pipeline") {
+  const std::filesystem::path srcPath = shardScratch("metal_compute_pipeline.prime");
+  {
+    std::ofstream out(srcPath, std::ios::binary);
+    out << R"(import /std/collections/*
+
+[effects(none) return<f32>]
+/scale_helper([f32] v, [f32] factor) {
+  [f32 mut] acc{multiply(v, factor)}
+  if (acc < 0.0f32) {
+    acc = negate(acc)
+  }
+  return(acc)
+}
+
+[compute workgroup_size(64, 1, 1)]
+/stage_kernel(
+  [Buffer<f32>] input,
+  [Buffer<f32>] output,
+  [f32] scale,
+  [f32] bias,
+  [i32] count
+) {
+  [i32] x{ /std/gpu/global_id_x() }
+  if (x >= count) {
+    return()
+  }
+  [f32] v{ /std/gpu/buffer_load(input, x) }
+  /std/gpu/buffer_store(output, x, plus(/scale_helper(v, scale), bias))
+}
+
+[effects(gpu_dispatch, heap_alloc, io_out) return<int>]
+main() {
+  [vector<f32> mut] vals{vector<f32>(1.0f32, 2.0f32, 3.0f32, 4.0f32)}
+  [Buffer<f32>] b0{ /std/gpu/upload(vals) }
+  [Buffer<f32>] b1{ /std/gpu/buffer<f32>(4i32) }
+  [Buffer<f32>] b2{ /std/gpu/buffer<f32>(4i32) }
+  [Buffer<f32>] b3{ /std/gpu/buffer<f32>(4i32) }
+  // 3 consecutive dispatches batched before a single readback_vector:
+  // s1 = v*2+1, s2 = s1*3+1, s3 = s2*1+2 -> (1,2,3,4) -> (12,18,24,30) -> sum=84
+  /std/gpu/dispatch(/stage_kernel, 4i32, 1i32, 1i32, b0, b1, 2.0f32, 1.0f32, 4i32)
+  /std/gpu/dispatch(/stage_kernel, 4i32, 1i32, 1i32, b1, b2, 3.0f32, 1.0f32, 4i32)
+  /std/gpu/dispatch(/stage_kernel, 4i32, 1i32, 1i32, b2, b3, 1.0f32, 2.0f32, 4i32)
+  [vector<f32>] out_vec{ /std/gpu/readback_vector(b3) }
+  [f32] total{ plus(plus(out_vec[0i32], out_vec[1i32]), plus(out_vec[2i32], out_vec[3i32])) }
+  print_line(convert<i32>(total))
+  return(0i32)
+}
+)";
+  }
+
+  for (const int shards : {1, 2}) {
+    const std::string tag = "s" + std::to_string(shards);
+    const std::filesystem::path binPath = shardScratch("metal_pipeline_" + tag + ".bin");
+    const std::string buildCmd = "PRIMESTRUCT_OPTEXE_SHARDS=" + std::to_string(shards) +
+                                 " ./primec --emit=optexe -O2 '" + srcPath.string() +
+                                 "' --entry /main -o '" + binPath.string() + "'";
+    const CliRunResult buildRes = runShellCommand(buildCmd, shardScratch("build_mp_" + tag));
+    INFO("build err: " << buildRes.err);
+    REQUIRE(buildRes.exitCode == 0);
+
+    const CliRunResult cpuRun =
+        runShellCommand("PRIMESTRUCT_GPU=cpu PRIMESTRUCT_GPU_STATS=1 '" + binPath.string() + "'",
+                        shardScratch("run_mp_cpu_" + tag));
+    REQUIRE(cpuRun.exitCode == 0);
+    CHECK(cpuRun.out == "84\n");
+
+    const CliRunResult gpuRun = runShellCommand(
+        "PRIMESTRUCT_GPU_STATS=1 '" + binPath.string() + "'", shardScratch("run_mp_gpu_" + tag));
+    REQUIRE(gpuRun.exitCode == 0);
+    CHECK(gpuRun.out == "84\n");
+#if defined(__APPLE__)
+    CHECK(gpuRun.err.find("metal_dispatches=3 cpu_fallbacks=0") != std::string::npos);
+#endif
+  }
+
+  const CliRunResult vmRun = runShellCommand(
+      "./primec --emit=vm '" + srcPath.string() + "' --entry /main", shardScratch("run_mp_vm"));
+  REQUIRE(vmRun.exitCode == 0);
+  CHECK(vmRun.out == "84\n");
+}
+
+TEST_CASE("optexe metal compute executes atomic_add_f32 and atomic_add_i32 across 10000 threads") {
+  const std::filesystem::path srcPath = shardScratch("metal_compute_atomics.prime");
+  {
+    std::ofstream out(srcPath, std::ios::binary);
+    out << R"(import /std/collections/*
+
+[compute workgroup_size(64, 1, 1)]
+/atomic_sum_i32([Buffer<i32>] acc, [i32] count) {
+  [i32] x{ /std/gpu/global_id_x() }
+  if (x >= count) {
+    return()
+  }
+  /std/gpu/atomic_add_i32(acc, 0i32, 1i32)
+}
+
+[compute workgroup_size(64, 1, 1)]
+/atomic_sum_f32([Buffer<f32>] acc, [i32] count) {
+  [i32] x{ /std/gpu/global_id_x() }
+  if (x >= count) {
+    return()
+  }
+  /std/gpu/atomic_add_f32(acc, 0i32, 1.0f32)
+}
+
+[effects(gpu_dispatch, heap_alloc, io_out) return<int>]
+main() {
+  [Buffer<i32>] acc_i{ /std/gpu/buffer<i32>(1i32) }
+  [Buffer<f32>] acc_f{ /std/gpu/buffer<f32>(1i32) }
+  /std/gpu/dispatch(/atomic_sum_i32, 10000i32, 1i32, 1i32, acc_i, 10000i32)
+  /std/gpu/dispatch(/atomic_sum_f32, 10000i32, 1i32, 1i32, acc_f, 10000i32)
+  [vector<i32>] ri{ /std/gpu/readback_vector(acc_i) }
+  [vector<f32>] rf{ /std/gpu/readback_vector(acc_f) }
+  print_line(ri[0i32])
+  print_line(convert<i32>(rf[0i32]))
+  return(0i32)
+}
+)";
+  }
+
+  for (const int shards : {1, 2}) {
+    const std::string tag = "s" + std::to_string(shards);
+    const std::filesystem::path binPath = shardScratch("metal_atomics_" + tag + ".bin");
+    const std::string buildCmd = "PRIMESTRUCT_OPTEXE_SHARDS=" + std::to_string(shards) +
+                                 " ./primec --emit=optexe -O2 '" + srcPath.string() +
+                                 "' --entry /main -o '" + binPath.string() + "'";
+    const CliRunResult buildRes = runShellCommand(buildCmd, shardScratch("build_ma_" + tag));
+    INFO("build err: " << buildRes.err);
+    REQUIRE(buildRes.exitCode == 0);
+
+    const CliRunResult gpuRun = runShellCommand(
+        "PRIMESTRUCT_GPU_STATS=1 '" + binPath.string() + "'", shardScratch("run_ma_gpu_" + tag));
+    REQUIRE(gpuRun.exitCode == 0);
+    CHECK(gpuRun.out == "10000\n10000\n");
+#if defined(__APPLE__)
+    CHECK(gpuRun.err.find("metal_dispatches=2 cpu_fallbacks=0") != std::string::npos);
+#endif
+  }
+
+  const CliRunResult vmRun = runShellCommand(
+      "./primec --emit=vm '" + srcPath.string() + "' --entry /main", shardScratch("run_ma_vm"));
+  REQUIRE(vmRun.exitCode == 0);
+  CHECK(vmRun.out == "10000\n10000\n");
+}
+
+TEST_CASE("optexe metal compute supports vector<i32> upload and readback_vector") {
+  const std::filesystem::path srcPath = shardScratch("metal_compute_vec_i32.prime");
+  {
+    std::ofstream out(srcPath, std::ios::binary);
+    out << R"(import /std/collections/*
+
+[compute workgroup_size(64, 1, 1)]
+/accum_loop([Buffer<i32>] input, [Buffer<i32>] output, [i32] count) {
+  [i32] x{ /std/gpu/global_id_x() }
+  if (x >= count) {
+    return()
+  }
+  [i32] base{ /std/gpu/buffer_load(input, x) }
+  [i32 mut] sum{0i32}
+  [i32 mut] i{0i32}
+  while (i < 4i32) {
+    sum = plus(sum, plus(base, i))
+    i = plus(i, 1i32)
+  }
+  /std/gpu/buffer_store(output, x, sum)
+}
+
+[effects(gpu_dispatch, heap_alloc, io_out) return<int>]
+main() {
+  [vector<i32> mut] vals{vector<i32>(1i32, 2i32, 3i32, 4i32)}
+  [Buffer<i32>] in_buf{ /std/gpu/upload(vals) }
+  [Buffer<i32>] out_buf{ /std/gpu/buffer<i32>(4i32) }
+  /std/gpu/dispatch(/accum_loop, 4i32, 1i32, 1i32, in_buf, out_buf, 4i32)
+  [vector<i32>] res{ /std/gpu/readback_vector(out_buf) }
+  // For each x: 4*base + (0+1+2+3) = 4*base + 6 -> total = 4*(1+2+3+4) + 24 = 64
+  print_line(plus(plus(res[0i32], res[1i32]), plus(res[2i32], res[3i32])))
+  return(0i32)
+}
+)";
+  }
+
+  const std::filesystem::path binPath = shardScratch("metal_vec_i32.bin");
+  const CliRunResult buildRes = runShellCommand("./primec --emit=optexe -O2 '" + srcPath.string() +
+                                                    "' --entry /main -o '" + binPath.string() + "'",
+                                                shardScratch("build_vi32"));
+  INFO("build err: " << buildRes.err);
+  REQUIRE(buildRes.exitCode == 0);
+
+  const CliRunResult gpuRun = runShellCommand("PRIMESTRUCT_GPU_STATS=1 '" + binPath.string() + "'",
+                                              shardScratch("run_vi32_gpu"));
+  REQUIRE(gpuRun.exitCode == 0);
+  CHECK(gpuRun.out == "64\n");
+#if defined(__APPLE__)
+  CHECK(gpuRun.err.find("metal_dispatches=1 cpu_fallbacks=0") != std::string::npos);
+#endif
+}
+
 TEST_SUITE_END();

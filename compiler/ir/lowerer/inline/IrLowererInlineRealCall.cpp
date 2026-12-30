@@ -1,5 +1,6 @@
 #include "core/IrLowererFunctionEmitter.h"
 #include "inline/IrLowererInlineRealCall.h"
+#include "statements/IrLowererComputeLowerContext.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -39,6 +40,12 @@
 namespace primec::ir_lowerer {
 
 bool prepareRealCall(const InlineCallContext &context, std::optional<uint64_t> &addressAbiCallImm) {
+  // Always inline helper calls inside standalone `[compute]` kernels so the
+  // MSL translator receives one self-contained kernel body with zero real calls.
+  if (ComputeLowerContext *ctx = ComputeLowerContext::active();
+      ctx != nullptr && (ctx->insideComputeKernel || ctx->insideDispatchWrapper)) {
+    return true;
+  }
   const HirDefinitionView &callee = context.callee;
   auto &setupStage = context.setupStage;
   auto &error = context.error;

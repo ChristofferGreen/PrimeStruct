@@ -483,6 +483,34 @@ struct IrShaderInfo {
   uint32_t varyingFloats = 0;
 };
 
+enum class IrComputeParamKind : uint8_t {
+  None = 0,
+  Buffer = 1,
+  Scalar = 2,
+};
+
+struct IrComputeParamInfo {
+  IrComputeParamKind kind = IrComputeParamKind::None;
+  IrValueType elemType = IrValueType::Void;
+};
+
+// In-memory metadata for `[compute workgroup_size(wx, wy, wz)]` functions
+// (not serialized in `.psir` binaries).
+struct IrComputeInfo {
+  bool isCompute = false;
+  uint32_t workgroupX = 1;
+  uint32_t workgroupY = 1;
+  uint32_t workgroupZ = 1;
+  std::vector<IrComputeParamInfo> params;
+};
+
+// In-memory metadata on a generated dispatch wrapper function pointing at the
+// lowered `[compute]` kernel function in the same module.
+struct IrComputeDispatchInfo {
+  bool isDispatchWrapper = false;
+  std::string kernelFunctionName;
+};
+
 struct IrFunction {
   std::string name;
   IrExecutionMetadata metadata;
@@ -511,6 +539,9 @@ struct IrFunction {
   std::vector<IrValueType> localTypes;
   // Optional in-memory shader descriptor info (not serialized).
   IrShaderInfo shaderInfo;
+  // Optional in-memory compute kernel / dispatch metadata (not serialized).
+  IrComputeInfo computeInfo;
+  IrComputeDispatchInfo computeDispatchInfo;
 };
 
 // Primitive value kinds that can cross the host boundary of a CallHost.

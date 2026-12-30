@@ -190,7 +190,9 @@ LocalInfo::ValueKind inferArrayElementValueKind(
     return LocalInfo::ValueKind::Unknown;
   }
   if (expr.kind() == HirExprKind::Call) {
-    if (!expr.isMethodCall && isSimpleCallName(expr, "readback") && expr.args().size() == 1) {
+    if (!expr.isMethodCall &&
+        (isSimpleCallName(expr, "readback") || isSimpleCallName(expr, "readback_vector")) &&
+        expr.args().size() == 1) {
       LocalInfo::ValueKind bufferKind = inferBufferElementKind(expr.args().front(), localsIn);
       if (bufferKind != LocalInfo::ValueKind::Unknown && bufferKind != LocalInfo::ValueKind::String) {
         return bufferKind;

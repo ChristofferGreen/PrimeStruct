@@ -440,7 +440,8 @@ bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
       if (base == "Buffer" &&
           (normalizedMethodName == "count" || normalizedMethodName == "empty" ||
            normalizedMethodName == "is_valid" || normalizedMethodName == "readback" ||
-           normalizedMethodName == "load" || normalizedMethodName == "store")) {
+           normalizedMethodName == "readback_vector" || normalizedMethodName == "load" ||
+           normalizedMethodName == "store")) {
         return setCollectionMethodTarget(preferredBufferMethodTarget(normalizedMethodName));
       }
       if (isKeyValueSurfaceTypeName(base) &&

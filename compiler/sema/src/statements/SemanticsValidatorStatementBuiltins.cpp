@@ -36,16 +36,21 @@ bool TypeCheckerStatements::validatePathSpaceComputeBuiltinStatement(
            kind == ReturnKind::Float32 || kind == ReturnKind::Float64 || kind == ReturnKind::Bool;
   };
   auto resolveArrayElemType = [&](const Expr &arg, std::string &elemType) -> bool {
+    auto isArrayOrVectorType = [](const std::string &typeName) {
+      const std::string normalized = normalizeBindingTypeName(typeName);
+      return normalized == "array" || normalized == "vector";
+    };
     if (arg.kind() == Expr::Kind::Name) {
       if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
-        if (paramBinding->typeName == "array" && !paramBinding->typeTemplateArg.empty()) {
+        if (isArrayOrVectorType(paramBinding->typeName) && !paramBinding->typeTemplateArg.empty()) {
           elemType = paramBinding->typeTemplateArg;
           return true;
         }
       }
       auto itLocal = locals.find(arg.name());
       if (itLocal != locals.end()) {
-        if (itLocal->second.typeName == "array" && !itLocal->second.typeTemplateArg.empty()) {
+        if (isArrayOrVectorType(itLocal->second.typeName) &&
+            !itLocal->second.typeTemplateArg.empty()) {
           elemType = itLocal->second.typeTemplateArg;
           return true;
         }
@@ -56,8 +61,8 @@ bool TypeCheckerStatements::validatePathSpaceComputeBuiltinStatement(
       if (state_.defMap.find(nameResolver_.resolveCalleePath(arg)) != state_.defMap.end()) {
         return false;
       }
-      if (getBuiltinCollectionName(arg, collection) && collection == "array" &&
-          arg.templateArgs().size() == 1) {
+      if (getBuiltinCollectionName(arg, collection) &&
+          (collection == "array" || collection == "vector") && arg.templateArgs().size() == 1) {
         elemType = arg.templateArgs().front();
         return true;
       }
@@ -289,6 +294,51 @@ bool TypeCheckerStatements::validatePathSpaceComputeBuiltinStatement(
     ReturnKind valueKind = inference_.inferExprReturnKind(stmt.args()[2], params, locals);
     if (valueKind != ReturnKind::Unknown && valueKind != elemKind) {
       return failStatementDiagnostic("buffer_store value type mismatch");
+    }
+    return true;
+  }
+
+  if (isSimpleCallName(stmt, "atomic_add_f32") || isSimpleCallName(stmt, "atomic_add_i32")) {
+    handled = true;
+    const bool isFloat = isSimpleCallName(stmt, "atomic_add_f32");
+    const std::string callLabel = isFloat ? "atomic_add_f32" : "atomic_add_i32";
+    const ReturnKind expectedElem = isFloat ? ReturnKind::Float32 : ReturnKind::Int;
+    if (!state_.currentValidationState.context.definitionIsCompute) {
+      return failStatementDiagnostic(callLabel + " requires a compute definition");
+    }
+    if (hasNamedArguments(stmt.argNames())) {
+      return failStatementDiagnostic("named arguments not supported for builtin calls");
+    }
+    if (!stmt.templateArgs().empty()) {
+      return failStatementDiagnostic(callLabel + " does not accept template arguments");
+    }
+    if (stmt.args().size() != 3) {
+      return failStatementDiagnostic(callLabel + " requires buffer, index, and delta arguments");
+    }
+    if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
+      return failStatementDiagnostic(callLabel + " does not accept block arguments");
+    }
+    if (!exprs_.validateExpr(params, locals, stmt.args()[0]) ||
+        !exprs_.validateExpr(params, locals, stmt.args()[1]) ||
+        !exprs_.validateExpr(params, locals, stmt.args()[2])) {
+      return false;
+    }
+    std::string elemType;
+    if (!resolveBufferElemType(stmt.args()[0], elemType)) {
+      return failStatementDiagnostic(callLabel + " requires Buffer input");
+    }
+    ReturnKind elemKind = returnKindForTypeName(elemType);
+    if (elemKind != expectedElem) {
+      return failStatementDiagnostic(callLabel +
+                                     (isFloat ? " requires Buffer<f32>" : " requires Buffer<i32>"));
+    }
+    ReturnKind indexKind = inference_.inferExprReturnKind(stmt.args()[1], params, locals);
+    if (!isIntegerKind(indexKind)) {
+      return failStatementDiagnostic(callLabel + " requires integer index");
+    }
+    ReturnKind valueKind = inference_.inferExprReturnKind(stmt.args()[2], params, locals);
+    if (valueKind != ReturnKind::Unknown && valueKind != expectedElem) {
+      return failStatementDiagnostic(callLabel + " value type mismatch");
     }
     return true;
   }

@@ -406,6 +406,10 @@ bool NameResolver::resolveInferMethodCallPath(
       resolvedOut = preferredBufferMethodTargetForCall(params, locals, receiver, "readback");
       return !resolvedOut.empty();
     }
+    if (normalizedMethodName == "readback_vector" && collectionTypePath == "/Buffer") {
+      resolvedOut = preferredBufferMethodTargetForCall(params, locals, receiver, "readback_vector");
+      return !resolvedOut.empty();
+    }
     if (normalizedMethodName == "load" && collectionTypePath == "/Buffer") {
       resolvedOut = preferredBufferMethodTargetForCall(params, locals, receiver, "load");
       return !resolvedOut.empty();

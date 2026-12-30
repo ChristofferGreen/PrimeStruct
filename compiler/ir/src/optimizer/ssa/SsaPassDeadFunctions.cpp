@@ -30,6 +30,15 @@ bool runDeadFunctionsSsaModule(SsaModule &module,
     const size_t current = worklist.back();
     worklist.pop_back();
     const SsaFunction &function = module.functions[current];
+    if (function.computeDispatchInfo.isDispatchWrapper) {
+      for (size_t k = 0; k < functionCount; ++k) {
+        if (!reachable[k] &&
+            module.functions[k].name == function.computeDispatchInfo.kernelFunctionName) {
+          reachable[k] = true;
+          worklist.push_back(k);
+        }
+      }
+    }
     if (function.isImport || function.blocks.empty()) {
       continue;
     }

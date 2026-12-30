@@ -25,6 +25,11 @@ enum class BufferStoreStatementEmitResult {
   Emitted,
   Error,
 };
+enum class AtomicAddStatementEmitResult {
+  NotMatched,
+  Emitted,
+  Error,
+};
 enum class DispatchStatementEmitResult {
   NotMatched,
   Emitted,
@@ -52,6 +57,13 @@ tryEmitBufferStoreStatement(const HirExprView &stmt,
                             const Int32ProviderFn &allocTempLocal,
                             std::vector<IrInstruction> &instructions,
                             std::string &error);
+AtomicAddStatementEmitResult tryEmitAtomicAddStatement(const HirExprView &stmt,
+                                                       const LocalMap &localsIn,
+                                                       const ExprLocalsValueKindFn &inferExprKind,
+                                                       const ExprLocalsPredicateFn &emitExpr,
+                                                       const Int32ProviderFn &allocTempLocal,
+                                                       std::vector<IrInstruction> &instructions,
+                                                       std::string &error);
 DispatchStatementEmitResult tryEmitDispatchStatement(
     const HirExprView &stmt,
     const LocalMap &localsIn,

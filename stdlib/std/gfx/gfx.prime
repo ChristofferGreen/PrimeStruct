@@ -402,6 +402,11 @@ namespace std {
     return(/std/gpu/readback(self))
   }
 
+  [public effects(gpu_dispatch, heap_alloc), return<vector<T>>]
+  /Buffer/readback_vector<T>([Buffer<T>] self) {
+    return(/std/gpu/readback_vector(self))
+  }
+
   [public return<T> effects(none)]
   /Buffer/load<T>([Buffer<T>] self, [i32] index) {
     return(/std/gpu/buffer_load(self, index))

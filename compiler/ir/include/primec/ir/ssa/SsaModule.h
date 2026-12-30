@@ -136,6 +136,9 @@ struct SsaFunction {
   bool droppedUnreachableCode = false;
   // Optional in-memory shader descriptor info copied from IrFunction.
   IrShaderInfo shaderInfo;
+  // Optional in-memory compute kernel / dispatch metadata copied from IrFunction.
+  IrComputeInfo computeInfo;
+  IrComputeDispatchInfo computeDispatchInfo;
 
   // Appends a value of `type` defined as parameter `index` of `block` or as the result of instruction `index`, and
   // returns its id.

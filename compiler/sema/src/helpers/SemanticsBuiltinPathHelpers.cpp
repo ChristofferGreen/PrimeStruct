@@ -296,9 +296,11 @@ static bool isRootBuiltinNameUncached(const std::string &name) {
          normalized == "print" || normalized == "print_line" || normalized == "print_error" ||
          normalized == "print_line_error" || normalized == "notify" || normalized == "insert" ||
          normalized == "take" ||
-         (isStdGpuQualified && (normalized == "dispatch" || normalized == "buffer" ||
-                                normalized == "upload" || normalized == "readback" ||
-                                normalized == "buffer_load" || normalized == "buffer_store"));
+         (isStdGpuQualified &&
+          (normalized == "dispatch" || normalized == "buffer" || normalized == "upload" ||
+           normalized == "readback" || normalized == "readback_vector" ||
+           normalized == "buffer_load" || normalized == "buffer_store" ||
+           normalized == "atomic_add_f32" || normalized == "atomic_add_i32"));
 }
 
 bool isRootBuiltinName(const std::string &name) {

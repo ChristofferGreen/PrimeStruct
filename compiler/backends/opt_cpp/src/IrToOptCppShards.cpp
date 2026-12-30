@@ -10,6 +10,7 @@
 
 #include "IrToCppHostImports.h"
 #include "IrToOptCppCallbacks.h"
+#include "IrToOptCppComputeMetal.h"
 #include "IrToOptCppFieldCopies.h"
 #include "IrToOptCppNames.h"
 #include "IrToOptCppRuntime.h"
@@ -319,9 +320,10 @@ bool emitOptCppSharded(const SsaModule &module,
   if (foreignChecks != nullptr && !foreignChecks->foreignStructChecks.empty()) {
     header << optCppForeignStructHeaders(*foreignChecks);
   }
-  header << optCppRuntimeHeaders() << hostImportDeclarations(module.hostImports)
-         << foreignImportDeclarations(module.foreignImports)
-         << VmHeapCoreSource << "\n"
+  header << optCppRuntimeHeaders();
+  optcpp::emitComputeMetalHeaders(header, module);
+  header << hostImportDeclarations(module.hostImports)
+         << foreignImportDeclarations(module.foreignImports) << VmHeapCoreSource << "\n"
          << VmTextBlockSizeSource << "\n"
          << VmTextHeapSource << "\n"
          << VmHeapArenasSource << "\n"
@@ -362,6 +364,7 @@ bool emitOptCppSharded(const SsaModule &module,
   emitIndirectCallDeclarations(header, module);
   optcpp::emitCallbackDeclarations(header, module);
   optcpp::emitShaderRuntimePreamble(header, module, /*externSampler=*/true);
+  optcpp::emitComputeMetalDeclarations(header, module);
   header << "#define PS_L(index) ((psBase + UINT64_C(index)) * PsSlotBytes)\n"
          << optcpp::FieldCopyMacro << "\n";
   out.sharedHeader = header.str();
@@ -396,6 +399,7 @@ bool emitOptCppSharded(const SsaModule &module,
   emitIndirectCallDefinitions(runtime, module);
   optcpp::emitCallbackRuntime(runtime, module);
   optcpp::emitShaderSamplerDefinition(runtime, module);
+  optcpp::emitComputeMetalRuntime(runtime, module);
   if (!optcpp::emitShaderDescriptors(runtime, module, error)) {
     return false;
   }
@@ -437,13 +441,24 @@ bool emitOptCppSharded(const SsaModule &module,
       if (optcpp::tryEmitShaderTextureSampleOverride(unit, module, fnIndex)) {
         continue;
       }
+      if (optcpp::tryEmitComputeSyncOverride(unit, module, fnIndex)) {
+        continue;
+      }
       std::ostringstream functionText;
       optcpp::SsaFunctionEmitter emitter(module, fnIndex, usesTasks, functionText, sourceMapPtr);
       if (!emitter.emit(error)) {
         return false;
       }
       bool usedFieldCopies = false;
-      unit << optcpp::compactFieldCopies(functionText.str(), usedFieldCopies);
+      std::string compacted = optcpp::compactFieldCopies(functionText.str(), usedFieldCopies);
+      const std::string prelude = optcpp::computeDispatchWrapperPrelude(module, fnIndex);
+      if (!prelude.empty()) {
+        const size_t brace = compacted.find("{\n");
+        if (brace != std::string::npos) {
+          compacted.insert(brace + 2, prelude);
+        }
+      }
+      unit << compacted;
     }
     out.funcUnits.push_back(unit.str());
   }

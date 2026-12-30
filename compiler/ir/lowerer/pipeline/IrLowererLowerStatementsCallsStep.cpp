@@ -1092,6 +1092,25 @@ bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
     return true;
   }
 
+  const auto atomicAddResult = tryEmitAtomicAddStatement(
+      stmt,
+      localsIn,
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
+        return input.inferExprKind(valueExpr, valueLocals);
+      },
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
+        return input.emitExpr(valueExpr, valueLocals);
+      },
+      [&]() { return input.allocTempLocal(); },
+      instructions,
+      errorOut);
+  if (atomicAddResult == AtomicAddStatementEmitResult::Error) {
+    return false;
+  }
+  if (atomicAddResult == AtomicAddStatementEmitResult::Emitted) {
+    return true;
+  }
+
   const auto dispatchResult = tryEmitDispatchStatement(
       stmt,
       localsIn,

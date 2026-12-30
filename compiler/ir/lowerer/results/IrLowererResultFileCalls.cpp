@@ -1,5 +1,8 @@
 #include "core/IrLowererFunctionEmitter.h"
 #include "results/IrLowererResultFileCalls.h"
+#include "core/IrLowererHirBindingTypes.h"
+#include "core/IrLowererHirFacts.h"
+#include "statements/IrLowererComputeLowerContext.h"
 #include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
@@ -300,6 +303,200 @@ tryGpuBuiltin(const ResultFileCallServices &s, const HirExprView &expr, const Lo
 RuleResult tryUploadReadback(const ResultFileCallServices &s,
                              const HirExprView &expr,
                              const LocalMap &localsIn) {
+  auto isVectorUploadArg = [&](const HirExprView &arg) -> bool {
+    if (arg.kind() == HirExprKind::Name) {
+      auto it = localsIn.find(arg.name());
+      if (it != localsIn.end() && it->second.kind == LocalInfo::Kind::Vector) {
+        return true;
+      }
+    }
+    if (arg.kind() == HirExprKind::Call) {
+      std::string collection;
+      if (getBuiltinCollectionName(arg, collection) && collection == "vector") {
+        return true;
+      }
+    }
+    if (hasHirPublishedFacts() && arg.semanticNodeId != 0) {
+      std::string factTypeText;
+      if (findHirBindingFactTypeText(arg, factTypeText) ||
+          findHirLocalAutoTypeText(arg, factTypeText)) {
+        const std::string trimmed = trimTemplateTypeText(factTypeText);
+        if (trimmed.rfind("vector<", 0) == 0 || trimmed.rfind("/std/collections/vector<", 0) == 0 ||
+            trimmed.rfind("std/collections/vector<", 0) == 0) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  auto emitLoopCopySlots = [&](int32_t srcBaseLocal,
+                               int32_t srcOffsetSlots,
+                               int32_t dstBaseLocal,
+                               int32_t dstOffsetSlots,
+                               int32_t countLocal) {
+    auto emit = instructionEmitter(s);
+    auto allocTemp = tempAllocator(s);
+    const int32_t idxLocal = allocTemp();
+    emit(IrOpcode::PushI32, 0);
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(idxLocal));
+    const size_t checkPos = s.setupStage.function.instructions.size();
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(idxLocal));
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+    emit(IrOpcode::CmpLtI32, 0);
+    const size_t exitJumpPos = s.setupStage.function.instructions.size();
+    emit(IrOpcode::JumpIfZero, 0);
+
+    // dst[dstOffset + idx] = src[srcOffset + idx]
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dstBaseLocal));
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(idxLocal));
+    if (dstOffsetSlots != 0) {
+      emit(IrOpcode::PushI32, static_cast<uint64_t>(dstOffsetSlots));
+      emit(IrOpcode::AddI32, 0);
+    }
+    emit(IrOpcode::PushI32, static_cast<uint64_t>(IrSlotBytesI32));
+    emit(IrOpcode::MulI32, 0);
+    emit(IrOpcode::AddI64, 0);
+
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(srcBaseLocal));
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(idxLocal));
+    if (srcOffsetSlots != 0) {
+      emit(IrOpcode::PushI32, static_cast<uint64_t>(srcOffsetSlots));
+      emit(IrOpcode::AddI32, 0);
+    }
+    emit(IrOpcode::PushI32, static_cast<uint64_t>(IrSlotBytesI32));
+    emit(IrOpcode::MulI32, 0);
+    emit(IrOpcode::AddI64, 0);
+    emit(IrOpcode::LoadIndirect, 0);
+    emit(IrOpcode::StoreIndirect, 0);
+    emit(IrOpcode::Pop, 0);
+
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(idxLocal));
+    emit(IrOpcode::PushI32, 1);
+    emit(IrOpcode::AddI32, 0);
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(idxLocal));
+    emit(IrOpcode::Jump, static_cast<uint64_t>(checkPos));
+    const size_t endPos = s.setupStage.function.instructions.size();
+    s.setupStage.function.instructions[exitJumpPos].imm =
+        static_cast<uint64_t>(static_cast<int32_t>(endPos));
+  };
+
+  if (expr.kind() == HirExprKind::Call && isSimpleCallName(expr, "upload") &&
+      expr.args().size() == 1 && isVectorUploadArg(expr.args().front())) {
+    auto emit = instructionEmitter(s);
+    auto allocTemp = tempAllocator(s);
+    const int32_t vecPtrLocal = allocTemp();
+    if (!expressionEmitter(s)(expr.args().front(), localsIn)) {
+      return false;
+    }
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(vecPtrLocal));
+
+    // vector<T> layout: slot 1 = count, slot 2 = capacity, slot 3 = data, slot 4 = ownsData
+    const int32_t countLocal = allocTemp();
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(vecPtrLocal));
+    emit(IrOpcode::PushI64, static_cast<uint64_t>(IrSlotBytes));
+    emit(IrOpcode::AddI64, 0);
+    emit(IrOpcode::LoadIndirect, 0);
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(countLocal));
+
+    const int32_t srcDataLocal = allocTemp();
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(vecPtrLocal));
+    emit(IrOpcode::PushI64, static_cast<uint64_t>(3 * IrSlotBytes));
+    emit(IrOpcode::AddI64, 0);
+    emit(IrOpcode::LoadIndirect, 0);
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(srcDataLocal));
+
+    const int32_t bufPtrLocal = allocTemp();
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+    emit(IrOpcode::PushI32, 1);
+    emit(IrOpcode::AddI32, 0);
+    emit(IrOpcode::HeapAlloc, 0);
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(bufPtrLocal));
+
+    // Write Buffer count header at slot 0.
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+    emit(IrOpcode::StoreIndirect, 0);
+    emit(IrOpcode::Pop, 0);
+
+    emitLoopCopySlots(srcDataLocal, 0, bufPtrLocal, 1, countLocal);
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
+    return true;
+  }
+
+  if (expr.kind() == HirExprKind::Call && isSimpleCallName(expr, "readback_vector") &&
+      expr.args().size() == 1) {
+    auto emit = instructionEmitter(s);
+    auto allocTemp = tempAllocator(s);
+    const int32_t bufPtrLocal = allocTemp();
+    if (!expressionEmitter(s)(expr.args().front(), localsIn)) {
+      return false;
+    }
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(bufPtrLocal));
+
+    if (ComputeLowerContext *ctx = ComputeLowerContext::active()) {
+      ctx->usedGpuSync = true;
+      emit(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
+      emit(IrOpcode::CallVoid, taggedGpuCallImm(GpuSyncCallTag));
+    }
+
+    const int32_t countLocal = allocTemp();
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
+    emit(IrOpcode::LoadIndirect, 0);
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(countLocal));
+
+    const int32_t dstDataLocal = allocTemp();
+    emit(IrOpcode::PushI64, 0);
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(dstDataLocal));
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+    emit(IrOpcode::PushI32, 0);
+    emit(IrOpcode::CmpGtI32, 0);
+    const size_t skipAllocJump = s.setupStage.function.instructions.size();
+    emit(IrOpcode::JumpIfZero, 0);
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+    emit(IrOpcode::HeapAlloc, 0);
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(dstDataLocal));
+    const size_t afterAllocPos = s.setupStage.function.instructions.size();
+    s.setupStage.function.instructions[skipAllocJump].imm =
+        static_cast<uint64_t>(static_cast<int32_t>(afterAllocPos));
+
+    emitLoopCopySlots(bufPtrLocal, 1, dstDataLocal, 0, countLocal);
+
+    // Construct 5-slot vector<T> record: slot 1 = count, 2 = capacity, 3 = data, 4 = ownsData.
+    const int32_t vecBaseLocal = s.setupStage.nextLocal;
+    s.setupStage.nextLocal += 5;
+    emit(IrOpcode::PushI32, 0);
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(vecBaseLocal));
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(vecBaseLocal + 1));
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(vecBaseLocal + 2));
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dstDataLocal));
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(vecBaseLocal + 3));
+    emit(IrOpcode::PushI32, 1);
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(vecBaseLocal + 4));
+    emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(vecBaseLocal));
+    return true;
+  }
+
+  if (expr.kind() == HirExprKind::Call && isSimpleCallName(expr, "readback") &&
+      expr.args().size() == 1) {
+    if (ComputeLowerContext *ctx = ComputeLowerContext::active()) {
+      auto emit = instructionEmitter(s);
+      auto allocTemp = tempAllocator(s);
+      const int32_t bufPtrLocal = allocTemp();
+      if (!expressionEmitter(s)(expr.args().front(), localsIn)) {
+        return false;
+      }
+      emit(IrOpcode::StoreLocal, static_cast<uint64_t>(bufPtrLocal));
+      ctx->usedGpuSync = true;
+      emit(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
+      emit(IrOpcode::CallVoid, taggedGpuCallImm(GpuSyncCallTag));
+      emit(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
+      return true;
+    }
+  }
+
   const auto result = runLowerExprEmitUploadReadbackPassthroughStep(expr,
                                                                     localsIn,
                                                                     s.emitUploadPassthroughCall,

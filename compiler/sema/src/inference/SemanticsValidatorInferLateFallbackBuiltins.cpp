@@ -518,8 +518,9 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     return finish(ReturnKind::Unknown);
   }
 
-  if (!expr.isMethodCall && (isSimpleCallName(expr, "buffer") || isSimpleCallName(expr, "upload") ||
-                             isSimpleCallName(expr, "readback"))) {
+  if (!expr.isMethodCall &&
+      (isSimpleCallName(expr, "buffer") || isSimpleCallName(expr, "upload") ||
+       isSimpleCallName(expr, "readback") || isSimpleCallName(expr, "readback_vector"))) {
     return finish(ReturnKind::Array);
   }
 
