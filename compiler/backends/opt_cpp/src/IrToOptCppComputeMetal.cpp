@@ -12,6 +12,7 @@ namespace primec::optcpp {
 namespace {
 
 constexpr const char *kGpuSyncFnName = "/__ps_gpu_sync";
+constexpr const char *kGpuHasRaytracingFnName = "/__ps_gpu_has_raytracing";
 
 int findKernelIndexByName(const SsaModule &module, const std::string &name) {
   for (size_t i = 0; i < module.functions.size(); ++i) {
@@ -57,7 +58,7 @@ uint32_t elemKindCode(IrValueType type) {
 bool moduleHasCompute(const SsaModule &module) {
   for (const SsaFunction &fn : module.functions) {
     if (fn.computeInfo.isCompute || fn.computeDispatchInfo.isDispatchWrapper ||
-        fn.name == kGpuSyncFnName) {
+        fn.name == kGpuSyncFnName || fn.name == kGpuHasRaytracingFnName) {
       return true;
     }
   }
@@ -93,7 +94,8 @@ void emitComputeMetalDeclarations(std::ostringstream &source, const SsaModule &m
     return;
   }
   source << "void ps_gpu_sync(Rt &rt);\n"
-         << "void ps_gpu_sync_buffer(Rt &rt, uint64_t bufAddr);\n";
+         << "void ps_gpu_sync_buffer(Rt &rt, uint64_t bufAddr);\n"
+         << "bool ps_gpu_has_raytracing();\n";
   for (size_t i = 0; i < module.functions.size(); ++i) {
     if (!module.functions[i].computeInfo.isCompute) {
       continue;
@@ -125,8 +127,17 @@ struct PsMtlSize {
   unsigned long depth;
 };
 
+struct PsMtlAccelSizes {
+  unsigned long accelerationStructureSize;
+  unsigned long buildScratchBufferSize;
+  unsigned long refitScratchBufferSize;
+};
+
 struct PsGpuCachedBuffer {
   id mtlBuffer = nullptr;
+  id accelStruct = nullptr;
+  uint32_t accelTriCount = 0;
+  bool accelNeedsRebuild = true;
   uint32_t count = 0;
   uint32_t elemKind = 0; // 0 = i32, 1 = f32, 2 = bool
   bool dirtyOnGpu = false;
@@ -135,10 +146,13 @@ struct PsGpuCachedBuffer {
 struct PsGpuMetalState {
   bool initialized = false;
   bool available = false;
+  bool supportsRaytracing = false;
+  bool hwRtEnabled = true;
   bool statsEnabled = false;
   bool statsRegistered = false;
   uint64_t metalDispatches = 0;
   uint64_t cpuFallbacks = 0;
+  uint64_t hwRtDispatches = 0;
   id device = nullptr;
   id commandQueue = nullptr;
   id activeCmdBuf = nullptr;
@@ -149,8 +163,10 @@ struct PsGpuMetalState {
 
   static void printStatsAtExit();
   void ensureInit();
+  bool hasRaytracing() const { return available && supportsRaytracing && hwRtEnabled; }
   id getOrCompilePipeline(uint64_t kernelId, const char *mslSource);
   id acquireBuffer(Rt &rt, uint64_t bufAddr, uint32_t elemKind, uint32_t &countOut);
+  id acquireTriangleAccelStruct(Rt &rt, uint64_t bufAddr, id mtlBuf, uint32_t floatCount);
   id ensureCommandBuffer();
   void stepCommandBufferChunk();
   void flushAll(Rt &rt);
@@ -164,10 +180,12 @@ inline PsGpuMetalState &ps_gpu_state() {
 inline void PsGpuMetalState::printStatsAtExit() {
   const PsGpuMetalState &s = ps_gpu_state();
   if (s.statsEnabled) {
-    std::fprintf(stderr,
-                 "[primestruct-gpu] metal_dispatches=%llu cpu_fallbacks=%llu\n",
-                 static_cast<unsigned long long>(s.metalDispatches),
-                 static_cast<unsigned long long>(s.cpuFallbacks));
+    std::fprintf(
+        stderr,
+        "[primestruct-gpu] metal_dispatches=%llu cpu_fallbacks=%llu hw_rt_dispatches=%llu\n",
+        static_cast<unsigned long long>(s.metalDispatches),
+        static_cast<unsigned long long>(s.cpuFallbacks),
+        static_cast<unsigned long long>(s.hwRtDispatches));
     std::fflush(stderr);
   }
 }
@@ -185,6 +203,8 @@ inline void PsGpuMetalState::ensureInit() {
       std::atexit(&PsGpuMetalState::printStatsAtExit);
     }
   }
+  const char *hwrtEnv = std::getenv("PRIMESTRUCT_GPU_HWRT");
+  hwRtEnabled = !(hwrtEnv != nullptr && std::string(hwrtEnv) == "0");
   const char *gpuEnv = std::getenv("PRIMESTRUCT_GPU");
   if (gpuEnv != nullptr && std::string(gpuEnv) == "cpu") {
     available = false;
@@ -198,6 +218,10 @@ inline void PsGpuMetalState::ensureInit() {
   commandQueue = reinterpret_cast<id (*)(id, SEL)>(objc_msgSend)(
       device, sel_registerName("newCommandQueue"));
   available = (commandQueue != nullptr);
+  if (available) {
+    supportsRaytracing = reinterpret_cast<bool (*)(id, SEL)>(objc_msgSend)(
+        device, sel_registerName("supportsRaytracing"));
+  }
 }
 
 inline id PsGpuMetalState::getOrCompilePipeline(uint64_t kernelId, const char *mslSource) {
@@ -261,6 +285,10 @@ inline id PsGpuMetalState::acquireBuffer(Rt &rt,
 
   auto it = buffers.find(bufAddr);
   if (it == buffers.end() || it->second.count != count) {
+    if (it != buffers.end() && it->second.accelStruct != nullptr) {
+      reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(
+          it->second.accelStruct, sel_registerName("release"));
+    }
     // MTLResourceStorageModeShared = 0ul
     id mtlBuf = reinterpret_cast<id (*)(id, SEL, unsigned long, unsigned long)>(objc_msgSend)(
         device, sel_registerName("newBufferWithLength:options:"), byteLen, 0ul);
@@ -272,6 +300,7 @@ inline id PsGpuMetalState::acquireBuffer(Rt &rt,
     entry.count = count;
     entry.elemKind = elemKind;
     entry.dirtyOnGpu = false;
+    entry.accelNeedsRebuild = true;
     it = buffers.insert_or_assign(bufAddr, entry).first;
   }
   if (!it->second.dirtyOnGpu) {
@@ -283,8 +312,116 @@ inline id PsGpuMetalState::acquireBuffer(Rt &rt,
           *ps_resolve(rt, nullptr, 0, 0, bufAddr + static_cast<uint64_t>(1u + i) * PsSlotBytes);
       dst[i] = static_cast<uint32_t>(slotVal);
     }
+    it->second.accelNeedsRebuild = true;
   }
   return it->second.mtlBuffer;
+}
+
+inline id PsGpuMetalState::acquireTriangleAccelStruct(Rt &,
+                                                      uint64_t bufAddr,
+                                                      id mtlBuf,
+                                                      uint32_t floatCount) {
+  auto it = buffers.find(bufAddr);
+  if (it == buffers.end() || mtlBuf == nullptr) {
+    return nullptr;
+  }
+  const uint32_t triCount = floatCount / 9u;
+  if (it->second.accelStruct != nullptr && it->second.accelTriCount == triCount &&
+      !it->second.accelNeedsRebuild) {
+    return it->second.accelStruct;
+  }
+  void *pool = objc_autoreleasePoolPush();
+  id vbuf = mtlBuf;
+  id tempBuf = nullptr;
+  uint32_t effTriCount = triCount;
+  if (effTriCount == 0u) {
+    effTriCount = 1u;
+    tempBuf = reinterpret_cast<id (*)(id, SEL, unsigned long, unsigned long)>(objc_msgSend)(
+        device, sel_registerName("newBufferWithLength:options:"), 36ul, 0ul);
+    if (tempBuf == nullptr) {
+      objc_autoreleasePoolPop(pool);
+      return nullptr;
+    }
+    void *ptr = reinterpret_cast<void *(*)(id, SEL)>(objc_msgSend)(
+        tempBuf, sel_registerName("contents"));
+    auto *fp = static_cast<float *>(ptr);
+    for (int k = 0; k < 9; ++k) {
+      fp[k] = 0.0f;
+    }
+    vbuf = tempBuf;
+  }
+  Class triDescCls = objc_getClass("MTLAccelerationStructureTriangleGeometryDescriptor");
+  id geomDesc = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(
+      triDescCls, sel_registerName("descriptor"));
+  reinterpret_cast<void (*)(id, SEL, id)>(objc_msgSend)(
+      geomDesc, sel_registerName("setVertexBuffer:"), vbuf);
+  reinterpret_cast<void (*)(id, SEL, unsigned long)>(objc_msgSend)(
+      geomDesc, sel_registerName("setVertexBufferOffset:"), 0ul);
+  reinterpret_cast<void (*)(id, SEL, unsigned long)>(objc_msgSend)(
+      geomDesc, sel_registerName("setVertexStride:"), 12ul);
+  reinterpret_cast<void (*)(id, SEL, unsigned long)>(objc_msgSend)(
+      geomDesc, sel_registerName("setTriangleCount:"), static_cast<unsigned long>(effTriCount));
+  reinterpret_cast<void (*)(id, SEL, bool)>(objc_msgSend)(
+      geomDesc, sel_registerName("setOpaque:"), true);
+
+  Class primDescCls = objc_getClass("MTLPrimitiveAccelerationStructureDescriptor");
+  id primDesc = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(
+      primDescCls, sel_registerName("descriptor"));
+  Class nsArrayCls = objc_getClass("NSArray");
+  id arr = reinterpret_cast<id (*)(Class, SEL, id)>(objc_msgSend)(
+      nsArrayCls, sel_registerName("arrayWithObject:"), geomDesc);
+  reinterpret_cast<void (*)(id, SEL, id)>(objc_msgSend)(
+      primDesc, sel_registerName("setGeometryDescriptors:"), arr);
+
+  const PsMtlAccelSizes sizes =
+      reinterpret_cast<PsMtlAccelSizes (*)(id, SEL, id)>(objc_msgSend)(
+          device, sel_registerName("accelerationStructureSizesWithDescriptor:"), primDesc);
+  const unsigned long scratchLen =
+      sizes.buildScratchBufferSize > 16ul ? sizes.buildScratchBufferSize : 16ul;
+  id accel = reinterpret_cast<id (*)(id, SEL, unsigned long)>(objc_msgSend)(
+      device, sel_registerName("newAccelerationStructureWithSize:"), sizes.accelerationStructureSize);
+  // MTLResourceStorageModePrivate = 2ul << 4 = 32ul
+  id scratch = reinterpret_cast<id (*)(id, SEL, unsigned long, unsigned long)>(objc_msgSend)(
+      device, sel_registerName("newBufferWithLength:options:"), scratchLen, 32ul);
+  if (accel == nullptr || scratch == nullptr) {
+    if (accel != nullptr) {
+      reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(accel, sel_registerName("release"));
+    }
+    if (scratch != nullptr) {
+      reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(scratch, sel_registerName("release"));
+    }
+    if (tempBuf != nullptr) {
+      reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(tempBuf, sel_registerName("release"));
+    }
+    objc_autoreleasePoolPop(pool);
+    return nullptr;
+  }
+  id cmdBuf = ensureCommandBuffer();
+  id accelEnc = reinterpret_cast<id (*)(id, SEL)>(objc_msgSend)(
+      cmdBuf, sel_registerName("accelerationStructureCommandEncoder"));
+  reinterpret_cast<void (*)(id, SEL, id, id, id, unsigned long)>(objc_msgSend)(
+      accelEnc,
+      sel_registerName("buildAccelerationStructure:descriptor:scratchBuffer:scratchBufferOffset:"),
+      accel,
+      primDesc,
+      scratch,
+      0ul);
+  reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(accelEnc, sel_registerName("endEncoding"));
+  reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(scratch, sel_registerName("release"));
+  if (tempBuf != nullptr) {
+    reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(tempBuf, sel_registerName("release"));
+  }
+  stepCommandBufferChunk();
+  objc_autoreleasePoolPop(pool);
+
+  if (it->second.accelStruct != nullptr) {
+    reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(
+        it->second.accelStruct, sel_registerName("release"));
+  }
+  it->second.accelStruct = accel;
+  it->second.accelTriCount = triCount;
+  it->second.accelNeedsRebuild = false;
+  return accel;
 }
 
 inline id PsGpuMetalState::ensureCommandBuffer() {
@@ -363,9 +500,16 @@ void ps_gpu_sync(Rt &rt) {
 void ps_gpu_sync_buffer(Rt &rt, uint64_t) {
   ps_gpu_sync(rt);
 }
+
+bool ps_gpu_has_raytracing() {
+  PsGpuMetalState &s = ps_gpu_state();
+  s.ensureInit();
+  return s.hasRaytracing();
+}
 #else
 void ps_gpu_sync(Rt &) {}
 void ps_gpu_sync_buffer(Rt &, uint64_t) {}
+bool ps_gpu_has_raytracing() { return false; }
 #endif
 )CPP";
 
@@ -377,7 +521,8 @@ void ps_gpu_sync_buffer(Rt &, uint64_t) {}
     }
     const IrComputeInfo &info = fn.computeInfo;
     std::string msl;
-    const bool hasMsl = tryEmitComputeMslSource(module, i, msl);
+    ComputeMslInfo mslInfo;
+    const bool hasMsl = tryEmitComputeMslSource(module, i, msl, &mslInfo);
 
     source << "bool " << kernelDispatchFnSymbol(i)
            << "(Rt &rt, uint64_t gx, uint64_t gy, uint64_t gz";
@@ -401,8 +546,14 @@ void ps_gpu_sync_buffer(Rt &, uint64_t) {}
            << "  if (!s.available) {\n"
            << "    s.cpuFallbacks++;\n"
            << "    return false;\n"
-           << "  }\n"
-           << "  const int32_t gxi = static_cast<int32_t>(static_cast<uint32_t>(gx));\n"
+           << "  }\n";
+    if (mslInfo.usesHardwareRaytracing) {
+      source << "  if (!s.hasRaytracing()) {\n"
+             << "    s.cpuFallbacks++;\n"
+             << "    return false;\n"
+             << "  }\n";
+    }
+    source << "  const int32_t gxi = static_cast<int32_t>(static_cast<uint32_t>(gx));\n"
            << "  const int32_t gyi = static_cast<int32_t>(static_cast<uint32_t>(gy));\n"
            << "  const int32_t gzi = static_cast<int32_t>(static_cast<uint32_t>(gz));\n"
            << "  if (gxi <= 0 || gyi <= 0 || gzi <= 0) {\n"
@@ -443,6 +594,11 @@ void ps_gpu_sync_buffer(Rt &, uint64_t) {}
                << "));\n";
       }
     }
+    for (const uint32_t bi : mslInfo.accelBufferParamIndices) {
+      source << "  id accel_" << bi << " = s.acquireTriangleAccelStruct(rt, p" << bi << ", buf_"
+             << bi << ", params.count_" << bi << ");\n"
+             << "  if (accel_" << bi << " == nullptr) { s.cpuFallbacks++; return false; }\n";
+    }
     source << "  void *psPool = objc_autoreleasePoolPush();\n"
            << "  id cmdBuf = s.ensureCommandBuffer();\n"
            << "  id encoder = reinterpret_cast<id (*)(id, SEL)>(objc_msgSend)(\n"
@@ -460,8 +616,15 @@ void ps_gpu_sync_buffer(Rt &, uint64_t) {}
               "objc_msgSend)(\n"
            << "      encoder, sel_registerName(\"setBytes:length:atIndex:\"), &params, "
               "sizeof(params), "
-           << bindIdx << "ul);\n"
-           << "  const unsigned long ugx = static_cast<unsigned long>(gxi);\n"
+           << bindIdx << "ul);\n";
+    uint32_t accelBindIdx = bindIdx + 1;
+    for (const uint32_t bi : mslInfo.accelBufferParamIndices) {
+      source << "  reinterpret_cast<void (*)(id, SEL, id, unsigned long)>(objc_msgSend)(\n"
+             << "      encoder, sel_registerName(\"setAccelerationStructure:atBufferIndex:\"), "
+                "accel_"
+             << bi << ", " << accelBindIdx++ << "ul);\n";
+    }
+    source << "  const unsigned long ugx = static_cast<unsigned long>(gxi);\n"
            << "  const unsigned long ugy = static_cast<unsigned long>(gyi);\n"
            << "  const unsigned long ugz = static_cast<unsigned long>(gzi);\n"
            << "  const unsigned long tw = ugx < " << info.workgroupX
@@ -483,8 +646,11 @@ void ps_gpu_sync_buffer(Rt &, uint64_t) {}
     }
     source << "  s.stepCommandBufferChunk();\n"
            << "  objc_autoreleasePoolPop(psPool);\n"
-           << "  s.metalDispatches++;\n"
-           << "  return true;\n"
+           << "  s.metalDispatches++;\n";
+    if (mslInfo.usesHardwareRaytracing) {
+      source << "  s.hwRtDispatches++;\n";
+    }
+    source << "  return true;\n"
            << "#else\n"
            << "  (void)rt; (void)gx; (void)gy; (void)gz;\n";
     for (size_t p = 0; p < info.params.size(); ++p) {
@@ -503,14 +669,21 @@ bool tryEmitComputeSyncOverride(std::ostringstream &source,
     return false;
   }
   const SsaFunction &fn = module.functions[fnIndex];
-  if (fn.name != kGpuSyncFnName || fn.parameterTypes.size() != 1) {
-    return false;
+  if (fn.name == kGpuSyncFnName && fn.parameterTypes.size() == 1) {
+    source << "uint64_t " << functionSymbol(fnIndex) << "(Rt &rt, uint64_t a0) {\n"
+           << "  ps_gpu_sync_buffer(rt, a0);\n"
+           << "  return 0;\n"
+           << "}\n\n";
+    return true;
   }
-  source << "uint64_t " << functionSymbol(fnIndex) << "(Rt &rt, uint64_t a0) {\n"
-         << "  ps_gpu_sync_buffer(rt, a0);\n"
-         << "  return 0;\n"
-         << "}\n\n";
-  return true;
+  if (fn.name == kGpuHasRaytracingFnName && fn.parameterTypes.empty()) {
+    source << "uint64_t " << functionSymbol(fnIndex) << "(Rt &rt) {\n"
+           << "  (void)rt;\n"
+           << "  return ps_gpu_has_raytracing() ? 1ull : 0ull;\n"
+           << "}\n\n";
+    return true;
+  }
+  return false;
 }
 
 std::string computeDispatchWrapperPrelude(const SsaModule &module, size_t fnIndex) {

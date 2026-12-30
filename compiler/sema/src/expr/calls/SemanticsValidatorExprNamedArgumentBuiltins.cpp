@@ -379,7 +379,9 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
       isSimpleCallName(expr, "buffer") || isSimpleCallName(expr, "upload") ||
       isSimpleCallName(expr, "readback") || isSimpleCallName(expr, "readback_vector") ||
       isSimpleCallName(expr, "buffer_load") || isSimpleCallName(expr, "buffer_store") ||
-      isSimpleCallName(expr, "atomic_add_f32") || isSimpleCallName(expr, "atomic_add_i32")) {
+      isSimpleCallName(expr, "atomic_add_f32") || isSimpleCallName(expr, "atomic_add_i32") ||
+      isSimpleCallName(expr, "has_raytracing") ||
+      isSimpleCallName(expr, "accel_intersect_triangles")) {
     isBuiltin = true;
   }
 

@@ -14,6 +14,8 @@ constexpr uint64_t GpuSyncCallTag = 4ull;
 constexpr uint64_t GpuAtomicAddF32CallTag = 5ull;
 constexpr uint64_t GpuAtomicAddI32CallTag = 6ull;
 constexpr uint64_t GpuDispatchCallTag = 7ull;
+constexpr uint64_t GpuHasRaytracingCallTag = 8ull;
+constexpr uint64_t GpuAccelIntersectTrianglesCallTag = 9ull;
 
 constexpr uint64_t taggedGpuCallImm(uint64_t tag, uint64_t index = 0) {
   return (tag << 32) | (index & 0xFFFFFFFFull);
@@ -37,6 +39,8 @@ struct ComputeLowerContext {
   bool usedGpuSync = false;
   bool usedAtomicAddF32 = false;
   bool usedAtomicAddI32 = false;
+  bool usedHasRaytracing = false;
+  bool usedAccelIntersectTriangles = false;
   std::vector<RegisteredComputeKernel> kernels;
   std::unordered_map<std::string, uint32_t> kernelIdByPath;
 

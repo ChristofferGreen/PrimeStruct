@@ -1105,6 +1105,11 @@ bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
   if (atomicAddResult == AtomicAddStatementEmitResult::Emitted)
     return true;
 
+  const auto accelRtResult = tryEmitAccelIntersectTrianglesStatement(
+      stmt, localsIn, input.inferExprKind, input.emitExpr, instructions, errorOut);
+  if (accelRtResult != AtomicAddStatementEmitResult::NotMatched)
+    return accelRtResult == AtomicAddStatementEmitResult::Emitted;
+
   const auto dispatchResult = tryEmitDispatchStatement(
       stmt,
       localsIn,

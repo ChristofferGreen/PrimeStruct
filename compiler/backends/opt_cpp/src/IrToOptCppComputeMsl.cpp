@@ -195,6 +195,8 @@ struct ComputeMslEmitter {
   std::unordered_map<uint64_t, ComputeValType> localTypes;
   std::unordered_map<uint64_t, AddrInfo> localAddrInfo;
   std::unordered_map<SsaValueId, std::string> valExpr;
+  bool usesHardwareRaytracing = false;
+  std::vector<uint32_t> accelBufferParamIndices;
 
   ComputeMslEmitter(const SsaModule &mod, const SsaFunction &func)
       : module(mod), fn(func), info(func.computeInfo) {
@@ -217,6 +219,14 @@ struct ComputeMslEmitter {
       return valueTypeFromSsa(fn.values[id].type);
     }
     return ComputeValType::I32;
+  }
+
+  bool isAccelIntersectFn(uint64_t fnIndex) const {
+    if (fnIndex >= module.functions.size()) {
+      return false;
+    }
+    return module.functions[static_cast<size_t>(fnIndex)].name ==
+           "/__ps_gpu_accel_intersect_triangles";
   }
 
   bool isAtomicAddFn(uint64_t fnIndex, bool &isFloatOut) const {
@@ -478,8 +488,37 @@ struct ComputeMslEmitter {
       return false;
     }
 
-    out << "#include <metal_stdlib>\n"
-        << "using namespace metal;\n\n";
+    // Pre-scan for hardware ray-tracing calls so we can emit headers & accel bindings.
+    for (const SsaBlock &block : fn.blocks) {
+      for (const SsaInstruction &inst : block.instructions) {
+        if (inst.kind == SsaInstructionKind::Op && inst.op == IrOpcode::CallVoid &&
+            isAccelIntersectFn(inst.imm)) {
+          if (inst.operands.size() != 17) {
+            return false;
+          }
+          auto aTri = addrInfo.find(inst.operands[0]);
+          auto aOutF = addrInfo.find(inst.operands[11]);
+          auto aOutI = addrInfo.find(inst.operands[15]);
+          if (aTri == addrInfo.end() || !aTri->second.isBufferBase || aOutF == addrInfo.end() ||
+              !aOutF->second.isBufferBase || aOutI == addrInfo.end() ||
+              !aOutI->second.isBufferBase) {
+            return false;
+          }
+          usesHardwareRaytracing = true;
+          const uint32_t bi = aTri->second.bufferParamIndex;
+          if (std::find(accelBufferParamIndices.begin(), accelBufferParamIndices.end(), bi) ==
+              accelBufferParamIndices.end()) {
+            accelBufferParamIndices.push_back(bi);
+          }
+        }
+      }
+    }
+
+    out << "#include <metal_stdlib>\n";
+    if (usesHardwareRaytracing) {
+      out << "#include <metal_raytracing>\n";
+    }
+    out << "using namespace metal;\n\n";
 
     // Parameter struct holding buffer element counts and scalar arguments.
     out << "struct PsComputeParams {\n";
@@ -506,6 +545,11 @@ struct ComputeMslEmitter {
       }
     }
     out << "    constant PsComputeParams &ps_params [[buffer(" << bufferBindIndex << ")]],\n";
+    uint32_t accelBindIndex = bufferBindIndex + 1;
+    for (const uint32_t bi : accelBufferParamIndices) {
+      out << "    metal::raytracing::primitive_acceleration_structure ps_accel_" << bi
+          << " [[buffer(" << accelBindIndex++ << ")]],\n";
+    }
     out << "    uint3 ps_gid [[thread_position_in_grid]]) {\n";
 
     // Declare locals (skip BufferPtr locals since buffers bind directly).
@@ -953,6 +997,57 @@ struct ComputeMslEmitter {
           return false;
         }
         case IrOpcode::CallVoid: {
+          if (isAccelIntersectFn(inst.imm) && inst.operands.size() == 17) {
+            const uint32_t triBi = addrInfo.at(inst.operands[0]).bufferParamIndex;
+            const uint32_t outFBi = addrInfo.at(inst.operands[11]).bufferParamIndex;
+            const uint32_t outIBi = addrInfo.at(inst.operands[15]).bufferParamIndex;
+            auto fArg = [&](size_t idx) {
+              return getOperand(inst.operands[idx], ComputeValType::F32);
+            };
+            auto iArg = [&](size_t idx) {
+              return getOperand(inst.operands[idx], ComputeValType::I32);
+            };
+            out << "      {\n"
+                << "        int _tc = " << iArg(1) << ";\n"
+                << "        float _tmin = " << fArg(8) << ", _tmax = " << fArg(9) << ";\n"
+                << "        int _any = " << iArg(10) << ";\n"
+                << "        float _bestT = _tmax, _bestU = 0.0f, _bestV = 0.0f;\n"
+                << "        int _bestPrim = (_any != 0) ? 0 : -1;\n"
+                << "        if (_tc > 0 && _tmax > _tmin) {\n"
+                << "          metal::raytracing::ray _ray(float3(" << fArg(2) << ", " << fArg(3)
+                << ", " << fArg(4) << "), float3(" << fArg(5) << ", " << fArg(6) << ", " << fArg(7)
+                << "), _tmin, _tmax);\n"
+                << "          metal::raytracing::intersector<metal::raytracing::triangle_data> "
+                   "_inter;\n"
+                << "          _inter.accept_any_intersection(_any != 0);\n"
+                << "          auto _hit = _inter.intersect(_ray, ps_accel_" << triBi << ");\n"
+                << "          if (_hit.type != metal::raytracing::intersection_type::none) {\n"
+                << "            if (_any != 0) {\n"
+                << "              _bestPrim = 1;\n"
+                << "            } else {\n"
+                << "              _bestT = _hit.distance;\n"
+                << "              _bestU = _hit.triangle_barycentric_coord.x;\n"
+                << "              _bestV = _hit.triangle_barycentric_coord.y;\n"
+                << "              _bestPrim = int(_hit.primitive_id);\n"
+                << "            }\n"
+                << "          }\n"
+                << "        }\n"
+                << "        if (_any == 0) {\n"
+                << "          int _it = " << iArg(12) << ", _iu = " << iArg(13)
+                << ", _iv = " << iArg(14) << ";\n"
+                << "          if (uint(_it) < " << bufCountName(outFBi) << ") { " << bufName(outFBi)
+                << "[uint(_it)] = _bestT; }\n"
+                << "          if (uint(_iu) < " << bufCountName(outFBi) << ") { " << bufName(outFBi)
+                << "[uint(_iu)] = _bestU; }\n"
+                << "          if (uint(_iv) < " << bufCountName(outFBi) << ") { " << bufName(outFBi)
+                << "[uint(_iv)] = _bestV; }\n"
+                << "        }\n"
+                << "        int _ip = " << iArg(16) << ";\n"
+                << "        if (uint(_ip) < " << bufCountName(outIBi) << ") { " << bufName(outIBi)
+                << "[uint(_ip)] = _bestPrim; }\n"
+                << "      }\n";
+            break;
+          }
           bool isFloat = false;
           if (isAtomicAddFn(inst.imm, isFloat) && inst.operands.size() == 3) {
             auto ai = addrInfo.find(inst.operands[0]);
@@ -1056,8 +1151,14 @@ struct ComputeMslEmitter {
 
 } // namespace
 
-bool tryEmitComputeMslSource(const SsaModule &module, size_t fnIndex, std::string &mslOut) {
+bool tryEmitComputeMslSource(const SsaModule &module,
+                             size_t fnIndex,
+                             std::string &mslOut,
+                             ComputeMslInfo *infoOut) {
   mslOut.clear();
+  if (infoOut != nullptr) {
+    *infoOut = ComputeMslInfo{};
+  }
   if (fnIndex >= module.functions.size()) {
     return false;
   }
@@ -1070,6 +1171,10 @@ bool tryEmitComputeMslSource(const SsaModule &module, size_t fnIndex, std::strin
     return false;
   }
   mslOut = emitter.out.str();
+  if (infoOut != nullptr) {
+    infoOut->usesHardwareRaytracing = emitter.usesHardwareRaytracing;
+    infoOut->accelBufferParamIndices = emitter.accelBufferParamIndices;
+  }
   return true;
 }
 

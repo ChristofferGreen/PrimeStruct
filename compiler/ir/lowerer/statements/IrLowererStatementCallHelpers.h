@@ -64,6 +64,13 @@ AtomicAddStatementEmitResult tryEmitAtomicAddStatement(const HirExprView &stmt,
                                                        const Int32ProviderFn &allocTempLocal,
                                                        std::vector<IrInstruction> &instructions,
                                                        std::string &error);
+AtomicAddStatementEmitResult
+tryEmitAccelIntersectTrianglesStatement(const HirExprView &stmt,
+                                        const LocalMap &localsIn,
+                                        const ExprLocalsValueKindFn &inferExprKind,
+                                        const ExprLocalsPredicateFn &emitExpr,
+                                        std::vector<IrInstruction> &instructions,
+                                        std::string &error);
 DispatchStatementEmitResult tryEmitDispatchStatement(
     const HirExprView &stmt,
     const LocalMap &localsIn,

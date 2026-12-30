@@ -593,6 +593,10 @@ PhaseStatus TypeCheckerExprs::checkNamedArgumentsAndControlFlow(ExprCallContext 
   if (isSimpleCallName(expr, "atomic_add_i32")) {
     return cc.done(failExprRootDiagnostic("atomic_add_i32 is only supported as a statement"));
   }
+  if (isSimpleCallName(expr, "accel_intersect_triangles")) {
+    return cc.done(
+        failExprRootDiagnostic("accel_intersect_triangles is only supported as a statement"));
+  }
   return PhaseStatus::Continue;
 }
 

@@ -1074,7 +1074,7 @@ private:
     if (effectiveSsa != nullptr) {
       const auto isComputeFn = [](const SsaFunction &fn) {
         return fn.computeInfo.isCompute || fn.computeDispatchInfo.isDispatchWrapper ||
-               fn.name == "/__ps_gpu_sync";
+               fn.name == "/__ps_gpu_sync" || fn.name == "/__ps_gpu_has_raytracing";
       };
       if (std::any_of(
               effectiveSsa->functions.begin(), effectiveSsa->functions.end(), isComputeFn)) {

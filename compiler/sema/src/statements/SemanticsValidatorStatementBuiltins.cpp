@@ -343,6 +343,57 @@ bool TypeCheckerStatements::validatePathSpaceComputeBuiltinStatement(
     return true;
   }
 
+  if (isSimpleCallName(stmt, "accel_intersect_triangles")) {
+    handled = true;
+    if (!state_.currentValidationState.context.definitionIsCompute) {
+      return failStatementDiagnostic("accel_intersect_triangles requires a compute definition");
+    }
+    if (hasNamedArguments(stmt.argNames())) {
+      return failStatementDiagnostic("named arguments not supported for builtin calls");
+    }
+    if (!stmt.templateArgs().empty()) {
+      return failStatementDiagnostic(
+          "accel_intersect_triangles does not accept template arguments");
+    }
+    if (stmt.args().size() != 17) {
+      return failStatementDiagnostic("accel_intersect_triangles requires 17 arguments");
+    }
+    if (stmt.hasBodyArguments || !stmt.bodyArguments().empty()) {
+      return failStatementDiagnostic("accel_intersect_triangles does not accept block arguments");
+    }
+    for (const auto &arg : stmt.args()) {
+      if (!exprs_.validateExpr(params, locals, arg)) {
+        return false;
+      }
+    }
+    auto checkBuf = [&](size_t idx, ReturnKind expected, const char *label) -> bool {
+      std::string elemType;
+      if (!resolveBufferElemType(stmt.args()[idx], elemType) ||
+          returnKindForTypeName(elemType) != expected) {
+        return failStatementDiagnostic(std::string("accel_intersect_triangles ") + label);
+      }
+      return true;
+    };
+    if (!checkBuf(0, ReturnKind::Float32, "requires Buffer<f32> triangle vertex buffer") ||
+        !checkBuf(11, ReturnKind::Float32, "requires Buffer<f32> output float buffer") ||
+        !checkBuf(15, ReturnKind::Int, "requires Buffer<i32> output int buffer")) {
+      return false;
+    }
+    const size_t intIndices[] = {1, 10, 12, 13, 14, 16};
+    for (const size_t idx : intIndices) {
+      if (!isIntegerKind(inference_.inferExprReturnKind(stmt.args()[idx], params, locals))) {
+        return failStatementDiagnostic("accel_intersect_triangles requires integer index/count");
+      }
+    }
+    for (size_t idx = 2; idx <= 9; ++idx) {
+      const ReturnKind rk = inference_.inferExprReturnKind(stmt.args()[idx], params, locals);
+      if (rk != ReturnKind::Unknown && rk != ReturnKind::Float32) {
+        return failStatementDiagnostic("accel_intersect_triangles requires f32 ray parameters");
+      }
+    }
+    return true;
+  }
+
   PathSpaceBuiltin pathSpaceBuiltin;
   if (getPathSpaceBuiltin(stmt, pathSpaceBuiltin) &&
       state_.defMap.find(nameResolver_.resolveCalleePath(stmt)) == state_.defMap.end()) {

@@ -423,7 +423,9 @@ bool runInlineSsaModule(SsaModule &module,
         const SsaFunction &callee = module.functions[calleeIndex];
         if (callee.computeInfo.isCompute || callee.computeDispatchInfo.isDispatchWrapper ||
             callee.name == "/__ps_gpu_sync" || callee.name == "/__ps_gpu_atomic_add_f32" ||
-            callee.name == "/__ps_gpu_atomic_add_i32") {
+            callee.name == "/__ps_gpu_atomic_add_i32" ||
+            callee.name == "/__ps_gpu_has_raytracing" ||
+            callee.name == "/__ps_gpu_accel_intersect_triangles") {
           continue;
         }
         if (calleeDirectlyCalls(callee, callerIndex)) {

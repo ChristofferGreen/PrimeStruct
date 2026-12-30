@@ -384,6 +384,11 @@ inferGpuBufferCallReturnKind(const HirExprView &expr,
     return GpuBufferCallReturnKindResolution::Resolved;
   }
 
+  if (!expr.isMethodCall && isSimpleCallName(expr, "has_raytracing")) {
+    kindOut = LocalInfo::ValueKind::Bool;
+    return GpuBufferCallReturnKindResolution::Resolved;
+  }
+
   if (!expr.isMethodCall && isSimpleCallName(expr, "buffer_load")) {
     if (expr.args().size() != 2) {
       return GpuBufferCallReturnKindResolution::Resolved;

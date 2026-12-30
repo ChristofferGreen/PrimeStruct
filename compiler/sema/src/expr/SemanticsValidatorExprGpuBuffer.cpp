@@ -511,6 +511,72 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
     }
     return true;
   }
+  if (isSimpleCallName(expr, "has_raytracing")) {
+    handledOut = true;
+    if (state_.currentValidationState.context.definitionIsCompute) {
+      return failGpuBufferDiagnostic("has_raytracing is not allowed in compute definitions");
+    }
+    if (!effectChecker_.requireEffect("gpu_dispatch", effectCallerContext())) {
+      return failGpuBufferDiagnostic("has_raytracing requires gpu_dispatch effect");
+    }
+    if (!expr.templateArgs().empty()) {
+      return failGpuBufferDiagnostic("has_raytracing does not accept template arguments");
+    }
+    if (!expr.args().empty()) {
+      return failGpuBufferDiagnostic("has_raytracing does not accept arguments");
+    }
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
+      return failGpuBufferDiagnostic("has_raytracing does not accept block arguments");
+    }
+    return true;
+  }
+  if (isSimpleCallName(expr, "accel_intersect_triangles")) {
+    handledOut = true;
+    if (!state_.currentValidationState.context.definitionIsCompute) {
+      return failGpuBufferDiagnostic("accel_intersect_triangles requires a compute definition");
+    }
+    if (!expr.templateArgs().empty()) {
+      return failGpuBufferDiagnostic(
+          "accel_intersect_triangles does not accept template arguments");
+    }
+    if (expr.args().size() != 17) {
+      return failGpuBufferDiagnostic("accel_intersect_triangles requires 17 arguments");
+    }
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
+      return failGpuBufferDiagnostic("accel_intersect_triangles does not accept block arguments");
+    }
+    for (const auto &arg : expr.args()) {
+      if (!validateExpr(params, locals, arg)) {
+        return false;
+      }
+    }
+    auto checkBuf = [&](size_t idx, ReturnKind expected, const char *label) -> bool {
+      std::string elemType;
+      if (!resolveBufferElemType(expr.args()[idx], elemType) ||
+          returnKindForTypeName(elemType) != expected) {
+        return failGpuBufferDiagnostic(std::string("accel_intersect_triangles ") + label);
+      }
+      return true;
+    };
+    if (!checkBuf(0, ReturnKind::Float32, "requires Buffer<f32> triangle vertex buffer") ||
+        !checkBuf(11, ReturnKind::Float32, "requires Buffer<f32> output float buffer") ||
+        !checkBuf(15, ReturnKind::Int, "requires Buffer<i32> output int buffer")) {
+      return false;
+    }
+    const size_t intIndices[] = {1, 10, 12, 13, 14, 16};
+    for (const size_t idx : intIndices) {
+      if (!isIntegerReturnKind(inference_.inferExprReturnKind(expr.args()[idx], params, locals))) {
+        return failGpuBufferDiagnostic("accel_intersect_triangles requires integer index/count");
+      }
+    }
+    for (size_t idx = 2; idx <= 9; ++idx) {
+      const ReturnKind rk = inference_.inferExprReturnKind(expr.args()[idx], params, locals);
+      if (rk != ReturnKind::Unknown && rk != ReturnKind::Float32) {
+        return failGpuBufferDiagnostic("accel_intersect_triangles requires f32 ray parameters");
+      }
+    }
+    return true;
+  }
 
   return true;
 }

@@ -176,6 +176,8 @@ inline constexpr auto GfxBufferLoweringSpellings = std::to_array<std::string_vie
     "/std/gpu/buffer_store",
     "/std/gpu/atomic_add_f32",
     "/std/gpu/atomic_add_i32",
+    "/std/gpu/has_raytracing",
+    "/std/gpu/accel_intersect_triangles",
     "/std/gpu/buffer",
     "/std/gpu/upload",
 });

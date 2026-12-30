@@ -495,6 +495,55 @@ AtomicAddStatementEmitResult tryEmitAtomicAddStatement(
   return ok ? AtomicAddStatementEmitResult::Emitted : AtomicAddStatementEmitResult::Error;
 }
 
+AtomicAddStatementEmitResult
+tryEmitAccelIntersectTrianglesStatement(const HirExprView &stmt,
+                                        const LocalMap &localsIn,
+                                        const ExprLocalsValueKindFn &inferExprKind,
+                                        const ExprLocalsPredicateFn &emitExpr,
+                                        std::vector<IrInstruction> &instructions,
+                                        std::string &error) {
+  if (stmt.kind() != HirExprKind::Call || !isSimpleCallName(stmt, "accel_intersect_triangles")) {
+    return AtomicAddStatementEmitResult::NotMatched;
+  }
+  if (stmt.args().size() != 17) {
+    error = "accel_intersect_triangles requires 17 arguments";
+    return AtomicAddStatementEmitResult::Error;
+  }
+  const auto checkBuf = [&](size_t idx, LocalInfo::ValueKind expected, const char *msg) -> bool {
+    const auto resolved = resolveBufferTargetElementKind(stmt.args()[idx], localsIn);
+    if (!resolved.has_value() || *resolved != expected) {
+      error = msg;
+      return false;
+    }
+    return true;
+  };
+  if (!checkBuf(0,
+                LocalInfo::ValueKind::Float32,
+                "accel_intersect_triangles requires Buffer<f32> triangle vertex buffer") ||
+      !checkBuf(11,
+                LocalInfo::ValueKind::Float32,
+                "accel_intersect_triangles requires Buffer<f32> output float buffer") ||
+      !checkBuf(15,
+                LocalInfo::ValueKind::Int32,
+                "accel_intersect_triangles requires Buffer<i32> output int buffer")) {
+    return AtomicAddStatementEmitResult::Error;
+  }
+  (void)inferExprKind;
+  for (size_t i = 0; i < 17; ++i) {
+    if (!emitExpr(stmt.args()[i], localsIn)) {
+      return AtomicAddStatementEmitResult::Error;
+    }
+  }
+  if (ComputeLowerContext *ctx = ComputeLowerContext::active()) {
+    ctx->usedAccelIntersectTriangles = true;
+    IrLowererFunctionEmitter(instructions)
+        .emit(IrOpcode::CallVoid, taggedGpuCallImm(GpuAccelIntersectTrianglesCallTag));
+    return AtomicAddStatementEmitResult::Emitted;
+  }
+  error = "accel_intersect_triangles requires a compute definition";
+  return AtomicAddStatementEmitResult::Error;
+}
+
 DispatchStatementEmitResult tryEmitDispatchStatement(
     const HirExprView &stmt,
     const LocalMap &localsIn,

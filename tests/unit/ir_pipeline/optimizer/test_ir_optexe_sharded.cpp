@@ -433,4 +433,178 @@ main() {
 #endif
 }
 
+TEST_CASE("optexe metal has_raytracing respects env flags and vm returns false") {
+  const std::filesystem::path srcPath = shardScratch("metal_has_rt.prime");
+  {
+    std::ofstream out(srcPath, std::ios::binary);
+    out << R"([effects(gpu_dispatch, io_out) return<int>]
+main() {
+  if (/std/gpu/has_raytracing()) {
+    print_line(1i32)
+  } else {
+    print_line(0i32)
+  }
+  return(0i32)
+}
+)";
+  }
+
+  const std::filesystem::path binPath = shardScratch("metal_has_rt.bin");
+  const CliRunResult buildRes = runShellCommand("./primec --emit=optexe -O2 '" + srcPath.string() +
+                                                    "' --entry /main -o '" + binPath.string() + "'",
+                                                shardScratch("build_has_rt"));
+  INFO("build err: " << buildRes.err);
+  REQUIRE(buildRes.exitCode == 0);
+
+  const CliRunResult gpuRun =
+      runShellCommand("'" + binPath.string() + "'", shardScratch("run_has_rt_gpu"));
+  REQUIRE(gpuRun.exitCode == 0);
+#if defined(__APPLE__)
+  CHECK((gpuRun.out == "1\n" || gpuRun.out == "0\n"));
+  const CliRunResult disabledRun = runShellCommand(
+      "PRIMESTRUCT_GPU_HWRT=0 '" + binPath.string() + "'", shardScratch("run_has_rt_off"));
+  REQUIRE(disabledRun.exitCode == 0);
+  CHECK(disabledRun.out == "0\n");
+  const CliRunResult cpuRun = runShellCommand("PRIMESTRUCT_GPU=cpu '" + binPath.string() + "'",
+                                              shardScratch("run_has_rt_cpu"));
+  REQUIRE(cpuRun.exitCode == 0);
+  CHECK(cpuRun.out == "0\n");
+#else
+  CHECK(gpuRun.out == "0\n");
+#endif
+
+  const CliRunResult vmRun = runShellCommand(
+      "./primec --emit=vm '" + srcPath.string() + "' --entry /main", shardScratch("run_has_rt_vm"));
+  REQUIRE(vmRun.exitCode == 0);
+  CHECK(vmRun.out == "0\n");
+}
+
+TEST_CASE("optexe metal hw ray tracing accel_intersect_triangles matches vm and cpu fallback") {
+  const std::filesystem::path srcPath = shardScratch("metal_hw_rt.prime");
+  {
+    std::ofstream out(srcPath, std::ios::binary);
+    out << R"(import /std/collections/*
+
+[compute workgroup_size(32, 1, 1)]
+/rt_closest([Buffer<f32>] tris,
+            [Buffer<f32>] origins,
+            [Buffer<f32>] outF,
+            [Buffer<i32>] outI,
+            [i32] triCount,
+            [i32] rayCount) {
+  [i32] rid{ /std/gpu/global_id_x() }
+  if (rid >= rayCount) {
+    return()
+  }
+  [i32] ob{ multiply(rid, 3i32) }
+  [f32] ox{ /std/gpu/buffer_load(origins, ob) }
+  [f32] oy{ /std/gpu/buffer_load(origins, plus(ob, 1i32)) }
+  [f32] oz{ /std/gpu/buffer_load(origins, plus(ob, 2i32)) }
+  /std/gpu/accel_intersect_triangles(
+      tris, triCount,
+      ox, oy, oz,
+      0.0f32, 0.0f32, -1.0f32,
+      0.001f32, 100.0f32,
+      0i32,
+      outF, ob, plus(ob, 1i32), plus(ob, 2i32),
+      outI, rid)
+}
+
+[compute workgroup_size(32, 1, 1)]
+/rt_any([Buffer<f32>] tris,
+        [Buffer<f32>] origins,
+        [Buffer<f32>] outF,
+        [Buffer<i32>] outI,
+        [i32] triCount,
+        [i32] rayCount) {
+  [i32] rid{ /std/gpu/global_id_x() }
+  if (rid >= rayCount) {
+    return()
+  }
+  [i32] ob{ multiply(rid, 3i32) }
+  [f32] ox{ /std/gpu/buffer_load(origins, ob) }
+  [f32] oy{ /std/gpu/buffer_load(origins, plus(ob, 1i32)) }
+  [f32] oz{ /std/gpu/buffer_load(origins, plus(ob, 2i32)) }
+  /std/gpu/accel_intersect_triangles(
+      tris, triCount,
+      ox, oy, oz,
+      0.0f32, 0.0f32, -1.0f32,
+      0.001f32, 100.0f32,
+      1i32,
+      outF, -1i32, -1i32, -1i32,
+      outI, rid)
+}
+
+[effects(gpu_dispatch, heap_alloc, io_out) return<int>]
+main() {
+  [vector<f32> mut] triVals{vector<f32>(
+      -1.0f32, -1.0f32, -2.0f32,  1.0f32, -1.0f32, -2.0f32,  -1.0f32, 1.0f32, -2.0f32,
+       1.0f32, -1.0f32, -5.0f32,  5.0f32, -1.0f32, -5.0f32,   1.0f32, 3.0f32, -5.0f32)}
+  [vector<f32> mut] rayOrigins{vector<f32>(
+       0.0f32,  0.0f32, 0.0f32,
+      -0.5f32, -0.5f32, 0.0f32,
+       2.0f32,  0.0f32, 0.0f32,
+      10.0f32, 10.0f32, 0.0f32)}
+  [Buffer<f32>] tris{ /std/gpu/upload(triVals) }
+  [Buffer<f32>] origins{ /std/gpu/upload(rayOrigins) }
+  [Buffer<f32>] outF{ /std/gpu/buffer<f32>(12i32) }
+  [Buffer<i32>] outPrim{ /std/gpu/buffer<i32>(4i32) }
+  [Buffer<i32>] outOcc{ /std/gpu/buffer<i32>(4i32) }
+  /std/gpu/dispatch(/rt_closest, 4i32, 1i32, 1i32, tris, origins, outF, outPrim, 2i32, 4i32)
+  /std/gpu/dispatch(/rt_any, 4i32, 1i32, 1i32, tris, origins, outF, outOcc, 2i32, 4i32)
+  [vector<f32>] rf{ /std/gpu/readback_vector(outF) }
+  [vector<i32>] rp{ /std/gpu/readback_vector(outPrim) }
+  [vector<i32>] ro{ /std/gpu/readback_vector(outOcc) }
+  for ([i32 mut] i{0i32}; i < 4i32; ++i) {
+    [i32] b{ multiply(i, 3i32) }
+    print_line(convert<i32>(multiply(rf[b], 100.0f32)))
+    print_line(convert<i32>(multiply(rf[plus(b, 1i32)], 100.0f32)))
+    print_line(convert<i32>(multiply(rf[plus(b, 2i32)], 100.0f32)))
+    print_line(rp[i])
+    print_line(ro[i])
+  }
+  return(0i32)
+}
+)";
+  }
+
+  const std::string expected = "200\n50\n50\n0\n1\n"
+                               "200\n25\n25\n0\n1\n"
+                               "500\n25\n25\n1\n1\n"
+                               "10000\n0\n0\n-1\n0\n";
+
+  for (const int shards : {1, 2}) {
+    const std::string tag = "s" + std::to_string(shards);
+    const std::filesystem::path binPath = shardScratch("metal_hw_rt_" + tag + ".bin");
+    const std::string buildCmd = "PRIMESTRUCT_OPTEXE_SHARDS=" + std::to_string(shards) +
+                                 " ./primec --emit=optexe -O2 '" + srcPath.string() +
+                                 "' --entry /main -o '" + binPath.string() + "'";
+    const CliRunResult buildRes = runShellCommand(buildCmd, shardScratch("build_hw_rt_" + tag));
+    INFO("build err: " << buildRes.err);
+    REQUIRE(buildRes.exitCode == 0);
+
+    const CliRunResult gpuRun = runShellCommand(
+        "PRIMESTRUCT_GPU_STATS=1 PRIMESTRUCT_GPU_DEBUG=1 '" + binPath.string() + "'",
+        shardScratch("run_hw_rt_gpu_" + tag));
+    INFO("gpu err: " << gpuRun.err);
+    REQUIRE(gpuRun.exitCode == 0);
+    CHECK(gpuRun.out == expected);
+#if defined(__APPLE__)
+    CHECK(gpuRun.err.find("metal_dispatches=2 cpu_fallbacks=0 hw_rt_dispatches=2") !=
+          std::string::npos);
+#endif
+
+    const CliRunResult cpuRun = runShellCommand("PRIMESTRUCT_GPU=cpu '" + binPath.string() + "'",
+                                                shardScratch("run_hw_rt_cpu_" + tag));
+    REQUIRE(cpuRun.exitCode == 0);
+    CHECK(cpuRun.out == expected);
+  }
+
+  const CliRunResult vmRun = runShellCommand(
+      "./primec --emit=vm '" + srcPath.string() + "' --entry /main", shardScratch("run_hw_rt_vm"));
+  INFO("vm err: " << vmRun.err);
+  REQUIRE(vmRun.exitCode == 0);
+  CHECK(vmRun.out == expected);
+}
+
 TEST_SUITE_END();

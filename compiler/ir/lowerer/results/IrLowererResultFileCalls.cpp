@@ -479,6 +479,18 @@ RuleResult tryUploadReadback(const ResultFileCallServices &s,
     return true;
   }
 
+  if (expr.kind() == HirExprKind::Call && isSimpleCallName(expr, "has_raytracing") &&
+      expr.args().empty()) {
+    auto emit = instructionEmitter(s);
+    if (ComputeLowerContext *ctx = ComputeLowerContext::active()) {
+      ctx->usedHasRaytracing = true;
+      emit(IrOpcode::Call, taggedGpuCallImm(GpuHasRaytracingCallTag));
+    } else {
+      emit(IrOpcode::PushI32, 0);
+    }
+    return true;
+  }
+
   if (expr.kind() == HirExprKind::Call && isSimpleCallName(expr, "readback") &&
       expr.args().size() == 1) {
     if (ComputeLowerContext *ctx = ComputeLowerContext::active()) {

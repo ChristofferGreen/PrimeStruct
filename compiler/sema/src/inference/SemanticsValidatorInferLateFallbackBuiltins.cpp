@@ -509,6 +509,10 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     return finish(ReturnKind::Unknown);
   }
 
+  if (!expr.isMethodCall && isSimpleCallName(expr, "has_raytracing") && expr.args().empty()) {
+    return finish(ReturnKind::Bool);
+  }
+
   if (!expr.isMethodCall && isSimpleCallName(expr, "buffer_load") && expr.args().size() == 2) {
     std::string elemType;
     if (resolveBufferTarget != nullptr && resolveBufferTarget(expr.args().front(), elemType)) {

@@ -50,7 +50,8 @@ bool isLeafInlineable(const SsaFunction &function) {
   }
   if (function.computeInfo.isCompute || function.computeDispatchInfo.isDispatchWrapper ||
       function.name == "/__ps_gpu_sync" || function.name == "/__ps_gpu_atomic_add_f32" ||
-      function.name == "/__ps_gpu_atomic_add_i32") {
+      function.name == "/__ps_gpu_atomic_add_i32" || function.name == "/__ps_gpu_has_raytracing" ||
+      function.name == "/__ps_gpu_accel_intersect_triangles") {
     return false;
   }
   const SsaBlock &entry = function.blocks[0];

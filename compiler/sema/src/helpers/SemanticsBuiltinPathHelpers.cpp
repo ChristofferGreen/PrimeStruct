@@ -300,7 +300,8 @@ static bool isRootBuiltinNameUncached(const std::string &name) {
           (normalized == "dispatch" || normalized == "buffer" || normalized == "upload" ||
            normalized == "readback" || normalized == "readback_vector" ||
            normalized == "buffer_load" || normalized == "buffer_store" ||
-           normalized == "atomic_add_f32" || normalized == "atomic_add_i32"));
+           normalized == "atomic_add_f32" || normalized == "atomic_add_i32" ||
+           normalized == "has_raytracing" || normalized == "accel_intersect_triangles"));
 }
 
 bool isRootBuiltinName(const std::string &name) {
