@@ -13,6 +13,8 @@ namespace {
 
 constexpr const char *kGpuSyncFnName = "/__ps_gpu_sync";
 constexpr const char *kGpuHasRaytracingFnName = "/__ps_gpu_has_raytracing";
+constexpr const char *kGpuInitZeroBufferFnName = "/__ps_gpu_init_zero_buffer";
+constexpr const char *kGpuInvalidateBufferFnName = "/__ps_gpu_invalidate_buffer";
 
 int findKernelIndexByName(const SsaModule &module, const std::string &name) {
   for (size_t i = 0; i < module.functions.size(); ++i) {
@@ -58,7 +60,8 @@ uint32_t elemKindCode(IrValueType type) {
 bool moduleHasCompute(const SsaModule &module) {
   for (const SsaFunction &fn : module.functions) {
     if (fn.computeInfo.isCompute || fn.computeDispatchInfo.isDispatchWrapper ||
-        fn.name == kGpuSyncFnName || fn.name == kGpuHasRaytracingFnName) {
+        fn.name == kGpuSyncFnName || fn.name == kGpuHasRaytracingFnName ||
+        fn.name == kGpuInitZeroBufferFnName || fn.name == kGpuInvalidateBufferFnName) {
       return true;
     }
   }
@@ -81,6 +84,7 @@ void emitComputeMetalHeaders(std::ostringstream &source, const SsaModule &module
   source << "#if defined(__APPLE__)\n"
          << "#include <cstdio>\n"
          << "#include <cstdlib>\n"
+         << "#include <cstring>\n"
          << "#include <objc/message.h>\n"
          << "#include <objc/objc.h>\n"
          << "#include <objc/runtime.h>\n"
@@ -95,6 +99,9 @@ void emitComputeMetalDeclarations(std::ostringstream &source, const SsaModule &m
   }
   source << "void ps_gpu_sync(Rt &rt);\n"
          << "void ps_gpu_sync_buffer(Rt &rt, uint64_t bufAddr);\n"
+         << "void ps_gpu_init_zero_buffer(Rt &rt, uint64_t bufAddr);\n"
+         << "void ps_gpu_invalidate_buffer(Rt &rt, uint64_t bufAddr);\n"
+         << "void ps_gpu_invalidate_all_buffers(Rt &rt);\n"
          << "bool ps_gpu_has_raytracing();\n";
   for (size_t i = 0; i < module.functions.size(); ++i) {
     if (!module.functions[i].computeInfo.isCompute) {
@@ -136,10 +143,12 @@ struct PsMtlAccelSizes {
 struct PsGpuCachedBuffer {
   id mtlBuffer = nullptr;
   id accelStruct = nullptr;
+  uint64_t byteLen = 0;
   uint32_t accelTriCount = 0;
   bool accelNeedsRebuild = true;
   uint32_t count = 0;
   uint32_t elemKind = 0; // 0 = i32, 1 = f32, 2 = bool
+  bool syncedToGpu = false;
   bool dirtyOnGpu = false;
 };
 
@@ -153,6 +162,7 @@ struct PsGpuMetalState {
   uint64_t metalDispatches = 0;
   uint64_t cpuFallbacks = 0;
   uint64_t hwRtDispatches = 0;
+  uint64_t totalAllocatedBytes = 0;
   id device = nullptr;
   id commandQueue = nullptr;
   id activeCmdBuf = nullptr;
@@ -165,11 +175,15 @@ struct PsGpuMetalState {
   void ensureInit();
   bool hasRaytracing() const { return available && supportsRaytracing && hwRtEnabled; }
   id getOrCompilePipeline(uint64_t kernelId, const char *mslSource);
+  void releaseBufferEntry(PsGpuCachedBuffer &entry);
+  void maybeEvictCleanBuffers();
   id acquireBuffer(Rt &rt, uint64_t bufAddr, uint32_t elemKind, uint32_t &countOut);
   id acquireTriangleAccelStruct(Rt &rt, uint64_t bufAddr, id mtlBuf, uint32_t floatCount);
   id ensureCommandBuffer();
   void stepCommandBufferChunk();
+  void waitGpuIdle();
   void flushAll(Rt &rt);
+  void flushSingleBuffer(Rt &rt, uint64_t targetBufAddr);
 };
 
 inline PsGpuMetalState &ps_gpu_state() {
@@ -273,6 +287,43 @@ inline id PsGpuMetalState::getOrCompilePipeline(uint64_t kernelId, const char *m
   return pipeline;
 }
 
+inline void PsGpuMetalState::releaseBufferEntry(PsGpuCachedBuffer &entry) {
+  if (entry.accelStruct != nullptr) {
+    reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(
+        entry.accelStruct, sel_registerName("release"));
+    entry.accelStruct = nullptr;
+  }
+  if (entry.mtlBuffer != nullptr) {
+    reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(
+        entry.mtlBuffer, sel_registerName("release"));
+    entry.mtlBuffer = nullptr;
+  }
+  if (totalAllocatedBytes >= entry.byteLen) {
+    totalAllocatedBytes -= entry.byteLen;
+  } else {
+    totalAllocatedBytes = 0;
+  }
+  entry.byteLen = 0;
+}
+
+inline void PsGpuMetalState::maybeEvictCleanBuffers() {
+  constexpr uint64_t kMaxCachedBytes = 1024ull * 1024ull * 1024ull;
+  if (totalAllocatedBytes <= kMaxCachedBytes) {
+    return;
+  }
+  if (activeCmdBuf != nullptr || lastCommittedCmdBuf != nullptr) {
+    return;
+  }
+  for (auto it = buffers.begin(); it != buffers.end();) {
+    if (!it->second.dirtyOnGpu) {
+      releaseBufferEntry(it->second);
+      it = buffers.erase(it);
+    } else {
+      ++it;
+    }
+  }
+}
+
 inline id PsGpuMetalState::acquireBuffer(Rt &rt,
                                          uint64_t bufAddr,
                                          uint32_t elemKind,
@@ -285,10 +336,11 @@ inline id PsGpuMetalState::acquireBuffer(Rt &rt,
 
   auto it = buffers.find(bufAddr);
   if (it == buffers.end() || it->second.count != count) {
-    if (it != buffers.end() && it->second.accelStruct != nullptr) {
-      reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(
-          it->second.accelStruct, sel_registerName("release"));
+    if (it != buffers.end()) {
+      releaseBufferEntry(it->second);
+      buffers.erase(it);
     }
+    maybeEvictCleanBuffers();
     // MTLResourceStorageModeShared = 0ul
     id mtlBuf = reinterpret_cast<id (*)(id, SEL, unsigned long, unsigned long)>(objc_msgSend)(
         device, sel_registerName("newBufferWithLength:options:"), byteLen, 0ul);
@@ -297,13 +349,16 @@ inline id PsGpuMetalState::acquireBuffer(Rt &rt,
     }
     PsGpuCachedBuffer entry;
     entry.mtlBuffer = mtlBuf;
+    entry.byteLen = byteLen;
     entry.count = count;
     entry.elemKind = elemKind;
+    entry.syncedToGpu = false;
     entry.dirtyOnGpu = false;
     entry.accelNeedsRebuild = true;
+    totalAllocatedBytes += byteLen;
     it = buffers.insert_or_assign(bufAddr, entry).first;
   }
-  if (!it->second.dirtyOnGpu) {
+  if (!it->second.syncedToGpu) {
     void *contents = reinterpret_cast<void *(*)(id, SEL)>(objc_msgSend)(
         it->second.mtlBuffer, sel_registerName("contents"));
     auto *dst = static_cast<uint32_t *>(contents);
@@ -312,8 +367,10 @@ inline id PsGpuMetalState::acquireBuffer(Rt &rt,
           *ps_resolve(rt, nullptr, 0, 0, bufAddr + static_cast<uint64_t>(1u + i) * PsSlotBytes);
       dst[i] = static_cast<uint32_t>(slotVal);
     }
+    it->second.syncedToGpu = true;
     it->second.accelNeedsRebuild = true;
   }
+  it->second.elemKind = elemKind;
   return it->second.mtlBuffer;
 }
 
@@ -438,7 +495,7 @@ inline id PsGpuMetalState::ensureCommandBuffer() {
 }
 
 inline void PsGpuMetalState::stepCommandBufferChunk() {
-  if (activeCmdBuf != nullptr && ++pendingEncoders >= 32u) {
+  if (activeCmdBuf != nullptr && ++pendingEncoders >= 128u) {
     reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(activeCmdBuf, sel_registerName("commit"));
     if (lastCommittedCmdBuf != nullptr) {
       reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(
@@ -450,7 +507,7 @@ inline void PsGpuMetalState::stepCommandBufferChunk() {
   }
 }
 
-inline void PsGpuMetalState::flushAll(Rt &rt) {
+inline void PsGpuMetalState::waitGpuIdle() {
   if (activeCmdBuf != nullptr) {
     reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(activeCmdBuf, sel_registerName("commit"));
     reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(
@@ -470,6 +527,33 @@ inline void PsGpuMetalState::flushAll(Rt &rt) {
         lastCommittedCmdBuf, sel_registerName("release"));
     lastCommittedCmdBuf = nullptr;
   }
+}
+
+inline void PsGpuMetalState::flushSingleBuffer(Rt &rt, uint64_t targetBufAddr) {
+  waitGpuIdle();
+  auto it = buffers.find(targetBufAddr);
+  if (it == buffers.end() || !it->second.dirtyOnGpu) {
+    return;
+  }
+  PsGpuCachedBuffer &entry = it->second;
+  void *contents = reinterpret_cast<void *(*)(id, SEL)>(objc_msgSend)(
+      entry.mtlBuffer, sel_registerName("contents"));
+  const auto *src = static_cast<const uint32_t *>(contents);
+  for (uint32_t i = 0; i < entry.count; ++i) {
+    uint64_t *slot =
+        ps_resolve(rt, nullptr, 0, 0, targetBufAddr + static_cast<uint64_t>(1u + i) * PsSlotBytes);
+    if (entry.elemKind == 0u) {
+      *slot = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(src[i])));
+    } else {
+      *slot = static_cast<uint64_t>(src[i]);
+    }
+  }
+  entry.dirtyOnGpu = false;
+  entry.syncedToGpu = true;
+}
+
+inline void PsGpuMetalState::flushAll(Rt &rt) {
+  waitGpuIdle();
   for (auto &[bufAddr, entry] : buffers) {
     if (!entry.dirtyOnGpu) {
       continue;
@@ -487,18 +571,86 @@ inline void PsGpuMetalState::flushAll(Rt &rt) {
       }
     }
     entry.dirtyOnGpu = false;
+    entry.syncedToGpu = true;
   }
 }
 
 void ps_gpu_sync(Rt &rt) {
   PsGpuMetalState &s = ps_gpu_state();
-  if (s.activeCmdBuf != nullptr || !s.buffers.empty()) {
+  if (s.activeCmdBuf != nullptr || s.lastCommittedCmdBuf != nullptr || !s.buffers.empty()) {
     s.flushAll(rt);
   }
 }
 
-void ps_gpu_sync_buffer(Rt &rt, uint64_t) {
-  ps_gpu_sync(rt);
+void ps_gpu_sync_buffer(Rt &rt, uint64_t targetBufAddr) {
+  PsGpuMetalState &s = ps_gpu_state();
+  if (s.activeCmdBuf != nullptr || s.lastCommittedCmdBuf != nullptr || !s.buffers.empty()) {
+    s.flushSingleBuffer(rt, targetBufAddr);
+  }
+}
+
+void ps_gpu_init_zero_buffer(Rt &rt, uint64_t bufAddr) {
+  PsGpuMetalState &s = ps_gpu_state();
+  s.ensureInit();
+  if (!s.available) {
+    return;
+  }
+  const uint64_t countSlot = *ps_resolve(rt, nullptr, 0, 0, bufAddr);
+  const int32_t countSigned = static_cast<int32_t>(static_cast<uint32_t>(countSlot));
+  const uint32_t count = countSigned > 0 ? static_cast<uint32_t>(countSigned) : 0u;
+  const unsigned long byteLen = static_cast<unsigned long>(count > 0 ? count : 1u) * 4ul;
+
+  auto it = s.buffers.find(bufAddr);
+  if (it != s.buffers.end() && it->second.count == count) {
+    s.waitGpuIdle();
+    void *contents = reinterpret_cast<void *(*)(id, SEL)>(objc_msgSend)(
+        it->second.mtlBuffer, sel_registerName("contents"));
+    std::memset(contents, 0, byteLen);
+    it->second.syncedToGpu = true;
+    it->second.dirtyOnGpu = true;
+    it->second.accelNeedsRebuild = true;
+    return;
+  }
+  if (it != s.buffers.end()) {
+    s.releaseBufferEntry(it->second);
+    s.buffers.erase(it);
+  }
+  s.maybeEvictCleanBuffers();
+  // MTLResourceStorageModeShared = 0ul (OS-zeroed on allocation)
+  id mtlBuf = reinterpret_cast<id (*)(id, SEL, unsigned long, unsigned long)>(objc_msgSend)(
+      s.device, sel_registerName("newBufferWithLength:options:"), byteLen, 0ul);
+  if (mtlBuf == nullptr) {
+    return;
+  }
+  PsGpuCachedBuffer entry;
+  entry.mtlBuffer = mtlBuf;
+  entry.byteLen = byteLen;
+  entry.count = count;
+  entry.elemKind = 0u;
+  entry.syncedToGpu = true;
+  entry.dirtyOnGpu = true;
+  entry.accelNeedsRebuild = true;
+  s.totalAllocatedBytes += byteLen;
+  s.buffers.insert_or_assign(bufAddr, entry);
+}
+
+void ps_gpu_invalidate_buffer(Rt &, uint64_t bufAddr) {
+  PsGpuMetalState &s = ps_gpu_state();
+  auto it = s.buffers.find(bufAddr);
+  if (it != s.buffers.end()) {
+    it->second.syncedToGpu = false;
+    it->second.dirtyOnGpu = false;
+    it->second.accelNeedsRebuild = true;
+  }
+}
+
+void ps_gpu_invalidate_all_buffers(Rt &) {
+  PsGpuMetalState &s = ps_gpu_state();
+  for (auto &[bufAddr, entry] : s.buffers) {
+    (void)bufAddr;
+    entry.syncedToGpu = false;
+    entry.accelNeedsRebuild = true;
+  }
 }
 
 bool ps_gpu_has_raytracing() {
@@ -509,6 +661,9 @@ bool ps_gpu_has_raytracing() {
 #else
 void ps_gpu_sync(Rt &) {}
 void ps_gpu_sync_buffer(Rt &, uint64_t) {}
+void ps_gpu_init_zero_buffer(Rt &, uint64_t) {}
+void ps_gpu_invalidate_buffer(Rt &, uint64_t) {}
+void ps_gpu_invalidate_all_buffers(Rt &) {}
 bool ps_gpu_has_raytracing() { return false; }
 #endif
 )CPP";
@@ -641,7 +796,7 @@ bool ps_gpu_has_raytracing() { return false; }
               "gridSize, groupSize);\n"
            << "  reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(\n"
            << "      encoder, sel_registerName(\"endEncoding\"));\n";
-    for (const size_t p : bufferParamIndices) {
+    for (const uint32_t p : mslInfo.writtenBufferParamIndices) {
       source << "  s.buffers[p" << p << "].dirtyOnGpu = true;\n";
     }
     source << "  s.stepCommandBufferChunk();\n"
@@ -676,6 +831,20 @@ bool tryEmitComputeSyncOverride(std::ostringstream &source,
            << "}\n\n";
     return true;
   }
+  if (fn.name == kGpuInitZeroBufferFnName && fn.parameterTypes.size() == 1) {
+    source << "uint64_t " << functionSymbol(fnIndex) << "(Rt &rt, uint64_t a0) {\n"
+           << "  ps_gpu_init_zero_buffer(rt, a0);\n"
+           << "  return 0;\n"
+           << "}\n\n";
+    return true;
+  }
+  if (fn.name == kGpuInvalidateBufferFnName && fn.parameterTypes.size() == 1) {
+    source << "uint64_t " << functionSymbol(fnIndex) << "(Rt &rt, uint64_t a0) {\n"
+           << "  ps_gpu_invalidate_buffer(rt, a0);\n"
+           << "  return 0;\n"
+           << "}\n\n";
+    return true;
+  }
   if (fn.name == kGpuHasRaytracingFnName && fn.parameterTypes.empty()) {
     source << "uint64_t " << functionSymbol(fnIndex) << "(Rt &rt) {\n"
            << "  (void)rt;\n"
@@ -706,7 +875,8 @@ std::string computeDispatchWrapperPrelude(const SsaModule &module, size_t fnInde
   ss << ")) {\n"
      << "    return 0;\n"
      << "  }\n"
-     << "  ps_gpu_sync(rt);\n";
+     << "  ps_gpu_sync(rt);\n"
+     << "  ps_gpu_invalidate_all_buffers(rt);\n";
   return ss.str();
 }
 

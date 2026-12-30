@@ -420,6 +420,11 @@ RuleResult tryUploadReadback(const ResultFileCallServices &s,
     emit(IrOpcode::Pop, 0);
 
     emitLoopCopySlots(srcDataLocal, 0, bufPtrLocal, 1, countLocal);
+    if (ComputeLowerContext *ctx = ComputeLowerContext::active()) {
+      ctx->usedInvalidateBuffer = true;
+      emit(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
+      emit(IrOpcode::CallVoid, taggedGpuCallImm(GpuInvalidateBufferCallTag));
+    }
     emit(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
     return true;
   }
@@ -489,6 +494,24 @@ RuleResult tryUploadReadback(const ResultFileCallServices &s,
       emit(IrOpcode::PushI32, 0);
     }
     return true;
+  }
+
+  if (expr.kind() == HirExprKind::Call && isSimpleCallName(expr, "upload") &&
+      expr.args().size() == 1) {
+    if (ComputeLowerContext *ctx = ComputeLowerContext::active()) {
+      auto emit = instructionEmitter(s);
+      auto allocTemp = tempAllocator(s);
+      const int32_t bufPtrLocal = allocTemp();
+      if (!expressionEmitter(s)(expr.args().front(), localsIn)) {
+        return false;
+      }
+      emit(IrOpcode::StoreLocal, static_cast<uint64_t>(bufPtrLocal));
+      ctx->usedInvalidateBuffer = true;
+      emit(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
+      emit(IrOpcode::CallVoid, taggedGpuCallImm(GpuInvalidateBufferCallTag));
+      emit(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
+      return true;
+    }
   }
 
   if (expr.kind() == HirExprKind::Call && isSimpleCallName(expr, "readback") &&

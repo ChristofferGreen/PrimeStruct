@@ -205,6 +205,7 @@ bool synthesizeComputeAndGpuHelpers(const LowerStatementsCallsStageInput &input,
   // Synthesize GPU helper stubs, standalone `[compute]` kernels, and dispatch wrappers.
   if (computeCtx.usedGpuSync || computeCtx.usedAtomicAddF32 || computeCtx.usedAtomicAddI32 ||
       computeCtx.usedHasRaytracing || computeCtx.usedAccelIntersectTriangles ||
+      computeCtx.usedInitZeroBuffer || computeCtx.usedInvalidateBuffer ||
       !computeCtx.kernels.empty()) {
     auto emitAtomicAddStub = [&](const char *name, bool isFloat) -> uint64_t {
       IrFunction fn;
@@ -261,9 +262,9 @@ bool synthesizeComputeAndGpuHelpers(const LowerStatementsCallsStageInput &input,
     };
 
     uint64_t gpuSyncFnIdx = 0;
-    if (computeCtx.usedGpuSync) {
+    auto emitUnaryGpuBufferStub = [&](const char *name) -> uint64_t {
       IrFunction fn;
-      fn.name = "/__ps_gpu_sync";
+      fn.name = name;
       fn.parameterCount = 1;
       fn.hasTypedSignature = true;
       fn.returnType = IrValueType::Void;
@@ -275,8 +276,20 @@ bool synthesizeComputeAndGpuHelpers(const LowerStatementsCallsStageInput &input,
       IrLowererFunctionEmitter e(fn.instructions);
       e.emit(IrOpcode::StoreLocal, 0);
       e.emit(IrOpcode::ReturnVoid, 0);
-      gpuSyncFnIdx = static_cast<uint64_t>(input.outModule->functions.size());
+      const uint64_t idx = static_cast<uint64_t>(input.outModule->functions.size());
       input.outModule->functions.push_back(std::move(fn));
+      return idx;
+    };
+    if (computeCtx.usedGpuSync) {
+      gpuSyncFnIdx = emitUnaryGpuBufferStub("/__ps_gpu_sync");
+    }
+    uint64_t initZeroBufferFnIdx = 0;
+    if (computeCtx.usedInitZeroBuffer) {
+      initZeroBufferFnIdx = emitUnaryGpuBufferStub("/__ps_gpu_init_zero_buffer");
+    }
+    uint64_t invalidateBufferFnIdx = 0;
+    if (computeCtx.usedInvalidateBuffer) {
+      invalidateBufferFnIdx = emitUnaryGpuBufferStub("/__ps_gpu_invalidate_buffer");
     }
 
     std::vector<uint64_t> dispatchFnIndices(computeCtx.kernels.size(), 0);
@@ -919,6 +932,10 @@ bool synthesizeComputeAndGpuHelpers(const LowerStatementsCallsStageInput &input,
           inst.imm = hasRaytracingFnIdx;
         } else if (tag == GpuAccelIntersectTrianglesCallTag) {
           inst.imm = accelIntersectFnIdx;
+        } else if (tag == GpuInitZeroBufferCallTag) {
+          inst.imm = initZeroBufferFnIdx;
+        } else if (tag == GpuInvalidateBufferCallTag) {
+          inst.imm = invalidateBufferFnIdx;
         } else if (tag == GpuDispatchCallTag) {
           const uint64_t kernelId = inst.imm & 0xFFFFFFFFull;
           if (kernelId < dispatchFnIndices.size()) {

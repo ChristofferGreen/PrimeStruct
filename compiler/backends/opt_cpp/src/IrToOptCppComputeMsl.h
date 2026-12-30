@@ -12,6 +12,7 @@ namespace primec::optcpp {
 struct ComputeMslInfo {
   bool usesHardwareRaytracing = false;
   std::vector<uint32_t> accelBufferParamIndices;
+  std::vector<uint32_t> writtenBufferParamIndices;
 };
 
 // Attempts to translate a standalone `[compute workgroup_size(wx, wy, wz)]`

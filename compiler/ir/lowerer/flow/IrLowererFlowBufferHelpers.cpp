@@ -8,6 +8,7 @@
 #include "core/IrLowererHirBindingTypes.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
+#include "statements/IrLowererComputeLowerContext.h"
 
 #include <limits>
 #include <optional>
@@ -182,20 +183,99 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     std::string &error) {
   if (isSimpleCallName(expr, "buffer")) {
-    BufferInitInfo initInfo;
-    if (!resolveBufferInitInfo(expr, resolveValueKind, initInfo, error)) {
+    if (expr.templateArgs().size() != 1) {
+      error = "buffer requires exactly one template argument";
+      return BufferBuiltinCallEmitResult::Error;
+    }
+    if (expr.args().size() != 1) {
+      error = "buffer requires exactly one argument";
+      return BufferBuiltinCallEmitResult::Error;
+    }
+    const LocalInfo::ValueKind elemKind = resolveValueKind(expr.templateArgs().front());
+    if (elemKind == LocalInfo::ValueKind::Unknown || elemKind == LocalInfo::ValueKind::String) {
+      error = "buffer requires numeric/bool element type";
       return BufferBuiltinCallEmitResult::Error;
     }
 
-    const int32_t headerSlots = 1;
-    const int32_t baseLocal = allocLocalRange(headerSlots + initInfo.count);
-    emitInstruction(IrOpcode::PushI32, static_cast<uint64_t>(initInfo.count));
-    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
-    for (int32_t i = 0; i < initInfo.count; ++i) {
-      emitInstruction(initInfo.zeroOpcode, 0);
-      emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + headerSlots + i));
+    const HirExprView &sizeArg = expr.args().front();
+    const bool isConstSize =
+        sizeArg.kind() == HirExprKind::Literal && !sizeArg.isUnsigned && sizeArg.intWidth != 64;
+    if (isConstSize) {
+      BufferInitInfo initInfo;
+      if (!resolveBufferInitInfo(expr, resolveValueKind, initInfo, error)) {
+        return BufferBuiltinCallEmitResult::Error;
+      }
+
+      const int32_t headerSlots = 1;
+      const int32_t baseLocal = allocLocalRange(headerSlots + initInfo.count);
+      emitInstruction(IrOpcode::PushI32, static_cast<uint64_t>(initInfo.count));
+      emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal));
+      for (int32_t i = 0; i < initInfo.count; ++i) {
+        emitInstruction(initInfo.zeroOpcode, 0);
+        emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + headerSlots + i));
+      }
+      if (ComputeLowerContext *ctx = ComputeLowerContext::active()) {
+        ctx->usedInitZeroBuffer = true;
+        emitInstruction(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+        emitInstruction(IrOpcode::CallVoid, taggedGpuCallImm(GpuInitZeroBufferCallTag));
+      }
+      emitInstruction(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+      return BufferBuiltinCallEmitResult::Emitted;
     }
-    emitInstruction(IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal));
+
+    const LocalInfo::ValueKind sizeKind = normalizeIndexKind(inferExprKind(sizeArg, localsIn));
+    if (!isSupportedIndexKind(sizeKind)) {
+      error = "buffer requires integer size";
+      return BufferBuiltinCallEmitResult::Error;
+    }
+    const int32_t countLocal = allocTempLocal();
+    if (!emitExpr(sizeArg, localsIn)) {
+      return BufferBuiltinCallEmitResult::Error;
+    }
+    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(countLocal));
+    // Branch-free clamp negative count to 0: clamped = count * (count > 0 ? 1 : 0).
+    const int32_t clampedLocal = allocTempLocal();
+    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+    if (sizeKind == LocalInfo::ValueKind::Int64) {
+      emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+      emitInstruction(IrOpcode::PushI64, 0);
+      emitInstruction(IrOpcode::CmpGtI64, 0);
+      emitInstruction(IrOpcode::SextI32, 0);
+      emitInstruction(IrOpcode::MulI64, 0);
+    } else if (sizeKind == LocalInfo::ValueKind::UInt64) {
+      emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+      emitInstruction(IrOpcode::PushI64, 0);
+      emitInstruction(IrOpcode::CmpGtU64, 0);
+      emitInstruction(IrOpcode::SextI32, 0);
+      emitInstruction(IrOpcode::MulI64, 0);
+    } else {
+      emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
+      emitInstruction(IrOpcode::PushI32, 0);
+      emitInstruction(IrOpcode::CmpGtI32, 0);
+      emitInstruction(IrOpcode::MulI32, 0);
+    }
+    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(clampedLocal));
+
+    // Allocate count + 1 zero-initialized heap slots: slot 0 = count, slots 1..count = elements.
+    const int32_t bufPtrLocal = allocTempLocal();
+    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(clampedLocal));
+    emitInstruction(IrOpcode::PushI32, 1);
+    emitInstruction(IrOpcode::AddI32, 0);
+    emitInstruction(IrOpcode::HeapAlloc, 0);
+    emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(bufPtrLocal));
+
+    // Store count header into slot 0.
+    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
+    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(clampedLocal));
+    emitInstruction(IrOpcode::StoreIndirect, 0);
+    emitInstruction(IrOpcode::Pop, 0);
+
+    if (ComputeLowerContext *ctx = ComputeLowerContext::active()) {
+      ctx->usedInitZeroBuffer = true;
+      emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
+      emitInstruction(IrOpcode::CallVoid, taggedGpuCallImm(GpuInitZeroBufferCallTag));
+    }
+    emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(bufPtrLocal));
     return BufferBuiltinCallEmitResult::Emitted;
   }
 

@@ -197,6 +197,13 @@ struct ComputeMslEmitter {
   std::unordered_map<SsaValueId, std::string> valExpr;
   bool usesHardwareRaytracing = false;
   std::vector<uint32_t> accelBufferParamIndices;
+  std::vector<uint32_t> writtenBufferParamIndices;
+  void markBufferWritten(uint32_t bi) {
+    if (std::find(writtenBufferParamIndices.begin(), writtenBufferParamIndices.end(), bi) ==
+        writtenBufferParamIndices.end()) {
+      writtenBufferParamIndices.push_back(bi);
+    }
+  }
 
   ComputeMslEmitter(const SsaModule &mod, const SsaFunction &func)
       : module(mod), fn(func), info(func.computeInfo) {
@@ -988,6 +995,7 @@ struct ComputeMslEmitter {
           const SsaValueId addrId = inst.operands[0];
           if (auto ei = elemIdxExprs.find(addrId); ei != elemIdxExprs.end()) {
             const uint32_t bi = elemBufIdx[addrId];
+            markBufferWritten(bi);
             const ComputeValType et = valueTypeFromIr(info.params[bi].elemType);
             out << "      if (uint(" << ei->second << ") < " << bufCountName(bi) << ") { "
                 << bufName(bi) << "[uint(" << ei->second
@@ -1001,6 +1009,8 @@ struct ComputeMslEmitter {
             const uint32_t triBi = addrInfo.at(inst.operands[0]).bufferParamIndex;
             const uint32_t outFBi = addrInfo.at(inst.operands[11]).bufferParamIndex;
             const uint32_t outIBi = addrInfo.at(inst.operands[15]).bufferParamIndex;
+            markBufferWritten(outFBi);
+            markBufferWritten(outIBi);
             auto fArg = [&](size_t idx) {
               return getOperand(inst.operands[idx], ComputeValType::F32);
             };
@@ -1061,6 +1071,7 @@ struct ComputeMslEmitter {
               return false;
             }
             const uint32_t bi = ai->second.bufferParamIndex;
+            markBufferWritten(bi);
             const std::string idxExpr = getOperand(inst.operands[1], ComputeValType::I32);
             const std::string deltaExpr =
                 getOperand(inst.operands[2], isFloat ? ComputeValType::F32 : ComputeValType::I32);
@@ -1174,6 +1185,8 @@ bool tryEmitComputeMslSource(const SsaModule &module,
   if (infoOut != nullptr) {
     infoOut->usesHardwareRaytracing = emitter.usesHardwareRaytracing;
     infoOut->accelBufferParamIndices = emitter.accelBufferParamIndices;
+    std::sort(emitter.writtenBufferParamIndices.begin(), emitter.writtenBufferParamIndices.end());
+    infoOut->writtenBufferParamIndices = emitter.writtenBufferParamIndices;
   }
   return true;
 }

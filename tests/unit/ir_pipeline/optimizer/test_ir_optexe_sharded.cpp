@@ -607,4 +607,183 @@ main() {
   CHECK(vmRun.out == expected);
 }
 
+TEST_CASE("optexe metal compute supports dynamic runtime buffer<T>(n)") {
+  const std::filesystem::path srcPath = shardScratch("metal_dynamic_buffer.prime");
+  {
+    std::ofstream out(srcPath, std::ios::binary);
+    out << R"(import /std/collections/*
+
+[compute workgroup_size(64, 1, 1)]
+/fill_f32([Buffer<f32>] dst, [i32] count) {
+  [i32] x{ /std/gpu/global_id_x() }
+  if (x >= count) {
+    return()
+  }
+  [f32] prev{ /std/gpu/buffer_load(dst, x) }
+  /std/gpu/buffer_store(dst, x, plus(prev, convert<f32>(plus(x, 1i32))))
+}
+
+[compute workgroup_size(64, 1, 1)]
+/fill_i32([Buffer<i32>] dst, [i32] count) {
+  [i32] x{ /std/gpu/global_id_x() }
+  if (x >= count) {
+    return()
+  }
+  [i32] prev{ /std/gpu/buffer_load(dst, x) }
+  /std/gpu/buffer_store(dst, x, plus(prev, multiply(x, 2i32)))
+}
+
+[return<i32>]
+/dyn_count([i32] a, [i32] b) {
+  return(plus(multiply(a, 2i32), b))
+}
+
+[effects(gpu_dispatch, heap_alloc, io_out) return<int>]
+main() {
+  [i32] n{ /dyn_count(3i32, 2i32) }
+  [Buffer<f32>] bf{ /std/gpu/buffer<f32>(n) }
+  [Buffer<i32>] bi{ /std/gpu/buffer<i32>(n) }
+  [Buffer<f32>] zf{ /std/gpu/buffer<f32>(n) }
+  // Dispatch on bf and bi; leave zf untouched to verify zero-initialization on readback.
+  /std/gpu/dispatch(/fill_f32, n, 1i32, 1i32, bf, n)
+  /std/gpu/dispatch(/fill_i32, n, 1i32, 1i32, bi, n)
+  [vector<f32>] rf{ /std/gpu/readback_vector(bf) }
+  [vector<i32>] ri{ /std/gpu/readback_vector(bi) }
+  [vector<f32>] rz{ /std/gpu/readback_vector(zf) }
+  [f32 mut] sf{0.0f32}
+  [i32 mut] si{0i32}
+  [f32 mut] sz{0.0f32}
+  for ([i32 mut] i{0i32}; i < n; ++i) {
+    sf = plus(sf, rf[i])
+    si = plus(si, ri[i])
+    sz = plus(sz, rz[i])
+  }
+  // n = 8: sf = 1+..+8 = 36, si = 0+2+..+14 = 56, sz = 0
+  print_line(convert<i32>(sf))
+  print_line(si)
+  print_line(convert<i32>(sz))
+  return(0i32)
+}
+)";
+  }
+
+  const std::string expected = "36\n56\n0\n";
+  for (const int shards : {1, 2}) {
+    const std::string tag = "s" + std::to_string(shards);
+    const std::filesystem::path binPath = shardScratch("metal_dynbuf_" + tag + ".bin");
+    const std::string buildCmd = "PRIMESTRUCT_OPTEXE_SHARDS=" + std::to_string(shards) +
+                                 " ./primec --emit=optexe -O2 '" + srcPath.string() +
+                                 "' --entry /main -o '" + binPath.string() + "'";
+    const CliRunResult buildRes = runShellCommand(buildCmd, shardScratch("build_dynbuf_" + tag));
+    INFO("build err: " << buildRes.err);
+    REQUIRE(buildRes.exitCode == 0);
+
+    const CliRunResult cpuRun = runShellCommand("PRIMESTRUCT_GPU=cpu '" + binPath.string() + "'",
+                                                shardScratch("run_dynbuf_cpu_" + tag));
+    INFO("cpu err: " << cpuRun.err);
+    REQUIRE(cpuRun.exitCode == 0);
+    CHECK(cpuRun.out == expected);
+
+    const CliRunResult gpuRun =
+        runShellCommand("PRIMESTRUCT_GPU_STATS=1 '" + binPath.string() + "'",
+                        shardScratch("run_dynbuf_gpu_" + tag));
+    INFO("gpu err: " << gpuRun.err);
+    REQUIRE(gpuRun.exitCode == 0);
+    CHECK(gpuRun.out == expected);
+#if defined(__APPLE__)
+    CHECK(gpuRun.err.find("metal_dispatches=2 cpu_fallbacks=0") != std::string::npos);
+#endif
+  }
+
+  const CliRunResult vmRun = runShellCommand(
+      "./primec --emit=vm '" + srcPath.string() + "' --entry /main", shardScratch("run_dynbuf_vm"));
+  INFO("vm err: " << vmRun.err);
+  REQUIRE(vmRun.exitCode == 0);
+  CHECK(vmRun.out == expected);
+}
+
+TEST_CASE("optexe metal hw ray tracing reuses cached accelStruct across repeated readbacks") {
+  const std::filesystem::path srcPath = shardScratch("metal_hw_rt_cached.prime");
+  {
+    std::ofstream out(srcPath, std::ios::binary);
+    out << R"(import /std/collections/*
+
+[compute workgroup_size(32, 1, 1)]
+/rt_closest_cached([Buffer<f32>] tris,
+                   [Buffer<f32>] origins,
+                   [Buffer<f32>] outF,
+                   [Buffer<i32>] outI,
+                   [i32] triCount,
+                   [i32] rayCount) {
+  [i32] rid{ /std/gpu/global_id_x() }
+  if (rid >= rayCount) {
+    return()
+  }
+  [i32] ob{ multiply(rid, 3i32) }
+  [f32] ox{ /std/gpu/buffer_load(origins, ob) }
+  [f32] oy{ /std/gpu/buffer_load(origins, plus(ob, 1i32)) }
+  [f32] oz{ /std/gpu/buffer_load(origins, plus(ob, 2i32)) }
+  /std/gpu/accel_intersect_triangles(
+      tris, triCount,
+      ox, oy, oz,
+      0.0f32, 0.0f32, -1.0f32,
+      0.001f32, 100.0f32,
+      0i32,
+      outF, ob, plus(ob, 1i32), plus(ob, 2i32),
+      outI, rid)
+}
+
+[effects(gpu_dispatch, heap_alloc, io_out) return<int>]
+main() {
+  [vector<f32> mut] triVals{vector<f32>(
+      -1.0f32, -1.0f32, -2.0f32,  1.0f32, -1.0f32, -2.0f32,  -1.0f32, 1.0f32, -2.0f32,
+       1.0f32, -1.0f32, -5.0f32,  5.0f32, -1.0f32, -5.0f32,   1.0f32, 3.0f32, -5.0f32)}
+  [vector<f32> mut] rayOrigins{vector<f32>(
+       0.0f32,  0.0f32, 0.0f32,
+       2.0f32,  0.0f32, 0.0f32)}
+  [Buffer<f32>] tris{ /std/gpu/upload(triVals) }
+  [Buffer<f32>] origins{ /std/gpu/upload(rayOrigins) }
+  [Buffer<f32>] outF{ /std/gpu/buffer<f32>(6i32) }
+  [Buffer<i32>] outPrim{ /std/gpu/buffer<i32>(2i32) }
+  [i32 mut] primSum{0i32}
+  [i32 mut] distSum{0i32}
+  for ([i32 mut] iter{0i32}; iter < 4i32; ++iter) {
+    /std/gpu/dispatch(/rt_closest_cached, 2i32, 1i32, 1i32, tris, origins, outF, outPrim, 2i32, 2i32)
+    [vector<f32>] rf{ /std/gpu/readback_vector(outF) }
+    [vector<i32>] rp{ /std/gpu/readback_vector(outPrim) }
+    primSum = plus(primSum, plus(rp[0i32], rp[1i32]))
+    distSum = plus(distSum, plus(convert<i32>(rf[0i32]), convert<i32>(rf[3i32])))
+  }
+  // Each iter: prim = 0 + 1 = 1, dist = 2 + 5 = 7 -> 4 iters: 4, 28
+  print_line(primSum)
+  print_line(distSum)
+  return(0i32)
+}
+)";
+  }
+
+  const std::string expected = "4\n28\n";
+  const std::filesystem::path binPath = shardScratch("metal_hw_rt_cached.bin");
+  const CliRunResult buildRes = runShellCommand("./primec --emit=optexe -O2 '" + srcPath.string() +
+                                                    "' --entry /main -o '" + binPath.string() + "'",
+                                                shardScratch("build_hw_rt_cached"));
+  INFO("build err: " << buildRes.err);
+  REQUIRE(buildRes.exitCode == 0);
+
+  const CliRunResult gpuRun = runShellCommand("PRIMESTRUCT_GPU_STATS=1 '" + binPath.string() + "'",
+                                              shardScratch("run_hw_rt_cached_gpu"));
+  INFO("gpu err: " << gpuRun.err);
+  REQUIRE(gpuRun.exitCode == 0);
+  CHECK(gpuRun.out == expected);
+#if defined(__APPLE__)
+  CHECK(gpuRun.err.find("metal_dispatches=4 cpu_fallbacks=0 hw_rt_dispatches=4") !=
+        std::string::npos);
+#endif
+
+  const CliRunResult cpuRun = runShellCommand("PRIMESTRUCT_GPU=cpu '" + binPath.string() + "'",
+                                              shardScratch("run_hw_rt_cached_cpu"));
+  REQUIRE(cpuRun.exitCode == 0);
+  CHECK(cpuRun.out == expected);
+}
+
 TEST_SUITE_END();
