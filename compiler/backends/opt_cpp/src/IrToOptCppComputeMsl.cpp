@@ -1,4 +1,5 @@
 #include "IrToOptCppComputeMsl.h"
+#include "IrToOptCppComputeMslAnalysis.h"
 
 #include "primec/ir/Ir.h"
 
@@ -7,8 +8,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <iomanip>
-#include <limits>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -18,171 +17,7 @@
 namespace primec::optcpp {
 namespace {
 
-constexpr uint64_t ComputeSlotBytes = 16ull;
-
-enum class ComputeValType : uint8_t {
-  Void = 0,
-  I32,
-  U32,
-  I64,
-  U64,
-  F32,
-  Bool,
-  BufferPtr,
-  BufferElemPtr,
-};
-
-struct AddrInfo {
-  bool isBufferBase = false;
-  bool isBufferElem = false;
-  uint32_t bufferParamIndex = 0;
-  std::string elemIndexExpr; // empty for offset 0 (count header)
-  bool isHeader = false;
-};
-
-struct ConstInfo {
-  bool known = false;
-  uint64_t bits = 0;
-  ComputeValType type = ComputeValType::I32;
-};
-
-std::string mslTypeStr(ComputeValType type) {
-  switch (type) {
-  case ComputeValType::I32:
-    return "int";
-  case ComputeValType::U32:
-    return "uint";
-  case ComputeValType::I64:
-    return "long";
-  case ComputeValType::U64:
-    return "ulong";
-  case ComputeValType::F32:
-    return "float";
-  case ComputeValType::Bool:
-    return "bool";
-  default:
-    return "int";
-  }
-}
-
-std::string mslElemTypeStr(IrValueType type) {
-  switch (type) {
-  case IrValueType::F32:
-    return "float";
-  case IrValueType::Bool:
-    return "int";
-  default:
-    return "int";
-  }
-}
-
-std::string formatMslFloat(float v) {
-  if (v != v) {
-    return "NAN";
-  }
-  if (v == std::numeric_limits<float>::infinity()) {
-    return "INFINITY";
-  }
-  if (v == -std::numeric_limits<float>::infinity()) {
-    return "-INFINITY";
-  }
-  std::ostringstream ss;
-  ss << std::setprecision(9) << v;
-  std::string s = ss.str();
-  if (s.find('.') == std::string::npos && s.find('e') == std::string::npos &&
-      s.find('E') == std::string::npos) {
-    s += ".0";
-  }
-  s += 'f';
-  return s;
-}
-
-std::string valName(SsaValueId id) {
-  return "v" + std::to_string(id);
-}
-
-std::string blockParamName(SsaBlockId blockId, size_t paramIdx) {
-  return "bp_" + std::to_string(blockId) + "_" + std::to_string(paramIdx);
-}
-
-std::string localName(uint64_t slot) {
-  return "l" + std::to_string(slot);
-}
-
-std::string bufName(uint32_t paramIdx) {
-  return "ps_buf_" + std::to_string(paramIdx);
-}
-
-std::string bufCountName(uint32_t paramIdx) {
-  return "ps_params.count_" + std::to_string(paramIdx);
-}
-
-std::string scalarParamName(uint32_t paramIdx) {
-  return "ps_params.scalar_" + std::to_string(paramIdx);
-}
-
-std::string castValue(const std::string &expr, ComputeValType from, ComputeValType to) {
-  if (from == to || to == ComputeValType::Void) {
-    return expr;
-  }
-  if (to == ComputeValType::Bool) {
-    return from == ComputeValType::F32 ? "((" + expr + ") != 0.0f)" : "((" + expr + ") != 0)";
-  }
-  if (from == ComputeValType::Bool) {
-    if (to == ComputeValType::F32) {
-      return "((" + expr + ") ? as_type<float>(1u) : 0.0f)";
-    }
-    return "(" + mslTypeStr(to) + "((" + expr + ") ? 1 : 0))";
-  }
-  if (from == ComputeValType::F32) {
-    if (to == ComputeValType::I32 || to == ComputeValType::U32) {
-      return "as_type<" + mslTypeStr(to) + ">(" + expr + ")";
-    }
-    if (to == ComputeValType::I64) {
-      return "long(as_type<uint>(" + expr + "))";
-    }
-    if (to == ComputeValType::U64) {
-      return "ulong(as_type<uint>(" + expr + "))";
-    }
-  }
-  if (to == ComputeValType::F32) {
-    if (from == ComputeValType::I32 || from == ComputeValType::U32) {
-      return "as_type<float>(" + expr + ")";
-    }
-    if (from == ComputeValType::I64 || from == ComputeValType::U64) {
-      return "as_type<float>(uint(" + expr + "))";
-    }
-  }
-  return mslTypeStr(to) + "(" + expr + ")";
-}
-
-ComputeValType valueTypeFromSsa(SsaType type) {
-  switch (type) {
-  case SsaType::I32:
-    return ComputeValType::I32;
-  case SsaType::I64:
-    return ComputeValType::I64;
-  case SsaType::F32:
-    return ComputeValType::F32;
-  default:
-    return ComputeValType::I32;
-  }
-}
-
-ComputeValType valueTypeFromIr(IrValueType type) {
-  switch (type) {
-  case IrValueType::F32:
-    return ComputeValType::F32;
-  case IrValueType::Bool:
-    return ComputeValType::Bool;
-  case IrValueType::I64:
-    return ComputeValType::I64;
-  case IrValueType::U64:
-    return ComputeValType::U64;
-  default:
-    return ComputeValType::I32;
-  }
-}
+using namespace compute_msl;
 
 struct ComputeMslEmitter {
   const SsaModule &module;
@@ -592,8 +427,13 @@ struct ComputeMslEmitter {
       }
     }
 
-    // Declare all SSA value registers at function scope so values remain visible
-    // across switch-based basic-block cases in Metal Shading Language.
+    // Build single-predecessor superblock chains and cross-superblock liveness.
+    const ComputeMslSuperblockPlan plan = buildComputeMslSuperblockPlan(fn, addrInfo);
+
+    // Declare only cross-superblock SSA value registers at function scope so
+    // values stay local inside their superblock and Metal can keep them in registers.
+    size_t fnScopeValCount = 0;
+    size_t totalValCount = 0;
     for (const SsaBlock &block : fn.blocks) {
       for (const SsaInstruction &inst : block.instructions) {
         if (inst.result == SsaNoValue) {
@@ -610,16 +450,40 @@ struct ComputeMslEmitter {
             vt == ComputeValType::Void) {
           continue;
         }
+        ++totalValCount;
+        if (!plan.isCrossSuperblock(inst.result)) {
+          continue;
+        }
+        ++fnScopeValCount;
         out << "  " << mslTypeStr(vt) << " " << valName(inst.result) << " = "
             << (vt == ComputeValType::F32 ? "0.0f" : (vt == ComputeValType::Bool ? "false" : "0"))
             << ";\n";
       }
+    }
+    if (const char *dbg = std::getenv("PRIMESTRUCT_GPU_DEBUG"); dbg != nullptr && dbg[0] == '1') {
+      std::fprintf(stderr,
+                   "[primestruct-gpu-msl] %s: blocks=%zu superblocks=%zu fn_scope_vals=%zu/%zu\n",
+                   fn.name.c_str(),
+                   fn.blocks.size(),
+                   plan.superblockEntries.size(),
+                   fnScopeValCount,
+                   totalValCount);
     }
 
     // Track per-value element index expressions for resolved buffer pointers.
     std::unordered_map<SsaValueId, std::string> elemIdxExprs;
     std::unordered_map<SsaValueId, uint32_t> elemBufIdx;
     std::unordered_map<SsaValueId, std::string> rawExprs;
+
+    auto emitValAssign = [&](SsaValueId id, const std::string &rhs) {
+      if (plan.isCrossSuperblock(id)) {
+        out << "      " << valName(id) << " = " << rhs << ";\n";
+      } else {
+        out << "      const " << mslTypeStr(typeOf(id)) << " " << valName(id) << " = " << rhs
+            << ";\n";
+      }
+      rawExprs[id] = valName(id);
+    };
 
     auto getOperand = [&](SsaValueId id, ComputeValType targetType) -> std::string {
       if (auto ci = constInfo.find(id); ci != constInfo.end() && ci->second.known) {
@@ -663,491 +527,485 @@ struct ComputeMslEmitter {
         << "  for (;;) {\n"
         << "    switch (_ps_bb) {\n";
 
-    for (size_t b = 0; b < fn.blocks.size(); ++b) {
-      const SsaBlock &block = fn.blocks[b];
-      out << "    case " << b << "u: {\n";
-      for (const SsaInstruction &inst : block.instructions) {
-        if (inst.kind == SsaInstructionKind::Cast && inst.operands.size() == 1 &&
-            inst.result != SsaNoValue) {
-          const SsaValueId src = inst.operands[0];
-          if (auto ai = addrInfo.find(src); ai != addrInfo.end()) {
-            addrInfo[inst.result] = ai->second;
-            if (auto ei = elemIdxExprs.find(src); ei != elemIdxExprs.end()) {
-              elemIdxExprs[inst.result] = ei->second;
-              elemBufIdx[inst.result] = elemBufIdx[src];
+    for (const size_t sbEntry : plan.superblockEntries) {
+      const std::vector<size_t> &chain = plan.chains[sbEntry];
+      out << "    case " << sbEntry << "u: {\n";
+      for (size_t chainIdx = 0; chainIdx < chain.size(); ++chainIdx) {
+        const size_t b = chain[chainIdx];
+        const bool isLastInChain = (chainIdx + 1 == chain.size());
+        const SsaBlock &block = fn.blocks[b];
+        for (const SsaInstruction &inst : block.instructions) {
+          if (inst.kind == SsaInstructionKind::Cast && inst.operands.size() == 1 &&
+              inst.result != SsaNoValue) {
+            const SsaValueId src = inst.operands[0];
+            if (auto ai = addrInfo.find(src); ai != addrInfo.end()) {
+              addrInfo[inst.result] = ai->second;
+              if (auto ei = elemIdxExprs.find(src); ei != elemIdxExprs.end()) {
+                elemIdxExprs[inst.result] = ei->second;
+                elemBufIdx[inst.result] = elemBufIdx[src];
+              }
+              continue;
             }
+            const ComputeValType dt = typeOf(inst.result);
+            emitValAssign(inst.result, getOperand(src, dt));
             continue;
           }
-          const ComputeValType dt = typeOf(inst.result);
-          out << "      " << valName(inst.result) << " = " << getOperand(src, dt) << ";\n";
-          rawExprs[inst.result] = valName(inst.result);
-          continue;
-        }
-        if (inst.kind != SsaInstructionKind::Op) {
-          continue;
-        }
-        const IrOpcode op = inst.op;
-        switch (op) {
-        case IrOpcode::PushI32:
-          if (inst.result != SsaNoValue) {
-            rawExprs[inst.result] =
-                std::to_string(static_cast<int32_t>(static_cast<uint32_t>(inst.imm)));
+          if (inst.kind != SsaInstructionKind::Op) {
+            continue;
           }
-          break;
-        case IrOpcode::PushI64:
-          if (inst.result != SsaNoValue) {
-            rawExprs[inst.result] = std::to_string(static_cast<int64_t>(inst.imm)) + "l";
-          }
-          break;
-        case IrOpcode::PushF32:
-          if (inst.result != SsaNoValue) {
-            rawExprs[inst.result] =
-                formatMslFloat(std::bit_cast<float>(static_cast<uint32_t>(inst.imm)));
-          }
-          break;
-        case IrOpcode::StoreLocal:
-          if (inst.operands.size() == 1) {
-            if (localAddrInfo.contains(inst.imm)) {
-              break;
-            }
-            const ComputeValType lt = localTypes[inst.imm];
-            if (lt == ComputeValType::BufferPtr || lt == ComputeValType::BufferElemPtr ||
-                lt == ComputeValType::Void) {
-              break;
-            }
-            out << "      " << localName(inst.imm) << " = " << getOperand(inst.operands[0], lt)
-                << ";\n";
-          }
-          break;
-        case IrOpcode::LoadLocal:
-          if (inst.result != SsaNoValue) {
-            if (auto la = localAddrInfo.find(inst.imm); la != localAddrInfo.end()) {
-              addrInfo[inst.result] = la->second;
-              break;
-            }
-            out << "      " << valName(inst.result) << " = " << localName(inst.imm) << ";\n";
-            rawExprs[inst.result] = valName(inst.result);
-          }
-          break;
-        case IrOpcode::AddI64:
-        case IrOpcode::AddI32: {
-          if (inst.operands.size() != 2 || inst.result == SsaNoValue) {
-            break;
-          }
-          auto a0 = addrInfo.find(inst.operands[0]);
-          auto a1 = addrInfo.find(inst.operands[1]);
-          if (a0 != addrInfo.end() && a0->second.isBufferBase) {
-            std::string idx;
-            if (!resolveElemIndexFromOffset(inst.operands[1], rawExprs, idx)) {
-              return false;
-            }
-            elemIdxExprs[inst.result] = idx;
-            elemBufIdx[inst.result] = a0->second.bufferParamIndex;
-            break;
-          }
-          if (a1 != addrInfo.end() && a1->second.isBufferBase) {
-            std::string idx;
-            if (!resolveElemIndexFromOffset(inst.operands[0], rawExprs, idx)) {
-              return false;
-            }
-            elemIdxExprs[inst.result] = idx;
-            elemBufIdx[inst.result] = a1->second.bufferParamIndex;
-            break;
-          }
-          const ComputeValType rt =
-              op == IrOpcode::AddI32 ? ComputeValType::I32 : ComputeValType::I64;
-          out << "      " << valName(inst.result) << " = " << getOperand(inst.operands[0], rt)
-              << " + " << getOperand(inst.operands[1], rt) << ";\n";
-          rawExprs[inst.result] = valName(inst.result);
-          break;
-        }
-        case IrOpcode::SubI32:
-        case IrOpcode::MulI32:
-        case IrOpcode::DivI32:
-        case IrOpcode::SubI64:
-        case IrOpcode::MulI64:
-        case IrOpcode::DivI64: {
-          if (inst.operands.size() != 2 || inst.result == SsaNoValue) {
-            break;
-          }
-          const bool is64 =
-              (op == IrOpcode::SubI64 || op == IrOpcode::MulI64 || op == IrOpcode::DivI64);
-          const ComputeValType rt = is64 ? ComputeValType::I64 : ComputeValType::I32;
-          const char *sym =
-              (op == IrOpcode::SubI32 || op == IrOpcode::SubI64)
-                  ? " - "
-                  : ((op == IrOpcode::MulI32 || op == IrOpcode::MulI64) ? " * " : " / ");
-          out << "      " << valName(inst.result) << " = " << getOperand(inst.operands[0], rt)
-              << sym << getOperand(inst.operands[1], rt) << ";\n";
-          rawExprs[inst.result] = valName(inst.result);
-          break;
-        }
-        case IrOpcode::NegI32:
-        case IrOpcode::NegI64: {
-          if (inst.operands.size() != 1 || inst.result == SsaNoValue) {
-            break;
-          }
-          const ComputeValType rt =
-              op == IrOpcode::NegI64 ? ComputeValType::I64 : ComputeValType::I32;
-          out << "      " << valName(inst.result) << " = -" << getOperand(inst.operands[0], rt)
-              << ";\n";
-          rawExprs[inst.result] = valName(inst.result);
-          break;
-        }
-        case IrOpcode::AddF32:
-        case IrOpcode::SubF32:
-        case IrOpcode::MulF32:
-        case IrOpcode::DivF32: {
-          if (inst.operands.size() != 2 || inst.result == SsaNoValue) {
-            break;
-          }
-          const char *sym =
-              op == IrOpcode::AddF32
-                  ? " + "
-                  : (op == IrOpcode::SubF32 ? " - " : (op == IrOpcode::MulF32 ? " * " : " / "));
-          out << "      " << valName(inst.result) << " = "
-              << getOperand(inst.operands[0], ComputeValType::F32) << sym
-              << getOperand(inst.operands[1], ComputeValType::F32) << ";\n";
-          rawExprs[inst.result] = valName(inst.result);
-          break;
-        }
-        case IrOpcode::NegF32:
-          if (inst.operands.size() == 1 && inst.result != SsaNoValue) {
-            out << "      " << valName(inst.result) << " = -"
-                << getOperand(inst.operands[0], ComputeValType::F32) << ";\n";
-            rawExprs[inst.result] = valName(inst.result);
-          }
-          break;
-        case IrOpcode::AndI32:
-        case IrOpcode::OrI32:
-        case IrOpcode::XorI32:
-        case IrOpcode::ShlI32:
-        case IrOpcode::ShrI32: {
-          if (inst.operands.size() != 2 || inst.result == SsaNoValue) {
-            break;
-          }
-          const char *sym =
-              op == IrOpcode::AndI32
-                  ? " & "
-                  : (op == IrOpcode::OrI32
-                         ? " | "
-                         : (op == IrOpcode::XorI32 ? " ^ "
-                                                   : (op == IrOpcode::ShlI32 ? " << " : " >> ")));
-          out << "      " << valName(inst.result) << " = "
-              << getOperand(inst.operands[0], ComputeValType::I32) << sym
-              << getOperand(inst.operands[1], ComputeValType::I32) << ";\n";
-          rawExprs[inst.result] = valName(inst.result);
-          break;
-        }
-        case IrOpcode::AndI64:
-        case IrOpcode::OrI64:
-        case IrOpcode::XorI64:
-        case IrOpcode::ShlI64:
-        case IrOpcode::ShrI64:
-        case IrOpcode::ShrU64: {
-          if (inst.operands.size() != 2 || inst.result == SsaNoValue) {
-            break;
-          }
-          if (op == IrOpcode::ShrU64) {
-            out << "      " << valName(inst.result) << " = long(ulong("
-                << getOperand(inst.operands[0], ComputeValType::I64) << ") >> (uint("
-                << getOperand(inst.operands[1], ComputeValType::I64) << ") & 63u));\n";
-          } else {
-            const char *sym =
-                op == IrOpcode::AndI64
-                    ? " & "
-                    : (op == IrOpcode::OrI64
-                           ? " | "
-                           : (op == IrOpcode::XorI64 ? " ^ "
-                                                     : (op == IrOpcode::ShlI64 ? " << " : " >> ")));
-            if (op == IrOpcode::ShlI64 || op == IrOpcode::ShrI64) {
-              out << "      " << valName(inst.result) << " = "
-                  << getOperand(inst.operands[0], ComputeValType::I64) << sym << "(long("
-                  << getOperand(inst.operands[1], ComputeValType::I64) << ") & 63l);\n";
-            } else {
-              out << "      " << valName(inst.result) << " = "
-                  << getOperand(inst.operands[0], ComputeValType::I64) << sym
-                  << getOperand(inst.operands[1], ComputeValType::I64) << ";\n";
-            }
-          }
-          rawExprs[inst.result] = valName(inst.result);
-          break;
-        }
-        case IrOpcode::FmaF32:
-          if (inst.operands.size() == 3 && inst.result != SsaNoValue) {
-            out << "      " << valName(inst.result) << " = fma("
-                << getOperand(inst.operands[0], ComputeValType::F32) << ", "
-                << getOperand(inst.operands[1], ComputeValType::F32) << ", "
-                << getOperand(inst.operands[2], ComputeValType::F32) << ");\n";
-            rawExprs[inst.result] = valName(inst.result);
-          }
-          break;
-        case IrOpcode::ConvertI32ToF32:
-        case IrOpcode::ConvertI64ToF32:
-        case IrOpcode::ConvertU64ToF32:
-          if (inst.operands.size() == 1 && inst.result != SsaNoValue) {
-            const ComputeValType srcT =
-                op == IrOpcode::ConvertI32ToF32
-                    ? ComputeValType::I32
-                    : (op == IrOpcode::ConvertI64ToF32 ? ComputeValType::I64 : ComputeValType::U64);
-            out << "      " << valName(inst.result) << " = float("
-                << getOperand(inst.operands[0], srcT) << ");\n";
-            rawExprs[inst.result] = valName(inst.result);
-          }
-          break;
-        case IrOpcode::ConvertF32ToI32:
-          if (inst.operands.size() == 1 && inst.result != SsaNoValue) {
-            out << "      " << valName(inst.result) << " = int("
-                << getOperand(inst.operands[0], ComputeValType::F32) << ");\n";
-            rawExprs[inst.result] = valName(inst.result);
-          }
-          break;
-        case IrOpcode::CmpEqI32:
-        case IrOpcode::CmpNeI32:
-        case IrOpcode::CmpLtI32:
-        case IrOpcode::CmpLeI32:
-        case IrOpcode::CmpGtI32:
-        case IrOpcode::CmpGeI32:
-        case IrOpcode::CmpEqI64:
-        case IrOpcode::CmpNeI64:
-        case IrOpcode::CmpLtI64:
-        case IrOpcode::CmpLeI64:
-        case IrOpcode::CmpGtI64:
-        case IrOpcode::CmpGeI64:
-        case IrOpcode::CmpEqF32:
-        case IrOpcode::CmpNeF32:
-        case IrOpcode::CmpLtF32:
-        case IrOpcode::CmpLeF32:
-        case IrOpcode::CmpGtF32:
-        case IrOpcode::CmpGeF32: {
-          if (inst.operands.size() != 2 || inst.result == SsaNoValue) {
-            break;
-          }
-          ComputeValType ct = ComputeValType::I32;
-          const char *sym = " == ";
-          if (op >= IrOpcode::CmpEqI64 && op <= IrOpcode::CmpGeI64) {
-            ct = ComputeValType::I64;
-          } else if (op >= IrOpcode::CmpEqF32 && op <= IrOpcode::CmpGeF32) {
-            ct = ComputeValType::F32;
-          }
+          const IrOpcode op = inst.op;
           switch (op) {
+          case IrOpcode::PushI32:
+            if (inst.result != SsaNoValue) {
+              rawExprs[inst.result] =
+                  std::to_string(static_cast<int32_t>(static_cast<uint32_t>(inst.imm)));
+            }
+            break;
+          case IrOpcode::PushI64:
+            if (inst.result != SsaNoValue) {
+              rawExprs[inst.result] = std::to_string(static_cast<int64_t>(inst.imm)) + "l";
+            }
+            break;
+          case IrOpcode::PushF32:
+            if (inst.result != SsaNoValue) {
+              rawExprs[inst.result] =
+                  formatMslFloat(std::bit_cast<float>(static_cast<uint32_t>(inst.imm)));
+            }
+            break;
+          case IrOpcode::StoreLocal:
+            if (inst.operands.size() == 1) {
+              if (localAddrInfo.contains(inst.imm)) {
+                break;
+              }
+              const ComputeValType lt = localTypes[inst.imm];
+              if (lt == ComputeValType::BufferPtr || lt == ComputeValType::BufferElemPtr ||
+                  lt == ComputeValType::Void) {
+                break;
+              }
+              out << "      " << localName(inst.imm) << " = " << getOperand(inst.operands[0], lt)
+                  << ";\n";
+            }
+            break;
+          case IrOpcode::LoadLocal:
+            if (inst.result != SsaNoValue) {
+              if (auto la = localAddrInfo.find(inst.imm); la != localAddrInfo.end()) {
+                addrInfo[inst.result] = la->second;
+                break;
+              }
+              emitValAssign(inst.result, localName(inst.imm));
+            }
+            break;
+            break;
+          case IrOpcode::AddI64:
+          case IrOpcode::AddI32: {
+            if (inst.operands.size() != 2 || inst.result == SsaNoValue) {
+              break;
+            }
+            auto a0 = addrInfo.find(inst.operands[0]);
+            auto a1 = addrInfo.find(inst.operands[1]);
+            if (a0 != addrInfo.end() && a0->second.isBufferBase) {
+              std::string idx;
+              if (!resolveElemIndexFromOffset(inst.operands[1], rawExprs, idx)) {
+                return false;
+              }
+              elemIdxExprs[inst.result] = idx;
+              elemBufIdx[inst.result] = a0->second.bufferParamIndex;
+              break;
+            }
+            if (a1 != addrInfo.end() && a1->second.isBufferBase) {
+              std::string idx;
+              if (!resolveElemIndexFromOffset(inst.operands[0], rawExprs, idx)) {
+                return false;
+              }
+              elemIdxExprs[inst.result] = idx;
+              elemBufIdx[inst.result] = a1->second.bufferParamIndex;
+              break;
+            }
+            const ComputeValType rt =
+                op == IrOpcode::AddI32 ? ComputeValType::I32 : ComputeValType::I64;
+            emitValAssign(inst.result,
+                          getOperand(inst.operands[0], rt) + " + " +
+                              getOperand(inst.operands[1], rt));
+            break;
+          }
+          case IrOpcode::SubI32:
+          case IrOpcode::MulI32:
+          case IrOpcode::DivI32:
+          case IrOpcode::SubI64:
+          case IrOpcode::MulI64:
+          case IrOpcode::DivI64: {
+            if (inst.operands.size() != 2 || inst.result == SsaNoValue) {
+              break;
+            }
+            const bool is64 =
+                (op == IrOpcode::SubI64 || op == IrOpcode::MulI64 || op == IrOpcode::DivI64);
+            const ComputeValType rt = is64 ? ComputeValType::I64 : ComputeValType::I32;
+            const char *sym =
+                (op == IrOpcode::SubI32 || op == IrOpcode::SubI64)
+                    ? " - "
+                    : ((op == IrOpcode::MulI32 || op == IrOpcode::MulI64) ? " * " : " / ");
+            emitValAssign(inst.result,
+                          getOperand(inst.operands[0], rt) + sym +
+                              getOperand(inst.operands[1], rt));
+            break;
+          }
+          case IrOpcode::NegI32:
+          case IrOpcode::NegI64: {
+            if (inst.operands.size() != 1 || inst.result == SsaNoValue) {
+              break;
+            }
+            const ComputeValType rt =
+                op == IrOpcode::NegI64 ? ComputeValType::I64 : ComputeValType::I32;
+            emitValAssign(inst.result, "-" + getOperand(inst.operands[0], rt));
+            break;
+          }
+          case IrOpcode::AddF32:
+          case IrOpcode::SubF32:
+          case IrOpcode::MulF32:
+          case IrOpcode::DivF32: {
+            if (inst.operands.size() != 2 || inst.result == SsaNoValue) {
+              break;
+            }
+            const char *sym =
+                op == IrOpcode::AddF32
+                    ? " + "
+                    : (op == IrOpcode::SubF32 ? " - " : (op == IrOpcode::MulF32 ? " * " : " / "));
+            emitValAssign(inst.result,
+                          getOperand(inst.operands[0], ComputeValType::F32) + sym +
+                              getOperand(inst.operands[1], ComputeValType::F32));
+            break;
+          }
+          case IrOpcode::NegF32:
+            if (inst.operands.size() == 1 && inst.result != SsaNoValue) {
+              emitValAssign(inst.result, "-" + getOperand(inst.operands[0], ComputeValType::F32));
+            }
+            break;
+          case IrOpcode::AndI32:
+          case IrOpcode::OrI32:
+          case IrOpcode::XorI32:
+          case IrOpcode::ShlI32:
+          case IrOpcode::ShrI32: {
+            if (inst.operands.size() != 2 || inst.result == SsaNoValue) {
+              break;
+            }
+            const char *sym =
+                op == IrOpcode::AndI32
+                    ? " & "
+                    : (op == IrOpcode::OrI32
+                           ? " | "
+                           : (op == IrOpcode::XorI32 ? " ^ "
+                                                     : (op == IrOpcode::ShlI32 ? " << " : " >> ")));
+            emitValAssign(inst.result,
+                          getOperand(inst.operands[0], ComputeValType::I32) + sym +
+                              getOperand(inst.operands[1], ComputeValType::I32));
+            break;
+          }
+          case IrOpcode::AndI64:
+          case IrOpcode::OrI64:
+          case IrOpcode::XorI64:
+          case IrOpcode::ShlI64:
+          case IrOpcode::ShrI64:
+          case IrOpcode::ShrU64: {
+            if (inst.operands.size() != 2 || inst.result == SsaNoValue) {
+              break;
+            }
+            if (op == IrOpcode::ShrU64) {
+              emitValAssign(inst.result,
+                            "long(ulong(" + getOperand(inst.operands[0], ComputeValType::I64) +
+                                ") >> (uint(" + getOperand(inst.operands[1], ComputeValType::I64) +
+                                ") & 63u))");
+            } else {
+              const char *sym = op == IrOpcode::AndI64
+                                    ? " & "
+                                    : (op == IrOpcode::OrI64
+                                           ? " | "
+                                           : (op == IrOpcode::XorI64
+                                                  ? " ^ "
+                                                  : (op == IrOpcode::ShlI64 ? " << " : " >> ")));
+              if (op == IrOpcode::ShlI64 || op == IrOpcode::ShrI64) {
+                emitValAssign(inst.result,
+                              getOperand(inst.operands[0], ComputeValType::I64) + sym + "(long(" +
+                                  getOperand(inst.operands[1], ComputeValType::I64) + ") & 63l)");
+              } else {
+                emitValAssign(inst.result,
+                              getOperand(inst.operands[0], ComputeValType::I64) + sym +
+                                  getOperand(inst.operands[1], ComputeValType::I64));
+              }
+            }
+            break;
+          }
+          case IrOpcode::FmaF32:
+            if (inst.operands.size() == 3 && inst.result != SsaNoValue) {
+              emitValAssign(inst.result,
+                            "fma(" + getOperand(inst.operands[0], ComputeValType::F32) + ", " +
+                                getOperand(inst.operands[1], ComputeValType::F32) + ", " +
+                                getOperand(inst.operands[2], ComputeValType::F32) + ")");
+            }
+            break;
+          case IrOpcode::ConvertI32ToF32:
+          case IrOpcode::ConvertI64ToF32:
+          case IrOpcode::ConvertU64ToF32:
+            if (inst.operands.size() == 1 && inst.result != SsaNoValue) {
+              const ComputeValType srcT =
+                  op == IrOpcode::ConvertI32ToF32
+                      ? ComputeValType::I32
+                      : (op == IrOpcode::ConvertI64ToF32 ? ComputeValType::I64
+                                                         : ComputeValType::U64);
+              emitValAssign(inst.result, "float(" + getOperand(inst.operands[0], srcT) + ")");
+            }
+            break;
+          case IrOpcode::ConvertF32ToI32:
+            if (inst.operands.size() == 1 && inst.result != SsaNoValue) {
+              emitValAssign(inst.result,
+                            "int(" + getOperand(inst.operands[0], ComputeValType::F32) + ")");
+            }
+            break;
           case IrOpcode::CmpEqI32:
-          case IrOpcode::CmpEqI64:
-          case IrOpcode::CmpEqF32:
-            sym = " == ";
-            break;
           case IrOpcode::CmpNeI32:
-          case IrOpcode::CmpNeI64:
-          case IrOpcode::CmpNeF32:
-            sym = " != ";
-            break;
           case IrOpcode::CmpLtI32:
-          case IrOpcode::CmpLtI64:
-          case IrOpcode::CmpLtF32:
-            sym = " < ";
-            break;
           case IrOpcode::CmpLeI32:
-          case IrOpcode::CmpLeI64:
-          case IrOpcode::CmpLeF32:
-            sym = " <= ";
-            break;
           case IrOpcode::CmpGtI32:
+          case IrOpcode::CmpGeI32:
+          case IrOpcode::CmpEqI64:
+          case IrOpcode::CmpNeI64:
+          case IrOpcode::CmpLtI64:
+          case IrOpcode::CmpLeI64:
           case IrOpcode::CmpGtI64:
+          case IrOpcode::CmpGeI64:
+          case IrOpcode::CmpEqF32:
+          case IrOpcode::CmpNeF32:
+          case IrOpcode::CmpLtF32:
+          case IrOpcode::CmpLeF32:
           case IrOpcode::CmpGtF32:
-            sym = " > ";
+          case IrOpcode::CmpGeF32: {
+            if (inst.operands.size() != 2 || inst.result == SsaNoValue) {
+              break;
+            }
+            ComputeValType ct = ComputeValType::I32;
+            const char *sym = " == ";
+            if (op >= IrOpcode::CmpEqI64 && op <= IrOpcode::CmpGeI64) {
+              ct = ComputeValType::I64;
+            } else if (op >= IrOpcode::CmpEqF32 && op <= IrOpcode::CmpGeF32) {
+              ct = ComputeValType::F32;
+            }
+            switch (op) {
+            case IrOpcode::CmpEqI32:
+            case IrOpcode::CmpEqI64:
+            case IrOpcode::CmpEqF32:
+              sym = " == ";
+              break;
+            case IrOpcode::CmpNeI32:
+            case IrOpcode::CmpNeI64:
+            case IrOpcode::CmpNeF32:
+              sym = " != ";
+              break;
+            case IrOpcode::CmpLtI32:
+            case IrOpcode::CmpLtI64:
+            case IrOpcode::CmpLtF32:
+              sym = " < ";
+              break;
+            case IrOpcode::CmpLeI32:
+            case IrOpcode::CmpLeI64:
+            case IrOpcode::CmpLeF32:
+              sym = " <= ";
+              break;
+            case IrOpcode::CmpGtI32:
+            case IrOpcode::CmpGtI64:
+            case IrOpcode::CmpGtF32:
+              sym = " > ";
+              break;
+            default:
+              sym = " >= ";
+              break;
+            }
+            emitValAssign(inst.result,
+                          "(" + getOperand(inst.operands[0], ct) + sym +
+                              getOperand(inst.operands[1], ct) + ")");
+            break;
+          }
+          case IrOpcode::LoadIndirect: {
+            if (inst.operands.size() != 1 || inst.result == SsaNoValue) {
+              return false;
+            }
+            const SsaValueId addrId = inst.operands[0];
+            if (auto ei = elemIdxExprs.find(addrId); ei != elemIdxExprs.end()) {
+              const uint32_t bi = elemBufIdx[addrId];
+              const ComputeValType et = valueTypeFromIr(info.params[bi].elemType);
+              const std::string zero = (et == ComputeValType::F32) ? "0.0f" : "0";
+              emitValAssign(inst.result,
+                            "(uint(" + ei->second + ") < " + bufCountName(bi) + ") ? " +
+                                bufName(bi) + "[uint(" + ei->second + ")] : " + zero);
+              break;
+            }
+            if (auto ai = addrInfo.find(addrId); ai != addrInfo.end() && ai->second.isBufferBase) {
+              const uint32_t bi = ai->second.bufferParamIndex;
+              emitValAssign(inst.result, "int(" + bufCountName(bi) + ")");
+              break;
+            }
+            return false;
+          }
+          case IrOpcode::StoreIndirect: {
+            if (inst.operands.size() != 2) {
+              return false;
+            }
+            const SsaValueId addrId = inst.operands[0];
+            if (auto ei = elemIdxExprs.find(addrId); ei != elemIdxExprs.end()) {
+              const uint32_t bi = elemBufIdx[addrId];
+              markBufferWritten(bi);
+              const ComputeValType et = valueTypeFromIr(info.params[bi].elemType);
+              out << "      if (uint(" << ei->second << ") < " << bufCountName(bi) << ") { "
+                  << bufName(bi) << "[uint(" << ei->second
+                  << ")] = " << getOperand(inst.operands[1], et) << "; }\n";
+              break;
+            }
+            return false;
+          }
+          case IrOpcode::CallVoid: {
+            if (isAccelIntersectFn(inst.imm) && inst.operands.size() == 17) {
+              const uint32_t triBi = addrInfo.at(inst.operands[0]).bufferParamIndex;
+              const uint32_t outFBi = addrInfo.at(inst.operands[11]).bufferParamIndex;
+              const uint32_t outIBi = addrInfo.at(inst.operands[15]).bufferParamIndex;
+              markBufferWritten(outFBi);
+              markBufferWritten(outIBi);
+              auto fArg = [&](size_t idx) {
+                return getOperand(inst.operands[idx], ComputeValType::F32);
+              };
+              auto iArg = [&](size_t idx) {
+                return getOperand(inst.operands[idx], ComputeValType::I32);
+              };
+              out << "      {\n"
+                  << "        int _tc = " << iArg(1) << ";\n"
+                  << "        float _tmin = " << fArg(8) << ", _tmax = " << fArg(9) << ";\n"
+                  << "        int _any = " << iArg(10) << ";\n"
+                  << "        float _bestT = _tmax, _bestU = 0.0f, _bestV = 0.0f;\n"
+                  << "        int _bestPrim = (_any != 0) ? 0 : -1;\n"
+                  << "        if (_tc > 0 && _tmax > _tmin) {\n"
+                  << "          metal::raytracing::ray _ray(float3(" << fArg(2) << ", " << fArg(3)
+                  << ", " << fArg(4) << "), float3(" << fArg(5) << ", " << fArg(6) << ", "
+                  << fArg(7) << "), _tmin, _tmax);\n"
+                  << "          metal::raytracing::intersector<metal::raytracing::triangle_data> "
+                     "_inter;\n"
+                  << "          _inter.accept_any_intersection(_any != 0);\n"
+                  << "          auto _hit = _inter.intersect(_ray, ps_accel_" << triBi << ");\n"
+                  << "          if (_hit.type != metal::raytracing::intersection_type::none) {\n"
+                  << "            if (_any != 0) {\n"
+                  << "              _bestPrim = 1;\n"
+                  << "            } else {\n"
+                  << "              _bestT = _hit.distance;\n"
+                  << "              _bestU = _hit.triangle_barycentric_coord.x;\n"
+                  << "              _bestV = _hit.triangle_barycentric_coord.y;\n"
+                  << "              _bestPrim = int(_hit.primitive_id);\n"
+                  << "            }\n"
+                  << "          }\n"
+                  << "        }\n"
+                  << "        if (_any == 0) {\n"
+                  << "          int _it = " << iArg(12) << ", _iu = " << iArg(13)
+                  << ", _iv = " << iArg(14) << ";\n"
+                  << "          if (uint(_it) < " << bufCountName(outFBi) << ") { "
+                  << bufName(outFBi) << "[uint(_it)] = _bestT; }\n"
+                  << "          if (uint(_iu) < " << bufCountName(outFBi) << ") { "
+                  << bufName(outFBi) << "[uint(_iu)] = _bestU; }\n"
+                  << "          if (uint(_iv) < " << bufCountName(outFBi) << ") { "
+                  << bufName(outFBi) << "[uint(_iv)] = _bestV; }\n"
+                  << "        }\n"
+                  << "        int _ip = " << iArg(16) << ";\n"
+                  << "        if (uint(_ip) < " << bufCountName(outIBi) << ") { " << bufName(outIBi)
+                  << "[uint(_ip)] = _bestPrim; }\n"
+                  << "      }\n";
+              break;
+            }
+            bool isFloat = false;
+            if (isAtomicAddFn(inst.imm, isFloat) && inst.operands.size() == 3) {
+              auto ai = addrInfo.find(inst.operands[0]);
+              if (ai == addrInfo.end() || !ai->second.isBufferBase) {
+                if (const char *dbg = std::getenv("PRIMESTRUCT_GPU_DEBUG");
+                    dbg != nullptr && dbg[0] == '1') {
+                  std::fprintf(stderr,
+                               "[primestruct-gpu-msl] atomic_add missing buffer base in %s\n",
+                               fn.name.c_str());
+                }
+                return false;
+              }
+              const uint32_t bi = ai->second.bufferParamIndex;
+              markBufferWritten(bi);
+              const std::string idxExpr = getOperand(inst.operands[1], ComputeValType::I32);
+              const std::string deltaExpr =
+                  getOperand(inst.operands[2], isFloat ? ComputeValType::F32 : ComputeValType::I32);
+              out << "      if (uint(" << idxExpr << ") < " << bufCountName(bi) << ") {\n"
+                  << "        atomic_fetch_add_explicit(reinterpret_cast<device "
+                  << (isFloat ? "atomic_float" : "atomic_int") << " *>(&" << bufName(bi) << "[uint("
+                  << idxExpr << ")]), " << deltaExpr << ", memory_order_relaxed);\n"
+                  << "      }\n";
+              break;
+            }
+            return false;
+          }
+          case IrOpcode::SextI32:
+            if (inst.operands.size() == 1 && inst.result != SsaNoValue) {
+              emitValAssign(
+                  inst.result,
+                  castValue("long(int(" + getOperand(inst.operands[0], ComputeValType::I32) + "))",
+                            ComputeValType::I64,
+                            typeOf(inst.result)));
+            }
+            break;
+          case IrOpcode::ZextU8:
+            if (inst.operands.size() == 1 && inst.result != SsaNoValue) {
+              emitValAssign(inst.result,
+                            castValue("long(ulong(uchar(" +
+                                          getOperand(inst.operands[0], ComputeValType::I32) + ")))",
+                                      ComputeValType::I64,
+                                      typeOf(inst.result)));
+            }
+            break;
+          case IrOpcode::Pop:
+          case IrOpcode::Dup:
             break;
           default:
-            sym = " >= ";
-            break;
-          }
-          out << "      " << valName(inst.result) << " = (" << getOperand(inst.operands[0], ct)
-              << sym << getOperand(inst.operands[1], ct) << ");\n";
-          rawExprs[inst.result] = valName(inst.result);
-          break;
-        }
-        case IrOpcode::LoadIndirect: {
-          if (inst.operands.size() != 1 || inst.result == SsaNoValue) {
-            return false;
-          }
-          const SsaValueId addrId = inst.operands[0];
-          if (auto ei = elemIdxExprs.find(addrId); ei != elemIdxExprs.end()) {
-            const uint32_t bi = elemBufIdx[addrId];
-            const ComputeValType et = valueTypeFromIr(info.params[bi].elemType);
-            const std::string zero = (et == ComputeValType::F32) ? "0.0f" : "0";
-            out << "      " << valName(inst.result) << " = (uint(" << ei->second << ") < "
-                << bufCountName(bi) << ") ? " << bufName(bi) << "[uint(" << ei->second
-                << ")] : " << zero << ";\n";
-            rawExprs[inst.result] = valName(inst.result);
-            break;
-          }
-          if (auto ai = addrInfo.find(addrId); ai != addrInfo.end() && ai->second.isBufferBase) {
-            const uint32_t bi = ai->second.bufferParamIndex;
-            out << "      " << valName(inst.result) << " = int(" << bufCountName(bi) << ");\n";
-            rawExprs[inst.result] = valName(inst.result);
-            break;
-          }
-          return false;
-        }
-        case IrOpcode::StoreIndirect: {
-          if (inst.operands.size() != 2) {
-            return false;
-          }
-          const SsaValueId addrId = inst.operands[0];
-          if (auto ei = elemIdxExprs.find(addrId); ei != elemIdxExprs.end()) {
-            const uint32_t bi = elemBufIdx[addrId];
-            markBufferWritten(bi);
-            const ComputeValType et = valueTypeFromIr(info.params[bi].elemType);
-            out << "      if (uint(" << ei->second << ") < " << bufCountName(bi) << ") { "
-                << bufName(bi) << "[uint(" << ei->second
-                << ")] = " << getOperand(inst.operands[1], et) << "; }\n";
-            break;
-          }
-          return false;
-        }
-        case IrOpcode::CallVoid: {
-          if (isAccelIntersectFn(inst.imm) && inst.operands.size() == 17) {
-            const uint32_t triBi = addrInfo.at(inst.operands[0]).bufferParamIndex;
-            const uint32_t outFBi = addrInfo.at(inst.operands[11]).bufferParamIndex;
-            const uint32_t outIBi = addrInfo.at(inst.operands[15]).bufferParamIndex;
-            markBufferWritten(outFBi);
-            markBufferWritten(outIBi);
-            auto fArg = [&](size_t idx) {
-              return getOperand(inst.operands[idx], ComputeValType::F32);
-            };
-            auto iArg = [&](size_t idx) {
-              return getOperand(inst.operands[idx], ComputeValType::I32);
-            };
-            out << "      {\n"
-                << "        int _tc = " << iArg(1) << ";\n"
-                << "        float _tmin = " << fArg(8) << ", _tmax = " << fArg(9) << ";\n"
-                << "        int _any = " << iArg(10) << ";\n"
-                << "        float _bestT = _tmax, _bestU = 0.0f, _bestV = 0.0f;\n"
-                << "        int _bestPrim = (_any != 0) ? 0 : -1;\n"
-                << "        if (_tc > 0 && _tmax > _tmin) {\n"
-                << "          metal::raytracing::ray _ray(float3(" << fArg(2) << ", " << fArg(3)
-                << ", " << fArg(4) << "), float3(" << fArg(5) << ", " << fArg(6) << ", " << fArg(7)
-                << "), _tmin, _tmax);\n"
-                << "          metal::raytracing::intersector<metal::raytracing::triangle_data> "
-                   "_inter;\n"
-                << "          _inter.accept_any_intersection(_any != 0);\n"
-                << "          auto _hit = _inter.intersect(_ray, ps_accel_" << triBi << ");\n"
-                << "          if (_hit.type != metal::raytracing::intersection_type::none) {\n"
-                << "            if (_any != 0) {\n"
-                << "              _bestPrim = 1;\n"
-                << "            } else {\n"
-                << "              _bestT = _hit.distance;\n"
-                << "              _bestU = _hit.triangle_barycentric_coord.x;\n"
-                << "              _bestV = _hit.triangle_barycentric_coord.y;\n"
-                << "              _bestPrim = int(_hit.primitive_id);\n"
-                << "            }\n"
-                << "          }\n"
-                << "        }\n"
-                << "        if (_any == 0) {\n"
-                << "          int _it = " << iArg(12) << ", _iu = " << iArg(13)
-                << ", _iv = " << iArg(14) << ";\n"
-                << "          if (uint(_it) < " << bufCountName(outFBi) << ") { " << bufName(outFBi)
-                << "[uint(_it)] = _bestT; }\n"
-                << "          if (uint(_iu) < " << bufCountName(outFBi) << ") { " << bufName(outFBi)
-                << "[uint(_iu)] = _bestU; }\n"
-                << "          if (uint(_iv) < " << bufCountName(outFBi) << ") { " << bufName(outFBi)
-                << "[uint(_iv)] = _bestV; }\n"
-                << "        }\n"
-                << "        int _ip = " << iArg(16) << ";\n"
-                << "        if (uint(_ip) < " << bufCountName(outIBi) << ") { " << bufName(outIBi)
-                << "[uint(_ip)] = _bestPrim; }\n"
-                << "      }\n";
-            break;
-          }
-          bool isFloat = false;
-          if (isAtomicAddFn(inst.imm, isFloat) && inst.operands.size() == 3) {
-            auto ai = addrInfo.find(inst.operands[0]);
-            if (ai == addrInfo.end() || !ai->second.isBufferBase) {
-              if (const char *dbg = std::getenv("PRIMESTRUCT_GPU_DEBUG");
-                  dbg != nullptr && dbg[0] == '1') {
-                std::fprintf(stderr,
-                             "[primestruct-gpu-msl] atomic_add missing buffer base in %s\n",
-                             fn.name.c_str());
-              }
-              return false;
+            if (const char *dbg = std::getenv("PRIMESTRUCT_GPU_DEBUG");
+                dbg != nullptr && dbg[0] == '1') {
+              std::fprintf(stderr,
+                           "[primestruct-gpu-msl] unsupported op=%d in %s\n",
+                           static_cast<int>(op),
+                           fn.name.c_str());
             }
-            const uint32_t bi = ai->second.bufferParamIndex;
-            markBufferWritten(bi);
-            const std::string idxExpr = getOperand(inst.operands[1], ComputeValType::I32);
-            const std::string deltaExpr =
-                getOperand(inst.operands[2], isFloat ? ComputeValType::F32 : ComputeValType::I32);
-            out << "      if (uint(" << idxExpr << ") < " << bufCountName(bi) << ") {\n"
-                << "        atomic_fetch_add_explicit(reinterpret_cast<device "
-                << (isFloat ? "atomic_float" : "atomic_int") << " *>(&" << bufName(bi) << "[uint("
-                << idxExpr << ")]), " << deltaExpr << ", memory_order_relaxed);\n"
-                << "      }\n";
-            break;
+            return false;
           }
-          return false;
         }
-        case IrOpcode::SextI32:
-          if (inst.operands.size() == 1 && inst.result != SsaNoValue) {
-            out << "      " << valName(inst.result) << " = "
-                << castValue("long(int(" + getOperand(inst.operands[0], ComputeValType::I32) + "))",
-                             ComputeValType::I64,
-                             typeOf(inst.result))
-                << ";\n";
-            rawExprs[inst.result] = valName(inst.result);
-          }
-          break;
-        case IrOpcode::ZextU8:
-          if (inst.operands.size() == 1 && inst.result != SsaNoValue) {
-            out << "      " << valName(inst.result) << " = "
-                << castValue("long(ulong(uchar(" +
-                                 getOperand(inst.operands[0], ComputeValType::I32) + ")))",
-                             ComputeValType::I64,
-                             typeOf(inst.result))
-                << ";\n";
-            rawExprs[inst.result] = valName(inst.result);
-          }
-          break;
-        case IrOpcode::Pop:
-        case IrOpcode::Dup:
-          break;
-        default:
-          if (const char *dbg = std::getenv("PRIMESTRUCT_GPU_DEBUG");
-              dbg != nullptr && dbg[0] == '1') {
-            std::fprintf(stderr,
-                         "[primestruct-gpu-msl] unsupported op=%d in %s\n",
-                         static_cast<int>(op),
-                         fn.name.c_str());
-          }
-          return false;
-        }
-      }
 
-      // Terminator.
-      switch (block.terminator.kind) {
-      case SsaTerminatorKind::Ret:
-      case SsaTerminatorKind::RetVoid:
-      case SsaTerminatorKind::End:
-        out << "      return;\n";
-        break;
-      case SsaTerminatorKind::Br:
-        emitJumpArgs(block.terminator.onTrue.block, block.terminator.onTrue.args);
-        out << "      _ps_bb = " << block.terminator.onTrue.block << "u;\n"
-            << "      continue;\n";
-        break;
-      case SsaTerminatorKind::CondBr: {
-        const std::string cond = getOperand(block.terminator.value, ComputeValType::Bool);
-        out << "      if (" << cond << ") {\n";
-        emitJumpArgs(block.terminator.onTrue.block, block.terminator.onTrue.args);
-        out << "        _ps_bb = " << block.terminator.onTrue.block << "u;\n"
-            << "        continue;\n"
-            << "      } else {\n";
-        emitJumpArgs(block.terminator.onFalse.block, block.terminator.onFalse.args);
-        out << "        _ps_bb = " << block.terminator.onFalse.block << "u;\n"
-            << "        continue;\n"
-            << "      }\n";
-        break;
-      }
-      default:
-        out << "      return;\n";
-        break;
+        // Terminator (chained inline when followed by the next block in the superblock).
+        if (!isLastInChain) {
+          emitJumpArgs(block.terminator.onTrue.block, block.terminator.onTrue.args);
+          continue;
+        }
+        switch (block.terminator.kind) {
+        case SsaTerminatorKind::Ret:
+        case SsaTerminatorKind::RetVoid:
+        case SsaTerminatorKind::End:
+          out << "      return;\n";
+          break;
+        case SsaTerminatorKind::Br:
+          emitJumpArgs(block.terminator.onTrue.block, block.terminator.onTrue.args);
+          out << "      _ps_bb = " << block.terminator.onTrue.block << "u;\n"
+              << "      continue;\n";
+          break;
+        case SsaTerminatorKind::CondBr: {
+          const std::string cond = getOperand(block.terminator.value, ComputeValType::Bool);
+          out << "      if (" << cond << ") {\n";
+          emitJumpArgs(block.terminator.onTrue.block, block.terminator.onTrue.args);
+          out << "        _ps_bb = " << block.terminator.onTrue.block << "u;\n"
+              << "        continue;\n"
+              << "      } else {\n";
+          emitJumpArgs(block.terminator.onFalse.block, block.terminator.onFalse.args);
+          out << "        _ps_bb = " << block.terminator.onFalse.block << "u;\n"
+              << "        continue;\n"
+              << "      }\n";
+          break;
+        }
+        default:
+          out << "      return;\n";
+          break;
+        }
       }
       out << "    }\n";
     }

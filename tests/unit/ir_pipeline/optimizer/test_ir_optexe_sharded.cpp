@@ -213,7 +213,8 @@ main() {
     const std::string singleCmd = "PRIMESTRUCT_OPTEXE_SHARDS=1 '" + primecBin.string() +
                                   "' --emit=optexe -O" + std::to_string(optLevel) + " '" +
                                   srcPath.string() + "' -o '" + singleBin.string() + "'";
-    const CliRunResult singleBuild = runShellCommand(singleCmd, shardScratch("build_single_" + tag));
+    const CliRunResult singleBuild =
+        runShellCommand(singleCmd, shardScratch("build_single_" + tag));
     INFO("single build err: " << singleBuild.err);
     REQUIRE(singleBuild.exitCode == 0);
 
@@ -784,6 +785,115 @@ main() {
                                               shardScratch("run_hw_rt_cached_cpu"));
   REQUIRE(cpuRun.exitCode == 0);
   CHECK(cpuRun.out == expected);
+}
+
+TEST_CASE("optexe metal compute superblock scoping preserves parity on heavy multi-branch kernel") {
+  const std::filesystem::path srcPath = shardScratch("metal_compute_superblock_heavy.prime");
+  {
+    std::ofstream out(srcPath, std::ios::binary);
+    out << R"(import /std/collections/*
+
+[return<f32>]
+/mix_step([f32] a, [f32] b, [f32] c) {
+  [f32] t0{ plus(multiply(a, b), c) }
+  [f32] t1{ minus(multiply(t0, 0.75f32), multiply(a, 0.25f32)) }
+  [f32] t2{ plus(multiply(t1, t1), multiply(b, c)) }
+  [f32] t3{ minus(t2, multiply(t0, 0.5f32)) }
+  [f32] t4{ plus(multiply(t3, 0.25f32), multiply(t1, 0.5f32)) }
+  [f32] t5{ plus(multiply(t4, 0.5f32), multiply(t2, 0.125f32)) }
+  [f32] t6{ minus(multiply(t5, 1.25f32), multiply(t3, 0.25f32)) }
+  [f32] t7{ plus(multiply(t6, 0.5f32), t4) }
+  return(t7)
+}
+
+[compute workgroup_size(64, 1, 1)]
+/heavy_branch_kernel([Buffer<f32>] input, [Buffer<f32>] output, [i32] count) {
+  [i32] x{ /std/gpu/global_id_x() }
+  if (x >= count) {
+    return()
+  }
+  [f32 mut] acc{ /std/gpu/buffer_load(input, x) }
+  [f32 mut] alt{ plus(acc, 1.5f32) }
+  [i32 mut] i{0i32}
+  while (i < 6i32) {
+    [f32] fi{ convert<f32>(i) }
+    if (i < 2i32) {
+      [f32] s0{ /mix_step(acc, alt, fi) }
+      [f32] s1{ /mix_step(s0, acc, 0.25f32) }
+      [f32] s2{ /mix_step(s1, alt, 0.5f32) }
+      acc = multiply(s2, 0.25f32)
+      alt = plus(alt, 0.125f32)
+    } else {
+      if (i < 4i32) {
+        [f32] p0{ /mix_step(alt, acc, 0.75f32) }
+        [f32] p1{ /mix_step(p0, fi, 0.125f32) }
+        acc = plus(acc, multiply(p1, 0.125f32))
+        alt = minus(alt, 0.25f32)
+      } else {
+        [f32] q0{ /mix_step(acc, fi, alt) }
+        [f32] q1{ /mix_step(q0, alt, 0.375f32) }
+        acc = plus(multiply(acc, 0.5f32), multiply(q1, 0.25f32))
+        alt = plus(alt, multiply(fi, 0.0625f32))
+      }
+    }
+    i = plus(i, 1i32)
+  }
+  [i32 mut] j{0i32}
+  while (j < 3i32) {
+    [f32] fj{ convert<f32>(j) }
+    [f32] r0{ /mix_step(acc, alt, fj) }
+    acc = plus(multiply(acc, 0.5f32), multiply(r0, 0.125f32))
+    j = plus(j, 1i32)
+  }
+  /std/gpu/buffer_store(output, x, plus(acc, alt))
+}
+
+[effects(gpu_dispatch, heap_alloc, io_out) return<int>]
+main() {
+  [vector<f32> mut] vals{vector<f32>(0.25f32, 0.5f32, 0.75f32, 1.0f32)}
+  [Buffer<f32>] in_buf{ /std/gpu/upload(vals) }
+  [Buffer<f32>] out_buf{ /std/gpu/buffer<f32>(4i32) }
+  /std/gpu/dispatch(/heavy_branch_kernel, 4i32, 1i32, 1i32, in_buf, out_buf, 4i32)
+  [vector<f32>] res{ /std/gpu/readback_vector(out_buf) }
+  print_line(convert<i32>(multiply(res[0i32], 1000.0f32)))
+  print_line(convert<i32>(multiply(res[1i32], 1000.0f32)))
+  print_line(convert<i32>(multiply(res[2i32], 1000.0f32)))
+  print_line(convert<i32>(multiply(res[3i32], 1000.0f32)))
+  return(0i32)
+}
+)";
+  }
+
+  const CliRunResult vmRun = runShellCommand(
+      "./primec --emit=vm '" + srcPath.string() + "' --entry /main", shardScratch("run_sb_vm"));
+  REQUIRE(vmRun.exitCode == 0);
+  REQUIRE(!vmRun.out.empty());
+
+  for (const int shards : {1, 2}) {
+    const std::string tag = "s" + std::to_string(shards);
+    const std::filesystem::path binPath = shardScratch("metal_sb_heavy_" + tag + ".bin");
+    const std::string buildCmd =
+        "PRIMESTRUCT_GPU_DEBUG=1 PRIMESTRUCT_OPTEXE_SHARDS=" + std::to_string(shards) +
+        " ./primec --emit=optexe -O2 '" + srcPath.string() + "' --entry /main -o '" +
+        binPath.string() + "'";
+    const CliRunResult buildRes = runShellCommand(buildCmd, shardScratch("build_sb_" + tag));
+    INFO("build err: " << buildRes.err);
+    REQUIRE(buildRes.exitCode == 0);
+
+    const CliRunResult gpuRun = runShellCommand(
+        "PRIMESTRUCT_GPU_STATS=1 '" + binPath.string() + "'", shardScratch("run_sb_gpu_" + tag));
+    INFO("gpu err: " << gpuRun.err);
+    REQUIRE(gpuRun.exitCode == 0);
+    CHECK(gpuRun.out == vmRun.out);
+#if defined(__APPLE__)
+    CHECK(gpuRun.err.find("metal_dispatches=1 cpu_fallbacks=0") != std::string::npos);
+#endif
+
+    const CliRunResult cpuRun = runShellCommand("PRIMESTRUCT_GPU=cpu '" + binPath.string() + "'",
+                                                shardScratch("run_sb_cpu_" + tag));
+    REQUIRE(cpuRun.exitCode == 0);
+    CHECK(cpuRun.out == vmRun.out);
+  }
 }
 
 TEST_SUITE_END();
