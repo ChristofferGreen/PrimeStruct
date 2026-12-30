@@ -340,7 +340,6 @@ inline id PsGpuMetalState::acquireBuffer(Rt &rt,
       releaseBufferEntry(it->second);
       buffers.erase(it);
     }
-    maybeEvictCleanBuffers();
     // MTLResourceStorageModeShared = 0ul
     id mtlBuf = reinterpret_cast<id (*)(id, SEL, unsigned long, unsigned long)>(objc_msgSend)(
         device, sel_registerName("newBufferWithLength:options:"), byteLen, 0ul);
@@ -732,7 +731,8 @@ bool ps_gpu_has_raytracing() { return false; }
     if (info.params.empty()) {
       source << "    uint32_t _unused;\n";
     }
-    source << "  } params{};\n";
+    source << "  } params{};\n"
+           << "  s.maybeEvictCleanBuffers();\n";
 
     std::vector<size_t> bufferParamIndices;
     for (size_t p = 0; p < info.params.size(); ++p) {
