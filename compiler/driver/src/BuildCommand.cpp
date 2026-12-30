@@ -30,6 +30,10 @@ bool planBuildCommand(const std::vector<std::string> &buildArguments,
       plan.listOptions = true;
       continue;
     }
+    if (argument == "--release") {
+      plan.release = true;
+      continue;
+    }
     std::string value;
     bool hasValue = false;
     const bool isOptionFlag = argument == "--option" || argument.rfind("--option=", 0) == 0;

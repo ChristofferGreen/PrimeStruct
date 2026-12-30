@@ -1,60 +1,45 @@
-// Builds PrimeScroll the way scripts/packaging/build_native_app.sh does (docs/architecture/BuildSystemPlan.md section 10, TODO-5920): the
-// program compiled to C++ by the optimized emitter (`--emit=optexe`) and linked with a UI backend, so the result needs
-// no VM and no compiler at run time.
+// Builds PrimeScroll using PrimeStruct's built-in runtime manifest (`cc.runtime(...)`):
 //
 //   primec build apps/text_editor
-//   primec build apps/text_editor --option backend=headless --option build_dir=build-release
+//   primec build apps/text_editor --option backend=headless
+//   primec build apps/text_editor --release
 //
-// The backend libraries come from a CMake build directory (`cmake --build build-release --target
-// primec_ui_appkit_lib primec_ui_highlight_lib`); `build_dir` names it, relative to this folder. The executable is
-// `out/primescroll`.
+// The executable is `out/primescroll`.
 //
 //   primec build apps/text_editor --option direct=true
 //
-// builds the script's `--direct` form: the program compiled by primec's own native back end (no C++ compiler), which
-// loads `libps_ui_appkit.dylib` from its own folder at launch (`cmake --build build-release --target
-// primec_ui_appkit_dylib` makes it). A copy step puts the dylib next to the executable as a new file.
+// builds the native back end form (no C++ compiler), which loads `libps_ui_appkit.dylib` from its
+// own folder at launch (`cmake --build build-release --target primec_ui_appkit_dylib` makes it).
 import /std/build/*
-
-// `<dir>/<name>`: one backend library inside the build directory.
-[String effects(heap_alloc)]
-library_path([String] dir, [string] name) {
-  [String mut] path{dir}
-  path.append("/")
-  path.append(name)
-  return(path)
-}
+import /std/collections/vector/*
+import /std/text/*
 
 [Graph effects(heap_alloc)]
 build([Build mut] b) {
-  [String] buildDir{b.option("build_dir", "../../build-release", "CMake build directory with the UI backend libraries, relative to this folder")}
-  [String] backend{b.option("backend", "appkit", "UI backend to link: appkit or headless")}
-
+  [vector<String> mut] backends{vector<String>{}}
+  backends.push(stringFrom("appkit"))
+  backends.push(stringFrom("headless"))
+  [String] backend{b.optionChoice("backend", backends, "appkit", "UI backend to link: appkit or headless")}
   [bool] direct{b.option("direct", false, "Build the native back end form that loads libps_ui_appkit.dylib (appkit only)")}
 
   [Compiler mut] cc{b.compiler()}
   cc.emit(if(direct, then() { "native" }, else() { "optexe" }))
-  // The script passes no level, and `primec` optimizes a native program at level 2 then; the runner always passes one.
-  cc.optimize(2)
+  cc.optimize(if(b.isRelease(), then() { 2 }, else() { 0 }))
   if(direct) {
+    if(backend.equalsText("headless")) {
+      b.error("direct mode supports only backend=appkit")
+    }
+    [String] buildDir{b.option("build_dir", "../../build-release", "CMake build directory with libps_ui_appkit.dylib, relative to this folder")}
+    [String mut] dylibPath{buildDir}
+    dylibPath.append("/libps_ui_appkit.dylib")
     cc.linkArg("@executable_path/libps_ui_appkit.dylib")
-    b.copy("appkit_dylib", library_path(buildDir, "libps_ui_appkit.dylib").view(), "libps_ui_appkit.dylib")
-  }
-  [bool] headless{backend.equalsText("headless")}
-  if(!direct && headless) {
-    cc.linkArg("-I../../runtime/ui/include")
-    cc.linkArg(library_path(buildDir, "libprimec_ui_headless_lib.a").view())
-    cc.linkArg(library_path(buildDir, "libprimec_ui_highlight_lib.a").view())
-  }
-  if(!direct && !headless) {
-    cc.linkArg(library_path(buildDir, "libprimec_ui_appkit_lib.a").view())
-    cc.linkArg(library_path(buildDir, "libprimec_ui_highlight_lib.a").view())
-    cc.linkArg("-framework")
-    cc.linkArg("AppKit")
-    cc.linkArg("-framework")
-    cc.linkArg("Foundation")
-    cc.linkArg("-framework")
-    cc.linkArg("UniformTypeIdentifiers")
+    b.copy("appkit_dylib", dylibPath.view(), "libps_ui_appkit.dylib")
+  } else {
+    if(backend.equalsText("headless")) {
+      cc.runtime("ui:headless")
+    } else {
+      cc.runtime("ui:appkit")
+    }
   }
   b.executable("primescroll", cc, "main.prime")
   return(b.graph())

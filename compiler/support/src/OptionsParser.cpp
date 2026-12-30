@@ -966,6 +966,36 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       return false;
     } else if (arg.rfind("--link-arg=", 0) == 0) {
       out.linkArgs.push_back(arg.substr(std::string("--link-arg=").size()));
+    } else if (arg == "--runtime" || arg.rfind("--runtime=", 0) == 0) {
+      std::string value;
+      if (arg == "--runtime") {
+        if (i + 1 >= argc) {
+          error = "--runtime requires a value";
+          return false;
+        }
+        value = argv[++i];
+      } else {
+        value = arg.substr(std::string("--runtime=").size());
+      }
+      if (value.empty()) {
+        error = "--runtime requires a non-empty runtime name";
+        return false;
+      }
+      size_t start = 0;
+      while (start <= value.size()) {
+        const size_t comma = value.find(',', start);
+        const std::string item =
+            comma == std::string::npos ? value.substr(start) : value.substr(start, comma - start);
+        if (item.empty()) {
+          error = "--runtime contains an empty runtime name";
+          return false;
+        }
+        out.runtimes.push_back(item);
+        if (comma == std::string::npos) {
+          break;
+        }
+        start = comma + 1;
+      }
     } else if (const VmFlagResult vmFlag = parseVmFlag(arg, argc, argv, i, out, error);
                vmFlag != VmFlagResult::NotVmFlag) {
       if (vmFlag == VmFlagResult::Error) {

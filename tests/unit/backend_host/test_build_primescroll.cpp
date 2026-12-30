@@ -1,7 +1,5 @@
-// apps/text_editor/make.prime (TODO-5920) builds PrimeScroll the way scripts/packaging/build_native_app.sh does. The
-// case runs `primec build --dry-run` on a copy of that folder and compares the graph with
-// tests/fixtures/build/primescroll_dry_run.golden.json, then checks the headless backend's link arguments. Nothing
-// is built: linking the editor needs the UI backend libraries.
+// apps/text_editor/make.prime (TODO-5920) builds PrimeScroll using PrimeStruct's built-in runtime
+// manifest (`cc.runtime(...)`), `b.optionChoice(...)`, `b.error(...)`, and `b.isRelease()`.
 #include "tests/support/TestScratch.h"
 
 #include "third_party/doctest.h"
@@ -49,16 +47,18 @@ TEST_CASE("the PrimeScroll make.prime prints the graph of the script's optexe bu
   CHECK_MESSAGE(status == 0, readFile(out + ".err"));
   CHECK(readFile(out) == readFile(SourceDir + "/tests/fixtures/build/primescroll_dry_run.golden.json"));
 
-  // The headless backend links the scripted test backend and the include directory, and no framework.
+  // The headless backend requests runtime ui:headless with no hardcoded archive paths or frameworks.
   const std::string headless = (dir / "headless.json").string();
-  CHECK_MESSAGE(dryRun(dir.string(), "--option backend=headless --option build_dir=out_libs", headless) == 0,
+  CHECK_MESSAGE(dryRun(dir.string(), "--option backend=headless", headless) == 0,
                 readFile(headless + ".err"));
   const std::string text = readFile(headless);
-  CHECK(contains(
-      text,
-      "\"link_args\":[\"-I../../runtime/ui/include\",\"out_libs/libprimec_ui_headless_lib.a\","
-      "\"out_libs/libprimec_ui_highlight_lib.a\"]"));
+  CHECK(contains(text, "\"runtimes\":[\"ui:headless\"]"));
   CHECK_FALSE(contains(text, "-framework"));
+
+  // --release sets optimize to 2 via b.isRelease().
+  const std::string rel = (dir / "release.json").string();
+  CHECK_MESSAGE(dryRun(dir.string(), "--release", rel) == 0, readFile(rel + ".err"));
+  CHECK(contains(readFile(rel), "\"optimize\":2"));
 }
 
 TEST_CASE(

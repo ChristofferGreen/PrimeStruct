@@ -34,6 +34,7 @@ add_executable(PrimeStruct_cpp_host_call_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_stages.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_options.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_primescroll.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_runtime_manifest.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_subprojects.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_script_cache.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_ui_events.cpp
@@ -728,6 +729,14 @@ add_test(
   NAME PrimeStruct_build_primescroll_direct
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_build_primescroll_direct PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
+# Runtime manifest parsing, expansion, --runtime= CLI, and /std/build ergonomics (tests/unit/backend_host/test_runtime_manifest.cpp).
+primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
+          "--test-suite=primestruct.backend.runtime_manifest"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_runtime_manifest
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_runtime_manifest PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
 # `primec build` runs a graph with an exe and an optexe step; the two host-compiler builds are an entry of their own.
 primestructWatchedCommand(testCommand 900 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
           "--test-suite=primestruct.backend.build_graph"

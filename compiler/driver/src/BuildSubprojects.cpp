@@ -62,6 +62,9 @@ void runScript(const BuildCommandPlan &plan,
                                       "--raw",
                                       "--stage",
                                       std::to_string(stage)};
+  if (plan.release) {
+    command.push_back("--release");
+  }
   const std::vector<std::string> options =
       isRoot ? plan.forwarded : subprojectForwardedOptions(plan.forwarded);
   command.insert(command.end(), options.begin(), options.end());

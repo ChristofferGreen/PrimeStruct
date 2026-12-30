@@ -279,6 +279,50 @@ namespace build {
       return(this.option(name, defaultValue, ""))
     }
 
+    // Declares a validated choice option: records a configure-time error if the value is not in `choices`.
+    [mut return<String> effects(heap_alloc)]
+    optionChoice([StringView] name, [vector<String>] choices, [string] defaultValue, [StringView] description) {
+      [String] resolved{this.declareOption(name, "String", textOf(defaultValue), description)}
+      [bool mut] valid{false}
+      for([i32 mut] i{0i32}, i < choices.count(), i++) {
+        [String] candidate{choices[i]}
+        if(candidate.view().equals(resolved.view())) {
+          valid = true
+        }
+      }
+      if(!valid) {
+        [String mut] allowed{String{}}
+        for([i32 mut] i{0i32}, i < choices.count(), i++) {
+          if(i > 0i32) {
+            allowed.append(", ")
+          }
+          [String] candidate{choices[i]}
+          allowed.appendBytes(candidate.data, candidate.count())
+        }
+        [String] tail{problem_text(allowed.view(), "], got \"", resolved.view(), "\"")}
+        this.collected.buildProblems.push(problem_text("option ", name, " must be one of [", tail.view()))
+      }
+      return(resolved)
+    }
+
+    [mut return<String> effects(heap_alloc)]
+    optionChoice([StringView] name, [vector<String>] choices, [string] defaultValue) {
+      return(this.optionChoice(name, choices, defaultValue, ""))
+    }
+
+    // Records a configure-time error so `primec build` fails before running any build steps.
+    [mut effects(heap_alloc)]
+    error([StringView] message) {
+      this.collected.buildProblems.push(message.toOwned())
+    }
+
+    // True when `primec build --release` was passed.
+    [return<bool> effects(heap_alloc)]
+    isRelease() {
+      [String] profile{option_argument("@profile")}
+      return(profile.equalsText("@profile=release"))
+    }
+
     // The graph built so far, as a value.
     [return<Graph> effects(heap_alloc)]
     graph() {

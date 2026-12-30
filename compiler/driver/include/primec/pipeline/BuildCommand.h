@@ -31,6 +31,8 @@ struct BuildCommandPlan {
   std::vector<BuildOptionRequest> options;
   // `--list-options`: print the options the scripts declare (types, defaults, descriptions) instead of building.
   bool listOptions = false;
+  // `--release`: selects the release build profile (exposed to scripts as `b.isRelease()`).
+  bool release = false;
   // The options after the directory, except `--dry-run`, `--jobs`, `--out-dir`, `--option` and `--list-options`.
   std::vector<std::string> forwarded;
   // The path of the script, `<dir>/make.prime`.

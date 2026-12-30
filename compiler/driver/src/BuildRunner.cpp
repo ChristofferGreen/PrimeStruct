@@ -239,6 +239,9 @@ std::vector<std::string> buildStepArguments(const BuildStep &step,
   if (!step.defaultEffects.empty()) {
     arguments.push_back("--default-effects=" + joinList(step.defaultEffects));
   }
+  for (const std::string &runtime : step.runtimes) {
+    arguments.push_back("--runtime=" + runtime);
+  }
   for (const std::string &arg : step.linkArgs) {
     arguments.push_back("--link-arg=" + arg);
   }

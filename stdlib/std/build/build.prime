@@ -42,6 +42,7 @@ namespace build {
     [public vector<String> mut] transforms{vector<String>{}}
     [public vector<String> mut] defaultEffects{vector<String>{}}
     [public vector<String> mut] linkArgs{vector<String>{}}
+    [public vector<String> mut] runtimes{vector<String>{}}
 
     [mut effects(heap_alloc)]
     emit([StringView] kind) {
@@ -81,6 +82,31 @@ namespace build {
       this.linkArgs.push(arg.toOwned())
     }
 
+    // Adds a built-in runtime component (e.g. "ui:appkit", "gfx:metal"), as in `--runtime`.
+    [mut effects(heap_alloc)]
+    runtime([StringView] name) {
+      this.runtimes.push(name.toOwned())
+    }
+
+    // Adds a macOS framework link argument pair (`-framework`, `name`).
+    [mut effects(heap_alloc)]
+    framework([StringView] name) {
+      this.linkArgs.push(stringFrom("-framework"))
+      this.linkArgs.push(name.toOwned())
+    }
+
+    // Adds a C/C++ include search directory (`-I<path>`) for the native link step.
+    [mut effects(heap_alloc)]
+    includeDir([StringView] path) {
+      this.linkArgs.push(problem_text("-I", path, "", ""))
+    }
+
+    // Adds a system library link flag (`-l<name>`) for the native link step.
+    [mut effects(heap_alloc)]
+    linkLib([StringView] name) {
+      this.linkArgs.push(problem_text("-l", name, "", ""))
+    }
+
     // The settings as one JSON object.
     [return<String> effects(heap_alloc)]
     toJson() {
@@ -106,6 +132,10 @@ namespace build {
       this.writeDefaultEffects(json)
       json.key("link_args")
       this.writeLinkArgs(json)
+      if(this.runtimes.count() > 0i32) {
+        json.key("runtimes")
+        this.writeRuntimes(json)
+      }
       json.endObject()
     }
 
@@ -143,6 +173,15 @@ namespace build {
     json.beginArray()
     for([i32 mut] i{0i32}, i < this.linkArgs.count(), i++) {
       json.stringValue(this.linkArgs[i].view())
+    }
+    json.endArray()
+    }
+
+    [effects(heap_alloc)]
+    writeRuntimes([Reference<Writer>] json) {
+    json.beginArray()
+    for([i32 mut] i{0i32}, i < this.runtimes.count(), i++) {
+      json.stringValue(this.runtimes[i].view())
     }
     json.endArray()
     }

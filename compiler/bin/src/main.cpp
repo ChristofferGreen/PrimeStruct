@@ -3,6 +3,7 @@
 #include "primec/pipeline/BuildSubprojects.h"
 #include "primec/pipeline/BuildFunctionStepEmbed.h"
 #include "primec/pipeline/BuildRunner.h"
+#include "primec/pipeline/RuntimeManifest.h"
 #include "primec/pipeline/BuildScriptCache.h"
 #include "primec/pipeline/CliDriver.h"
 #include "primec/pipeline/ForeignBindgen.h"
@@ -518,7 +519,7 @@ int main(int argc, char **argv) {
   std::string buildSeparator = "--";
   std::string buildStageArgument;
   std::vector<std::string> buildOptionArguments;
-  const std::string selfPath = isBuildCommand ? primec::selfExecutablePath(argv[0]) : std::string();
+  const std::string selfPath = primec::selfExecutablePath(argv[0]);
   if (isBuildCommand) {
     if (!primec::planBuildCommand(
             std::vector<std::string>(argv + 2, argv + argc), buildPlan, argError)) {
@@ -588,6 +589,9 @@ int main(int argc, char **argv) {
     buildArgv.push_back(buildStageArgument.data());
     // The options follow as `name=value` arguments (argument 2 on); they are not in the cache key of the script either.
     buildOptionArguments = primec::buildOptionProgramArguments(buildPlan.options);
+    if (buildPlan.release) {
+      buildOptionArguments.push_back("@profile=release");
+    }
     for (std::string &optionArgument : buildOptionArguments) {
       buildArgv.push_back(optionArgument.data());
     }
@@ -621,6 +625,14 @@ int main(int argc, char **argv) {
     options.skipSemanticProductForNonConsumingPath = true;
   }
   primec::addDefaultStdlibInclude(options.inputPath, options.importPaths);
+  if (options.emitKind != "lib" && !options.runtimes.empty()) {
+    std::string runtimeError;
+    if (!primec::resolveAndApplyRuntimes(
+            selfPath, options.runtimes, options.linkArgs, runtimeError)) {
+      std::cerr << "primec: " << runtimeError << "\n";
+      return 2;
+    }
+  }
   if (options.emitKind != "lib" && !options.libraryPaths.empty()) {
     // The C code of the linked libraries: their foreign sections add to the program's own --link-arg list. A library
     // that cannot be read is reported by the compile that loads it.

@@ -708,6 +708,7 @@ bool parseBuildGraphJson(const std::string &text, BuildGraphData &graph, std::st
     step.transforms = stringList(*compiler, "transforms");
     step.defaultEffects = stringList(*compiler, "default_effects");
     step.linkArgs = stringList(*compiler, "link_args");
+    step.runtimes = stringList(*compiler, "runtimes");
     step.libraries = stringList(*compiler, "libraries");
     if (const JsonValue *foreign = node.find("foreign");
         step.foreign && foreign != nullptr && foreign->kind == JsonValue::Kind::Object) {

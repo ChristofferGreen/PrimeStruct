@@ -23,6 +23,8 @@ struct BuildStep {
   std::vector<std::string> transforms;
   std::vector<std::string> defaultEffects;
   std::vector<std::string> linkArgs;
+  // Built-in runtime component names (`cc.runtime(...)`), passed to `primec` via `--runtime=<name>`.
+  std::vector<std::string> runtimes;
   // The library archives (`.psa`) the step compiles against, relative to the project: one `--library` each. The step
   // is rebuilt when a symbol it used changed, not when an archive does (BuildLibraryCutoff.h).
   std::vector<std::string> libraries;

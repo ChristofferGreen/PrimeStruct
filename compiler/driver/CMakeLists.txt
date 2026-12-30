@@ -14,6 +14,7 @@ set(PRIMESTRUCT_DRIVER_SOURCES
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildGraphJson.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildOptions.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildRunner.cpp
+  ${CMAKE_SOURCE_DIR}/compiler/driver/src/RuntimeManifest.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildScriptCache.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/CliDriver.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/DiagnosticSnippets.cpp
