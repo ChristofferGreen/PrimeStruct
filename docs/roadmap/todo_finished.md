@@ -3701,6 +3701,7 @@ are left unarchived.
 | TODO-8108 | Lower `[shader(vertex)]` and `[shader(fragment)]` functions to Metal MSL and CPU headless execution in `/st... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-29 |
 | TODO-8109 | Lower `[shader(vertex)]` and `[shader(fragment)]` MSL to native GPU registers and structs | [2026-12.md](todo_archive/2026-12.md) | 2026-12-30 |
 | TODO-8110 | Fix VM `vector<u8>` assignment, field return, and struct-copy byte-region addressing | [2026-12.md](todo_archive/2026-12.md) | 2026-12-30 |
+| TODO-8111 | Shard `--emit=optexe` C++ output into parallel-compiled translation units | [2026-12.md](todo_archive/2026-12.md) | 2026-12-30 |
 
 <!-- INDEX-END -->
 

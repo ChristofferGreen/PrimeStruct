@@ -806,10 +806,10 @@ foreach(suite IN LISTS PrimeStructIrOptimizerTestSuites)
   string(REPLACE "." "_" suiteId "${suite}")
   set(testName "PrimeStruct_${suiteId}")
   if(suite STREQUAL "primestruct.ir.optexe")
-    # 24 cases (including 4 optcpp SIMD parity cases and 2 direct-register MSL cases) that each build optexe programs:
-    # 66 to 111 s in loaded gates as one entry; shards of two timed out at 300 s in the TODO-5981 gate
-    # (ir_optexe_7_8), so one case per shard (the fault programs are two cases, TODO-6027).
-    primestructAddDoctestShards("${testName}" PrimeStruct_ir_optimizer_tests 24 1 300 "--test-suite=${suite}")
+    # 26 cases (including 4 optcpp SIMD parity cases, 2 direct-register MSL cases, and 2 sharded optexe cases) that each
+    # build optexe programs: 66 to 111 s in loaded gates as one entry; shards of two timed out at 300 s in the TODO-5981
+    # gate (ir_optexe_7_8), so one case per shard (the fault programs are two cases, TODO-6027).
+    primestructAddDoctestShards("${testName}" PrimeStruct_ir_optimizer_tests 26 1 300 "--test-suite=${suite}")
     continue()
   endif()
   if(suite STREQUAL "primestruct.ir.optexe_tasks")

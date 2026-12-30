@@ -163,7 +163,6 @@ of sync with them.
 | TODO-8033 | Add `SsaBuilder`-backed emitter in `IrLowerer`, port post-lowering transforms to `SsaModule`, and wire `IrLowerer -> SsaModule -> IrOptimizer -> emitSsa` | blocked | ssa-lowerer |
 | TODO-8103 | Replace 223 `std::vector<IrInstruction> &` lowerer parameters with a persistent `IrLowererFunctionEmitter &` per function | deferred | ssa-lowerer |
 | TODO-8104 | Back persistent `IrLowererFunctionEmitter` with a stateful stack-to-SSA `SsaBuilder` adapter | blocked | ssa-lowerer |
-| TODO-8111 | Shard `--emit=optexe` C++ output into parallel-compiled translation units | ready | optexe-sharding |
 
 ### Ready Now
 
@@ -816,16 +815,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - lowered `SsaModule` passes `verifySsaModule` across corpus and benchmarks with full backend parity
   - stop_rule: `SsaBuilder`-backed `IrLowererFunctionEmitter` and tests only.
-
-- [~] TODO-8111: Shard `--emit=optexe` C++ output into parallel-compiled translation units
-  - owner: ai
-  - status: ready
-  - claimed_by: antigravity (optexe-sharded-tu), 2026-12-30
-  - created_at: 2026-12-30
-  - phase: Build performance & -O2 scalability
-  - parallel_track: optexe-sharding
-  - scope: Split large `--emit=optexe` generated C++ modules across a shared header + N sharded `.cpp` translation units compiled in parallel by host `clang++`/`c++` into object files and linked together, eliminating the single-TU multi-minute bottleneck for large programs at `-O0`/`-O2`.
-  - acceptance:
-    - `--emit=optexe` shards large modules across parallel `.cpp` units, links cleanly, and passes `optexe` CTest parity + a sharded multi-TU unit test
-    - all static checks pass
-  - stop_rule: `--emit=optexe` C++ TU sharding, parallel compile driver, and tests only.
