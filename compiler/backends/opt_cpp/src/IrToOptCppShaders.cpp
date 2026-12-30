@@ -25,7 +25,9 @@ std::string shaderDescriptorSymbol(size_t index) {
   return "ps_shader_desc_" + std::to_string(index);
 }
 
-void emitShaderRuntimePreamble(std::ostringstream &source, const SsaModule &module) {
+void emitShaderRuntimePreamble(std::ostringstream &source,
+                               const SsaModule &module,
+                               bool externSampler) {
   if (!moduleHasShaders(module)) {
     return;
   }
@@ -52,9 +54,13 @@ struct PsGfxActiveSampler {
   int32_t boundTex0 = 0;
 };
 
-thread_local PsGfxActiveSampler ps_gfx_active_sampler{};
-
-inline uint64_t ps_gfx_read_slot(const uint64_t *slots, uint64_t addr) {
+)CPP";
+  if (externSampler) {
+    source << "extern thread_local PsGfxActiveSampler ps_gfx_active_sampler;\n\n";
+  } else {
+    source << "thread_local PsGfxActiveSampler ps_gfx_active_sampler{};\n\n";
+  }
+  source << R"CPP(inline uint64_t ps_gfx_read_slot(const uint64_t *slots, uint64_t addr) {
   return slots[addr / PsSlotBytes];
 }
 
@@ -91,6 +97,13 @@ inline void ps_gfx_copy_floats_from_slots(const uint64_t *srcSlots, uint32_t cou
     }
   }
   source << "\n";
+}
+
+void emitShaderSamplerDefinition(std::ostringstream &source, const SsaModule &module) {
+  if (!moduleHasShaders(module)) {
+    return;
+  }
+  source << "thread_local PsGfxActiveSampler ps_gfx_active_sampler{};\n\n";
 }
 
 bool tryEmitShaderTextureSampleOverride(std::ostringstream &source,

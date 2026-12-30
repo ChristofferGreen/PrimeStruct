@@ -1,5 +1,6 @@
 #pragma once
 
+#include "primec/backend/IrToOptCppShards.h"
 #include "primec/support/ProcessRunner.h"
 
 #include <filesystem>
@@ -51,5 +52,16 @@ bool compileCppExecutableOptimizedWithHeaderCache(const ProcessRunner &runner,
                                                   int optimizationLevel,
                                                   const std::filesystem::path &headerCacheDir,
                                                   const std::vector<std::string> &linkArgs = {});
+
+// Writes `sharded` units to a temporary directory, compiles `runtime.cpp` and each
+// `shard_<i>.cpp` in parallel (`-c -o`), and links all object files into `outputPath`.
+// Compile-only flags (`-I`, `-isystem`, `-D`, `-F`, `-iquote`) are extracted from `linkArgs`
+// for the `-c` steps; all `linkArgs` are passed to the final link step.
+bool compileCppShardedExecutableOptimized(const ProcessRunner &runner,
+                                          const OptCppShardedModule &sharded,
+                                          const std::filesystem::path &outputPath,
+                                          int optimizationLevel,
+                                          const std::vector<std::string> &linkArgs,
+                                          std::string &error);
 
 } // namespace primec

@@ -111,6 +111,7 @@ add_executable(PrimeStruct_ir_optimizer_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_prove_vacuity.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_prove_diagnose.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_optexe.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_optexe_sharded.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_optcpp_simd.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_shader_msl.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_simd_backends.cpp

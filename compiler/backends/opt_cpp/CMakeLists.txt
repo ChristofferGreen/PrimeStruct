@@ -4,6 +4,7 @@ set(PRIMESTRUCT_OPT_CPP_SOURCES
   src/ExternalTooling.cpp
   src/CppPrecompiledHeader.cpp
   src/IrToOptCppEmitter.cpp
+  src/IrToOptCppShards.cpp
   src/IrToOptCppFieldCopies.cpp
   src/IrToOptCppForeignChecks.cpp
   src/IrToOptCppPureExpressions.cpp

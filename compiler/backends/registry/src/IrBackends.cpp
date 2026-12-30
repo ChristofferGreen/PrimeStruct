@@ -4,8 +4,10 @@
 #include "primec/backend/IrBackendProfiles.h"
 #include "primec/ir/ForeignCppThunks.h"
 #include "primec/ir/IrSerializer.h"
+#include "primec/ir/ssa/SsaFromPsir.h"
 #include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/backend/IrToOptCppEmitter.h"
+#include "primec/backend/IrToOptCppShards.h"
 #include "primec/backend/IrToGlslEmitter.h"
 #include "primec/backend/NativeEmitter.h"
 #include "primec/support/ProcessRunner.h"
@@ -1029,12 +1031,63 @@ private:
                 IrBackendEmitResult & /*result*/,
                 std::string &error) const {
     const std::filesystem::path outputPath(options.outputPath);
+    const ProcessRunner &processRunner = systemProcessRunner();
+    const std::vector<std::string> linkArgs = hostLinkArgs(options, checks);
+
+    SsaModule convertedSsa;
+    const SsaModule *effectiveSsa = ssa;
+    SsaModule prunedSsa;
+    if (effectiveSsa != nullptr) {
+      prunedSsa = pruneSsaModuleToReachableFunctions(*effectiveSsa);
+      effectiveSsa = &prunedSsa;
+    } else if (psir != nullptr) {
+      const IrModule prunedPsir = pruneIrModuleToReachableFunctions(*psir);
+      if (prunedPsir.entryIndex < 0 ||
+          static_cast<std::size_t>(prunedPsir.entryIndex) >= prunedPsir.functions.size()) {
+        error = "ir-to-optcpp failed: invalid IR entry index";
+        return false;
+      }
+      if (!convertPsirToSsa(prunedPsir, convertedSsa, error)) {
+        error = "ir-to-optcpp failed: optexe cannot convert the IR to SSA: " + error;
+        return false;
+      }
+      effectiveSsa = &convertedSsa;
+    }
+
+    const size_t shardCount = effectiveSsa != nullptr ? resolveOptExeShardCount(*effectiveSsa) : 1;
+    if (shardCount >= 2) {
+      OptCppShardedModule sharded;
+      if (!emitOptCppSharded(*effectiveSsa, shardCount, checks, sharded, error)) {
+        if (error.empty()) {
+          error = "ir-to-optcpp failed without diagnostic";
+        }
+        error = "ir-to-optcpp failed: " + error;
+        return false;
+      }
+      if (!compileCppShardedExecutableOptimized(
+              processRunner, sharded, outputPath, options.hostOptimizationLevel, linkArgs, error)) {
+        if (error.empty()) {
+          error = "Failed to compile output executable";
+        }
+        return false;
+      }
+      return true;
+    }
+
     std::filesystem::path cppPath = outputPath;
     cppPath.replace_extension(".cpp");
 
     IrToOptCppEmitter emitter;
     std::string cppSource;
-    if (!emitPrunedCppSource(emitter, psir, ssa, checks, cppSource, error)) {
+    const bool emitted = effectiveSsa != nullptr
+                             ? emitter.emitSsaSource(*effectiveSsa, cppSource, error)
+                             : emitPrunedCppSource(emitter, psir, ssa, checks, cppSource, error);
+    if (emitted && effectiveSsa != nullptr && checks != nullptr &&
+        !checks->foreignStructChecks.empty()) {
+      cppSource = optCppForeignStructHeaders(*checks) + cppSource + "\n" +
+                  optCppForeignStructAsserts(*checks);
+    }
+    if (!emitted) {
       if (error.empty()) {
         error = "ir-to-optcpp failed without diagnostic";
       }
@@ -1046,12 +1099,8 @@ private:
       return false;
     }
 
-    const ProcessRunner &processRunner = systemProcessRunner();
-    if (!compileCppExecutableOptimized(processRunner,
-                                       cppPath,
-                                       outputPath,
-                                       options.hostOptimizationLevel,
-                                       hostLinkArgs(options, checks))) {
+    if (!compileCppExecutableOptimized(
+            processRunner, cppPath, outputPath, options.hostOptimizationLevel, linkArgs)) {
       error = "Failed to compile output executable";
       return false;
     }

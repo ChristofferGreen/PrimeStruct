@@ -15,8 +15,16 @@ bool moduleHasShaders(const SsaModule &module);
 std::string shaderDescriptorSymbol(size_t index);
 
 // Emits the ABI-compatible `__ps_gfx_shader_desc` struct and `thread_local` active texture sampler
-// state. No-op if the module has no shaders.
-void emitShaderRuntimePreamble(std::ostringstream &source, const SsaModule &module);
+// state. No-op if the module has no shaders. When `externSampler` is true, declares the sampler
+// `extern thread_local` so sharded units share a single definition emitted by
+// `emitShaderSamplerDefinition`.
+void emitShaderRuntimePreamble(std::ostringstream &source,
+                               const SsaModule &module,
+                               bool externSampler = false);
+
+// Emits the single `thread_local PsGfxActiveSampler ps_gfx_active_sampler{};` definition for
+// sharded builds. No-op if the module has no shaders.
+void emitShaderSamplerDefinition(std::ostringstream &source, const SsaModule &module);
 
 // Emits CPU vertex/fragment wrapper thunks and static shader descriptors (with embedded MSL source).
 // Called after all `ps_fn_<i>` functions have been emitted.

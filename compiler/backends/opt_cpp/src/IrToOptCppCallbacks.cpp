@@ -13,6 +13,18 @@ std::string callbackPointerSymbol(size_t id) {
   return "ps_c_fn_" + std::to_string(id);
 }
 
+void emitCallbackDeclarations(std::ostringstream &source, const SsaModule &module) {
+  const std::vector<std::string> signatures = callbackSignatures(module.foreignImports);
+  if (signatures.empty()) {
+    return;
+  }
+  source << "extern Rt *ps_callback_rt;\n";
+  for (size_t id = 0; id < signatures.size(); ++id) {
+    source << "void *" << callbackPointerSymbol(id) << "(Rt &rt, uint64_t address);\n";
+  }
+  source << "\n";
+}
+
 void emitCallbackRuntime(std::ostringstream &source, const SsaModule &module) {
   const std::vector<std::string> signatures = callbackSignatures(module.foreignImports);
   if (signatures.empty()) {
