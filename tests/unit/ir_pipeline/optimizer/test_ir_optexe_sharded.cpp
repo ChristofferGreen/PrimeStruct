@@ -896,4 +896,114 @@ main() {
   }
 }
 
+TEST_CASE("optexe metal compute structures 1-sided ifs, diamonds, early return, and loop bodies") {
+  const std::filesystem::path srcPath = shardScratch("metal_compute_structured_cf.prime");
+  {
+    std::ofstream out(srcPath, std::ios::binary);
+    out << R"(import /std/collections/*
+
+[return<f32>]
+/range_sqrt_like([f32] x) {
+  [f32 mut] v{x}
+  [f32 mut] scale{1.0f32}
+  // 8 consecutive 1-sided if triangles (mirrors gwf_sqrt range scaling).
+  if (v > 64.0f32) { v = multiply(v, 0.25f32) scale = multiply(scale, 2.0f32) }
+  if (v > 32.0f32) { v = multiply(v, 0.25f32) scale = multiply(scale, 2.0f32) }
+  if (v > 16.0f32) { v = multiply(v, 0.25f32) scale = multiply(scale, 2.0f32) }
+  if (v > 8.0f32)  { v = multiply(v, 0.25f32) scale = multiply(scale, 2.0f32) }
+  if (v > 4.0f32)  { v = multiply(v, 0.25f32) scale = multiply(scale, 2.0f32) }
+  if (v < 0.0625f32) { v = multiply(v, 4.0f32) scale = multiply(scale, 0.5f32) }
+  if (v < 0.125f32)  { v = multiply(v, 4.0f32) scale = multiply(scale, 0.5f32) }
+  if (v < 0.25f32)   { v = multiply(v, 4.0f32) scale = multiply(scale, 0.5f32) }
+  [f32 mut] g{multiply(0.5f32, plus(v, 1.0f32))}
+  g = multiply(0.5f32, plus(g, divide(v, g)))
+  g = multiply(0.5f32, plus(g, divide(v, g)))
+  return(multiply(g, scale))
+}
+
+[compute workgroup_size(64, 1, 1)]
+/structured_cf_kernel([Buffer<f32>] input, [Buffer<f32>] output, [i32] count) {
+  [i32] x{ /std/gpu/global_id_x() }
+  if (x >= count) {
+    return()
+  }
+  [f32 mut] acc{ /std/gpu/buffer_load(input, x) }
+  [f32 mut] bonus{0.0f32}
+  if (acc < 0.0f32) {
+    acc = negate(acc)
+    bonus = 1.0f32
+  } else {
+    if (acc > 20.0f32) {
+      acc = multiply(acc, 0.5f32)
+      bonus = 2.0f32
+    } else {
+      acc = plus(acc, 0.5f32)
+      bonus = 0.5f32
+    }
+  }
+  [i32 mut] i{0i32}
+  while (i < 4i32) {
+    [f32] fi{ convert<f32>(i) }
+    if (i < 2i32) {
+      acc = plus(acc, /range_sqrt_like(plus(acc, fi)))
+    } else {
+      acc = plus(acc, multiply(/range_sqrt_like(plus(acc, bonus)), 0.5f32))
+    }
+    i = plus(i, 1i32)
+  }
+  /std/gpu/buffer_store(output, x, plus(acc, bonus))
+}
+
+[effects(gpu_dispatch, heap_alloc, io_out) return<int>]
+main() {
+  [vector<f32> mut] vals{vector<f32>(0.05f32, -3.5f32, 9.0f32, 40.0f32, 0.2f32, 100.0f32)}
+  [Buffer<f32>] in_buf{ /std/gpu/upload(vals) }
+  [Buffer<f32>] out_buf{ /std/gpu/buffer<f32>(6i32) }
+  /std/gpu/dispatch(/structured_cf_kernel, 6i32, 1i32, 1i32, in_buf, out_buf, 6i32)
+  [vector<f32>] res{ /std/gpu/readback_vector(out_buf) }
+  for ([i32 mut] i{0i32}; i < 6i32; ++i) {
+    print_line(convert<i32>(multiply(res[i], 100.0f32)))
+  }
+  return(0i32)
+}
+)";
+  }
+
+  const CliRunResult vmRun = runShellCommand(
+      "./primec --emit=vm '" + srcPath.string() + "' --entry /main", shardScratch("run_scf_vm"));
+  INFO("vm err: " << vmRun.err);
+  REQUIRE(vmRun.exitCode == 0);
+  REQUIRE(!vmRun.out.empty());
+
+  for (const int shards : {1, 2}) {
+    const std::string tag = "s" + std::to_string(shards);
+    const std::filesystem::path binPath = shardScratch("metal_scf_" + tag + ".bin");
+    const std::string buildCmd =
+        "PRIMESTRUCT_GPU_DEBUG=1 PRIMESTRUCT_OPTEXE_SHARDS=" + std::to_string(shards) +
+        " ./primec --emit=optexe -O2 '" + srcPath.string() + "' --entry /main -o '" +
+        binPath.string() + "'";
+    const CliRunResult buildRes = runShellCommand(buildCmd, shardScratch("build_scf_" + tag));
+    INFO("build err: " << buildRes.err);
+    REQUIRE(buildRes.exitCode == 0);
+#if defined(__APPLE__)
+    CHECK(buildRes.err.find("fn_locals=") != std::string::npos);
+    CHECK(buildRes.err.find("fn_bp=") != std::string::npos);
+#endif
+
+    const CliRunResult gpuRun = runShellCommand(
+        "PRIMESTRUCT_GPU_STATS=1 '" + binPath.string() + "'", shardScratch("run_scf_gpu_" + tag));
+    INFO("gpu err: " << gpuRun.err);
+    REQUIRE(gpuRun.exitCode == 0);
+    CHECK(gpuRun.out == vmRun.out);
+#if defined(__APPLE__)
+    CHECK(gpuRun.err.find("metal_dispatches=1 cpu_fallbacks=0") != std::string::npos);
+#endif
+
+    const CliRunResult cpuRun = runShellCommand("PRIMESTRUCT_GPU=cpu '" + binPath.string() + "'",
+                                                shardScratch("run_scf_cpu_" + tag));
+    REQUIRE(cpuRun.exitCode == 0);
+    CHECK(cpuRun.out == vmRun.out);
+  }
+}
+
 TEST_SUITE_END();
