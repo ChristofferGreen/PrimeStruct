@@ -70,6 +70,10 @@ struct Options {
   }
   // `--test`: run the `[test]` definitions of the program on the VM instead of its entry point.
   bool runTests = false;
+  // Additional positional inputs (files or directories) accepted when `--test` is set.
+  std::vector<std::string> extraInputPaths;
+  // `-j <n>` / `--jobs <n>` (with `--test`): parallel worker count; 0 picks hardware concurrency.
+  int testJobs = 0;
   // `--test-seed <n>` and `--test-trials <n>` (with `--test`): the seed of the generator of the parameterized tests (the
   // same seed gives the same inputs) and the number of inputs each is run on.
   uint64_t testSeed = 1;

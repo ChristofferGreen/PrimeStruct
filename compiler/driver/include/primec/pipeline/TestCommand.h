@@ -13,6 +13,8 @@
 
 #include <functional>
 #include <ostream>
+#include <string>
+#include <vector>
 
 namespace primec {
 
@@ -25,5 +27,22 @@ int runTestCommand(const Options &options,
                    const TestExecutor &execute,
                    std::ostream &out,
                    std::ostream &err);
+
+// Discovers `*_test.prime` files from files and/or directories in deterministic sorted order,
+// deduplicating repeated paths. Returns false and sets `error` if an input does not exist or a
+// directory contains no `*_test.prime` files.
+bool discoverTestFiles(const std::vector<std::string> &inputs,
+                       std::vector<std::string> &files,
+                       std::string &error);
+
+// Runs multiple test files in parallel using subprocess workers (`selfPath --test <file>` plus
+// forwarded compiler flags), buffering each file's output so outputs never interleave.
+// Prints deterministic per-file pass/fail lines, buffered failure diagnostics, and a summary line.
+// Returns 0 iff all files passed, 1 if any failed, and 2 if launching workers fails.
+int runParallelTestCommand(const std::string &selfPath,
+                           const Options &options,
+                           const std::vector<std::string> &files,
+                           std::ostream &out,
+                           std::ostream &err);
 
 } // namespace primec

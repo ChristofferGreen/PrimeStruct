@@ -1053,16 +1053,43 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.optimization.verifyEachPass = true;
     } else if (arg == "--erase-proved-checks") {
       out.optimization.eraseProvedChecks = true;
+    } else if (arg == "-j" || arg == "--jobs" || arg.rfind("--jobs=", 0) == 0 ||
+               (arg.size() > 2 && arg.rfind("-j", 0) == 0 &&
+                std::isdigit(static_cast<unsigned char>(arg[2])) != 0)) {
+      std::string value;
+      if (arg == "-j" || arg == "--jobs") {
+        if (i + 1 >= argc) {
+          error = arg + " requires a value";
+          return false;
+        }
+        value = argv[++i];
+      } else if (arg.rfind("--jobs=", 0) == 0) {
+        value = arg.substr(std::string("--jobs=").size());
+      } else {
+        value = arg.substr(2);
+      }
+      char *end = nullptr;
+      const long jobs = std::strtol(value.c_str(), &end, 10);
+      if (value.empty() || *end != '\0' || jobs < 1 || jobs > 1024) {
+        error = "--jobs expects a number from 1 to 1024";
+        return false;
+      }
+      out.testJobs = static_cast<int>(jobs);
     } else if (!arg.empty() && arg[0] == '-') {
       error = "unknown option: " + arg;
       return false;
     } else {
-      if (!out.inputPath.empty()) {
-        error = "multiple input files are not supported";
-        return false;
+      if (out.inputPath.empty()) {
+        out.inputPath = arg;
+      } else {
+        out.extraInputPaths.push_back(arg);
       }
-      out.inputPath = arg;
     }
+  }
+
+  if (!out.extraInputPaths.empty() && !out.runTests) {
+    error = "multiple input files are not supported";
+    return false;
   }
 
   if (!validateVmFlags(out, error)) {

@@ -660,6 +660,25 @@ int main(int argc, char **argv) {
     return primec::runProveCommand(options, std::cout, std::cerr);
   }
   if (options.runTests) {
+    std::vector<std::string> testInputs;
+    if (!options.inputPath.empty()) {
+      testInputs.push_back(options.inputPath);
+    }
+    testInputs.insert(
+        testInputs.end(), options.extraInputPaths.begin(), options.extraInputPaths.end());
+    std::error_code testEc;
+    const bool singleRegularFile = testInputs.size() == 1 &&
+                                   std::filesystem::is_regular_file(testInputs[0], testEc) &&
+                                   !testEc;
+    if (!singleRegularFile) {
+      std::vector<std::string> discovered;
+      std::string discoverError;
+      if (!primec::discoverTestFiles(testInputs, discovered, discoverError)) {
+        std::cerr << "primec --test: " << discoverError << "\n";
+        return 2;
+      }
+      return primec::runParallelTestCommand(selfPath, options, discovered, std::cout, std::cerr);
+    }
     const primec::IrBackend *vmBackend = primec::findIrBackend("vm");
     if (vmBackend == nullptr) {
       std::cerr << "primec --test: the VM backend is not available\n";

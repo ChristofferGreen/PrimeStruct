@@ -6,6 +6,7 @@
 #include "primec/hir/HirLowerer.h"
 #include "primec/ir/IrLowerer.h"
 #include "primec/ir/IrPreparation.h"
+#include "primec/pipeline/BuildRunner.h"
 #include "primec/pipeline/LibraryLink.h"
 #include "primec/pipeline/CliDriver.h"
 #include "primec/pipeline/CompilePipeline.h"
@@ -16,10 +17,14 @@
 #include "PropertyTest.h"
 
 #include <algorithm>
+#include <atomic>
+#include <filesystem>
 #include <string>
 #include <cstdio>
 #include <fstream>
 #include <map>
+#include <set>
+#include <thread>
 #include <variant>
 #include <vector>
 
@@ -308,6 +313,179 @@ int runTestCommand(const Options &options,
     }
   }
   return failed == 0 ? 0 : 1;
+}
+
+bool discoverTestFiles(const std::vector<std::string> &inputs,
+                       std::vector<std::string> &files,
+                       std::string &error) {
+  files.clear();
+  std::set<std::string> seen;
+  std::error_code ec;
+
+  auto addUnique = [&](const std::filesystem::path &path) {
+    const std::filesystem::path abs = std::filesystem::absolute(path, ec);
+    const std::string normalized = (ec ? path : abs).lexically_normal().string();
+    ec.clear();
+    if (seen.insert(normalized).second) {
+      files.push_back(normalized);
+    }
+  };
+
+  for (const std::string &input : inputs) {
+    const std::filesystem::path path(input);
+    if (!std::filesystem::exists(path, ec) || ec) {
+      error = "test path does not exist: " + input;
+      return false;
+    }
+    if (std::filesystem::is_regular_file(path, ec) && !ec) {
+      addUnique(path);
+      continue;
+    }
+    if (std::filesystem::is_directory(path, ec) && !ec) {
+      std::vector<std::filesystem::path> found;
+      for (const std::filesystem::directory_entry &entry :
+           std::filesystem::recursive_directory_iterator(path, ec)) {
+        if (ec) {
+          error = "failed to scan directory " + input + ": " + ec.message();
+          return false;
+        }
+        if (!entry.is_regular_file(ec) || ec) {
+          ec.clear();
+          continue;
+        }
+        const std::string name = entry.path().filename().string();
+        if (name.size() >= 11 && name.compare(name.size() - 11, 11, "_test.prime") == 0) {
+          found.push_back(entry.path());
+        }
+      }
+      if (found.empty()) {
+        error = "no *_test.prime files found in directory: " + input;
+        return false;
+      }
+      std::sort(found.begin(), found.end());
+      for (const std::filesystem::path &testFile : found) {
+        addUnique(testFile);
+      }
+      continue;
+    }
+    error = "unsupported test path: " + input;
+    return false;
+  }
+
+  std::sort(files.begin(), files.end());
+  if (files.empty()) {
+    error = "no test files found";
+    return false;
+  }
+  return true;
+}
+
+int runParallelTestCommand(const std::string &selfPath,
+                           const Options &options,
+                           const std::vector<std::string> &files,
+                           std::ostream &out,
+                           std::ostream &err) {
+  if (files.empty()) {
+    err << "primec --test: no test files to run\n";
+    return 2;
+  }
+  if (selfPath.empty()) {
+    err << "primec --test: cannot locate primec executable for parallel workers\n";
+    return 2;
+  }
+
+  struct FileResult {
+    int exitCode = 0;
+    std::string capturedOut;
+    std::string capturedErr;
+  };
+  std::vector<FileResult> results(files.size());
+
+  const unsigned hardware = std::thread::hardware_concurrency();
+  const size_t defaultJobs = hardware > 0 ? static_cast<size_t>(hardware) : 1;
+  const size_t requestedJobs =
+      options.testJobs > 0 ? static_cast<size_t>(options.testJobs) : defaultJobs;
+  const size_t workerCount = std::max<size_t>(1, std::min(requestedJobs, files.size()));
+
+  std::atomic<size_t> nextIndex{0};
+  auto worker = [&]() {
+    while (true) {
+      const size_t idx = nextIndex.fetch_add(1);
+      if (idx >= files.size()) {
+        break;
+      }
+      std::vector<std::string> cmd;
+      cmd.push_back(selfPath);
+      cmd.push_back("--test");
+      if (options.optimization.levelSpecified) {
+        cmd.push_back("-O" + std::to_string(options.optimization.level));
+      }
+      if (options.testSeed != 1) {
+        cmd.push_back("--test-seed");
+        cmd.push_back(std::to_string(options.testSeed));
+      }
+      if (options.testTrials != 100) {
+        cmd.push_back("--test-trials");
+        cmd.push_back(std::to_string(options.testTrials));
+      }
+      if (options.emitDiagnostics) {
+        cmd.push_back("--emit-diagnostics");
+      }
+      for (const std::string &importPath : options.importPaths) {
+        cmd.push_back("--import-path");
+        cmd.push_back(importPath);
+      }
+      for (const std::string &runtime : options.runtimes) {
+        cmd.push_back("--runtime=" + runtime);
+      }
+      for (const std::string &arg : options.linkArgs) {
+        cmd.push_back("--link-arg=" + arg);
+      }
+      cmd.push_back(files[idx]);
+      FileResult &result = results[idx];
+      result.exitCode = runProgramCaptured(cmd, "", result.capturedOut, result.capturedErr);
+    }
+  };
+
+  std::vector<std::thread> threads;
+  threads.reserve(workerCount);
+  for (size_t i = 0; i < workerCount; ++i) {
+    threads.emplace_back(worker);
+  }
+  for (std::thread &thread : threads) {
+    thread.join();
+  }
+
+  size_t failed = 0;
+  for (size_t i = 0; i < files.size(); ++i) {
+    const FileResult &result = results[i];
+    const bool passed = result.exitCode == 0;
+    if (passed) {
+      out << "pass " << files[i] << "\n";
+    } else {
+      ++failed;
+      out << "fail " << files[i] << "\n";
+      if (!result.capturedOut.empty()) {
+        out << result.capturedOut;
+        if (result.capturedOut.back() != '\n') {
+          out << "\n";
+        }
+      }
+      if (!result.capturedErr.empty()) {
+        err << result.capturedErr;
+        if (result.capturedErr.back() != '\n') {
+          err << "\n";
+        }
+      }
+    }
+  }
+  if (failed == 0) {
+    out << files.size() << "/" << files.size() << " test files passed\n";
+    return 0;
+  }
+  out << (files.size() - failed) << " passed, " << failed << " failed (" << files.size()
+      << " test files)\n";
+  return 1;
 }
 
 } // namespace primec
