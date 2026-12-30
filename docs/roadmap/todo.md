@@ -817,9 +817,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - lowered `SsaModule` passes `verifySsaModule` across corpus and benchmarks with full backend parity
   - stop_rule: `SsaBuilder`-backed `IrLowererFunctionEmitter` and tests only.
 
-- [ ] TODO-8111: Shard `--emit=optexe` C++ output into parallel-compiled translation units
+- [~] TODO-8111: Shard `--emit=optexe` C++ output into parallel-compiled translation units
   - owner: ai
   - status: ready
+  - claimed_by: antigravity (optexe-sharded-tu), 2026-12-30
   - created_at: 2026-12-30
   - phase: Build performance & -O2 scalability
   - parallel_track: optexe-sharding
