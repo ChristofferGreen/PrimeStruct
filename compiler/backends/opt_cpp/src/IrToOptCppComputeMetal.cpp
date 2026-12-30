@@ -116,6 +116,8 @@ void emitComputeMetalRuntime(std::ostringstream &source, const SsaModule &module
   }
   source << R"CPP(
 #if defined(__APPLE__)
+extern "C" void *objc_autoreleasePoolPush(void);
+extern "C" void objc_autoreleasePoolPop(void *);
 
 struct PsMtlSize {
   unsigned long width;
@@ -140,6 +142,8 @@ struct PsGpuMetalState {
   id device = nullptr;
   id commandQueue = nullptr;
   id activeCmdBuf = nullptr;
+  id lastCommittedCmdBuf = nullptr;
+  uint32_t pendingEncoders = 0;
   std::unordered_map<uint64_t, id> pipelines;
   std::unordered_map<uint64_t, PsGpuCachedBuffer> buffers;
 
@@ -148,6 +152,7 @@ struct PsGpuMetalState {
   id getOrCompilePipeline(uint64_t kernelId, const char *mslSource);
   id acquireBuffer(Rt &rt, uint64_t bufAddr, uint32_t elemKind, uint32_t &countOut);
   id ensureCommandBuffer();
+  void stepCommandBufferChunk();
   void flushAll(Rt &rt);
 };
 
@@ -284,10 +289,28 @@ inline id PsGpuMetalState::acquireBuffer(Rt &rt,
 
 inline id PsGpuMetalState::ensureCommandBuffer() {
   if (activeCmdBuf == nullptr) {
-    activeCmdBuf = reinterpret_cast<id (*)(id, SEL)>(objc_msgSend)(
+    id cb = reinterpret_cast<id (*)(id, SEL)>(objc_msgSend)(
         commandQueue, sel_registerName("commandBuffer"));
+    if (cb != nullptr) {
+      reinterpret_cast<id (*)(id, SEL)>(objc_msgSend)(cb, sel_registerName("retain"));
+    }
+    activeCmdBuf = cb;
+    pendingEncoders = 0;
   }
   return activeCmdBuf;
+}
+
+inline void PsGpuMetalState::stepCommandBufferChunk() {
+  if (activeCmdBuf != nullptr && ++pendingEncoders >= 32u) {
+    reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(activeCmdBuf, sel_registerName("commit"));
+    if (lastCommittedCmdBuf != nullptr) {
+      reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(
+          lastCommittedCmdBuf, sel_registerName("release"));
+    }
+    lastCommittedCmdBuf = activeCmdBuf;
+    activeCmdBuf = nullptr;
+    pendingEncoders = 0;
+  }
 }
 
 inline void PsGpuMetalState::flushAll(Rt &rt) {
@@ -295,7 +318,20 @@ inline void PsGpuMetalState::flushAll(Rt &rt) {
     reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(activeCmdBuf, sel_registerName("commit"));
     reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(
         activeCmdBuf, sel_registerName("waitUntilCompleted"));
+    reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(activeCmdBuf, sel_registerName("release"));
     activeCmdBuf = nullptr;
+    pendingEncoders = 0;
+    if (lastCommittedCmdBuf != nullptr) {
+      reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(
+          lastCommittedCmdBuf, sel_registerName("release"));
+      lastCommittedCmdBuf = nullptr;
+    }
+  } else if (lastCommittedCmdBuf != nullptr) {
+    reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(
+        lastCommittedCmdBuf, sel_registerName("waitUntilCompleted"));
+    reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(
+        lastCommittedCmdBuf, sel_registerName("release"));
+    lastCommittedCmdBuf = nullptr;
   }
   for (auto &[bufAddr, entry] : buffers) {
     if (!entry.dirtyOnGpu) {
@@ -407,7 +443,8 @@ void ps_gpu_sync_buffer(Rt &, uint64_t) {}
                << "));\n";
       }
     }
-    source << "  id cmdBuf = s.ensureCommandBuffer();\n"
+    source << "  void *psPool = objc_autoreleasePoolPush();\n"
+           << "  id cmdBuf = s.ensureCommandBuffer();\n"
            << "  id encoder = reinterpret_cast<id (*)(id, SEL)>(objc_msgSend)(\n"
            << "      cmdBuf, sel_registerName(\"computeCommandEncoder\"));\n"
            << "  reinterpret_cast<void (*)(id, SEL, id)>(objc_msgSend)(\n"
@@ -444,7 +481,9 @@ void ps_gpu_sync_buffer(Rt &, uint64_t) {}
     for (const size_t p : bufferParamIndices) {
       source << "  s.buffers[p" << p << "].dirtyOnGpu = true;\n";
     }
-    source << "  s.metalDispatches++;\n"
+    source << "  s.stepCommandBufferChunk();\n"
+           << "  objc_autoreleasePoolPop(psPool);\n"
+           << "  s.metalDispatches++;\n"
            << "  return true;\n"
            << "#else\n"
            << "  (void)rt; (void)gx; (void)gy; (void)gz;\n";
