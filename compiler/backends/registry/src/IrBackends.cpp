@@ -60,6 +60,19 @@ std::string injectComputeLayout(const std::string &glslSource) {
   return glslSource.substr(0, lineEnd + 1) + layoutLine + glslSource.substr(lineEnd + 1);
 }
 
+template <typename ModuleT>
+void enqueueComputeKernelIfDispatch(const ModuleT &m,
+                                    std::size_t idx,
+                                    std::vector<bool> &reach,
+                                    std::deque<std::size_t> &pending) {
+  const auto &fn = m.functions[idx];
+  if (!fn.computeDispatchInfo.isDispatchWrapper)
+    return;
+  for (std::size_t k = 0; k < m.functions.size(); ++k)
+    if (!reach[k] && m.functions[k].name == fn.computeDispatchInfo.kernelFunctionName)
+      reach[k] = true, pending.push_back(k);
+}
+
 IrModule pruneIrModuleToReachableFunctions(const IrModule &module) {
   const std::size_t functionCount = module.functions.size();
   if (functionCount == 0 || module.entryIndex < 0 ||
@@ -77,15 +90,7 @@ IrModule pruneIrModuleToReachableFunctions(const IrModule &module) {
     const std::size_t functionIndex = pending.front();
     pending.pop_front();
     const auto &function = module.functions[functionIndex];
-    if (function.computeDispatchInfo.isDispatchWrapper) {
-      for (std::size_t k = 0; k < functionCount; ++k) {
-        if (!reachable[k] &&
-            module.functions[k].name == function.computeDispatchInfo.kernelFunctionName) {
-          reachable[k] = true;
-          pending.push_back(k);
-        }
-      }
-    }
+    enqueueComputeKernelIfDispatch(module, functionIndex, reachable, pending);
     for (const auto &instruction : function.instructions) {
       if (instruction.op != IrOpcode::Call && instruction.op != IrOpcode::CallVoid &&
           instruction.op != IrOpcode::TaskSpawn && instruction.op != IrOpcode::FunctionAddress) {
@@ -177,15 +182,7 @@ SsaModule pruneSsaModuleToReachableFunctions(const SsaModule &module) {
     const std::size_t functionIndex = pending.front();
     pending.pop_front();
     const auto &function = module.functions[functionIndex];
-    if (function.computeDispatchInfo.isDispatchWrapper) {
-      for (std::size_t k = 0; k < functionCount; ++k) {
-        if (!reachable[k] &&
-            module.functions[k].name == function.computeDispatchInfo.kernelFunctionName) {
-          reachable[k] = true;
-          pending.push_back(k);
-        }
-      }
-    }
+    enqueueComputeKernelIfDispatch(module, functionIndex, reachable, pending);
     for (const SsaBlock &block : function.blocks) {
       for (const SsaInstruction &instruction : block.instructions) {
         if (!callsFunction(instruction)) {
@@ -1074,22 +1071,14 @@ private:
     }
 
 #if defined(__APPLE__)
-    {
-      bool needsMetal = false;
-      if (effectiveSsa != nullptr) {
-        for (const SsaFunction &fn : effectiveSsa->functions) {
-          if (fn.computeInfo.isCompute || fn.computeDispatchInfo.isDispatchWrapper ||
-              fn.name == "/__ps_gpu_sync") {
-            needsMetal = true;
-            break;
-          }
-        }
-      }
-      if (needsMetal) {
-        linkArgs.push_back("-framework");
-        linkArgs.push_back("Metal");
-        linkArgs.push_back("-framework");
-        linkArgs.push_back("Foundation");
+    if (effectiveSsa != nullptr) {
+      const auto isComputeFn = [](const SsaFunction &fn) {
+        return fn.computeInfo.isCompute || fn.computeDispatchInfo.isDispatchWrapper ||
+               fn.name == "/__ps_gpu_sync";
+      };
+      if (std::any_of(
+              effectiveSsa->functions.begin(), effectiveSsa->functions.end(), isComputeFn)) {
+        linkArgs.insert(linkArgs.end(), {"-framework", "Metal", "-framework", "Foundation"});
       }
     }
 #endif

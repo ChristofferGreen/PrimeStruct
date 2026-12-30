@@ -4,6 +4,7 @@
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "statements/IrLowererComputeLowerContext.h"
+#include "statements/IrLowererComputeSynthesis.h"
 #include "statements/IrLowererStatementCallHelpers.h"
 
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -429,123 +430,6 @@ BufferStoreStatementEmitResult tryEmitBufferStoreStatement(
   return BufferStoreStatementEmitResult::Emitted;
 }
 
-static bool parseComputeWorkgroupSize(const HirDefinitionView &def,
-                                      uint32_t &wxOut,
-                                      uint32_t &wyOut,
-                                      uint32_t &wzOut) {
-  wxOut = 1;
-  wyOut = 1;
-  wzOut = 1;
-  for (const auto &transform : def.transforms) {
-    if (transform.name != "workgroup_size" || transform.arguments.size() != 3) {
-      continue;
-    }
-    auto parseDim = [](const std::string &text, uint32_t &out) -> bool {
-      if (text.empty()) {
-        return false;
-      }
-      char *end = nullptr;
-      const unsigned long val = std::strtoul(text.c_str(), &end, 10);
-      if (end == text.c_str() || val == 0 || val > 1024ul) {
-        return false;
-      }
-      out = static_cast<uint32_t>(val);
-      return true;
-    };
-    uint32_t wx = 1;
-    uint32_t wy = 1;
-    uint32_t wz = 1;
-    if (parseDim(transform.arguments[0], wx) && parseDim(transform.arguments[1], wy) &&
-        parseDim(transform.arguments[2], wz)) {
-      wxOut = wx;
-      wyOut = wy;
-      wzOut = wz;
-      return true;
-    }
-  }
-  return false;
-}
-
-static bool isSupportedComputeScalarType(IrValueType type) {
-  return type == IrValueType::I32 || type == IrValueType::F32 || type == IrValueType::Bool;
-}
-
-static IrValueType irValueTypeFromLocalValueKind(LocalInfo::ValueKind kind) {
-  switch (kind) {
-  case LocalInfo::ValueKind::Int32:
-    return IrValueType::I32;
-  case LocalInfo::ValueKind::Int64:
-    return IrValueType::I64;
-  case LocalInfo::ValueKind::UInt64:
-    return IrValueType::U64;
-  case LocalInfo::ValueKind::UInt8:
-    return IrValueType::U8;
-  case LocalInfo::ValueKind::Float32:
-    return IrValueType::F32;
-  case LocalInfo::ValueKind::Float64:
-    return IrValueType::F64;
-  case LocalInfo::ValueKind::Bool:
-    return IrValueType::Bool;
-  default:
-    return IrValueType::Void;
-  }
-}
-
-static bool extractComputeKernelParams(const HirDefinitionView &def,
-                                       std::vector<IrComputeParamInfo> &paramsOut) {
-  paramsOut.clear();
-  for (const auto &param : def.parameters) {
-    if (isArgsPackBinding(param)) {
-      return false;
-    }
-    std::string typeName;
-    std::string templateArg;
-    for (const auto &transform : param.transforms()) {
-      if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
-          transform.name == "copy" || transform.name == "restrict") {
-        continue;
-      }
-      if (typeName.empty()) {
-        typeName = transform.name;
-        if (!transform.templateArgs.empty()) {
-          templateArg = transform.templateArgs.front();
-        }
-      }
-    }
-    if (typeName.empty()) {
-      return false;
-    }
-    std::string normalizedType = typeName;
-    if (normalizedType.rfind("/std/gfx/experimental/", 0) == 0) {
-      normalizedType = normalizedType.substr(22);
-    } else if (normalizedType.rfind("/std/gfx/", 0) == 0) {
-      normalizedType = normalizedType.substr(9);
-    } else if (normalizedType.rfind("std/gfx/experimental/", 0) == 0) {
-      normalizedType = normalizedType.substr(21);
-    } else if (normalizedType.rfind("std/gfx/", 0) == 0) {
-      normalizedType = normalizedType.substr(8);
-    }
-    if (!normalizedType.empty() && normalizedType.front() == '/') {
-      normalizedType.erase(0, 1);
-    }
-    if (normalizedType == "Buffer" && !templateArg.empty()) {
-      const IrValueType elemType =
-          irValueTypeFromLocalValueKind(valueKindFromTypeName(templateArg));
-      if (!isSupportedComputeScalarType(elemType)) {
-        return false;
-      }
-      paramsOut.push_back({IrComputeParamKind::Buffer, elemType});
-      continue;
-    }
-    const IrValueType scalarType = irValueTypeFromLocalValueKind(valueKindFromTypeName(typeName));
-    if (!isSupportedComputeScalarType(scalarType)) {
-      return false;
-    }
-    paramsOut.push_back({IrComputeParamKind::Scalar, scalarType});
-  }
-  return true;
-}
-
 AtomicAddStatementEmitResult tryEmitAtomicAddStatement(
     const HirExprView &stmt,
     const LocalMap &localsIn,
@@ -605,76 +489,10 @@ AtomicAddStatementEmitResult tryEmitAtomicAddStatement(
     return AtomicAddStatementEmitResult::Emitted;
   }
 
-  const int32_t ptrLocal = allocTempLocal();
-  if (!emitExpr(stmt.args()[0], localsIn)) {
-    return AtomicAddStatementEmitResult::Error;
-  }
-  IrLowererFunctionEmitter(instructions)
-      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal));
-  const int32_t indexLocal = allocTempLocal();
-  if (!emitExpr(stmt.args()[1], localsIn)) {
-    return AtomicAddStatementEmitResult::Error;
-  }
-  IrLowererFunctionEmitter(instructions)
-      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(indexLocal));
-  const int32_t deltaLocal = allocTempLocal();
-  if (!emitExpr(stmt.args()[2], localsIn)) {
-    return AtomicAddStatementEmitResult::Error;
-  }
-  IrLowererFunctionEmitter(instructions)
-      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(deltaLocal));
-
-  // Bounds guard: if (index >= 0 && index < count) { buf[index] = buf[index] + delta; }
-  const int32_t countLocal = allocTempLocal();
-  IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
-  IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
-  IrLowererFunctionEmitter(instructions)
-      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(countLocal));
-
-  IrLowererFunctionEmitter(instructions)
-      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
-  IrLowererFunctionEmitter(instructions).emit(pushOneForIndex(indexKind), 0);
-  IrLowererFunctionEmitter(instructions)
-      .emit(indexKind == LocalInfo::ValueKind::Int32 ? IrOpcode::CmpGeI32 : IrOpcode::CmpGeI64, 0);
-  const size_t skipNegJump = IrLowererFunctionEmitter(instructions).currentPosition();
-  IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
-
-  IrLowererFunctionEmitter(instructions)
-      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
-  IrLowererFunctionEmitter(instructions)
-      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(countLocal));
-  IrLowererFunctionEmitter(instructions)
-      .emit(indexKind == LocalInfo::ValueKind::Int32 ? IrOpcode::CmpLtI32 : IrOpcode::CmpLtI64, 0);
-  const size_t skipOobJump = IrLowererFunctionEmitter(instructions).currentPosition();
-  IrLowererFunctionEmitter(instructions).emit(IrOpcode::JumpIfZero, 0);
-
-  const int32_t addrLocal = allocTempLocal();
-  IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadLocal, static_cast<uint64_t>(ptrLocal));
-  IrLowererFunctionEmitter(instructions)
-      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(indexLocal));
-  IrLowererFunctionEmitter(instructions).emit(pushOneForIndex(indexKind), 1);
-  IrLowererFunctionEmitter(instructions).emit(addForIndex(indexKind), 0);
-  IrLowererFunctionEmitter(instructions).emit(pushOneForIndex(indexKind), IrSlotBytesI32);
-  IrLowererFunctionEmitter(instructions).emit(mulForIndex(indexKind), 0);
-  IrLowererFunctionEmitter(instructions).emit(IrOpcode::AddI64, 0);
-  IrLowererFunctionEmitter(instructions)
-      .emit(IrOpcode::StoreLocal, static_cast<uint64_t>(addrLocal));
-
-  IrLowererFunctionEmitter(instructions)
-      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(addrLocal));
-  IrLowererFunctionEmitter(instructions)
-      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(addrLocal));
-  IrLowererFunctionEmitter(instructions).emit(IrOpcode::LoadIndirect, 0);
-  IrLowererFunctionEmitter(instructions)
-      .emit(IrOpcode::LoadLocal, static_cast<uint64_t>(deltaLocal));
-  IrLowererFunctionEmitter(instructions).emit(isFloat ? IrOpcode::AddF32 : IrOpcode::AddI32, 0);
-  IrLowererFunctionEmitter(instructions).emit(IrOpcode::StoreIndirect, 0);
-  IrLowererFunctionEmitter(instructions).emit(IrOpcode::Pop, 0);
-
-  const size_t endPos = IrLowererFunctionEmitter(instructions).currentPosition();
-  patchJumpTarget(instructions, skipNegJump, static_cast<uint64_t>(static_cast<int32_t>(endPos)));
-  patchJumpTarget(instructions, skipOobJump, static_cast<uint64_t>(static_cast<int32_t>(endPos)));
-  return AtomicAddStatementEmitResult::Emitted;
+  bool ok = false;
+  emitAtomicAddBoundsCheckedBody(
+      stmt, localsIn, isFloat, indexKind, emitExpr, allocTempLocal, instructions, ok);
+  return ok ? AtomicAddStatementEmitResult::Emitted : AtomicAddStatementEmitResult::Error;
 }
 
 DispatchStatementEmitResult tryEmitDispatchStatement(
