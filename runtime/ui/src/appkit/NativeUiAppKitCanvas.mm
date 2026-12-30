@@ -323,6 +323,8 @@ NSCursor *cursorFor(int32_t kind) {
     return NSCursor.resizeLeftRightCursor;
   case PS_UI_CURSOR_TEXT:
     return NSCursor.IBeamCursor;
+  case PS_UI_CURSOR_CROSSHAIR:
+    return NSCursor.crosshairCursor;
   default:
     return NSCursor.arrowCursor;
   }
@@ -625,25 +627,11 @@ void drawCommands(CGContextRef context, const std::vector<CanvasCommand> &comman
   [self pressed:event];
 }
 
-- (void)rightMouseDown:(NSEvent *)event {
-  [self pressed:event];
-}
-
-- (void)otherMouseDown:(NSEvent *)event {
-  [self pressed:event];
-}
-
-- (void)mouseUp:(NSEvent *)event {
-  [self released:event];
-}
-
-- (void)rightMouseUp:(NSEvent *)event {
-  [self released:event];
-}
-
-- (void)otherMouseUp:(NSEvent *)event {
-  [self released:event];
-}
+- (void)rightMouseDown:(NSEvent *)event { [self pressed:event]; }
+- (void)otherMouseDown:(NSEvent *)event { [self pressed:event]; }
+- (void)mouseUp:(NSEvent *)event { [self released:event]; }
+- (void)rightMouseUp:(NSEvent *)event { [self released:event]; }
+- (void)otherMouseUp:(NSEvent *)event { [self released:event]; }
 
 - (void)moved:(NSEvent *)event pressed:(BOOL)pressed {
   PendingEvent pending = [self pointer:PS_UI_EVENT_POINTER_MOVE from:event];
@@ -1119,7 +1107,7 @@ bool ps_ui_canvas_pop(uint64_t canvas) {
 bool ps_ui_canvas_set_cursor(uint64_t canvas, int32_t cursor) {
   requireOwnerThread("ps_ui_canvas_set_cursor");
   CanvasRecord *record = canvasRecord(canvas);
-  if (record == nullptr || cursor < PS_UI_CURSOR_ARROW || cursor > PS_UI_CURSOR_TEXT) {
+  if (record == nullptr || cursor < PS_UI_CURSOR_ARROW || cursor > PS_UI_CURSOR_CROSSHAIR) {
     return false;
   }
   if (record->view.cursorKind != cursor) {

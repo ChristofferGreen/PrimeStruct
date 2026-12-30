@@ -1000,7 +1000,7 @@ bool ps_ui_canvas_pop(uint64_t canvas) {
 
 bool ps_ui_canvas_set_cursor(uint64_t canvas, int32_t cursor) {
   Canvas *c = canvasOf(canvas);
-  if (c == nullptr || cursor < PS_UI_CURSOR_ARROW || cursor > PS_UI_CURSOR_TEXT) {
+  if (c == nullptr || cursor < PS_UI_CURSOR_ARROW || cursor > PS_UI_CURSOR_CROSSHAIR) {
     return false;
   }
   c->cursor = cursor;

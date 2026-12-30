@@ -486,6 +486,7 @@ CursorShape {
   resizeUpDown
   resizeLeftRight
   text
+  crosshair
 }
 
 [public i32 effects(none)]
@@ -502,6 +503,9 @@ cursor_code([CursorShape] shape) {
   }
   if(shape == CursorShape.text) {
     code = 4
+  }
+  if(shape == CursorShape.crosshair) {
+    code = 5
   }
   return(code)
 }

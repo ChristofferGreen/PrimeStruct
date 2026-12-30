@@ -63,7 +63,8 @@ enum {
   PS_UI_CURSOR_HAND = 1,
   PS_UI_CURSOR_RESIZE_UP_DOWN = 2,
   PS_UI_CURSOR_RESIZE_LEFT_RIGHT = 3,
-  PS_UI_CURSOR_TEXT = 4
+  PS_UI_CURSOR_TEXT = 4,
+  PS_UI_CURSOR_CROSSHAIR = 5
 };
 
 /* Makes a canvas the content of `window`, filling it. With `underTitlebar` the canvas also fills the window's title
