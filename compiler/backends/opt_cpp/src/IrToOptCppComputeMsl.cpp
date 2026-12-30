@@ -125,17 +125,33 @@ std::string castValue(const std::string &expr, ComputeValType from, ComputeValTy
   if (from == to || to == ComputeValType::Void) {
     return expr;
   }
-  if (from == ComputeValType::F32 && (to == ComputeValType::I32 || to == ComputeValType::U32)) {
-    return "as_type<" + mslTypeStr(to) + ">(" + expr + ")";
-  }
-  if ((from == ComputeValType::I32 || from == ComputeValType::U32) && to == ComputeValType::F32) {
-    return "as_type<float>(" + expr + ")";
-  }
   if (to == ComputeValType::Bool) {
-    return "((" + expr + ") != 0)";
+    return from == ComputeValType::F32 ? "((" + expr + ") != 0.0f)" : "((" + expr + ") != 0)";
   }
   if (from == ComputeValType::Bool) {
+    if (to == ComputeValType::F32) {
+      return "((" + expr + ") ? as_type<float>(1u) : 0.0f)";
+    }
     return "(" + mslTypeStr(to) + "((" + expr + ") ? 1 : 0))";
+  }
+  if (from == ComputeValType::F32) {
+    if (to == ComputeValType::I32 || to == ComputeValType::U32) {
+      return "as_type<" + mslTypeStr(to) + ">(" + expr + ")";
+    }
+    if (to == ComputeValType::I64) {
+      return "long(as_type<uint>(" + expr + "))";
+    }
+    if (to == ComputeValType::U64) {
+      return "ulong(as_type<uint>(" + expr + "))";
+    }
+  }
+  if (to == ComputeValType::F32) {
+    if (from == ComputeValType::I32 || from == ComputeValType::U32) {
+      return "as_type<float>(" + expr + ")";
+    }
+    if (from == ComputeValType::I64 || from == ComputeValType::U64) {
+      return "as_type<float>(uint(" + expr + "))";
+    }
   }
   return mslTypeStr(to) + "(" + expr + ")";
 }
