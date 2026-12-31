@@ -1,5 +1,6 @@
 #include "IrToOptCppComputeMsl.h"
 #include "IrToOptCppComputeMslAnalysis.h"
+#include "IrToOptCppComputeMslMath.h"
 
 #include "primec/ir/Ir.h"
 
@@ -256,6 +257,11 @@ struct ComputeMslEmitter {
           case IrOpcode::ConvertI64ToF32:
           case IrOpcode::ConvertU64ToF32:
             if (inst.result != SsaNoValue) {
+              setValType(inst.result, ComputeValType::F32);
+            }
+            break;
+          case IrOpcode::Call:
+            if (inst.result != SsaNoValue && lookupGpuMathCall(module, inst.imm).has_value()) {
               setValType(inst.result, ComputeValType::F32);
             }
             break;
@@ -896,6 +902,33 @@ struct ComputeMslEmitter {
                 << bufName(bi) << "[uint(" << ei->second
                 << ")] = " << getOperand(inst.operands[1], et) << "; }\n";
             break;
+          }
+          return false;
+        }
+        case IrOpcode::Call: {
+          if (inst.result != SsaNoValue) {
+            if (const auto gpuMath = lookupGpuMathCall(module, inst.imm)) {
+              if (inst.operands.size() == gpuMath->arity) {
+                std::vector<std::string> args;
+                args.reserve(inst.operands.size());
+                for (const SsaValueId opId : inst.operands) {
+                  args.push_back(getOperand(opId, ComputeValType::F32));
+                }
+                emitValAssign(pad,
+                              inst.result,
+                              castValue(formatGpuMathMslCall(*gpuMath, args),
+                                        ComputeValType::F32,
+                                        typeOf(inst.result)));
+                break;
+              }
+            }
+          }
+          if (const char *dbg = std::getenv("PRIMESTRUCT_GPU_DEBUG");
+              dbg != nullptr && dbg[0] == '1') {
+            std::fprintf(stderr,
+                         "[primestruct-gpu-msl] unsupported Call imm=%llu in %s\n",
+                         static_cast<unsigned long long>(inst.imm),
+                         fn.name.c_str());
           }
           return false;
         }

@@ -10,6 +10,7 @@
 #include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/CollectionHelperNames.h"
+#include "primec/support/GpuMathOps.h"
 
 #include <array>
 #include <cassert>
@@ -301,7 +302,8 @@ static bool isRootBuiltinNameUncached(const std::string &name) {
            normalized == "readback" || normalized == "readback_vector" ||
            normalized == "buffer_load" || normalized == "buffer_store" ||
            normalized == "atomic_add_f32" || normalized == "atomic_add_i32" ||
-           normalized == "has_raytracing" || normalized == "accel_intersect_triangles"));
+           normalized == "has_raytracing" || normalized == "accel_intersect_triangles" ||
+           lookupGpuMathOpByName(normalized).has_value()));
 }
 
 bool isRootBuiltinName(const std::string &name) {

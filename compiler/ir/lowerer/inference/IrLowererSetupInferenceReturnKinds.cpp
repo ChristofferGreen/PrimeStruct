@@ -1,5 +1,6 @@
 #include "inference/IrLowererSetupInferenceHelpers.h"
 #include "core/IrLowererHirExprView.h"
+#include "primec/support/GpuMathOps.h"
 
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSimdHelpers.h"
@@ -386,6 +387,11 @@ inferGpuBufferCallReturnKind(const HirExprView &expr,
 
   if (!expr.isMethodCall && isSimpleCallName(expr, "has_raytracing")) {
     kindOut = LocalInfo::ValueKind::Bool;
+    return GpuBufferCallReturnKindResolution::Resolved;
+  }
+
+  if (!expr.isMethodCall && matchGpuMathCallName(expr.name(), expr.namespacePrefix()).has_value()) {
+    kindOut = LocalInfo::ValueKind::Float32;
     return GpuBufferCallReturnKindResolution::Resolved;
   }
 

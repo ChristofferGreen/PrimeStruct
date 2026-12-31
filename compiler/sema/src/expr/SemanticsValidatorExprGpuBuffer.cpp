@@ -1,6 +1,7 @@
 #include "typecheck/TypeCheckerExprs.h"
 #include "typecheck/NameResolver.h"
 #include "typecheck/TypeCheckerInference.h"
+#include "primec/support/GpuMathOps.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 
 #include <string>
@@ -573,6 +574,31 @@ bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
       const ReturnKind rk = inference_.inferExprReturnKind(expr.args()[idx], params, locals);
       if (rk != ReturnKind::Unknown && rk != ReturnKind::Float32) {
         return failGpuBufferDiagnostic("accel_intersect_triangles requires f32 ray parameters");
+      }
+    }
+    return true;
+  }
+
+  if (const auto gpuMath = matchGpuMathCallName(expr.name(), expr.namespacePrefix())) {
+    handledOut = true;
+    const std::string label(gpuMath->stdPath);
+    if (!expr.templateArgs().empty()) {
+      return failGpuBufferDiagnostic(label + " does not accept template arguments");
+    }
+    if (expr.hasBodyArguments || !expr.bodyArguments().empty()) {
+      return failGpuBufferDiagnostic(label + " does not accept block arguments");
+    }
+    if (expr.args().size() != gpuMath->arity) {
+      return failGpuBufferDiagnostic(label + " requires " + std::to_string(gpuMath->arity) +
+                                     " argument(s)");
+    }
+    for (const auto &arg : expr.args()) {
+      if (!validateExpr(params, locals, arg)) {
+        return false;
+      }
+      const ReturnKind rk = inference_.inferExprReturnKind(arg, params, locals);
+      if (rk != ReturnKind::Unknown && rk != ReturnKind::Float32) {
+        return failGpuBufferDiagnostic(label + " requires f32 arguments");
       }
     }
     return true;

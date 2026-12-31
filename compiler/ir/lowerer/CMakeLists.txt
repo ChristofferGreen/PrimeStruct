@@ -214,6 +214,7 @@ set(_primestruct_ir_lowerer_sources
   statements/IrLowererStatementBindingStatementEmit.cpp
   statements/IrLowererStatementBindingHelpers.cpp
   statements/IrLowererStatementBindingTypeMetadata.cpp
+  statements/IrLowererComputeMathSynthesis.cpp
   statements/IrLowererComputeSynthesis.cpp
   statements/IrLowererStatementCallEmission.cpp
   statements/IrLowererStatementCallHelpers.cpp

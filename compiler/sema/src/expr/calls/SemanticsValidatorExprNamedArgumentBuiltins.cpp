@@ -1,3 +1,4 @@
+#include "primec/support/GpuMathOps.h"
 #include "typecheck/TypeCheckerExprs.h"
 #include "typecheck/NameResolver.h"
 #include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
@@ -381,7 +382,8 @@ bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
       isSimpleCallName(expr, "buffer_load") || isSimpleCallName(expr, "buffer_store") ||
       isSimpleCallName(expr, "atomic_add_f32") || isSimpleCallName(expr, "atomic_add_i32") ||
       isSimpleCallName(expr, "has_raytracing") ||
-      isSimpleCallName(expr, "accel_intersect_triangles")) {
+      isSimpleCallName(expr, "accel_intersect_triangles") ||
+      matchGpuMathCallName(expr.name(), expr.namespacePrefix()).has_value()) {
     isBuiltin = true;
   }
 

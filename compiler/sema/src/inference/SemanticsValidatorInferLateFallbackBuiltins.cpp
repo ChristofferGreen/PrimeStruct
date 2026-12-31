@@ -1,3 +1,4 @@
+#include "primec/support/GpuMathOps.h"
 #include "typecheck/TypeCheckerInference.h"
 #include "typecheck/NameResolver.h"
 
@@ -511,6 +512,14 @@ ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
 
   if (!expr.isMethodCall && isSimpleCallName(expr, "has_raytracing") && expr.args().empty()) {
     return finish(ReturnKind::Bool);
+  }
+
+  if (!expr.isMethodCall) {
+    if (const auto gpuMath = matchGpuMathCallName(expr.name(), expr.namespacePrefix())) {
+      if (expr.args().size() == gpuMath->arity) {
+        return finish(ReturnKind::Float32);
+      }
+    }
   }
 
   if (!expr.isMethodCall && isSimpleCallName(expr, "buffer_load") && expr.args().size() == 2) {

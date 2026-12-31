@@ -1,3 +1,4 @@
+#include "statements/IrLowererComputeMathSynthesis.h"
 #include "statements/IrLowererComputeSynthesis.h"
 
 #include "access/IrLowererIndexKindHelpers.h"
@@ -206,7 +207,7 @@ bool synthesizeComputeAndGpuHelpers(const LowerStatementsCallsStageInput &input,
   if (computeCtx.usedGpuSync || computeCtx.usedAtomicAddF32 || computeCtx.usedAtomicAddI32 ||
       computeCtx.usedHasRaytracing || computeCtx.usedAccelIntersectTriangles ||
       computeCtx.usedInitZeroBuffer || computeCtx.usedInvalidateBuffer ||
-      !computeCtx.kernels.empty()) {
+      computeCtx.usedGpuMathMask != 0u || !computeCtx.kernels.empty()) {
     auto emitAtomicAddStub = [&](const char *name, bool isFloat) -> uint64_t {
       IrFunction fn;
       fn.name = name;
@@ -886,6 +887,9 @@ bool synthesizeComputeAndGpuHelpers(const LowerStatementsCallsStageInput &input,
       input.outModule->functions.push_back(std::move(fn));
     }
 
+    std::array<uint64_t, static_cast<size_t>(GpuMathOp::Count)> gpuMathFnIndices{};
+    synthesizeGpuMathHelpers(*input.outModule, computeCtx.usedGpuMathMask, gpuMathFnIndices);
+
     // Patch real-call reservation tags inside newly synthesized compute functions too,
     // since they were lowered after the initial real-call fixup pass.
     // (Note: save original baseFunctionIndex above and avoid double-patching!)
@@ -936,6 +940,11 @@ bool synthesizeComputeAndGpuHelpers(const LowerStatementsCallsStageInput &input,
           inst.imm = initZeroBufferFnIdx;
         } else if (tag == GpuInvalidateBufferCallTag) {
           inst.imm = invalidateBufferFnIdx;
+        } else if (tag == GpuMathCallTag) {
+          const uint64_t opId = inst.imm & 0xFFFFFFFFull;
+          if (opId < gpuMathFnIndices.size()) {
+            inst.imm = gpuMathFnIndices[static_cast<size_t>(opId)];
+          }
         } else if (tag == GpuDispatchCallTag) {
           const uint64_t kernelId = inst.imm & 0xFFFFFFFFull;
           if (kernelId < dispatchFnIndices.size()) {

@@ -1006,4 +1006,112 @@ main() {
   }
 }
 
+TEST_CASE("optexe metal hw math intrinsics emit metal::* and match cpu fallback and vm") {
+  const std::filesystem::path srcPath = shardScratch("metal_hw_math.prime");
+  {
+    std::ofstream out(srcPath, std::ios::binary);
+    out << R"(import /std/collections/*
+
+[effects(none) return<f32>]
+/shared_hw_math([f32] x, [f32] y) {
+  [f32] a{ plus(/std/gpu/sqrt(x), /std/gpu/rsqrt(x)) }
+  [f32] b{ plus(/std/gpu/sin(y), /std/gpu/cos(y)) }
+  [f32] c{ plus(/std/gpu/tan(0.25f32), /std/gpu/asin(0.5f32)) }
+  [f32] d{ plus(/std/gpu/acos(0.5f32), /std/gpu/atan(1.0f32)) }
+  [f32] e{ plus(/std/gpu/exp(0.5f32), /std/gpu/exp2(2.0f32)) }
+  [f32] f{ plus(/std/gpu/log(2.0f32), /std/gpu/log2(8.0f32)) }
+  [f32] g{ plus(/std/gpu/pow(2.0f32, 3.0f32), /std/gpu/atan2(1.0f32, 1.0f32)) }
+  [f32] h{ plus(/std/gpu/floor(1.9f32), /std/gpu/ceil(1.1f32)) }
+  [f32] i{ plus(/std/gpu/round(1.5f32), /std/gpu/round(-1.5f32)) }
+  [f32] j{ plus(/std/gpu/trunc(-2.7f32), /std/gpu/fract(2.75f32)) }
+  [f32] k{ plus(/std/gpu/abs(-3.0f32), /std/gpu/min(2.0f32, 5.0f32)) }
+  [f32] l{ plus(/std/gpu/max(2.0f32, 5.0f32), /std/gpu/clamp(9.0f32, 0.0f32, 4.0f32)) }
+  [f32] m{ /std/gpu/fma(2.0f32, 3.0f32, 1.5f32) }
+  return(plus(plus(plus(a, b), plus(c, d)),
+              plus(plus(plus(e, f), plus(g, h)),
+                   plus(plus(i, j), plus(plus(k, l), m)))))
+}
+
+[compute workgroup_size(32, 1, 1)]
+/hw_math_kernel([Buffer<f32>] inX, [Buffer<f32>] inY, [Buffer<f32>] outBuf, [i32] count) {
+  [i32] gid{ /std/gpu/global_id_x() }
+  if (gid >= count) {
+    return()
+  }
+  [f32] x{ /std/gpu/buffer_load(inX, gid) }
+  [f32] y{ /std/gpu/buffer_load(inY, gid) }
+  [f32] r{ plus(/shared_hw_math(x, y), /std/gpu/sqrt(x)) }
+  /std/gpu/buffer_store(outBuf, gid, r)
+}
+
+[effects(gpu_dispatch, heap_alloc, io_out) return<int>]
+main() {
+  [vector<f32>] xs{ vector<f32>(4.0f32, 9.0f32, 16.0f32) }
+  [vector<f32>] ys{ vector<f32>(0.5f32, 1.0f32, 1.5f32) }
+  [Buffer<f32>] bx{ /std/gpu/upload(xs) }
+  [Buffer<f32>] by{ /std/gpu/upload(ys) }
+  [Buffer<f32>] bo{ /std/gpu/buffer<f32>(3i32) }
+  /std/gpu/dispatch(/hw_math_kernel, 3i32, 1i32, 1i32, bx, by, bo, 3i32)
+  [vector<f32>] res{ /std/gpu/readback_vector(bo) }
+  for ([i32 mut] i{0i32}; i < 3i32; ++i) {
+    [f32] host{ plus(/shared_hw_math(xs[i], ys[i]), /std/gpu/sqrt(xs[i])) }
+    print_line(convert<i32>(multiply(res[i], 1000.0f32)))
+    print_line(convert<i32>(multiply(host, 1000.0f32)))
+  }
+  return(0i32)
+}
+)";
+  }
+
+  const CliRunResult vmRun = runShellCommand(
+      "./primec --emit=vm '" + srcPath.string() + "' --entry /main", shardScratch("run_hwm_vm"));
+  INFO("vm err: " << vmRun.err);
+  REQUIRE(vmRun.exitCode == 0);
+  CHECK(vmRun.out == "49845\n49845\n51703\n51703\n53307\n53307\n");
+
+#if defined(__APPLE__)
+  const std::filesystem::path cppPath = shardScratch("metal_hw_math.cpp");
+  const CliRunResult cppRes = runShellCommand("./primec --emit=optcpp -O2 '" + srcPath.string() +
+                                                  "' --entry /main -o '" + cppPath.string() + "'",
+                                              shardScratch("emit_hwm_cpp"));
+  INFO("optcpp err: " << cppRes.err);
+  REQUIRE(cppRes.exitCode == 0);
+  std::ifstream cppIn(cppPath);
+  const std::string cppText((std::istreambuf_iterator<char>(cppIn)),
+                            std::istreambuf_iterator<char>());
+  const char *expectedMsl[] = {
+      "metal::sqrt(",  "metal::rsqrt(", "metal::sin(",   "metal::cos(",  "metal::tan(",
+      "metal::asin(",  "metal::acos(",  "metal::atan(",  "metal::exp(",  "metal::exp2(",
+      "metal::log(",   "metal::log2(",  "metal::floor(", "metal::ceil(", "metal::round(",
+      "metal::trunc(", "metal::fract(", "metal::abs(",   "metal::pow(",  "metal::atan2(",
+      "metal::min(",   "metal::max(",   "metal::clamp(", "metal::fma(",
+  };
+  for (const char *sym : expectedMsl) {
+    INFO("missing MSL intrinsic: " << sym);
+    CHECK(cppText.find(sym) != std::string::npos);
+  }
+#endif
+
+  const std::filesystem::path binPath = shardScratch("metal_hw_math.bin");
+  const CliRunResult buildRes = runShellCommand("./primec --emit=optexe -O2 '" + srcPath.string() +
+                                                    "' --entry /main -o '" + binPath.string() + "'",
+                                                shardScratch("build_hwm"));
+  INFO("build err: " << buildRes.err);
+  REQUIRE(buildRes.exitCode == 0);
+
+  const CliRunResult gpuRun = runShellCommand("PRIMESTRUCT_GPU_STATS=1 '" + binPath.string() + "'",
+                                              shardScratch("run_hwm_gpu"));
+  INFO("gpu err: " << gpuRun.err);
+  REQUIRE(gpuRun.exitCode == 0);
+  CHECK(gpuRun.out == vmRun.out);
+#if defined(__APPLE__)
+  CHECK(gpuRun.err.find("metal_dispatches=1 cpu_fallbacks=0") != std::string::npos);
+#endif
+
+  const CliRunResult cpuRun = runShellCommand("PRIMESTRUCT_GPU=cpu '" + binPath.string() + "'",
+                                              shardScratch("run_hwm_cpu"));
+  REQUIRE(cpuRun.exitCode == 0);
+  CHECK(cpuRun.out == vmRun.out);
+}
+
 TEST_SUITE_END();

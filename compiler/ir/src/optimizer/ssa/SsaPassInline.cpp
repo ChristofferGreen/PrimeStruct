@@ -3,6 +3,7 @@
 #include "SsaEditor.h"
 #include "primec/ir/IrOperandTable.h"
 #include "primec/ir/ssa/SsaVerifier.h"
+#include "primec/support/GpuMathOps.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -16,6 +17,11 @@ constexpr size_t SingleCallSiteMaxCalleeInsts = 80;
 constexpr size_t MultiCallSiteMaxCalleeInsts = 30;
 constexpr size_t MaxCallerInstsAfterInline = 600;
 constexpr size_t MaxInlinesPerCaller = 16;
+
+constexpr size_t ComputeSingleCallSiteMaxCalleeInsts = 400;
+constexpr size_t ComputeMultiCallSiteMaxCalleeInsts = 250;
+constexpr size_t ComputeMaxCallerInstsAfterInline = 8000;
+constexpr size_t ComputeMaxInlinesPerCaller = 256;
 
 size_t countFunctionInstructions(const SsaFunction &function) {
   size_t total = 0;
@@ -72,26 +78,20 @@ bool calleeDirectlyCalls(const SsaFunction &callee, size_t targetIndex) {
   return false;
 }
 
-bool isCalleeEligibleShape(const SsaFunction &callee,
-                           size_t calleeIndex,
-                           int32_t entryIndex,
-                           size_t instCount,
-                           size_t callSiteCount) {
+bool isCalleeEligibleShape(const SsaFunction &callee, size_t calleeIndex, int32_t entryIndex) {
   if (callee.isImport || callee.blocks.empty()) {
     return false;
   }
   if (callee.name == "/std/gfx/Texture/sample") {
     return false;
   }
+  if (isSynthesizedGpuHelperName(callee.name)) {
+    return false;
+  }
   if (entryIndex >= 0 && calleeIndex == static_cast<size_t>(entryIndex)) {
     return false;
   }
   if (calleeDirectlyCalls(callee, calleeIndex)) {
-    return false;
-  }
-  const size_t maxInsts =
-      callSiteCount <= 1 ? SingleCallSiteMaxCalleeInsts : MultiCallSiteMaxCalleeInsts;
-  if (instCount > maxInsts) {
     return false;
   }
   if (callee.blocks[0].params.size() != callee.parameterTypes.size()) {
@@ -149,7 +149,9 @@ bool isCallEligible(const SsaFunction &caller,
   if ((callee.metadata.capabilityMask & ~caller.metadata.capabilityMask) != 0u) {
     return false;
   }
-  if (callerInstCount + calleeInstCount > MaxCallerInstsAfterInline) {
+  if (callerInstCount + calleeInstCount > (caller.computeInfo.isCompute
+                                               ? ComputeMaxCallerInstsAfterInline
+                                               : MaxCallerInstsAfterInline)) {
     return false;
   }
   if (calleeLocalCount > std::numeric_limits<uint32_t>::max() ||
@@ -389,14 +391,19 @@ bool runInlineSsaModule(SsaModule &module,
 
   std::vector<bool> eligible(functionCount, false);
   for (size_t i = 0; i < functionCount; ++i) {
-    eligible[i] = isCalleeEligibleShape(
-        module.functions[i], i, module.entryIndex, instCounts[i], callSiteCounts[i]);
+    eligible[i] = isCalleeEligibleShape(module.functions[i], i, module.entryIndex);
   }
 
   for (size_t callerIndex = 0; callerIndex < functionCount; ++callerIndex) {
     if (module.functions[callerIndex].isImport || module.functions[callerIndex].blocks.empty()) {
       continue;
     }
+    const bool isComputeCaller = module.functions[callerIndex].computeInfo.isCompute;
+    const size_t maxInlines = isComputeCaller ? ComputeMaxInlinesPerCaller : MaxInlinesPerCaller;
+    const size_t singleSiteMax =
+        isComputeCaller ? ComputeSingleCallSiteMaxCalleeInsts : SingleCallSiteMaxCalleeInsts;
+    const size_t multiSiteMax =
+        isComputeCaller ? ComputeMultiCallSiteMaxCalleeInsts : MultiCallSiteMaxCalleeInsts;
     size_t inlinesDone = 0;
     bool callerChanged = false;
     uint64_t nextLocal = localCounts[callerIndex];
@@ -404,9 +411,9 @@ bool runInlineSsaModule(SsaModule &module,
 
     // Snapshot candidate scan from block 0 upward; spliceCallSite appends new blocks
     // at the end so visiting blocks by index sees newly inlined blocks as well,
-    // capped by MaxInlinesPerCaller and MaxCallerInstsAfterInline.
+    // capped by maxInlines and caller instruction limit.
     for (SsaBlockId blockId = 0;
-         blockId < module.functions[callerIndex].blocks.size() && inlinesDone < MaxInlinesPerCaller;
+         blockId < module.functions[callerIndex].blocks.size() && inlinesDone < maxInlines;
          ++blockId) {
       SsaFunction &caller = module.functions[callerIndex];
       for (size_t idx = 0; idx < caller.blocks[blockId].instructions.size(); ++idx) {
@@ -420,12 +427,14 @@ bool runInlineSsaModule(SsaModule &module,
         if (!eligible[calleeIndex]) {
           continue;
         }
+        const size_t maxCalleeInsts =
+            callSiteCounts[calleeIndex] <= 1 ? singleSiteMax : multiSiteMax;
+        if (instCounts[calleeIndex] > maxCalleeInsts) {
+          continue;
+        }
         const SsaFunction &callee = module.functions[calleeIndex];
         if (callee.computeInfo.isCompute || callee.computeDispatchInfo.isDispatchWrapper ||
-            callee.name == "/__ps_gpu_sync" || callee.name == "/__ps_gpu_atomic_add_f32" ||
-            callee.name == "/__ps_gpu_atomic_add_i32" ||
-            callee.name == "/__ps_gpu_has_raytracing" ||
-            callee.name == "/__ps_gpu_accel_intersect_triangles") {
+            isSynthesizedGpuHelperName(callee.name)) {
           continue;
         }
         if (calleeDirectlyCalls(callee, callerIndex)) {

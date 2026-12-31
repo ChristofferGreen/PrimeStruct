@@ -2,6 +2,7 @@
 
 #include "core/IrLowererHirDefinitionView.h"
 #include "primec/ir/Ir.h"
+#include "primec/support/GpuMathOps.h"
 
 #include <cstdint>
 #include <string>
@@ -18,6 +19,7 @@ constexpr uint64_t GpuHasRaytracingCallTag = 8ull;
 constexpr uint64_t GpuAccelIntersectTrianglesCallTag = 9ull;
 constexpr uint64_t GpuInitZeroBufferCallTag = 10ull;
 constexpr uint64_t GpuInvalidateBufferCallTag = 11ull;
+constexpr uint64_t GpuMathCallTag = 12ull;
 
 constexpr uint64_t taggedGpuCallImm(uint64_t tag, uint64_t index = 0) {
   return (tag << 32) | (index & 0xFFFFFFFFull);
@@ -45,6 +47,10 @@ struct ComputeLowerContext {
   bool usedAccelIntersectTriangles = false;
   bool usedInitZeroBuffer = false;
   bool usedInvalidateBuffer = false;
+  uint32_t usedGpuMathMask = 0u;
+  void markGpuMathUsed(GpuMathOp op) {
+    usedGpuMathMask |= (1u << static_cast<uint32_t>(op));
+  }
   std::vector<RegisteredComputeKernel> kernels;
   std::unordered_map<std::string, uint32_t> kernelIdByPath;
 

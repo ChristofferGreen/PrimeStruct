@@ -1,4 +1,5 @@
 #include "core/IrLowererFunctionEmitter.h"
+#include "primec/support/GpuMathOps.h"
 #include "results/IrLowererResultFileCalls.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "core/IrLowererHirFacts.h"
@@ -494,6 +495,29 @@ RuleResult tryUploadReadback(const ResultFileCallServices &s,
       emit(IrOpcode::PushI32, 0);
     }
     return true;
+  }
+
+  if (expr.kind() == HirExprKind::Call && !expr.isMethodCall) {
+    if (const auto gpuMath = matchGpuMathCallName(expr.name(), expr.namespacePrefix())) {
+      if (expr.args().size() != gpuMath->arity) {
+        s.error = std::string(gpuMath->stdPath) + " requires " + std::to_string(gpuMath->arity) +
+                  " argument(s)";
+        return false;
+      }
+      for (const HirExprView &arg : expr.args()) {
+        if (!expressionEmitter(s)(arg, localsIn)) {
+          return false;
+        }
+      }
+      auto emit = instructionEmitter(s);
+      if (ComputeLowerContext *ctx = ComputeLowerContext::active()) {
+        ctx->markGpuMathUsed(gpuMath->op);
+        emit(IrOpcode::Call, taggedGpuCallImm(GpuMathCallTag, static_cast<uint64_t>(gpuMath->op)));
+        return true;
+      }
+      s.error = std::string(gpuMath->stdPath) + " requires an active compute lowering context";
+      return false;
+    }
   }
 
   if (expr.kind() == HirExprKind::Call && isSimpleCallName(expr, "upload") &&

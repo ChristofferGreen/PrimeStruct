@@ -2,6 +2,7 @@
 
 #include "primec/ir/IrOperandTable.h"
 #include "primec/ir/ssa/SsaFromPsir.h"
+#include "primec/support/GpuMathOps.h"
 
 #include <algorithm>
 #include <cctype>
@@ -49,9 +50,7 @@ bool isLeafInlineable(const SsaFunction &function) {
     return false;
   }
   if (function.computeInfo.isCompute || function.computeDispatchInfo.isDispatchWrapper ||
-      function.name == "/__ps_gpu_sync" || function.name == "/__ps_gpu_atomic_add_f32" ||
-      function.name == "/__ps_gpu_atomic_add_i32" || function.name == "/__ps_gpu_has_raytracing" ||
-      function.name == "/__ps_gpu_accel_intersect_triangles") {
+      isSynthesizedGpuHelperName(function.name)) {
     return false;
   }
   const SsaBlock &entry = function.blocks[0];
