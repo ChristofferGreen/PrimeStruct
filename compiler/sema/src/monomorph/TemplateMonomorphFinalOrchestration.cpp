@@ -398,8 +398,18 @@ void buildImportAliases(Context &ctx) {
 
 bool isPathUnderTemplateRoot(const std::string &path,
                              const std::unordered_set<std::string> &templateRoots) {
-  for (const auto &root : templateRoots) {
-    if (isPathPrefix(root, path)) {
+  if (templateRoots.empty() || path.empty()) {
+    return false;
+  }
+  if (templateRoots.find(path) != templateRoots.end()) {
+    return true;
+  }
+  std::string prefix;
+  prefix.reserve(path.size());
+  size_t pos = 0;
+  while ((pos = path.find('/', pos + 1)) != std::string::npos) {
+    prefix.assign(path, 0, pos);
+    if (templateRoots.find(prefix) != templateRoots.end()) {
       return true;
     }
   }

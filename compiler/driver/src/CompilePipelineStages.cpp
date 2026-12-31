@@ -191,7 +191,7 @@ bool runCompilePipelineImportStage(const Options &options,
         continue;
       }
       const std::vector<std::filesystem::path> sourceFiles =
-          resolveLazyStdlibModuleSources(options.importPaths, key);
+          resolveLazyStdlibModuleSources(options.importPaths, key, sourceCache);
       if (sourceFiles.empty()) {
         continue;
       }
@@ -328,7 +328,7 @@ bool runCompilePipelineImportStage(const Options &options,
   std::vector<LazyStdlibExtractedSymbol> extracted;
   if (!lazyModules.empty()) {
     if (!computeLazyStdlibModuleClosureSource(
-            lazyModules, out.source, extracted, error, {}, forcedLazyPaths)) {
+            lazyModules, out.source, extracted, error, {}, forcedLazyPaths, sourceCache)) {
       diagnosticSink.setSummary(error);
       return false;
     }
@@ -379,7 +379,8 @@ bool runCompilePipelineImportStage(const Options &options,
     for (const auto &importPath : out.sourceStdImports) {
       const std::vector<std::string> keys = collectStdlibAutoIncludeKeys(importPath);
       if (!keys.empty() &&
-          resolveSingleFileStdlibModuleSource(options.importPaths, keys.front()).has_value()) {
+          resolveSingleFileStdlibModuleSource(options.importPaths, keys.front(), sourceCache)
+              .has_value()) {
         lazyKeys.insert(keys.front());
       }
     }
@@ -394,7 +395,9 @@ bool runCompilePipelineImportStage(const Options &options,
                                                 out.source.substr(sourceSizeBeforeModules),
                                                 lateExtracted,
                                                 error,
-                                                extracted)) {
+                                                extracted,
+                                                {},
+                                                sourceCache)) {
         diagnosticSink.setSummary(error);
         return false;
       }

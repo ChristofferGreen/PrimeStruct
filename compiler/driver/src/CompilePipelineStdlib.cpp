@@ -534,8 +534,42 @@ bool lazyStdlibImportsEnabled(const Options &options) {
 // sibling .psmeta symbol manifest, and a safe thing to decline for modules
 // that don't fit that shape (they simply aren't lazy-eligible, and fall
 // through to the normal whole-file splice unchanged).
+namespace {
+
+std::string makeStdlibSourceCacheKey(const std::vector<std::string> &importPaths,
+                                     const std::string &key) {
+  std::string out;
+  for (const std::string &p : importPaths) {
+    out += p;
+    out.push_back('\n');
+  }
+  out.push_back('\0');
+  out += key;
+  return out;
+}
+
+} // namespace
+
 std::optional<std::filesystem::path> resolveSingleFileStdlibModuleSource(
-    const std::vector<std::string> &importPaths, const std::string &key) {
+    const std::vector<std::string> &importPaths,
+    const std::string &key,
+    CompilePipelineSourceCache *sourceCache) {
+  std::string lookupKey;
+  if (sourceCache != nullptr) {
+    lookupKey = makeStdlibSourceCacheKey(importPaths, key);
+    std::lock_guard<std::mutex> lock(sourceCache->mutex);
+    const auto found = sourceCache->singleFileStdlibSources.find(lookupKey);
+    if (found != sourceCache->singleFileStdlibSources.end()) {
+      return found->second;
+    }
+  }
+  auto storeResult = [&](std::optional<std::filesystem::path> result) {
+    if (sourceCache != nullptr) {
+      std::lock_guard<std::mutex> lock(sourceCache->mutex);
+      sourceCache->singleFileStdlibSources.emplace(lookupKey, result);
+    }
+    return result;
+  };
   std::error_code ec;
   for (const auto &pathText : importPaths) {
     std::filesystem::path root(pathText);
@@ -548,12 +582,36 @@ std::optional<std::filesystem::path> resolveSingleFileStdlibModuleSource(
 
     StdlibModuleManifest manifest;
     std::string manifestError;
-    if (readStdlibModuleManifest(root, manifest, manifestError)) {
+    bool hasManifest = false;
+    if (sourceCache != nullptr) {
+      std::error_code absoluteEc;
+      std::filesystem::path absolute = std::filesystem::absolute(root, absoluteEc);
+      if (absoluteEc) {
+        absolute = root;
+      }
+      const std::string manifestKey = absolute.string();
+      {
+        std::lock_guard<std::mutex> lock(sourceCache->mutex);
+        const auto cached = sourceCache->moduleManifests.find(manifestKey);
+        if (cached != sourceCache->moduleManifests.end()) {
+          manifest = cached->second;
+          hasManifest = true;
+        }
+      }
+      if (!hasManifest && readStdlibModuleManifest(root, manifest, manifestError)) {
+        hasManifest = true;
+        std::lock_guard<std::mutex> lock(sourceCache->mutex);
+        sourceCache->moduleManifests.emplace(manifestKey, manifest);
+      }
+    } else {
+      hasManifest = readStdlibModuleManifest(root, manifest, manifestError);
+    }
+    if (hasManifest) {
       const auto manifestEntry = manifest.sourceFilesByRoot.find(key);
       if (manifestEntry != manifest.sourceFilesByRoot.end()) {
         std::filesystem::path resolved = root / manifestEntry->second;
         if (std::filesystem::exists(resolved, ec) && std::filesystem::is_regular_file(resolved, ec)) {
-          return resolved;
+          return storeResult(resolved);
         }
       }
     }
@@ -567,7 +625,7 @@ std::optional<std::filesystem::path> resolveSingleFileStdlibModuleSource(
     std::filesystem::path asFile = moduleRoot;
     asFile += ".prime";
     if (std::filesystem::exists(asFile, ec) && std::filesystem::is_regular_file(asFile, ec)) {
-      return asFile;
+      return storeResult(asFile);
     }
 
     if (std::filesystem::is_directory(moduleRoot, ec)) {
@@ -587,22 +645,39 @@ std::optional<std::filesystem::path> resolveSingleFileStdlibModuleSource(
         onlyFile = dirEntry.path();
       }
       if (onlyFile.has_value() && !multipleFiles) {
-        return onlyFile;
+        return storeResult(onlyFile);
       }
     }
   }
-  return std::nullopt;
+  return storeResult(std::nullopt);
 }
 
 std::vector<std::filesystem::path>
 resolveLazyStdlibModuleSources(const std::vector<std::string> &importPaths,
-                               const std::string &key) {
-  if (const auto single = resolveSingleFileStdlibModuleSource(importPaths, key);
+                               const std::string &key,
+                               CompilePipelineSourceCache *sourceCache) {
+  std::string lookupKey;
+  if (sourceCache != nullptr) {
+    lookupKey = makeStdlibSourceCacheKey(importPaths, key);
+    std::lock_guard<std::mutex> lock(sourceCache->mutex);
+    const auto found = sourceCache->lazyStdlibModuleSources.find(lookupKey);
+    if (found != sourceCache->lazyStdlibModuleSources.end()) {
+      return found->second;
+    }
+  }
+  auto storeResult = [&](std::vector<std::filesystem::path> result) {
+    if (sourceCache != nullptr) {
+      std::lock_guard<std::mutex> lock(sourceCache->mutex);
+      sourceCache->lazyStdlibModuleSources.emplace(lookupKey, result);
+    }
+    return result;
+  };
+  if (const auto single = resolveSingleFileStdlibModuleSource(importPaths, key, sourceCache);
       single.has_value()) {
-    return {*single};
+    return storeResult({*single});
   }
   if (key.size() <= std::string("/std/").size()) {
-    return {};
+    return storeResult({});
   }
   std::error_code ec;
   for (const auto &pathText : importPaths) {
@@ -618,7 +693,7 @@ resolveLazyStdlibModuleSources(const std::vector<std::string> &importPaths,
     bool allManifested = true;
     for (const auto &dirEntry : std::filesystem::recursive_directory_iterator(moduleRoot, ec)) {
       if (ec) {
-        return {};
+        return storeResult({});
       }
       if (!dirEntry.is_regular_file(ec) || dirEntry.path().extension() != ".prime") {
         continue;
@@ -632,10 +707,10 @@ resolveLazyStdlibModuleSources(const std::vector<std::string> &importPaths,
     }
     if (allManifested && files.size() > 1) {
       std::sort(files.begin(), files.end());
-      return files;
+      return storeResult(std::move(files));
     }
   }
-  return {};
+  return storeResult({});
 }
 
 std::optional<std::filesystem::path> stdlibSymbolManifestPathForSource(
@@ -709,7 +784,8 @@ bool computeLazyStdlibModuleClosureSource(
     std::vector<LazyStdlibExtractedSymbol> &extracted,
     std::string &error,
     const std::vector<LazyStdlibExtractedSymbol> &previouslyExtracted,
-    const std::vector<std::string> &forcedPaths) {
+    const std::vector<std::string> &forcedPaths,
+    CompilePipelineSourceCache *sourceCache) {
   std::deque<std::string> pendingTexts;
   pendingTexts.push_back(seedText);
 
@@ -745,9 +821,26 @@ bool computeLazyStdlibModuleClosureSource(
   };
 
   auto includeEntry = [&](LazyStdlibModule &module, const StdlibSymbolManifestEntry &entry) {
-    if (module.loadedSource.path.empty() &&
-        !loadManifestModuleSource(module.sourceFile.string(), module.loadedSource, error)) {
-      return false;
+    if (module.loadedSource.path.empty()) {
+      const std::string sourcePath = module.sourceFile.string();
+      bool loadedFromCache = false;
+      if (sourceCache != nullptr) {
+        std::lock_guard<std::mutex> lock(sourceCache->mutex);
+        const auto found = sourceCache->manifestModuleSources.find(sourcePath);
+        if (found != sourceCache->manifestModuleSources.end()) {
+          module.loadedSource = found->second;
+          loadedFromCache = true;
+        }
+      }
+      if (!loadedFromCache) {
+        if (!loadManifestModuleSource(sourcePath, module.loadedSource, error)) {
+          return false;
+        }
+        if (sourceCache != nullptr) {
+          std::lock_guard<std::mutex> lock(sourceCache->mutex);
+          sourceCache->manifestModuleSources.emplace(sourcePath, module.loadedSource);
+        }
+      }
     }
     std::string extractedText;
     bool isNamespace = false;

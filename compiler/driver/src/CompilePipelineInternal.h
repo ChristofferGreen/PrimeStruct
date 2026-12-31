@@ -216,14 +216,18 @@ bool lazyStdlibImportsEnabled(const Options &options);
 // that don't fit that shape (they simply aren't lazy-eligible, and fall
 // through to the normal whole-file splice unchanged).
 std::optional<std::filesystem::path> resolveSingleFileStdlibModuleSource(
-    const std::vector<std::string> &importPaths, const std::string &key);
+    const std::vector<std::string> &importPaths,
+    const std::string &key,
+    CompilePipelineSourceCache *sourceCache = nullptr);
 
 // The source files a lazy import of module `key` draws from: the single file
 // `resolveSingleFileStdlibModuleSource` finds, or, for a module directory of
 // several files, every `.prime` file in it (sorted by path) when each one has a
 // sibling `.psmeta` manifest. Empty when the module is not lazy-eligible.
 std::vector<std::filesystem::path>
-resolveLazyStdlibModuleSources(const std::vector<std::string> &importPaths, const std::string &key);
+resolveLazyStdlibModuleSources(const std::vector<std::string> &importPaths,
+                               const std::string &key,
+                               CompilePipelineSourceCache *sourceCache = nullptr);
 
 std::optional<std::filesystem::path> stdlibSymbolManifestPathForSource(
     const std::filesystem::path &sourceFile);
@@ -283,7 +287,8 @@ bool computeLazyStdlibModuleClosureSource(
     std::string &error,
     const std::vector<LazyStdlibExtractedSymbol> &previouslyExtracted = {},
     // Manifest paths taken whatever the text says (the operator helpers the validator found a program needs).
-    const std::vector<std::string> &forcedPaths = {});
+    const std::vector<std::string> &forcedPaths = {},
+    CompilePipelineSourceCache *sourceCache = nullptr);
 
 bool isGraphicsImportPath(const std::string &importPath);
 
@@ -353,6 +358,9 @@ struct CompilePipelineSourceCache {
   std::unordered_map<std::string, compile_pipeline_detail::StdlibModuleManifest> moduleManifests;
   std::unordered_map<std::string, std::string> stdlibFiles;
   std::unordered_map<std::string, std::vector<std::string>> stdlibNestedImports;
+  std::unordered_map<std::string, std::optional<std::filesystem::path>> singleFileStdlibSources;
+  std::unordered_map<std::string, std::vector<std::filesystem::path>> lazyStdlibModuleSources;
+  std::unordered_map<std::string, ManifestModuleSource> manifestModuleSources;
 };
 
 } // namespace primec

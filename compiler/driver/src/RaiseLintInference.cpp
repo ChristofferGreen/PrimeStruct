@@ -97,8 +97,13 @@ bool isFieldTypeDefinition(const std::vector<Word> &words) {
   return false;
 }
 
-std::unordered_set<size_t> collectFieldBodyOpenBraces(const RaiseScan &scan) {
-  std::unordered_set<size_t> openBraces;
+struct SkippedBodies {
+  std::unordered_set<size_t> fieldBraces;
+  std::unordered_set<size_t> genericBraces;
+};
+
+SkippedBodies collectSkippedBodyOpenBraces(const RaiseScan &scan) {
+  SkippedBodies skipped;
   const std::vector<Token> &tokens = scan.tokens();
   for (size_t i = 0; i + 4 < tokens.size(); ++i) {
     if (tokens[i].kind != TokenKind::LBracket) {
@@ -118,15 +123,24 @@ std::unordered_set<size_t> collectFieldBodyOpenBraces(const RaiseScan &scan) {
       continue;
     }
     std::vector<Word> words;
-    if (!splitWords(scan, i, close, words) || !isFieldTypeDefinition(words)) {
+    if (!splitWords(scan, i, close, words)) {
       continue;
     }
+    const bool isFieldType = isFieldTypeDefinition(words);
     size_t cursor = close + 2;
-    if (cursor < tokens.size() && tokens[cursor].kind == TokenKind::LAngle) {
+    const bool hasTemplateArgs = cursor < tokens.size() && tokens[cursor].kind == TokenKind::LAngle;
+    if (!isFieldType && !hasTemplateArgs) {
+      continue;
+    }
+    if (hasTemplateArgs) {
       cursor = afterAngles(tokens, cursor);
     }
     if (cursor < tokens.size() && tokens[cursor].kind == TokenKind::LBrace) {
-      openBraces.insert(cursor);
+      if (isFieldType) {
+        skipped.fieldBraces.insert(cursor);
+      } else {
+        skipped.genericBraces.insert(cursor);
+      }
       continue;
     }
     if (cursor >= tokens.size() || tokens[cursor].kind != TokenKind::LParen) {
@@ -134,10 +148,14 @@ std::unordered_set<size_t> collectFieldBodyOpenBraces(const RaiseScan &scan) {
     }
     const size_t paramsClose = scan.closing(cursor);
     if (paramsClose + 1 < tokens.size() && tokens[paramsClose + 1].kind == TokenKind::LBrace) {
-      openBraces.insert(paramsClose + 1);
+      if (isFieldType) {
+        skipped.fieldBraces.insert(paramsClose + 1);
+      } else {
+        skipped.genericBraces.insert(paramsClose + 1);
+      }
     }
   }
-  return openBraces;
+  return skipped;
 }
 
 } // namespace
@@ -145,20 +163,30 @@ std::unordered_set<size_t> collectFieldBodyOpenBraces(const RaiseScan &scan) {
 std::vector<RaiseCandidate> scanInferredBindingTypes(const RaiseScan &scan) {
   std::vector<RaiseCandidate> candidates;
   const std::vector<Token> &tokens = scan.tokens();
-  const std::unordered_set<size_t> fieldBodyOpenBraces = collectFieldBodyOpenBraces(scan);
+  const SkippedBodies skipped = collectSkippedBodyOpenBraces(scan);
   std::vector<bool> braceIsFieldBody;
+  int genericDepth = 0;
   for (size_t i = 0; i + 3 < tokens.size(); ++i) {
     if (tokens[i].kind == TokenKind::LBrace) {
+      if (genericDepth > 0 || skipped.genericBraces.count(i) != 0) {
+        ++genericDepth;
+      }
       const bool inFieldBody = !braceIsFieldBody.empty() && braceIsFieldBody.back();
       const bool isMethodBody = inFieldBody && i > 0 && tokens[i - 1].kind == TokenKind::RParen;
-      braceIsFieldBody.push_back(fieldBodyOpenBraces.count(i) != 0 ||
+      braceIsFieldBody.push_back(skipped.fieldBraces.count(i) != 0 ||
                                  (inFieldBody && !isMethodBody));
       continue;
     }
     if (tokens[i].kind == TokenKind::RBrace) {
+      if (genericDepth > 0) {
+        --genericDepth;
+      }
       if (!braceIsFieldBody.empty()) {
         braceIsFieldBody.pop_back();
       }
+      continue;
+    }
+    if (genericDepth > 0) {
       continue;
     }
     if (tokens[i].kind != TokenKind::LBracket || !startsStatement(tokens, i)) {
@@ -233,23 +261,30 @@ std::vector<RaiseCandidate> scanInferredBindingTypes(const RaiseScan &scan) {
 std::vector<RaiseCandidate> scanInferredTemplateArguments(const RaiseScan &scan) {
   std::vector<RaiseCandidate> candidates;
   const std::vector<Token> &tokens = scan.tokens();
-  const std::unordered_set<size_t> fieldBodyOpenBraces = collectFieldBodyOpenBraces(scan);
+  const SkippedBodies skipped = collectSkippedBodyOpenBraces(scan);
   std::vector<bool> braceIsFieldBody;
+  int genericDepth = 0;
   for (size_t i = 0; i + 2 < tokens.size(); ++i) {
     if (tokens[i].kind == TokenKind::LBrace) {
+      if (genericDepth > 0 || skipped.genericBraces.count(i) != 0) {
+        ++genericDepth;
+      }
       const bool inFieldBody = !braceIsFieldBody.empty() && braceIsFieldBody.back();
       const bool isMethodBody = inFieldBody && i > 0 && tokens[i - 1].kind == TokenKind::RParen;
-      braceIsFieldBody.push_back(fieldBodyOpenBraces.count(i) != 0 ||
+      braceIsFieldBody.push_back(skipped.fieldBraces.count(i) != 0 ||
                                  (inFieldBody && !isMethodBody));
       continue;
     }
     if (tokens[i].kind == TokenKind::RBrace) {
+      if (genericDepth > 0) {
+        --genericDepth;
+      }
       if (!braceIsFieldBody.empty()) {
         braceIsFieldBody.pop_back();
       }
       continue;
     }
-    if (!braceIsFieldBody.empty() && braceIsFieldBody.back()) {
+    if (genericDepth > 0 || (!braceIsFieldBody.empty() && braceIsFieldBody.back())) {
       continue;
     }
     if (tokens[i].kind != TokenKind::Identifier || tokens[i + 1].kind != TokenKind::LAngle) {

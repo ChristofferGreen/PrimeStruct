@@ -239,6 +239,8 @@ RaiseLintResult runRaiseLintCore(const Options &compileOptions,
   }
 
   const std::vector<Definition> &baseParsedDefs = baseOutput.parsedDefinitions;
+  const std::unordered_map<std::string, std::string> baseUniqueShortTypes =
+      buildCanonicalUniqueShortTypeMap(baseOutput.program.definitions);
   std::vector<std::string> baseParsedRaw;
   baseParsedRaw.reserve(baseParsedDefs.size());
   for (const Definition &def : baseParsedDefs) {
@@ -251,12 +253,13 @@ RaiseLintResult runRaiseLintCore(const Options &compileOptions,
                                                              : canonicalProgramText(output));
   };
 
-  auto subsetTextOf = [](const CompilePipelineOutput &output,
-                         const std::unordered_set<std::string> &defPaths,
-                         RaiseComparison comparison) {
-    return comparison == RaiseComparison::Inferred ? inferredCanonicalSubsetText(output, defPaths)
-           : comparison == RaiseComparison::Calls  ? callCanonicalSubsetText(output, defPaths)
-                                                   : canonicalSubsetText(output, defPaths);
+  auto subsetTextOf = [&](const CompilePipelineOutput &output,
+                          const std::unordered_set<std::string> &defPaths,
+                          RaiseComparison comparison) {
+    return comparison == RaiseComparison::Inferred
+               ? inferredCanonicalSubsetText(output, defPaths, &baseUniqueShortTypes)
+           : comparison == RaiseComparison::Calls ? callCanonicalSubsetText(output, defPaths)
+                                                  : canonicalSubsetText(output, defPaths);
   };
 
   std::map<RaiseComparison, std::string> baseDigestCache;
@@ -268,6 +271,13 @@ RaiseLintResult runRaiseLintCore(const Options &compileOptions,
     return found->second;
   };
   std::mutex baseDigestMutex;
+
+  const CompilePipelineBenchmarkConfig inferredOnlyBindingFactsConfig = [] {
+    CompilePipelineBenchmarkConfig cfg;
+    cfg.semanticFactFamiliesSpecified = true;
+    cfg.semanticFactFamilies = {"binding_facts"};
+    return cfg;
+  }();
 
   const RaiseCanonicalizer canonicalize = [&](const std::map<std::string, std::string> &overrides,
                                               RaiseComparison comparison,
@@ -286,9 +296,13 @@ RaiseLintResult runRaiseLintCore(const Options &compileOptions,
     probeConfig.sourceCache = sourceCache;
     probeConfig.skipOutlineEmit = true;
     probeConfig.skipSemanticProductForNonConsumingPath = (comparison != RaiseComparison::Inferred);
+    if (comparison == RaiseComparison::Inferred) {
+      probeConfig.benchmark = &inferredOnlyBindingFactsConfig;
+    }
     probeConfig.basePostMonomorphDefs = &basePostMonomorphByPath;
 
     std::unordered_set<std::string> incrementalDefs;
+    bool unchangedSkipSemantics = false;
     const int mode = comparison == RaiseComparison::Inferred ? 1
                      : comparison == RaiseComparison::Calls  ? 2
                                                              : 0;
@@ -304,8 +318,7 @@ RaiseLintResult runRaiseLintCore(const Options &compileOptions,
         if (parsed.definitions[i].fullPath != baseParsedDefs[i].fullPath) {
           return;
         }
-        const std::string raw = printNormalizedParsedDefinition(parsed.definitions[i], 0);
-        if (raw == baseParsedRaw[i]) {
+        if (parsedDefinitionsStructurallyEqual(parsed.definitions[i], baseParsedDefs[i])) {
           continue;
         }
         if (!isIncrementallyLintableDefinition(parsed.definitions[i]) ||
@@ -313,8 +326,15 @@ RaiseLintResult runRaiseLintCore(const Options &compileOptions,
           canIncremental = false;
         }
         if (mode == 0) {
-          rejectBeforeSemantics = true;
-          return;
+          const std::string raw = printNormalizedParsedDefinition(parsed.definitions[i], 0);
+          if (raw != baseParsedRaw[i]) {
+            rejectBeforeSemantics = true;
+            return;
+          }
+          // Only `hasImplicitSuffix` (or another non-printed parsed field) changed: validate
+          // incrementally rather than running a full compile.
+          dirty.insert(parsed.definitions[i].fullPath);
+          continue;
         }
         if (printNormalizedParsedDefinition(parsed.definitions[i], mode) !=
             printNormalizedParsedDefinition(baseParsedDefs[i], mode)) {
@@ -322,6 +342,11 @@ RaiseLintResult runRaiseLintCore(const Options &compileOptions,
           return;
         }
         dirty.insert(parsed.definitions[i].fullPath);
+      }
+      if (dirty.empty() && parsed.executions.empty() && baseOutput.program.executions.empty()) {
+        unchangedSkipSemantics = true;
+        rejectBeforeSemantics = true;
+        return;
       }
       if (canIncremental && !dirty.empty()) {
         incrementalDefs = dirty;
@@ -333,6 +358,11 @@ RaiseLintResult runRaiseLintCore(const Options &compileOptions,
     std::string variantError;
     CompilePipelineResult variant =
         runCompilePipelineResult(compileOptions, probeConfig, variantStage, variantError);
+    if (unchangedSkipSemantics) {
+      std::lock_guard<std::mutex> lock(baseDigestMutex);
+      digest = cachedBaseDigest(comparison);
+      return true;
+    }
     if (const auto *success = std::get_if<CompilePipelineSuccessResult>(&variant)) {
       if (!incrementalDefs.empty()) {
         if (subsetTextOf(success->output, incrementalDefs, comparison) ==
@@ -368,10 +398,16 @@ RaiseLintResult runRaiseLintForOptions(const Options &options,
   const ScopedSourceOverrides baseScope(sourceOverrides);
   std::vector<Definition> basePostMonomorphDefs;
   auto sourceCache = makeCompilePipelineSourceCache();
+  CompilePipelineBenchmarkConfig baseBenchConfig;
+  baseBenchConfig.semanticFactFamiliesSpecified = true;
+  baseBenchConfig.semanticFactFamilies = {"binding_facts"};
   CompilePipelineRunConfig baseConfig;
   baseConfig.sourceCache = sourceCache;
   baseConfig.skipOutlineEmit = true;
   baseConfig.skipSemanticProductForNonConsumingPath = false;
+  if (options.emitKind != "outline") {
+    baseConfig.benchmark = &baseBenchConfig;
+  }
   baseConfig.capturePostMonomorphDefs = &basePostMonomorphDefs;
 
   CompilePipelineErrorStage stage = CompilePipelineErrorStage::None;
@@ -399,10 +435,16 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
 
   std::vector<Definition> basePostMonomorphDefs;
   auto sourceCache = makeCompilePipelineSourceCache();
+  CompilePipelineBenchmarkConfig baseBenchConfig;
+  baseBenchConfig.semanticFactFamiliesSpecified = true;
+  baseBenchConfig.semanticFactFamilies = {"binding_facts"};
   CompilePipelineRunConfig baseConfig;
   baseConfig.sourceCache = sourceCache;
   baseConfig.skipOutlineEmit = true;
   baseConfig.skipSemanticProductForNonConsumingPath = false;
+  if (options.emitKind != "outline") {
+    baseConfig.benchmark = &baseBenchConfig;
+  }
   baseConfig.capturePostMonomorphDefs = &basePostMonomorphDefs;
 
   CompilePipelineErrorStage stage = CompilePipelineErrorStage::None;

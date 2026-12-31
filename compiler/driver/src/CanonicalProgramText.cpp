@@ -293,8 +293,15 @@ std::string callCanonicalSubsetText(const CompilePipelineOutput &output,
   return text + std::string(1, '\0') + printer.print(generics);
 }
 
-std::string inferredCanonicalSubsetText(const CompilePipelineOutput &output,
-                                        const std::unordered_set<std::string> &defPaths) {
+std::unordered_map<std::string, std::string>
+buildCanonicalUniqueShortTypeMap(const std::vector<Definition> &definitions) {
+  return buildUniqueShortTypeMap(definitions);
+}
+
+std::string inferredCanonicalSubsetText(
+    const CompilePipelineOutput &output,
+    const std::unordered_set<std::string> &defPaths,
+    const std::unordered_map<std::string, std::string> *precomputedUniqueShortTypes) {
   const AstPrinter printer;
   Program program;
   Program generics;
@@ -312,8 +319,14 @@ std::string inferredCanonicalSubsetText(const CompilePipelineOutput &output,
   dropWrittenTypes(generics.definitions, true);
   std::string text = printer.print(program) + std::string(1, '\0') + printer.print(generics);
   text += std::string(1, '\0');
-  const std::unordered_map<std::string, std::string> uniqueShortTypes =
-      buildUniqueShortTypeMap(output.program.definitions);
+  std::unordered_map<std::string, std::string> ownedUniqueShortTypes;
+  const std::unordered_map<std::string, std::string> *uniqueShortTypesPtr =
+      precomputedUniqueShortTypes;
+  if (uniqueShortTypesPtr == nullptr) {
+    ownedUniqueShortTypes = buildUniqueShortTypeMap(output.program.definitions);
+    uniqueShortTypesPtr = &ownedUniqueShortTypes;
+  }
+  const std::unordered_map<std::string, std::string> &uniqueShortTypes = *uniqueShortTypesPtr;
   const SemanticProgram &product = output.semanticProgram;
   for (const SemanticProgramBindingFact *fact : semanticProgramBindingFactView(product)) {
     if (factText(product, fact->siteKind, fact->siteKindId) != "local") {
@@ -329,6 +342,140 @@ std::string inferredCanonicalSubsetText(const CompilePipelineOutput &output,
             "|" + (fact->isMutable ? "mut" : "") + "\n";
   }
   return text;
+}
+
+namespace {
+
+bool templateArgEqual(const TemplateArgument &a, const TemplateArgument &b) {
+  return a.kind == b.kind && a.text == b.text && a.integerValue == b.integerValue;
+}
+
+bool templateArgsEqual(const std::vector<TemplateArgument> &a,
+                       const std::vector<TemplateArgument> &b) {
+  if (a.size() != b.size()) {
+    return false;
+  }
+  for (size_t i = 0; i < a.size(); ++i) {
+    if (!templateArgEqual(a[i], b[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool transformEqual(const Transform &a, const Transform &b) {
+  return a.name == b.name && a.phase == b.phase && a.isPackExpansion == b.isPackExpansion &&
+         a.isAstTransformHook == b.isAstTransformHook && a.templateArgs == b.templateArgs &&
+         a.arguments == b.arguments &&
+         templateArgsEqual(a.templateArgDetails, b.templateArgDetails) &&
+         a.requirementPredicates.size() == b.requirementPredicates.size();
+}
+
+bool transformsEqual(const std::vector<Transform> &a, const std::vector<Transform> &b) {
+  if (a.size() != b.size()) {
+    return false;
+  }
+  for (size_t i = 0; i < a.size(); ++i) {
+    if (!transformEqual(a[i], b[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool exprEqual(const Expr &a, const Expr &b);
+
+bool exprSpanEqual(std::span<const Expr> a, std::span<const Expr> b) {
+  if (a.size() != b.size()) {
+    return false;
+  }
+  for (size_t i = 0; i < a.size(); ++i) {
+    if (!exprEqual(a[i], b[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool exprEqual(const Expr &a, const Expr &b) {
+  if (a.kind() != b.kind() || a.isBinding != b.isBinding ||
+      a.isBraceConstructor != b.isBraceConstructor || a.isMethodCall != b.isMethodCall ||
+      a.isFieldAccess != b.isFieldAccess || a.isLambda != b.isLambda || a.isSpread != b.isSpread ||
+      a.hasBodyArguments != b.hasBodyArguments || a.isUnsigned != b.isUnsigned ||
+      a.hasImplicitSuffix != b.hasImplicitSuffix || a.intWidth != b.intWidth ||
+      a.floatWidth != b.floatWidth || a.wideLiteral != b.wideLiteral ||
+      a.boolValue != b.boolValue) {
+    return false;
+  }
+  switch (a.kind()) {
+  case Expr::Kind::Literal:
+    return a.literalValue() == b.literalValue() && transformsEqual(a.transforms(), b.transforms());
+  case Expr::Kind::BoolLiteral:
+    return a.boolValue == b.boolValue && transformsEqual(a.transforms(), b.transforms());
+  case Expr::Kind::FloatLiteral:
+    return a.floatValue() == b.floatValue() && transformsEqual(a.transforms(), b.transforms());
+  case Expr::Kind::StringLiteral:
+    return a.stringValue() == b.stringValue() && transformsEqual(a.transforms(), b.transforms());
+  case Expr::Kind::Name:
+    return a.name() == b.name() && a.namespacePrefix() == b.namespacePrefix() &&
+           transformsEqual(a.transforms(), b.transforms());
+  case Expr::Kind::Call:
+    return a.name() == b.name() && a.namespacePrefix() == b.namespacePrefix() &&
+           a.templateArgs() == b.templateArgs() &&
+           templateArgsEqual(a.templateArgDetails(), b.templateArgDetails()) &&
+           a.argNames() == b.argNames() && a.lambdaCaptures() == b.lambdaCaptures() &&
+           transformsEqual(a.transforms(), b.transforms()) && exprSpanEqual(a.args(), b.args()) &&
+           exprSpanEqual(a.bodyArguments(), b.bodyArguments());
+  }
+  return false;
+}
+
+} // namespace
+
+bool parsedDefinitionsStructurallyEqual(const Definition &a, const Definition &b) {
+  if (a.name != b.name || a.fullPath != b.fullPath || a.namespacePrefix != b.namespacePrefix ||
+      a.hasReturnStatement != b.hasReturnStatement || a.isNested != b.isNested ||
+      a.isGeneratedLambdaClosure != b.isGeneratedLambdaClosure ||
+      a.lambdaDeclaresEffects != b.lambdaDeclaresEffects ||
+      a.isGeneratedFunctionCall != b.isGeneratedFunctionCall ||
+      a.isGeneratedFunctionForwarder != b.isGeneratedFunctionForwarder ||
+      a.isGeneratedFunctionBox != b.isGeneratedFunctionBox || a.templateArgs != b.templateArgs ||
+      a.templateArgIsPack != b.templateArgIsPack ||
+      a.templatePackBindings.size() != b.templatePackBindings.size() ||
+      a.contractClauses.size() != b.contractClauses.size() ||
+      a.sumVariants.size() != b.sumVariants.size() ||
+      a.returnExpr.has_value() != b.returnExpr.has_value()) {
+    return false;
+  }
+  if (!transformsEqual(a.transforms, b.transforms) ||
+      !exprSpanEqual(a.parameters, b.parameters) || !exprSpanEqual(a.statements, b.statements)) {
+    return false;
+  }
+  if (a.returnExpr.has_value() && !exprEqual(*a.returnExpr, *b.returnExpr)) {
+    return false;
+  }
+  return true;
+}
+
+bool parsedExecutionsStructurallyEqual(const std::vector<Execution> &a,
+                                        const std::vector<Execution> &b) {
+  if (a.size() != b.size()) {
+    return false;
+  }
+  for (size_t i = 0; i < a.size(); ++i) {
+    const Execution &ea = a[i];
+    const Execution &eb = b[i];
+    if (ea.name != eb.name || ea.fullPath != eb.fullPath ||
+        ea.namespacePrefix != eb.namespacePrefix || ea.hasBodyArguments != eb.hasBodyArguments ||
+        ea.templateArgs != eb.templateArgs || ea.templateArgIsPack != eb.templateArgIsPack ||
+        !templateArgsEqual(ea.templateArgDetails, eb.templateArgDetails) ||
+        ea.argumentNames != eb.argumentNames || !transformsEqual(ea.transforms, eb.transforms) ||
+        !exprSpanEqual(ea.arguments, eb.arguments) ||
+        !exprSpanEqual(ea.bodyArguments, eb.bodyArguments)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 } // namespace primec

@@ -7,6 +7,7 @@
 #include "primec/pipeline/CompilePipeline.h"
 
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace primec {
@@ -31,13 +32,22 @@ std::string callCanonicalProgramText(const CompilePipelineOutput &output);
 // Subset helpers for incremental raise-lint verification (compare only `defPaths`).
 std::string canonicalSubsetText(const CompilePipelineOutput &output,
                                 const std::unordered_set<std::string> &defPaths);
-std::string inferredCanonicalSubsetText(const CompilePipelineOutput &output,
-                                        const std::unordered_set<std::string> &defPaths);
+std::string inferredCanonicalSubsetText(
+    const CompilePipelineOutput &output,
+    const std::unordered_set<std::string> &defPaths,
+    const std::unordered_map<std::string, std::string> *precomputedUniqueShortTypes = nullptr);
 std::string callCanonicalSubsetText(const CompilePipelineOutput &output,
                                     const std::unordered_set<std::string> &defPaths);
+std::unordered_map<std::string, std::string>
+buildCanonicalUniqueShortTypeMap(const std::vector<Definition> &definitions);
 // Returns true if the definition is safe to validate incrementally (not a field-declaring type or generic).
 bool isIncrementallyLintableDefinition(const Definition &definition);
 // Prints a single parsed definition normalized for the requested comparison mode (0=Canonical, 1=Inferred, 2=Calls).
 std::string printNormalizedParsedDefinition(const Definition &definition, int mode);
+// Fast allocation-free structural equality check for parsed definitions and executions.
+// Includes `hasImplicitSuffix` so literal-suffix removals are detected as dirty for incremental validation.
+bool parsedDefinitionsStructurallyEqual(const Definition &a, const Definition &b);
+bool parsedExecutionsStructurallyEqual(const std::vector<Execution> &a,
+                                        const std::vector<Execution> &b);
 
 } // namespace primec
