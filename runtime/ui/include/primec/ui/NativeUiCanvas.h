@@ -261,6 +261,17 @@ uint64_t ps_ui_image_load(const char *path);
 bool ps_ui_image_free(uint64_t image);
 /* A color typical of the image (its most saturated common hue), 0xRRGGBBFF; 0 for a bad image. */
 uint64_t ps_ui_image_accent(uint64_t image);
+/* Decodes the image file at `path` (PNG, JPEG, TIFF, WebP, HEIC, ...) into an RGBA8 pixel buffer (straight
+ * unpremultiplied alpha, row-major top-to-bottom). Returns true on success; call ps_ui_image_read_end when done. */
+bool ps_ui_image_read_begin(const char *path);
+/* Pixel width of the currently decoded image buffer; 0 when none is loaded. */
+int32_t ps_ui_image_read_width(void);
+/* Pixel height of the currently decoded image buffer; 0 when none is loaded. */
+int32_t ps_ui_image_read_height(void);
+/* Byte value (0..255) at `index` in the decoded RGBA8 buffer; -1 if out of range or no buffer is loaded. */
+int32_t ps_ui_image_read_byte(int32_t index);
+/* Releases the decoded image buffer from ps_ui_image_read_begin. */
+void ps_ui_image_read_end(void);
 
 /* The folder where the app keeps its own files (~/Library/Application Support/<appName> on macOS), made when it is
  * missing; "" before ps_ui_init. See the lifetime note above. */

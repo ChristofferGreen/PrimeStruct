@@ -839,6 +839,13 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
           [](embed::HostTextView path) { return ps_ui_image_load(text(path).c_str()); });
   bindOne("ps_ui_image_free", [](uint64_t image) { return ps_ui_image_free(image); });
   bindOne("ps_ui_image_accent", [](uint64_t image) { return ps_ui_image_accent(image); });
+  bindOne("ps_ui_image_read_begin",
+          [](embed::HostTextView path) { return ps_ui_image_read_begin(text(path).c_str()); });
+  bindOne("ps_ui_image_read_width", [] { return ps_ui_image_read_width(); });
+  bindOne("ps_ui_image_read_height", [] { return ps_ui_image_read_height(); });
+  bindOne("ps_ui_image_read_byte",
+          [](int32_t index) { return ps_ui_image_read_byte(index); });
+  bindOne("ps_ui_image_read_end", [] { ps_ui_image_read_end(); });
   bindOne("ps_ui_data_folder", [] { return embed::HostText(ps_ui_data_folder()); });
   bindOne("ps_ui_music_folder", [] { return embed::HostText(ps_ui_music_folder()); });
   bindOne("ps_ui_new_uuid", [] { return embed::HostText(ps_ui_new_uuid()); });

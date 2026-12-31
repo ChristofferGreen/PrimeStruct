@@ -174,6 +174,26 @@ ps_ui_image_free([u64] image) {
 ps_ui_image_accent([u64] image) {
 }
 
+[host return<bool>]
+ps_ui_image_read_begin([/std/text/String] path) {
+}
+
+[host return<i32>]
+ps_ui_image_read_width() {
+}
+
+[host return<i32>]
+ps_ui_image_read_height() {
+}
+
+[host return<i32>]
+ps_ui_image_read_byte([i32] index) {
+}
+
+[host return<void>]
+ps_ui_image_read_end() {
+}
+
 [host return</std/text/String>]
 ps_ui_data_folder() {
 }

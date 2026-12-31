@@ -7,12 +7,28 @@
 #import <QuartzCore/QuartzCore.h>
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <mutex>
 #include <vector>
 
 using namespace primec::ui::appkit::detail;
+
+namespace {
+
+struct ImageReadBuffer {
+  int32_t width = 0;
+  int32_t height = 0;
+  std::vector<uint8_t> bytes;
+};
+
+ImageReadBuffer &imageReadBuffer() {
+  static ImageReadBuffer instance;
+  return instance;
+}
+
+} // namespace
 
 extern "C" {
 
@@ -250,6 +266,103 @@ uint64_t ps_ui_image_accent(uint64_t image) {
     canvasAccents()[image] = accent;
   }
   return accent;
+}
+
+bool ps_ui_image_read_begin(const char *path) {
+  requireOwnerThread("ps_ui_image_read_begin");
+  ImageReadBuffer &buf = imageReadBuffer();
+  buf.width = 0;
+  buf.height = 0;
+  buf.bytes.clear();
+  if (!usable() || path == nullptr || *path == '\0') {
+    return false;
+  }
+  @autoreleasepool {
+    NSImage *image = [[NSImage alloc] initWithContentsOfFile:toNSString(path)];
+    if (image == nil || !image.valid) {
+      return false;
+    }
+    CGImageRef cgImage = [image CGImageForProposedRect:nil context:nil hints:nil];
+    if (cgImage == nullptr) {
+      return false;
+    }
+    const size_t w = CGImageGetWidth(cgImage);
+    const size_t h = CGImageGetHeight(cgImage);
+    constexpr size_t kMaxDim = 16384;
+    if (w == 0 || h == 0 || w > kMaxDim || h > kMaxDim ||
+        w * h > static_cast<size_t>(INT32_MAX / 4)) {
+      return false;
+    }
+    std::vector<uint8_t> pixels(w * h * 4, 0);
+    CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
+    CGContextRef context = CGBitmapContextCreate(
+        pixels.data(),
+        w,
+        h,
+        8,
+        w * 4,
+        colorSpace,
+        kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+    CGColorSpaceRelease(colorSpace);
+    if (context == nullptr) {
+      return false;
+    }
+    CGContextDrawImage(context, CGRectMake(0, 0, w, h), cgImage);
+    CGContextRelease(context);
+    for (size_t i = 0; i < w * h; ++i) {
+      const uint8_t a = pixels[i * 4 + 3];
+      if (a > 0 && a < 255) {
+        const uint32_t half = a / 2;
+        pixels[i * 4 + 0] =
+            static_cast<uint8_t>(std::min<uint32_t>(255, (pixels[i * 4 + 0] * 255u + half) / a));
+        pixels[i * 4 + 1] =
+            static_cast<uint8_t>(std::min<uint32_t>(255, (pixels[i * 4 + 1] * 255u + half) / a));
+        pixels[i * 4 + 2] =
+            static_cast<uint8_t>(std::min<uint32_t>(255, (pixels[i * 4 + 2] * 255u + half) / a));
+      }
+    }
+    buf.width = static_cast<int32_t>(w);
+    buf.height = static_cast<int32_t>(h);
+    buf.bytes = std::move(pixels);
+    return true;
+  }
+}
+
+int32_t ps_ui_image_read_width(void) {
+  requireOwnerThread("ps_ui_image_read_width");
+  if (!usable()) {
+    return 0;
+  }
+  return imageReadBuffer().width;
+}
+
+int32_t ps_ui_image_read_height(void) {
+  requireOwnerThread("ps_ui_image_read_height");
+  if (!usable()) {
+    return 0;
+  }
+  return imageReadBuffer().height;
+}
+
+int32_t ps_ui_image_read_byte(int32_t index) {
+  requireOwnerThread("ps_ui_image_read_byte");
+  if (!usable() || index < 0) {
+    return -1;
+  }
+  const ImageReadBuffer &buf = imageReadBuffer();
+  if (static_cast<size_t>(index) >= buf.bytes.size()) {
+    return -1;
+  }
+  return static_cast<int32_t>(buf.bytes[static_cast<size_t>(index)]);
+}
+
+void ps_ui_image_read_end(void) {
+  requireOwnerThread("ps_ui_image_read_end");
+  ImageReadBuffer &buf = imageReadBuffer();
+  buf.width = 0;
+  buf.height = 0;
+  buf.bytes.clear();
+  buf.bytes.shrink_to_fit();
 }
 
 const char *ps_ui_data_folder(void) {

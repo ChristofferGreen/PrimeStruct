@@ -342,6 +342,39 @@ uint64_t ps_ui_image_accent(uint64_t image) {
   return it != world().images.end() ? it->second.accent : 0;
 }
 
+bool ps_ui_image_read_begin(const char *path) {
+  const std::string call = "ps_ui_image_read_begin(" + quote(path) + ")";
+  return loggedFlag(call, false);
+}
+
+int32_t ps_ui_image_read_width(void) {
+  if (calledOffOwnerThread()) {
+    faultOffMainThread("ps_ui_image_read_width()");
+  }
+  return 0;
+}
+
+int32_t ps_ui_image_read_height(void) {
+  if (calledOffOwnerThread()) {
+    faultOffMainThread("ps_ui_image_read_height()");
+  }
+  return 0;
+}
+
+int32_t ps_ui_image_read_byte(int32_t index) {
+  (void)index;
+  if (calledOffOwnerThread()) {
+    faultOffMainThread("ps_ui_image_read_byte()");
+  }
+  return -1;
+}
+
+void ps_ui_image_read_end(void) {
+  if (calledOffOwnerThread()) {
+    faultOffMainThread("ps_ui_image_read_end()");
+  }
+}
+
 const char *ps_ui_data_folder(void) {
   State &s = state();
   if (!usable()) {
